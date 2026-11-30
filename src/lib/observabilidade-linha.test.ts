@@ -292,7 +292,6 @@ describe('a regex de chave sensível não é gulosa nem míope', () => {
     'SUPABASE_SERVICE_ROLE_KEY',
     'NEXT_PUBLIC_SUPABASE_ANON_KEY',
     'SUPABASE_ACCESS_TOKEN',
-    'VIEW_SESSION_SECRET',
     'MS_CLIENT_SECRET',
     'x-api-key',
   ])('redige `%s`', (chave) => {

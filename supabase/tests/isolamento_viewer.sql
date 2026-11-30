@@ -171,6 +171,10 @@ declare
   v_senha_f68b uuid;
   v_t_venc  text;
   v_t_enc   text;
+  v_sai_a   uuid;
+  v_sai_b   uuid;
+  v_lan_a   uuid;
+  v_lan_b   uuid;
   -- as chaves de PESSOA que nenhuma leitura devolve (os ids internos saem até o servidor — decisão 30/11-1)
   k_pessoa_leituras constant text[] := array['colaborador', 'setor', 'autor', 'colaborador_setor', 'colaboradorSetor',
     'colaborador_atual', 'setor_atual', 'colaborador_id', 'criado_por', 'autorNome', 'gerado_por', 'nome_pessoa'];
@@ -427,10 +431,45 @@ begin
   if pg_temp.assert_zero_de('V13 a filial de B pedida com a sessão de A recebe a recusa da filial inexistente (por id), e pelo slug o mesmo nada de um slug inexistente; a filial de A abre',
        v_cnt, 8) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
-  -- V14 — um id de B passado com a sessão de A NÃO volta (o resultado é o de um id inexistente) — a diagonal POR LINHA
+  -- V14 — um id de B passado com a sessão de A NÃO volta (o resultado é o de um id inexistente) — a diagonal POR LINHA.
+  -- A fixture TEM a linha que cada pedido por id lê, NAS DUAS empresas (achado da revisão adversarial: sem ela, chamados,
+  -- envios e estornos comparavam vazio com vazio): o estorno da saída, o envio à manutenção com chamado e o estorno do
+  -- lançamento de item — e o controle positivo de A em cada pedido.
+  select id into v_sai_a from public.movimentacoes where ativo_id = (v_fa ->> 'ativos')::uuid and tipo = 'saida';
+  select id into v_sai_b from public.movimentacoes where ativo_id = (v_fb ->> 'ativos')::uuid and tipo = 'saida';
+  insert into public.movimentacoes (ativo_id, tipo, data, filial_id, estorno_de, observacao, criado_por, created_at, empresa_id)
+  values ((v_fa ->> 'ativos')::uuid, 'estorno', current_date - 1, (v_fa ->> 'filiais')::smallint, v_sai_a, 'estorno fictício A',
+          v_autor, now() - interval '1 day', v_a),
+         ((v_fb ->> 'ativos')::uuid, 'estorno', current_date - 1, (v_fb ->> 'filiais')::smallint, v_sai_b, 'estorno fictício B',
+          v_autor, now() - interval '1 day', v_b);
+  insert into public.movimentacoes (ativo_id, tipo, data, filial_id, chamado, chamado_fornecedor, observacao, criado_por, created_at, empresa_id)
+  values ((v_fa ->> 'ativos')::uuid, 'envio_manutencao', current_date, (v_fa ->> 'filiais')::smallint, 'CH-F68B-A', 'FOR-F68B-A',
+          'envio fictício A', v_autor, now(), v_a),
+         ((v_fb ->> 'ativos')::uuid, 'envio_manutencao', current_date, (v_fb ->> 'filiais')::smallint, 'CH-F68B-B', 'FOR-F68B-B',
+          'envio fictício B', v_autor, now(), v_b);
+  select id into v_lan_a from public.lancamentos_item where empresa_id = v_a and observacao = 'obs fictícia A';
+  select id into v_lan_b from public.lancamentos_item where empresa_id = v_b and observacao = 'obs fictícia B';
+  insert into public.lancamentos_item (item_id, filial_id, tipo, quantidade, data, estorna_id, observacao, criado_por, empresa_id)
+  values ((v_fa ->> 'itens')::smallint, (v_fa ->> 'filiais')::smallint, 'entrada', 1, current_date, v_lan_a, 'estorno de item fictício A', v_autor, v_a),
+         ((v_fb ->> 'itens')::smallint, (v_fb ->> 'filiais')::smallint, 'entrada', 1, current_date, v_lan_b, 'estorno de item fictício B', v_autor, v_b);
   v_idsb := jsonb_build_array(v_fb ->> 'ativos');
   v_idsx := jsonb_build_array(gen_random_uuid()::text);
   select count(*) into v_cnt from (values
+      -- a fixture tem, SIM, a linha de B que cada pedido leria (sem o filtro de empresa, ela voltaria)
+      ((select count(*) from public.movimentacoes m where m.empresa_id = v_b and m.ativo_id = (v_fb ->> 'ativos')::uuid and m.chamado is not null) < 1),
+      ((select count(*) from public.movimentacoes m where m.empresa_id = v_b and m.estorno_de = v_sai_b) <> 1),
+      ((select count(*) from public.lancamentos_item l where l.empresa_id = v_b and l.estorna_id = v_lan_b) <> 1),
+      -- os estornos e os lançamentos que estornam: o id de B não volta; o estorno de lançamento de B não aparece na lista de A
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estornos', jsonb_build_object('ids', jsonb_build_array(v_sai_b), 'ate', current_date::text))
+         is distinct from pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estornos', jsonb_build_object('ids', v_idsx, 'ate', current_date::text))),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_lanc_estornados', jsonb_build_object('ate', current_date::text)) -> 'linhas') l
+         where l ->> 'estorna_id' = v_lan_b::text) <> 0),
+      -- o controle: os de A voltam (chamados, envios, estornos, o lançamento que estorna)
+      (coalesce(jsonb_array_length(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_chamados', jsonb_build_object('ids', jsonb_build_array(v_fa ->> 'ativos'), 'ate', current_date::text)) -> 'linhas'), 0) < 1),
+      (coalesce(jsonb_array_length(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_envios_manutencao', jsonb_build_object('ids', jsonb_build_array(v_fa ->> 'ativos'), 'ate', current_date::text)) -> 'linhas'), 0) <> 1),
+      (coalesce(jsonb_array_length(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estornos', jsonb_build_object('ids', jsonb_build_array(v_sai_a), 'ate', current_date::text)) -> 'linhas'), 0) <> 1),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_lanc_estornados', jsonb_build_object('ate', current_date::text)) -> 'linhas') l
+         where l ->> 'estorna_id' = v_lan_a::text) <> 1),
       (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_ativos', jsonb_build_object('ids', v_idsb))
          is distinct from pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_ativos', jsonb_build_object('ids', v_idsx))),
       (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_chamados', jsonb_build_object('ids', v_idsb, 'ate', current_date::text))
@@ -446,23 +485,30 @@ begin
       (coalesce(jsonb_array_length(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_ativos', jsonb_build_object('ids', jsonb_build_array(v_fa ->> 'ativos'))) -> 'linhas'), 0) <> 1),
       (coalesce(jsonb_array_length(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_anotacoes', jsonb_build_object('ids', jsonb_build_array(v_fa ->> 'ativos'), 'instante', now()::text)) -> 'linhas'), 0) <> 1)
     ) as t(ruim) where ruim;
-  if pg_temp.assert_zero_de('V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos); o id de A volta',
-       v_cnt, 8) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos), e o estorno de item de B não aparece; a fixture TEM a linha de B, e a de A volta',
+       v_cnt, 17) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- V15 — a sessão nos pedidos de leitura: a vencida, a encerrada e a de senha revogada são recusadas; a de A com o slug de
   --       B, recusa "empresa"; o token inventado, recusa "sessao"
   v_senha_f68b := pg_temp.f68_valor_como(v_adm_a,
     format('select public.senha_acesso_criar(%L, %L, %L)', v_a, 'Leitura F68B', 'senha-leitura-f68b'))::uuid;
   v_t_rev := pg_temp.f68_abrir(v_slug_a, 'senha-leitura-f68b', '10.6.8.1') ->> 'sessao';
-  v_t_venc := pg_temp.f68_abrir(v_slug_a, 'senha-leitura-f68b', '10.6.8.2') ->> 'sessao';
-  v_t_enc := pg_temp.f68_abrir(v_slug_a, 'senha-leitura-f68b', '10.6.8.3') ->> 'sessao';
+  -- a vencida e a encerrada são de OUTRA senha, que continua ATIVA: a recusa delas só pode vir do vencimento e do
+  -- encerramento (achado da revisão adversarial: com a mesma senha revogada, a conferência da senha as recusava por cima)
+  v_t_venc := pg_temp.f68_abrir(v_slug_a, 'senha-igual-nas-duas', '10.6.8.2') ->> 'sessao';
+  v_t_enc := pg_temp.f68_abrir(v_slug_a, 'senha-igual-nas-duas', '10.6.8.3') ->> 'sessao';
   v_estado := pg_temp.f68_dados(v_t_rev, v_slug_a, 'ler_filiais', '{}'::jsonb) ->> 'ok';   -- viva antes
+  v_estado2 := (pg_temp.f68_dados(v_t_venc, v_slug_a, 'ler_filiais', '{}'::jsonb) ->> 'ok')
+            || (pg_temp.f68_dados(v_t_enc, v_slug_a, 'ler_filiais', '{}'::jsonb) ->> 'ok');   -- vivas antes
   update public.sessoes_visualizador set criada_em = now() - interval '2 days', vence_em = now() - interval '1 day'
    where token_hash = extensions.digest(v_t_venc, 'sha256');
   perform pg_temp.f68_dados(v_t_enc, v_slug_a, 'encerrar', null);
   update public.senhas_acesso set ativa = false where empresa_id = v_a and id = v_senha_f68b;
   select count(*) into v_cnt from (values
       (v_estado is distinct from 'true'),
+      (v_estado2 is distinct from 'truetrue'),
+      -- a senha da vencida e da encerrada segue ATIVA (a recusa não vem dela)
+      ((select count(*) from public.senhas_acesso s where s.empresa_id = v_a and s.id = v_senha_a and s.ativa) <> 1),
       (pg_temp.f68_dados(v_t_rev, v_slug_a, 'ler_filiais', '{}'::jsonb) is distinct from '{"ok": false, "recusa": "sessao"}'::jsonb),
       (pg_temp.f68_dados(v_t_venc, v_slug_a, 'ler_estado_atual', '{}'::jsonb) is distinct from '{"ok": false, "recusa": "sessao"}'::jsonb),
       (pg_temp.f68_dados(v_t_enc, v_slug_a, 'ler_resumo', v_per) is distinct from '{"ok": false, "recusa": "sessao"}'::jsonb),
@@ -470,8 +516,8 @@ begin
       (pg_temp.f68_dados(v_t_a, v_slug_b, 'ler_filiais', '{}'::jsonb) is distinct from '{"ok": false, "recusa": "empresa"}'::jsonb),
       (pg_temp.f68_dados(v_t_b, v_slug_a, 'ler_estado_atual', '{}'::jsonb) is distinct from '{"ok": false, "recusa": "empresa"}'::jsonb)
     ) as t(ruim) where ruim;
-  if pg_temp.assert_zero_de('V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao"; a de A com o slug de B, como "empresa"',
-       v_cnt, 7) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao" (a vencida e a encerrada com a senha ATIVA, vivas antes); a de A com o slug de B, como "empresa"',
+       v_cnt, 9) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- V16 — a MINIMIZAÇÃO nas leituras: nenhuma chave de pessoa e nenhum VALOR de pessoa em resposta nenhuma dos pedidos
   --       `ler_*`, com a fixture que TEM pessoa (a saída e o lançamento com colaborador e setor; a anotação com autor).
@@ -542,10 +588,16 @@ begin
       (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_tabela', v_per || '{"familia": "pendencias"}'::jsonb)),
       (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estado_atual', '{"filial": "1; drop"}'::jsonb)),
       (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_anotacoes', jsonb_build_object('ids', v_idsa, 'instante', 'ontem'))),
-      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_filial', '{"slug": "Com Espaco"}'::jsonb))
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_filial', '{"slug": "Com Espaco"}'::jsonb)),
+      -- (revisão adversarial da F68B) o pedido por lote SEM ids; o cursor de keyset com o tipo errado; um cursor de keyset
+      -- num pedido que não é por keyset
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_ativos', '{}'::jsonb)),
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estado_atual', '{"depois_de": 7}'::jsonb)),
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_minimos_itens', jsonb_build_object('depois_de', gen_random_uuid()::text))),
+      (pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_resumo', v_per || jsonb_build_object('depois_de', gen_random_uuid()::text)))
     ) as t(r) where r is distinct from '{"ok": false, "recusa": "argumentos"}'::jsonb;
-  if pg_temp.assert_zero_de('V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica, instante inválido, slug fora do formato)',
-       v_cnt, 15) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica, instante inválido, slug fora do formato, lote sem ids, cursor de keyset com o tipo errado ou fora do keyset)',
+       v_cnt, 19) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- V18 — o CONSOLIDADO de A não soma B: as leituras por recorte (estado atual, as-of, resumo, saldo) só trazem A
   select count(*) into v_cnt from (values

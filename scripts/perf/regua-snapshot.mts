@@ -43,7 +43,7 @@ import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador
 import { fonteDaPorta } from '../../src/lib/relatorios/fonte-porta'
 import { abrirPorta, lerPorta, pedirPorta } from '../../src/lib/supabase/publico'
 import { FORMA_SNAPSHOT } from '../../src/lib/queries/formas/relatorios-gerados'
-import { LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista } from '../../src/lib/relatorios/lista-branca-porta'
+import { LISTA_DAS_LEITURAS, LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista } from '../../src/lib/relatorios/lista-branca-porta'
 import { resolverPeriodo } from '../../src/lib/relatorios/periodo'
 import { recorteDe } from '../../src/lib/auth/recorte-leitura'
 import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
@@ -158,9 +158,17 @@ async function montarOperador(slug: string, p: { de: string; ate: string }, incl
 
 const modoPorta = process.argv.includes('--porta')
 if (modoPorta) {
-  await medirPorta()
-  await db.auth.signOut()
-  process.exit(0)
+  // a conta do operador sai SEMPRE, dê certo ou não a medição (a sessão da porta é encerrada dentro de medirPorta)
+  let codigo = 0
+  try {
+    await medirPorta()
+  } catch (erro) {
+    console.error(`[regua] porta: falhou (${erro instanceof Error ? erro.message.slice(0, 160) : 'erro'})`)
+    codigo = 1
+  } finally {
+    await db.auth.signOut()
+  }
+  process.exit(codigo)
 }
 
 type Linha = { combinacao: string; md5: string; bytes: number; md5_sem_pendencias: string; pendencias: number }
@@ -258,9 +266,13 @@ async function medirPorta() {
 
   const resultado: Record<string, unknown> = { alvo, ref: refDe(url), head: sha, src_sujo: sujo, medido_em: new Date().toISOString() }
   try {
-    // (a) A EQUIVALÊNCIA — as 21 combinações, as duas pontas no mesmo minuto
+    // (a) A EQUIVALÊNCIA — as 21 combinações da régua (períodos fechados no passado: o caminho as-of) MAIS o período
+    // PADRÃO do ao vivo (o que a página abre sem parâmetro, terminando HOJE: o caminho rápido do estado atual — achado da
+    // revisão adversarial: só períodos passados nunca exercitariam `ler_estado_atual`), as duas pontas no mesmo minuto
+    const padrao = resolverPeriodo({})
+    const periodosDaEquivalencia = [...PERIODOS, { rotulo: 'H', de: padrao.de, ate: padrao.ate }]
     const equivalencia: { combinacao: string; md5_porta: string; md5_operador: string; bytes: number; igual: boolean }[] = []
-    for (const p of PERIODOS) {
+    for (const p of periodosDaEquivalencia) {
       for (const e of escopos) {
         const periodo = { de: p.de, ate: p.ate, rotulo: 'régua F68B' }
         const daPorta = await getSnapshotRelatorioV2(fonteDaPorta(slugEmpresa, token), recorteDe(null), e.slug, periodo, false)
@@ -287,7 +299,8 @@ async function medirPorta() {
       contagens.push({ rotulo: `filial#${i + 1}`, slug: f.slug, ativos: count ?? 0 })
     }
     const maior = [...contagens].sort((a, b) => b.ativos - a.ativos)[0]
-    if (!maior) recusar('nenhuma filial ativa para medir.')
+    // dentro do try: LANÇA (o finally encerra a sessão da porta) — `recusar` sairia do processo sem encerrá-la
+    if (!maior) throw new Error('nenhuma filial ativa para medir.')
     const tudo = resolverPeriodo({ preset: 'tudo' })
     const faixas = [
       { rotulo: 'Tudo', de: tudo.de, ate: tudo.ate },
@@ -333,7 +346,25 @@ async function medirPorta() {
       .map(([pedido, ms]) => ({ pedido, n: ms.length, p50_ms: pct(ms, 0.5), p95_ms: pct(ms, 0.95), max_ms: Math.round(Math.max(...ms)) }))
     resultado.tempos = { escopos: ['geral', `${maior.rotulo} (a maior: ${maior.ativos} ativos)`], periodos: faixas, repeticoes, teto_ms: TETO_MS, por_pedido: tempos }
     resultado.acima_do_teto = tempos.filter((t) => t.max_ms >= TETO_MS).map((t) => t.pedido)
-    resultado.linhas_tudo_x_faixa = [...linhasPorFaixa.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([pedido, l]) => ({ pedido, ...l, igual: l.Tudo === l.Faixa }))
+    // "período maior não lê linha a mais" (decisão 7), pedido a pedido — MENOS os dois de ESTADO, que por construção seguem
+    // caminhos diferentes nas duas faixas (com `ate` no futuro, o fim e os sábados da série vão pelo estado ATUAL; com
+    // `ate` = hoje, os sábados vão pelo as-of): para eles a comparação é a SOMA dos dois (revisão adversarial da F68B)
+    const DE_ESTADO = ['ler_estado_atual', 'ler_estado_asof']
+    const linhasDe = (p: string) => linhasPorFaixa.get(p) ?? { Tudo: 0, Faixa: 0 }
+    resultado.linhas_tudo_x_faixa = [
+      ...[...linhasPorFaixa.entries()]
+        .filter(([pedido]) => !DE_ESTADO.includes(pedido))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([pedido, l]) => ({ pedido, ...l, igual: l.Tudo === l.Faixa })),
+      {
+        pedido: 'ler_estado_atual + ler_estado_asof (as linhas do estado, somadas)',
+        Tudo: linhasDe(DE_ESTADO[0]!).Tudo + linhasDe(DE_ESTADO[1]!).Tudo,
+        Faixa: linhasDe(DE_ESTADO[0]!).Faixa + linhasDe(DE_ESTADO[1]!).Faixa,
+        nota: 'informativo: as duas faixas pedem o estado em datas diferentes (os sábados da série) — não entra no "igual"',
+      },
+    ]
+    // os pedidos da lista fechada que nenhuma montagem medida chamou (não acusar é diferente de medir)
+    resultado.pedidos_sem_medicao = (Object.keys(LISTA_DAS_LEITURAS) as string[]).filter((p) => !porPedido.has(p))
     resultado.formas = [...formas.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([pedido, f]) => ({ pedido, ...f }))
     for (const t of tempos) console.log(`[regua] tempo ${t.pedido.padEnd(26)} n=${t.n} p50=${t.p50_ms} p95=${t.p95_ms} max=${t.max_ms} ms`)
     console.log(`[regua] equivalência ${resultado.equivalencia_iguais} · acima de ${TETO_MS} ms: ${(resultado.acima_do_teto as string[]).join(', ') || 'nenhum'}`)

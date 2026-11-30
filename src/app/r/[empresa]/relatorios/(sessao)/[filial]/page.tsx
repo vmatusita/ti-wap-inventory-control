@@ -7,6 +7,7 @@ import { fonteDaPorta } from '@/lib/relatorios/fonte-porta'
 import { getSnapshotRelatorioV2 } from '@/lib/relatorios/montagem/snapshot'
 import { recorteDe } from '@/lib/auth/recorte-leitura'
 import { caminhoDaPorta, filialForaDaPorta } from '@/lib/auth/porta-rotas'
+import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
 import { resolverPeriodo } from '@/lib/relatorios/periodo'
 import { FORMA_SNAPSHOT } from '@/lib/queries/formas/relatorios-gerados'
 import { LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista } from '@/lib/relatorios/lista-branca-porta'
@@ -108,12 +109,15 @@ export default async function AoVivoDaPortaPage({
   async function lerAoVivo() {
     try {
       // As abas (as filiais ATIVAS da empresa, pela porta) — e a filial da URL conferida: o Consolidado ou uma filial da
-      // empresa da sessão; qualquer outro segmento é 404 (o mesmo par `filialForaDaPorta` dos gerados).
-      const [filiais, tipos] = await Promise.all([
+      // empresa da sessão, INCLUSIVE a desativada (como no operador: o `resolverFilialPorSlug` dele não filtra `ativo`, e
+      // as abas mostram só as ativas). `ler_filial` só acha filial DA EMPRESA DA SESSÃO; qualquer outro segmento é 404.
+      const [filiais, tipos, daUrl] = await Promise.all([
         fonte.listarFiliais(),
         lerPorta('ler_tipos_item', slug, sessao.token, {}).then((r) => r.linhas),
+        filial === SLUG_CONSOLIDADO ? Promise.resolve(null) : fonte.resolverFilial(filial),
       ])
-      if (filialForaDaPorta([filial], filiais)) notFound()
+      // o par da porta de `recusarFilialInexistente` (unidades/rotas.test.ts): as abas MAIS a filial resolvida da URL
+      if (filialForaDaPorta([filial], daUrl ? [...filiais, daUrl] : filiais)) notFound()
 
       const montado = await getSnapshotRelatorioV2(
         fonte,

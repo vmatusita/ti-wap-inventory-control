@@ -10,8 +10,9 @@ import { join, relative, sep } from 'node:path'
 // módulo do nome do cookie antigo (usado só para APAGÁ-LO no proxy), a variável do segredo no `.env.example` e no CI. A
 // F68B as tira. Esta trava reprova a volta de qualquer uma delas no código, nos scripts, no `.env.example` e no workflow.
 //
-// A exceção NOMINAL: `src/lib/observabilidade-linha.test.ts`, onde o nome da variável é só um EXEMPLO de chave sensível
-// que a redação tem de cobrir (o teste não depende de a variável existir — tirá-lo enfraqueceria a cobertura da regex).
+// SEM exceção: o nome do segredo também saiu da lista de exemplos de `src/lib/observabilidade-linha.test.ts` (a ordem,
+// decisão 13). A revisão adversarial mostrou que o motivo para mantê-lo lá era falso: `MS_CLIENT_SECRET`, no mesmo
+// caso, exercita o mesmo ramo da regex (a alternativa `secret`). A lista de exceções fica VAZIA, e um teste o confere.
 //
 // O lado do BANCO (`registrar_tentativa_senha` e `senha_tentativas` não existem) é do catálogo:
 // `supabase/tests/empresa_no_vocabulario.sql`, asserção 5c, e as listas de mão dupla de `catalogo_policies.sql` e
@@ -22,9 +23,7 @@ const posix = (p: string) => relative(RAIZ, p).split(sep).join('/')
 
 /** Os nomes que saíram. Montados por partes para que ESTE arquivo não se acuse. */
 const SAIRAM = [['view', 'cookie'].join('-'), ['wap', 'view'].join('_'), ['VIEW', 'SESSION', 'SECRET'].join('_'), ['VIEW', 'COOKIE', 'NAME'].join('_')]
-const EXCECOES: Record<string, string> = {
-  'src/lib/observabilidade-linha.test.ts': 'o nome da variável é um EXEMPLO de chave sensível que a redação cobre',
-}
+const EXCECOES: Record<string, string> = {}
 
 function codigoDe(dir: string): string[] {
   if (!existsSync(dir)) return []
@@ -53,7 +52,7 @@ describe('a contração do visualizador antigo (F68B): as peças do app saíram'
     expect(existsSync(join(RAIZ, 'src', 'lib', 'auth', `${SAIRAM[0]}.ts`))).toBe(false)
   })
 
-  it('nenhum arquivo de código, script, .env.example ou ci.yml cita o cookie antigo nem o segredo dele (salvo a exceção nominal)', () => {
+  it('nenhum arquivo de código, script, .env.example ou ci.yml cita o cookie antigo nem o segredo dele', () => {
     const achados: string[] = []
     for (const a of alvos) {
       const r = posix(a)
@@ -64,10 +63,7 @@ describe('a contração do visualizador antigo (F68B): as peças do app saíram'
     expect(achados).toEqual([])
   })
 
-  it('a exceção nominal ainda descreve o disco (a lista não envelhece)', () => {
-    for (const [r, motivo] of Object.entries(EXCECOES)) {
-      expect(motivo.length).toBeGreaterThan(20)
-      expect(SAIRAM.some((n) => readFileSync(join(RAIZ, r), 'utf8').includes(n)), r).toBe(true)
-    }
+  it('não há exceção nominal (o nome do segredo saiu também da lista de exemplos da redação — decisão 13)', () => {
+    expect(EXCECOES).toEqual({})
   })
 })

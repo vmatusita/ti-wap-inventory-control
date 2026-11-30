@@ -10,6 +10,11 @@
 --   1) PRIMEIRO o revert do PR de código da F68 e o deploy (o app volta a v1.75.0, que usa o service role e
 --      `registrar_tentativa_senha` — que a F68 deixou de pé);
 --   2) DEPOIS este arquivo, inteiro, pelo `execute_sql` do conector (ou pelo SQL Editor), nesta ordem.
+-- ⚠ DESDE A F68B (30/11/2026): com a F68B no lugar, a F68B sai PRIMEIRO — o revert do PR de código da F68B e o deploy, o
+--   `F68B-desfaz.sql` (que recria o contador antigo que a 0217 contraiu e devolve `relatorio_publico_dados` à 0212), e só
+--   então os passos 1) e 2) acima. A guarda logo abaixo RECUSA rodar este arquivo com a F68B de pé (as auxiliares de
+--   leitura existem, ou o contador antigo foi contraído): rodado sozinho, ele deixaria a v1.75.0 sem
+--   `registrar_tentativa_senha`. Os roteiros de CI já rodam o F68B-desfaz.sql antes deste (rollback-f68b.test.ts confere).
 --
 -- A ORDEM INVERSA DO APPLY: 0212 → 0211 → 0210 → 0209 → 0208. Só catálogo do que a F68 criou: as seis funções, as duas
 -- tabelas (vazias de dado de negócio — sessões e contadores, que morrem com elas) e a unique da 0208. Nenhuma linha de
@@ -20,6 +25,17 @@
 -- =====================================================================================================================
 
 set lock_timeout = '2s';
+
+-- F68B — a GUARDA da ordem: a F68B de pé recusa este arquivo (nada foi derrubado ainda)
+do $guarda$
+begin
+  if exists (select 1 from pg_proc p
+              where p.pronamespace = 'public'::regnamespace and p.proname like 'relatorio\_publico\_ler\_%')
+     or to_regprocedure('public.registrar_tentativa_senha(text, integer, integer)') is null then
+    raise exception 'F68-desfaz.sql: a F68B está de pé (as auxiliares de leitura existem, ou o contador antigo foi contraído). Rode ANTES o F68B-desfaz.sql.'
+      using errcode = '55000';
+  end if;
+end $guarda$;
 
 -- 0212 — as duas portas de anon e a projeção
 drop function if exists public.relatorio_publico_dados(text, text, text, jsonb);

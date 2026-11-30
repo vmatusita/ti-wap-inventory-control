@@ -465,14 +465,16 @@ begin
                when exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                              where x.grantee = 0 and x.privilege_type = 'EXECUTE') then 'PUBLIC a executa'
              end as motivo
-        from unnest(k_auxiliares_porta) as nome
+        -- e a PROJEÇÃO da lista branca (0212), do mesmo molde: a 4c cobre toda relatorio_publico_* fora das duas portas
+        -- (revisão adversarial da F68B: os documentos já diziam isso, e a 4c via só as três auxiliares)
+        from unnest(k_auxiliares_porta || array['relatorio_publico_projetar']) as nome
         left join pg_proc p on p.proname = nome and p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
     ) t
    where motivo is not null;
   if pg_temp.assert_zero_de(
-       '4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC)' ||
+       '4c as três auxiliares de leitura da porta e a projeção da lista branca existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC)' ||
        case when v_cnt > 0 then ' — ' || v_lista else '' end,
-       v_cnt, array_length(k_auxiliares_porta, 1)::bigint) then
+       v_cnt, array_length(k_auxiliares_porta, 1)::bigint + 1) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;

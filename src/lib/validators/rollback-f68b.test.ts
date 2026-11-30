@@ -107,14 +107,20 @@ describe('os roteiros de rollback das fases anteriores rodam o da F68B primeiro 
     },
   )
 
-  it('o ensaio f68b_rollback.sql roda o arquivo duas vezes, reconstrói a cadeia até a 0212, reaplica as cinco e emite UMA linha FIM com rb0–rb6', () => {
+  it('o ensaio f68b_rollback.sql roda o arquivo três vezes (duas no contraído, uma no SÓ-EXPANSÃO), reconstrói a cadeia até a 0212, confere as peças contra a PRÓPRIA 0025, reaplica as cinco e emite UMA linha FIM com rb0–rb8', () => {
     const sql = lf(readFileSync(join(RAIZ, 'supabase', 'tests', 'f68b_rollback.sql'), 'utf8'))
-    expect(sql.match(/^\\ir \.\.\/rollback\/F68B-desfaz\.sql$/gm)).toHaveLength(2)
+    expect(sql.match(/^\\ir \.\.\/rollback\/F68B-desfaz\.sql$/gm)).toHaveLength(3)
     expect(sql.match(/^\\ir \.\.\/rollback\/F68-desfaz\.sql$/gm)).toHaveLength(1)
     for (const m of DA_F68B) expect(sql).toContain(`\\ir ../migrations/${m.arquivo}\n`)
     for (const n of ['0208', '0209', '0210', '0211', '0212']) expect(sql).toMatch(new RegExp(String.raw`\\ir \.\./migrations/${n}_`))
+    // a régua INDEPENDENTE das duas peças (rb7): a própria 0025, depois de derrubar as que o desfaz recriou
+    expect(sql).toMatch(/^\\ir \.\.\/migrations\/0025_rate_limit_senha\.sql$/m)
+    // o SÓ-EXPANSÃO (rb8): a 0213–0216 reaplicadas DUAS vezes (o só-expansão e a reaplicação final), a 0217 UMA
+    for (const m of DA_F68B.filter((x) => x.arquivo < '0217'))
+      expect(sql.split('\n').filter((l) => l === `\\ir ../migrations/${m.arquivo}`).length, m.arquivo).toBe(2)
+    expect(sql.split('\n').filter((l) => l.startsWith('\\ir ../migrations/0217_')).length).toBe(1)
     expect(sql.split('\n').filter((l) => l.includes("'FIM f68b_rollback:")).length).toBe(1)
-    for (const r of ['rb0', 'rb1', 'rb2', 'rb3', 'rb4', 'rb5', 'rb6']) expect(sql).toMatch(new RegExp(String.raw`assert_zero_de\('${r} `))
+    for (const r of ['rb0', 'rb1', 'rb2', 'rb3', 'rb4', 'rb5', 'rb6', 'rb7', 'rb8']) expect(sql).toMatch(new RegExp(String.raw`assert_zero_de\('${r} `))
     expect(sql).toMatch(/^begin;$/m)
     expect(sql).toMatch(/^rollback;$/m)
   })

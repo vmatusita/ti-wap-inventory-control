@@ -1,0 +1,6 @@
+# A guarda do F68-desfaz.sql (revisão adversarial da F68B): rodado SOZINHO sobre a cadeia com a F68B (0213–0217), ele recusa
+# antes de derrubar qualquer coisa. Mesa PGlite, 30/11/2026 (o arquivo aplicado como --extra por cima da cadeia):
+error: F68-desfaz.sql: a F68B está de pé (as auxiliares de leitura existem, ou o contador antigo foi contraído). Rode ANTES o F68B-desfaz.sql.
+  severity: 'ERROR',
+  code: '55000',
+    '-- F68-desfaz.sql — o ROLLBACK da F68 (19/11/2026): a porta pública por empresa\n' +

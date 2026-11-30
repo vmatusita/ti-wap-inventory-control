@@ -126,7 +126,7 @@ begin
     v_sql := $q$select jsonb_build_object('id', f.id, 'slug', f.slug, 'nome', f.nome) as l from public.filiais f
                 where f.ativo order by f.nome$q$;
   elsif p_pedido = 'ler_tipos_item' then
-    v_sql := $q$select jsonb_build_object('slug', t.slug, 'rotulo', t.rotulo) as l from public.tipos_item t order by t.slug$q$;
+    v_sql := $q$select jsonb_build_object('slug', t.slug, 'rotulo', t.rotulo) as l from public.tipos_item t order by t.ordem, t.rotulo, t.slug$q$;   -- a ordem de listarTiposItem (ordem, rótulo)
   elsif p_pedido = 'ler_estado_atual' then
     v_sql := format($q$select jsonb_build_object('id', a.id, 'categoria', a.categoria, 'marca', a.marca, 'modelo', a.modelo,
                          'filial_id', a.filial_id, 'status', a.status) as l
@@ -340,6 +340,8 @@ declare
   v_man2   uuid;   -- manutenção em aberto (com anotação)
   v_man3   uuid;   -- manutenção + devolução ao fornecedor
   v_trf    uuid;   -- transferência f1 → f2
+  v_finat  smallint;  -- uma filial DESATIVADA de A (com dado)
+  v_atin   uuid;
   v_manb   uuid;
   v_mov_s  uuid;   -- a saída estornada
   v_item2  smallint;
@@ -385,12 +387,14 @@ begin
 
   -- SAÍDAS com PESSOA (o ativo está em estoque depois da compra da f65_plantar), com motivo e chamado
   insert into public.motivos (codigo, rotulo, aplica_a, empresa_id)
+  -- o MESMO código de motivo nas duas empresas (a PK é (empresa_id, codigo) desde a 0168): sem o par da empresa no join,
+  -- a linha de A ganharia o rótulo (ou a duplicata) do motivo de B — revisão adversarial da F68B
   values ('f68b-eq-a', 'Motivo F68B A', array['saida', 'devolucao']::public.tipo_movimentacao[], v_a),
-         ('f68b-eq-b', 'Motivo F68B B', array['saida', 'devolucao']::public.tipo_movimentacao[], v_b);
+         ('f68b-eq-a', 'Motivo F68B B', array['saida', 'devolucao']::public.tipo_movimentacao[], v_b);
   insert into public.movimentacoes (ativo_id, tipo, data, filial_id, colaborador, setor, motivo, chamado, observacao, criado_por, created_at, empresa_id)
   values (v_at1, 'saida', v_hoje - 2, v_f1, 'Fulano de Tal', 'Setor X', 'f68b-eq-a', 'CH-EQ-1', 'saída fictícia 1', v_autor, now() - interval '2 days', v_a),
          (v_at2, 'saida', v_hoje - 2, v_f2, 'Fulano de Tal', 'Setor X', 'f68b-eq-a', 'CH-EQ-2', 'saída fictícia 2', v_autor, now() - interval '2 days', v_a),
-         (v_atb, 'saida', v_hoje - 2, v_fbid, 'Fulano de Tal', 'Setor X', 'f68b-eq-b', 'CH-EQ-B', 'saída fictícia B', v_autor, now() - interval '2 days', v_b);
+         (v_atb, 'saida', v_hoje - 2, v_fbid, 'Fulano de Tal', 'Setor X', 'f68b-eq-a', 'CH-EQ-B', 'saída fictícia B', v_autor, now() - interval '2 days', v_b);
   select id into v_mov_s from public.movimentacoes where ativo_id = v_at1 and tipo = 'saida';
   -- o ESTORNO da saída 1 (o ativo volta ao estoque)
   insert into public.movimentacoes (ativo_id, tipo, data, filial_id, estorno_de, observacao, criado_por, created_at, empresa_id)
@@ -432,6 +436,15 @@ begin
   -- a TRANSFERÊNCIA f1 → f2 (aparece nas duas filiais)
   insert into public.movimentacoes (ativo_id, tipo, data, filial_id, filial_destino_id, colaborador, observacao, criado_por, created_at, empresa_id)
   values (v_trf, 'transferencia', v_hoje - 4, v_f1, v_f2, 'Fulano de Tal', 'transferência fictícia', v_autor, now() - interval '4 days', v_a);
+
+  -- uma filial DESATIVADA de A, com um ativo e a compra dele (revisão adversarial da F68B): o Consolidado a INCLUI (o
+  -- recorte das rel_* e o estado são de todas as filiais da empresa, como no operador), as abas (ler_filiais) a EXCLUEM
+  insert into public.filiais (nome, slug, empresa_id) values ('F68B Filial Inativa', 'f68b-inativa', v_a) returning id into v_finat;
+  insert into public.ativos (patrimonio, service_tag, categoria, marca, modelo, filial_id, origem, empresa_id)
+  values ('WAP0001310', 'F68BEQIN', 'notebook', 'MarcaFict', 'ModeloInativa', v_finat, 'cadastro', v_a) returning id into v_atin;
+  insert into public.movimentacoes (ativo_id, tipo, data, filial_id, criado_por, created_at, empresa_id)
+  values (v_atin, 'compra', v_hoje - 7, v_finat, v_autor, now() - interval '7 days', v_a);
+  update public.filiais set ativo = false where empresa_id = v_a and id = v_finat;
 
   -- ITENS: o lançamento da f65_plantar é uma entrada de 3; aqui, a saída COM colaborador (estornada depois) e o estorno
   v_item2 := (v_fa1 ->> 'itens')::smallint;
@@ -607,6 +620,17 @@ begin
     from f68b_res where porta is not null;
   if pg_temp.assert_zero_de('E10d nenhuma resposta da porta carrega o nome de uma pessoa da fixture (colaborador, setor)',
        v_cnt, v_univ) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+
+  -- a filial desativada: o Consolidado da porta traz o ativo dela (estado atual e resumo do período), as abas não a listam
+  select count(*) into v_cnt from (values
+      ((select count(*) from jsonb_array_elements(pg_temp.f68b_dados(v_t, v_slug_a, 'ler_estado_atual', '{}'::jsonb) -> 'linhas') l
+         where l ->> 'id' = v_atin::text) <> 1),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68b_dados(v_t, v_slug_a, 'ler_filiais', '{}'::jsonb) -> 'linhas') l
+         where l ->> 'slug' = 'f68b-inativa') <> 0),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68b_dados(v_t, v_slug_a, 'ler_filial', '{"slug": "f68b-inativa"}'::jsonb) -> 'linhas')) <> 1)
+    ) as t(ruim) where ruim;
+  if pg_temp.assert_zero_de('E10e a filial DESATIVADA de A: o Consolidado traz o ativo dela, as abas não a listam, e ela resolve pelo slug (como no operador)',
+       v_cnt, 3) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   raise notice 'FIM f68b_equivalencia: % asserções, % falhas', v_ok + v_falhas, v_falhas;
 end $$;

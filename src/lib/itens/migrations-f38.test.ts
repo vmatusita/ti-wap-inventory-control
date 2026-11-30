@@ -855,6 +855,10 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // F67C — a contração do lote 2: a assinatura antiga da ferramenta de órfão (sem empresa), sem consumidor desde a
     // v1.75.0 (o app chama a nova, uuid primeiro). Só depois do deploy e da janela por forma (RUNBOOK, Anexo F67C).
     '0206': ['registrar_limpeza_termos_sem_linha'],
+    // F68B — a contração da porta antiga: o contador de tentativas por IP da 0025 (com a tabela dele), sem consumidor
+    // desde a v1.76.0. Só depois do deploy e da janela por `pg_stat_statements` (RUNBOOK, Anexo F68B). Achado da revisão
+    // adversarial: sem esta linha, um `drop function` a mais na 0217 passaria em silêncio.
+    '0217': ['registrar_tentativa_senha'],
   }
 
   it('NENHUMA função intocável é recriada pelas migrations da fase', () => {

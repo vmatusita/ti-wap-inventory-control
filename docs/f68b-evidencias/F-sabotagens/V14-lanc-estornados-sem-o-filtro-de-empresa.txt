@@ -1,0 +1,5 @@
+# ler_lanc_estornados sem o filtro de empresa (0215) — a V14 com o estorno de item de B
+# mesa PGlite, 30/11/2026 — o corpo vigente com UMA troca, aplicado por cima da cadeia (o disco não muda)
+   ✗ V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos), e o estorno de item de B não aparece; a fixture TEM a linha de B, e a de A volta: 1 de 17 fora da regra
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 10.5s

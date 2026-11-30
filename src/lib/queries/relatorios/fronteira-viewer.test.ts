@@ -91,12 +91,20 @@ function resolver(de: string, spec: string): string | null {
 export function importsDeRuntime(fonte: string): string[] {
   const semComentario = fonte.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/[^\n]*$/gm, ' ')
   const out: string[] = []
-  for (const m of semComentario.matchAll(/(^|\n)\s*(import|export)\s+(type\s+)?[^'"]*?from\s*['"]([^'"]+)['"]/g)) {
+  // O corpo do comando não ATRAVESSA o começo de outro `import`/`export` de linha (o token temperado): sem isso, um
+  // `export type X = { … }` (sem `from`) se estendia até o `from '…'` do import de RUNTIME seguinte e o levava como
+  // "type" — o import sumia do fecho (achado da revisão adversarial da F68B).
+  for (const m of semComentario.matchAll(
+    /(^|\n)\s*(import|export)\s+(type\s+)?(?:(?!\n\s*(?:import|export)\b)[^'"])*?\bfrom\s*['"]([^'"]+)['"]/g,
+  )) {
     if (!m[3]) out.push(m[4]!)
   }
   for (const m of semComentario.matchAll(/(^|\n)\s*import\s*['"]([^'"]+)['"]/g)) out.push(m[2]!)
   return out
 }
+
+/** Os imports LOCAIS (`@/`, `./`, `../`) que o fecho não conseguiu resolver — cada um é um ponto cego da varredura. */
+const NAO_RESOLVIDOS: string[] = []
 
 function fecho(raizes: string[]): string[] {
   const vistos = new Set<string>()
@@ -107,6 +115,7 @@ function fecho(raizes: string[]): string[] {
     vistos.add(a)
     for (const spec of importsDeRuntime(readFileSync(a, 'utf8'))) {
       const alvo = resolver(a, spec)
+      if (!alvo && /^(@\/|\.)/.test(spec)) NAO_RESOLVIDOS.push(`${posix(a)} → ${spec}`)
       if (alvo && !vistos.has(alvo)) fila.push(alvo)
     }
   }
@@ -155,6 +164,26 @@ describe('a fronteira da porta pública (mesa TS): a árvore /r/** só fala pela
     }
   })
 
+  it('o fecho resolveu TODO import local (um que não resolve seria um ponto cego) — revisão adversarial da F68B', () => {
+    expect(NAO_RESOLVIDOS).toEqual([])
+  })
+
+  it('a lista MONTAGEM é a pasta montagem/ inteira (um módulo novo lá entra nas regras da montagem)', () => {
+    const noDisco = readdirSync(join(RAIZ, 'src', 'lib', 'relatorios', 'montagem'))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => `src/lib/relatorios/montagem/${f}`)
+      .sort()
+    expect([...MONTAGEM].sort()).toEqual(noDisco)
+  })
+
+  it('só publico.ts cria client no fecho (o createClient do supabase-js, sem sessão) — revisão adversarial da F68B', () => {
+    const achados = SUPERFICIE.flatMap((a) => {
+      const f = readFileSync(a, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ')
+      return /\bcreateClient\b/.test(f) && posix(a) !== PUBLICO ? [posix(a)] : []
+    })
+    expect(achados).toEqual([])
+  })
+
   it('nenhum arquivo do fecho cria service role ou client de sessão', () => {
     const achados = SUPERFICIE.flatMap((a) => {
       const f = readFileSync(a, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ')
@@ -177,7 +206,14 @@ describe('a fronteira da porta pública (mesa TS): a árvore /r/** só fala pela
       }
     }
     expect(problemas).toEqual([])
-    expect([...new Set(chamadasAoBanco(readFileSync(join(RAIZ, PUBLICO), 'utf8')).rpcs)].sort()).toEqual([...PORTAS])
+    // os pontos de chamada de publico.ts, CONTADOS (revisão adversarial da F68B: o conjunto deduplicado deixava passar
+    // qualquer número): `abrir` uma vez (`abrirPorta`); `dados` DUAS — `pedirPorta` (os pedidos da F68: porta, sessao,
+    // gerados, gerado, encerrar) e `lerPorta` (os pedidos ler_* do ao vivo, F68B, com a forma estrita de cada um).
+    const contagem = chamadasAoBanco(readFileSync(join(RAIZ, PUBLICO), 'utf8')).rpcs.reduce<Record<string, number>>(
+      (acc, r) => ({ ...acc, [r]: (acc[r] ?? 0) + 1 }),
+      {},
+    )
+    expect(contagem).toEqual({ relatorio_publico_abrir: 1, relatorio_publico_dados: 2 })
   })
 
   it('nenhum módulo da MONTAGEM importa @/lib/supabase/* em runtime (só `import type`), nem queries/** além dos utilitários puros', () => {
@@ -229,6 +265,16 @@ describe('a fronteira da porta pública (mesa TS): a árvore /r/** só fala pela
     expect(importsDeRuntime("import type { Filial } from '@/lib/queries/filiais'")).toEqual([])
     expect(importsDeRuntime("import { createClient } from '@/lib/supabase/server'")).toEqual(['@/lib/supabase/server'])
     expect(importsDeRuntime("import type { DbClient } from '@/lib/auth/acesso'")).toEqual([])
+    // um `export type` sem `from` ANTES de um import de runtime não o esconde (o achado da revisão da F68B)
+    expect(
+      importsDeRuntime("export type Linha = { id: string }\nimport { createClient } from '@/lib/supabase/server'"),
+    ).toEqual(['@/lib/supabase/server'])
+    expect(
+      importsDeRuntime("export type Linha = {\n  id: string\n}\n\nimport { createAdminClient } from '@/lib/supabase/admin'"),
+    ).toEqual(['@/lib/supabase/admin'])
+    // e o re-export só de tipo continua fora; o de valor, dentro
+    expect(importsDeRuntime("export type { Filial } from '@/lib/queries/filiais'")).toEqual([])
+    expect(importsDeRuntime("export { fonteDoOperador } from './fonte-operador'")).toEqual(['./fonte-operador'])
     expect(chamadasAoBanco("await supabase.from('senhas_acesso').select('*')").tabelas).toEqual(['senhas_acesso'])
     expect(chamadasAoBanco("chamarRpc(c, 'papel_atual')").rpcs).toEqual(['papel_atual'])
     expect(chamadasAoBanco("client.rpc('x')").rpcDireta).toBe(true)

@@ -34,7 +34,8 @@ importa para quem mexe NESTE código: implementação, não a política.
   `MSG_FALHA_AO_CONFERIR_SENHA`). Lido pelo proxy, pelas Server Actions e pelas páginas de `src/app/r/**`.
 - `view-cookie.ts` — **REMOVIDO na F68B (v1.77.0)**, com o cookie antigo `wap_view`. O proxy só faz o **308** dos endereços
   antigos (`/relatorios/**` sem operador → a porta da WAP) e NÃO apaga mais cookie nenhum: o órfão morre sozinho e nada o lê.
-  `VIEW_SESSION_SECRET` também saiu do ambiente; uma mesa varre `src/`, `scripts/`, `.env.example` e `ci.yml` contra o retorno
+  `VIEW_SESSION_SECRET` saiu do repositório (`.env.example`, CI, a lista de exemplos da redação; da Vercel, no fechamento da
+  F68B — `docs/INVENTARIO-CREDENCIAIS.md`); uma mesa varre `src/`, `scripts/`, `.env.example` e `ci.yml` contra o retorno
   de qualquer um dos três.
 - `senha-sessao.ts` — **REMOVIDO na F68** (scrypt + envelope HMAC com `VIEW_SESSION_SECRET`). A senha agora é conferida
   DENTRO do banco (bcrypt, `relatorio_publico_abrir`) e a sessão é uma linha de `sessoes_visualizador`; não recrie hash

@@ -69,15 +69,17 @@ export function ViewerAutoRefresh() {
     // O ciclo continua de 60 s; o que mudou é ele PERGUNTAR antes de agir. Numa aba
     // oculta o timer segue disparando (é barato) e a decisão devolve `false` — nada
     // de rede, nada de render.
+    // F68B (revisão adversarial): o tique e a volta à aba refrescam DENTRO da transição, como o botão — senão o `pending`
+    // só valia para o clique, e o "em voo" que a decisão consulta para coalescer nunca ficava verdadeiro no ciclo.
     const id = setInterval(() => {
-      if (deveRefrescar(estado())) refrescar()
+      if (deveRefrescar(estado())) start(refrescar)
     }, INTERVALO_REFRESH_MS)
 
     // Ao voltar para a aba: refresca UMA vez, e só se o intervalo já tinha vencido
     // enquanto ela estava escondida. Sem isto, quem volta depois de uma hora olharia
     // dado velho até o próximo tique — trocaríamos custo por mentira na tela.
     const aoMudarVisibilidade = () => {
-      if (deveRefrescar(estado())) refrescar()
+      if (deveRefrescar(estado())) start(refrescar)
     }
     document.addEventListener('visibilitychange', aoMudarVisibilidade)
 
@@ -86,7 +88,7 @@ export function ViewerAutoRefresh() {
       clearInterval(id)
       document.removeEventListener('visibilitychange', aoMudarVisibilidade)
     }
-  }, [refrescar])
+  }, [refrescar, start])
 
   return (
     <span className="flex items-center gap-2">

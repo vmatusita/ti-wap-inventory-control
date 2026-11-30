@@ -523,6 +523,12 @@ describe('confinamento do visualizador: nenhum link da superfície da PORTA sai 
     // `projetado`: a declaração, a conferência da lista e a forma — e mais nada
     expect(semTextos.match(/\bprojetado\b/g)?.length, 'o projetado é usado fora da conferência e da forma').toBe(3)
     expect(codigo).not.toMatch(/=\{\s*(montado|projetado)\b/)
+    // as ABAS (FilialTabs é Client Component): só slug e nome — o id interno da filial que `ler_filiais` traz não vai ao
+    // navegador; nenhum prop recebe a lista crua de filiais nem a filial resolvida da URL
+    expect(codigo).toContain('<FilialTabs filiais={filiais.map((f) => ({ slug: f.slug, nome: f.nome }))}')
+    expect(codigo).not.toMatch(/=\{\s*(filiais|daUrl)\s*\}/)
+    // a declaração e a conferência pelo par `filialForaDaPorta` (as abas + ela) — e mais nada
+    expect(semTextos.match(/\bdaUrl\b/g)?.length, 'a filial resolvida da URL (com id) é usada fora da conferência').toBe(3)
     // e o corpo recebe esse `snapshot` (a forma do <CorpoRelatorio> da porta é conferida no caso acima)
     expect(codigo.replace(/\s+/g, ' ')).toContain('<CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas')
   })

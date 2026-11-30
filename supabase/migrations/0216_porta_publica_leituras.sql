@@ -317,6 +317,19 @@ begin
         v_args := v_args || jsonb_build_object('ids', (select coalesce(jsonb_agg(to_jsonb((e #>> '{}')::uuid) order by o), '[]'::jsonb)
                                                          from jsonb_array_elements(p_args -> 'ids') with ordinality as x(e, o)));
       end if;
+      -- nos pedidos POR LOTE os ids são obrigatórios (sem eles a resposta seria um vazio com cara de resposta)
+      if p_pedido in ('ler_ativos', 'ler_anotacoes', 'ler_chamados', 'ler_envios_manutencao', 'ler_estornos')
+         and v_args -> 'ids' is null then
+        return jsonb_build_object('ok', false, 'recusa', 'argumentos');
+      end if;
+      -- o cursor de keyset tem o TIPO do pedido: inteiro no mínimo do catálogo (o id do item), uuid nos outros quatro; e
+      -- só esses cinco são por keyset (um `depois_de` noutro pedido seria ignorado em silêncio)
+      if v_args ? 'depois_de' and (
+           p_pedido not in ('ler_minimos_itens', 'ler_estado_atual', 'ler_ativos', 'ler_estornos', 'ler_lanc_estornados')
+        or (p_pedido = 'ler_minimos_itens' and jsonb_typeof(v_args -> 'depois_de') <> 'number')
+        or (p_pedido <> 'ler_minimos_itens' and jsonb_typeof(v_args -> 'depois_de') <> 'string')) then
+        return jsonb_build_object('ok', false, 'recusa', 'argumentos');
+      end if;
       -- a família das tabelas do período
       if coalesce(jsonb_typeof(p_args -> 'familia'), 'null') <> 'null' then
         if coalesce(p_args ->> 'familia', '') not in ('saidas', 'entradas', 'transferencias') then
@@ -385,8 +398,9 @@ begin
         from public.filiais f
        where f.empresa_id = v_empresa and f.ativo;
     elsif p_pedido = 'ler_tipos_item' then
+      -- a ordem do operador (`listarTiposItem`: ordem, rótulo), com o slug de desempate
       select jsonb_build_object('linhas', coalesce(jsonb_agg(jsonb_build_object('slug', t.slug, 'rotulo', t.rotulo)
-                                                             order by t.slug), '[]'::jsonb),
+                                                             order by t.ordem, t.rotulo, t.slug), '[]'::jsonb),
                                 'proximo', 'null'::jsonb)
         into v_res
         from public.tipos_item t
