@@ -481,6 +481,24 @@ begin
        case when v_ruins > 0 then ' — fora: ' || v_rot else '' end, v_ruins, 11) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
+  -- F68B (30/11/2026) — 5c: A CONTRAÇÃO da porta antiga. O contador de tentativas por IP da senha de visualização (a função
+  -- `registrar_tentativa_senha` e a tabela `senha_tentativas`, ambas da 0025) saiu do banco na 0217, depois da janela
+  -- medida no `pg_stat_statements` (o app deixou de chamá-la na F68, v1.76.0). A asserção é a forma positiva da saída:
+  -- nenhuma das duas existe — a peça que voltar (uma migration que a recrie, um rollback parcial) reprova aqui.
+  select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname = 'registrar_tentativa_senha')
+       + (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relname = 'senha_tentativas'),
+         concat_ws(', ',
+           (select 'a função' from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'registrar_tentativa_senha' limit 1),
+           (select 'a tabela' from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname = 'public' and c.relname = 'senha_tentativas' limit 1))
+    into v_ruins, v_rot;
+  if pg_temp.assert_zero_de('5c a contração da porta antiga: registrar_tentativa_senha e senha_tentativas NÃO existem (0217, F68B)' ||
+       case when v_ruins > 0 then ' — de pé: ' || v_rot else '' end, v_ruins, 2) then
+    v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+
   -- ==========================================================================
   -- 6 — NINGUÉM LÊ `empresa_id` DO LOTE 2 (a metade SQL da sabotagem F).
   -- ==========================================================================

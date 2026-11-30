@@ -229,6 +229,10 @@ declare
   -- por anon — a asserção 2 já recusa sobrecarga, e a 4a não depende dela).
   k_secdef_anon_assinaturas text[] := array['relatorio_publico_abrir(text, text, text)',
                                             'relatorio_publico_dados(text, text, text, jsonb)'];
+  -- F68B (30/11/2026) — AS AUXILIARES DE LEITURA DA PORTA (a asserção 4c): INVOKER, sem EXECUTE para ninguém, chamadas só
+  -- de dentro de relatorio_publico_dados (0213–0216). Não são definer — por isso não estão em k_secdef.
+  k_auxiliares_porta text[] := array['relatorio_publico_ler_ativos', 'relatorio_publico_ler_itens',
+                                     'relatorio_publico_ler_movimentacoes'];
 
   -- -----------------------------------------------------------------------
   -- AS INVOKER ALCANÇÁVEIS POR `anon` — exceção NOMINAL, uma a uma.
@@ -433,6 +437,61 @@ begin
        '4b as duas portas de anon existem, são definer com search_path vazio, e só anon as executa (nem PUBLIC, nem authenticated, nem service_role)' ||
        case when v_cnt > 0 then ' — ' || v_lista else '' end,
        v_cnt, array_length(k_secdef_anon, 1)::bigint) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- ---------------------------------------------------------------
+  -- 4c — F68B (30/11/2026): AS AUXILIARES DE LEITURA DA PORTA. O relatório AO VIVO pela porta pública lê por pedidos de
+  --      `relatorio_publico_dados` (a lista fechada `ler_*`), e cada pedido chama UMA das três auxiliares por família de
+  --      tabela. Elas recebem a EMPRESA já derivada da sessão — por isso NINGUÉM pode chamá-las direto: nem `anon`, nem
+  --      `authenticated`, nem `service_role`, nem PUBLIC; só o dono, de dentro de `dados` (o molde de
+  --      `relatorio_publico_projetar`). São `security invoker` de propósito: um EXECUTE dado por engano a `anon` faria a
+  --      chamada correr COMO `anon`, e a RLS devolveria zero linha (como definer, abriria a empresa que o chamador
+  --      escolhesse). A sabotagem C da F68B (grant a anon numa auxiliar) é acusada aqui PELO NOME, e pela 6a.
+  -- ---------------------------------------------------------------
+  select count(*), coalesce(string_agg(nome || ' (' || motivo || ')', '; ' order by nome), '')
+    into v_cnt, v_lista
+    from (
+      select nome,
+             case
+               when p.oid is null then 'não existe'
+               when p.prosecdef then 'é security definer'
+               when not coalesce(p.proconfig @> array['search_path=""'], false) then 'search_path não é vazio'
+               when has_function_privilege('anon', p.oid, 'execute') then 'anon a executa'
+               when has_function_privilege('authenticated', p.oid, 'execute') then 'authenticated a executa'
+               when has_function_privilege('service_role', p.oid, 'execute') then 'service_role a executa'
+               when exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+                             where x.grantee = 0 and x.privilege_type = 'EXECUTE') then 'PUBLIC a executa'
+             end as motivo
+        from unnest(k_auxiliares_porta) as nome
+        left join pg_proc p on p.proname = nome and p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+    ) t
+   where motivo is not null;
+  if pg_temp.assert_zero_de(
+       '4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC)' ||
+       case when v_cnt > 0 then ' — ' || v_lista else '' end,
+       v_cnt, array_length(k_auxiliares_porta, 1)::bigint) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- 4d — e a família `relatorio_publico_*` é FECHADA: as duas portas, a projeção e as três auxiliares, nenhuma outra (uma
+  --      função nova com o prefixo da porta tem de entrar numa das listas, com motivo — não nasce em silêncio).
+  select count(*), coalesce(string_agg(p.proname, ', ' order by p.proname), '')
+    into v_cnt, v_lista
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'relatorio\_publico\_%'
+     and not (p.proname = any (k_secdef_anon || k_auxiliares_porta || array['relatorio_publico_projetar']));
+  select count(*) into v_univ
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'relatorio\_publico\_%';
+  if pg_temp.assert_zero_de(
+       '4d a família relatorio_publico_* é fechada (as duas portas, a projeção e as três auxiliares)' ||
+       case when v_cnt > 0 then ' — fora das listas: ' || v_lista else '' end,
+       v_cnt, v_univ) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
