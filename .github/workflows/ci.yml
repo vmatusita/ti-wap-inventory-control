@@ -49,7 +49,6 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: placeholder-service-key
-      VIEW_SESSION_SECRET: placeholder-view-secret-para-ci
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

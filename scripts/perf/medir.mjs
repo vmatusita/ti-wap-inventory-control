@@ -174,8 +174,8 @@ function cookieDaSessao(sessao) {
   return `sb-${ref}-auth-token=${valor}`
 }
 
-// F68 (v1.76.0): a medição do VISUALIZADOR por senha saiu. Ela forjava o cookie `wap_view` (HMAC com
-// VIEW_SESSION_SECRET) — e desde a F68 o visualizador vive na porta pública (`/r/<slug>/relatorios/**`), com a sessão
+// F68 (v1.76.0): a medição do VISUALIZADOR por senha saiu. Ela forjava o cookie assinado do visualizador antigo (por
+// HMAC, com o segredo da sessão de visualização — os dois saíram na F68B) — e desde a F68 o visualizador vive na porta pública (`/r/<slug>/relatorios/**`), com a sessão
 // numa LINHA do banco (`sessoes_visualizador`, token opaco aberto por `relatorio_publico_abrir` com uma senha bcrypt):
 // não há mais o que forjar. Medir a porta com sessão exige uma senha de acesso bcrypt de medição — a mesma pendência do
 // smoke positivo (F73). A ENTRADA da porta (pública) continua medida abaixo.

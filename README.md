@@ -23,7 +23,6 @@ Variáveis de ambiente (todas descritas em `.env.example`):
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente do navegador |
 | `SUPABASE_SERVICE_ROLE_KEY` | Só server-side e scripts — **jamais** em Client Component ou `NEXT_PUBLIC_*` |
-| `VIEW_SESSION_SECRET` | Assina o cookie da sessão de visualização por senha |
 | `SEED_CONFIRM` · `SEED_PROJECT_REF` | Guardas que impedem os scripts de dados fictícios de rodarem fora do DEV |
 
 **Nunca aponte `.env.local` para produção.** `scripts/env-guard.ts` mantém a lista `REFS_DE_PRODUCAO` e faz `db:seed`/`db:reset` recusarem qualquer ref de produção — mas a guarda é a segunda linha, não a primeira.

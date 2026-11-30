@@ -1,7 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { type Database } from '@/lib/types/database'
-import { VIEW_COOKIE_NAME } from '@/lib/auth/view-cookie'
 import { portaDaLegada } from '@/lib/auth/porta-rotas'
 // F42 — a regra do link antigo do histórico de itens. Função PURA e testada; o
 // proxy roda no Edge, então ela não pode tocar em nada de Node — e não toca.
@@ -13,8 +12,8 @@ import { destinoHistoricoLegado } from '@/lib/itens/lista'
 //    porta fala só pelas duas funções do banco executáveis por `anon` (lib/supabase/publico.ts); quem decide a sessão
 //    do visualizador é o banco, a cada pedido.
 //  - Sem operador, `/relatorios` e `/relatorios/**` (os endereços ANTIGOS da entrada por senha e dos relatórios) →
-//    **308** para a porta da legada (`/r/wap/relatorios/acesso`), com o `next` traduzido para a árvore nova, e o
-//    cookie velho `wap_view` apagado. Com operador, nada muda.
+//    **308** para a porta da legada (`/r/wap/relatorios/acesso`), com o `next` traduzido para a árvore nova. Com
+//    operador, nada muda.
 //  - `/login` e `/auth` são públicas; qualquer outra rota sem operador → /login.
 // Também injeta `x-wap-pathname` para o layout distinguir o shell (operador ×
 // visualizador × público) sem depender de heurística.
@@ -162,19 +161,15 @@ export async function updateSession(request: NextRequest) {
   // F68 — OS ENDEREÇOS ANTIGOS DA ENTRADA POR SENHA. Sem operador, `/relatorios` e `/relatorios/**` (inclusive a
   // antiga `/relatorios/acesso`) respondem **308** para a porta da LEGADA — todo link que existe hoje é da WAP —, com o
   // destino traduzido para a árvore nova em `next` (`portaDaLegada`, função pura testada). 308 e não 307: o endereço
-  // mudou de vez. O cookie velho `wap_view` (o `senha_id` assinado, `path: /relatorios`) não abre mais nada e é apagado
-  // no mesmo passo — com o MESMO `path` com que foi gravado, senão o navegador não o reconhece.
+  // mudou de vez. (F68B, 30/11/2026: o proxy deixou de apagar o cookie do visualizador antigo — ele vencia em 24 h, e
+  // nenhum navegador tem um válido desde 20/11; o órfão morre sozinho, e nada o lê.)
   if (pathname === '/relatorios' || pathname.startsWith('/relatorios/')) {
     const url = request.nextUrl.clone()
     const destino = portaDaLegada(pathname, request.nextUrl.search)
     const q = destino.indexOf('?')
     url.pathname = q < 0 ? destino : destino.slice(0, q)
     url.search = q < 0 ? '' : destino.slice(q)
-    const redirect = NextResponse.redirect(url, 308)
-    if (request.cookies.get(VIEW_COOKIE_NAME)) {
-      redirect.cookies.set(VIEW_COOKIE_NAME, '', { path: '/relatorios', maxAge: 0 })
-    }
-    return redirect
+    return NextResponse.redirect(url, 308)
   }
 
   // Qualquer outra rota exige operador logado. Guarda o destino em `next` (mesmo

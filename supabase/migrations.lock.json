@@ -218,6 +218,7 @@
     "0213_porta_leituras_ativos.sql": "f55341e75a5036b163000c86e4d75968819348f2f7563fcbb85d5fd1cd14056f",
     "0214_porta_leituras_movimentacoes.sql": "1a311c9f9dc1a60d939b690baac25ae542c4973b984e32850e70741e7579180f",
     "0215_porta_leituras_itens.sql": "339c197ff5ddf0f58eae1cf112ce05a33644de6ee7d2d2fd04939c3bfc659871",
-    "0216_porta_publica_leituras.sql": "51c721bad9f246559a79423f95a436fb6c5f88a122bba54c650a9df9473db8ea"
+    "0216_porta_publica_leituras.sql": "51c721bad9f246559a79423f95a436fb6c5f88a122bba54c650a9df9473db8ea",
+    "0217_contracao_tentativas_senha.sql": "82a3ba21320e3fff47f3239874b4d6acae1f9989717f0c5eea679f9b4c57090f"
   }
 }
