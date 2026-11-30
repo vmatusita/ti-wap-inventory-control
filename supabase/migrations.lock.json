@@ -216,6 +216,7 @@
     "0211_porta_gestao_senhas.sql": "3ac5f4e4fb5946a18bc84c7dda6c0502952bbaa127c2f2022099c94ff5130945",
     "0212_porta_publica.sql": "4d7bb4fc87236133c2c53f8a19fd6acfe98a321c353115bd42ec0bf16018c3cf",
     "0213_porta_leituras_ativos.sql": "f55341e75a5036b163000c86e4d75968819348f2f7563fcbb85d5fd1cd14056f",
-    "0214_porta_leituras_movimentacoes.sql": "1a311c9f9dc1a60d939b690baac25ae542c4973b984e32850e70741e7579180f"
+    "0214_porta_leituras_movimentacoes.sql": "1a311c9f9dc1a60d939b690baac25ae542c4973b984e32850e70741e7579180f",
+    "0215_porta_leituras_itens.sql": "339c197ff5ddf0f58eae1cf112ce05a33644de6ee7d2d2fd04939c3bfc659871"
   }
 }
