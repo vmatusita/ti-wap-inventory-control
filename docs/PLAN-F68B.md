@@ -381,8 +381,11 @@ catálogo, smoke e conferidor limpos → merge → régua igual e prova com a se
 
 ## 9. O SHA de código congelado
 
-**`4b190965`** (30/11/2026) — `fix(f68b): a revisão adversarial …`, o último commit que toca `src/**`, `scripts/**` ou
-`supabase/**`. Depois dele, só `docs/**` e `CHANGELOG.md` (salvo o que o CI ou o apply pedirem — declarado no relatório).
+**`4e3b4ce1`** (30/11/2026) — o último commit que toca `src/**`, `scripts/**` ou `supabase/**`. Congelado primeiro em
+`4b190965` (a revisão adversarial); o CI desse SHA acusou UMA mutação que abortava o roteiro em vez de reprovar
+(`f68-gestao-sem-guarda-da-empresa`), e o conserto (o roteiro, mais o `--html` da régua que a prova de produção pede)
+moveu o congelamento para `4e3b4ce1`. Depois dele, só `docs/**` e `CHANGELOG.md` (salvo o que o CI ou o apply pedirem —
+declarado no relatório).
 Na mesa, nesse SHA: vitest 286 arquivos / 9.202 casos; `lint`, `typecheck`, `build`, `contraste` e `verificar:actions`
 limpos; a mesa PGlite com 69 roteiros, 1.424 ✓ e só os 9 ✗ de ambiente conhecidos; as oito mutações da fase detectadas.
 

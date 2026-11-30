@@ -1,0 +1,24 @@
+F68B — o apply da expansão em PRODUÇÃO (pbtjcalbmepmrqzprusb), 30/11/2026, pelo MCP `apply_migration`, uma por uma, com o
+texto EXATO de cada arquivo (do SHA congelado 4e3b4ce1, com o CI verde — run 46491009674), a menos de 24 h do commit de
+cada migration, depois do ensaio limpo:
+
+  0213 porta_leituras_ativos         ledger 20261130162020  prosrc 18a5104a… = arquivo · comentário cc2c8d18… · INVOKER · search_path="" · EXECUTE 0000
+  0214 porta_leituras_movimentacoes  ledger 20261130162108  prosrc fb7931ce… = arquivo · comentário 478bda23… · INVOKER · search_path="" · 0000
+  0215 porta_leituras_itens          ledger 20261130162148  prosrc e1ae1bff… = arquivo · comentário 48edd1a4… · INVOKER · search_path="" · 0000
+  0216 porta_publica_leituras        ledger 20261130162326  prosrc 289a62c6… = arquivo · comentário d3913e0a… · DEFINER · search_path="" · 1000 (só anon)
+
+Depois das quatro:
+  funções 123 → 126; definer 75 → 75; o TSV de TODAS: d09e12f64e8fd218eaf4afc2fd4495eb = o do ENSAIO (a paridade fecha)
+  as 121 fora da fase: 94ec6084b041e0204ac16a28542bc288 = o de antes (byte a byte)
+  executáveis por anon: relatorio_publico_abrir, relatorio_publico_dados — as mesmas duas
+  policies 62 · cee318f577345f75dc06b99874b8a867 = o de antes
+  ledger 196 → 200
+  senhas 5 (5 ativas, scrypt — intocadas) · sessões 0 · porta_tentativas 0 · senha_tentativas 7 (intocadas; a contração é depois)
+Advisors de segurança: INFO rls_enabled_no_policy 8 · WARN anon 2 · WARN authenticated 42 · WARN auth_leaked_password 1 ·
+  ERROR 0 — iguais ao "antes".
+As 13 checagens (chave, total): arquivo_termo_orfao 3 · backup_orfao 12 · conflito_entre_filiais 57 ·
+  detentor_em_estado_sem_dono 1 · as outras 9 em 0 — iguais ao "antes" (a #84 travada).
+Conferidor de formas (--alvo=producao): 272 pontos · 114.445 linhas · 0 recusadas · 0 reprovados (conferidor-producao.json).
+Smoke pela branch, com o app de antes no ar (v1.76.0): 115 OK · 1 aviso (kits_modelos, o de sempre) · 0 falha — inclusive
+  o pedido de LEITURA com token inventado → HTTP 200 {"ok": false, "recusa": "sessao"}, sem escrita
+  (3-producao-smoke-antes-do-deploy.txt). Nenhum `abrir` em produção até a prova com a senha de prova.

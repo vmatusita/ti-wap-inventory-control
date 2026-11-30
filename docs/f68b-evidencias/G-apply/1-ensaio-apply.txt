@@ -1,0 +1,16 @@
+F68B — o apply da expansão no ENSAIO (sgmvldiizsrjbxzzpmhh), 30/11/2026, pelo MCP `apply_migration`, uma por uma, com o
+texto EXATO de cada arquivo (do SHA congelado 4e3b4ce1), e a conferência depois de cada uma (só catálogo):
+
+  0213 porta_leituras_ativos         ledger 20261130161054  relatorio_publico_ler_ativos        prosrc 18a5104a… = arquivo · comentário cc2c8d18… = arquivo · INVOKER · search_path="" · EXECUTE (anon,auth,svc,PUBLIC) = 0000
+  0214 porta_leituras_movimentacoes  ledger 20261130161148  relatorio_publico_ler_movimentacoes prosrc fb7931ce… = arquivo · comentário 478bda23… = arquivo · INVOKER · search_path="" · 0000
+  0215 porta_leituras_itens          ledger 20261130161227  relatorio_publico_ler_itens         prosrc e1ae1bff… = arquivo · comentário 48edd1a4… = arquivo · INVOKER · search_path="" · 0000
+  0216 porta_publica_leituras        ledger 20261130161405  relatorio_publico_dados             prosrc 289a62c6… = arquivo · comentário d3913e0a… = arquivo · DEFINER · search_path="" · 1000 (só anon)
+
+Depois das quatro (o instrumento G-apply/instrumento-pos-apply.sql):
+  funções de public       123 → 126 (as três auxiliares); security definer 75 → 75
+  as 121 fora da fase     94ec6084b041e0204ac16a28542bc288 = o de antes (byte a byte: nome, args, definer, md5 do prosrc, md5 do functiondef, EXECUTE)
+  abrir / projetar        934077345bd9… / 890258784ffc… — iguais (a F68B não as toca)
+  executáveis por anon    relatorio_publico_abrir, relatorio_publico_dados — as mesmas duas
+  policies                62 · cee318f577345f75dc06b99874b8a867 = o de antes
+  ledger                  209 → 213
+  senhas 1 · sessões 0 · porta_tentativas 4 (nenhuma mudou com o apply)

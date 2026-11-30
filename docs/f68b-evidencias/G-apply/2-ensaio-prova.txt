@@ -1,0 +1,32 @@
+F68B — a prova viva no ENSAIO (sgmvldiizsrjbxzzpmhh), 30/11/2026, depois do apply da expansão. Só números e md5.
+
+Advisors de segurança: INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 (as duas portas) ·
+  WARN authenticated_security_definer_function_executable 42 · WARN auth_leaked_password_protection 1 · ERROR 0 — iguais
+  ao "antes" (a F68B não acrescenta advisor: as auxiliares são INVOKER e ninguém as executa).
+As 13 checagens (chave, total): todas 0, salvo operador_sem_filial 1 — iguais ao "antes".
+Conferidor de formas (scripts/formas/conferir.mts --alvo=ensaio): 248 pontos · 88.224 linhas · 0 recusadas · 1 reprovado
+  (itens.saldo-colaborador sem linha no ensaio — o artefato conhecido desde a F65) — G-apply/conferidor-ensaio.json.
+
+A senha de FIXTURE: criada por senha_acesso_criar numa transação com as claims da conta admin ativa da WAP no ensaio
+  (escolhida por subconsulta, sem imprimir id), rótulo "prova viva F68B (ensaio)", trilha senha_criada; aberta pela régua
+  como anon, pelo HTTP (relatorio_publico_abrir); usada; ENCERRADA (encerrar) em cada script; REVOGADA no fim por
+  senha_acesso_definir_status com as mesmas claims, trilha senha_revogada. Estado final: 0 senha ativa, 2 sessões (as duas
+  encerradas), a trilha com os 2 eventos. O valor da senha não está em arquivo, commit nem evidência.
+
+A régua --porta (scripts/perf/regua-snapshot.mts, G-apply/porta-ensaio.json):
+  EQUIVALÊNCIA de ponta a ponta: 28/28 — o snapshot montado pela fonte da PORTA (como anon) = o montado pela fonte do
+    OPERADOR (a persona fictícia seed.consulta, sem pendências), os dois projetados por LISTA_DO_SNAPSHOT: o Consolidado e as
+    6 filiais × os períodos S, M, A (21) e o período PADRÃO do ao vivo, terminando hoje (7 — o caminho rápido).
+  FORMAS: 24 pedidos, 2.414 respostas, 471.300 linhas — todas pela forma estrita do pedido (lerPorta lança fora dela).
+  TEMPO, como anon pelo HTTP, n = 10 montagens × (Consolidado e a maior filial) × ("Tudo" e a faixa 1900→2999), página de
+    1.000 — o PIOR caso de cada pedido (ms): ler_filiais 1.173 · ler_estado_atual 1.161 · ler_estado_asof 1.147 ·
+    ler_estornos 907 · ler_lanc_estornados 686 · ler_lancamentos 663 · ler_resumo 611 · ler_tabela 581 · ler_minimos_itens 425 ·
+    ler_obs_itens 403 · ler_frescor_itens 376 · ler_mov_itens 351 · ler_saldo_itens 326 · ler_por_motivo 299 ·
+    ler_chamados 278 · ler_serie_mensal 235 · ler_ativos 197 · ler_retornos_manutencao 193 · ler_tipos_item 134 ·
+    ler_anotacoes 103 · ler_envios_manutencao 77 · ler_filial 66 · ler_devolucoes_fornecedor 64; e, medidos à parte (a
+    montagem medida não os chama: ler_serie_curta só em período curto, ler_tabela_total só quando a tabela trunca), n = 10,
+    "Tudo", Consolidado: ler_serie_curta 96 · ler_tabela_total 207. Nenhum acima de 2.500 ms (a régua escrita antes de medir).
+  "Período maior não lê linha a mais": as linhas de cada pedido de dados com "Tudo" = com a faixa inteira (todos iguais).
+  A cauda do as-of (fato 15), por EXPLAIN (ANALYZE, BUFFERS) no ensaio, só plano e tempos: rel_estoque_asof_filiais no
+    Consolidado, hoje: 20,1 ms (18.851 buffers, 1.564 linhas); em 2026-01-01: 8,0 ms (830 linhas). O tempo de um pedido da
+    porta é a página de 1.000 linhas projetada pela lista e serializada — não a reconstrução.

@@ -16,7 +16,33 @@
 
 # 1. O ROTEIRO DO JOHNNY — o que ficou com você
 
-⟨MEDIR-F68B⟩ o que está pendente (a Vercel, se não removida; nada mais se tudo fechou), o rollback, o `git diff --stat`.
+## 1.0 O que está pendente
+
+- **Apagar `VIEW_SESSION_SECRET` da Vercel — o único passo que ficou com você.** O app não lê mais essa variável desde a
+  v1.76.0, e a F68B a tirou do repositório; falta só o ambiente. A CLI da Vercel não está instalada nesta máquina (e
+  instalar dependência está fora da ordem), e o conector da Vercel devolveria os valores (cifrados) junto com os nomes —
+  por isso o agente não tocou na Vercel. Na pasta do projeto, com a CLI logada:
+
+  ```powershell
+  vercel env ls
+  ```
+
+  e, para cada ambiente em que `VIEW_SESSION_SECRET` aparecer:
+
+  ```powershell
+  vercel env rm VIEW_SESSION_SECRET production
+  ```
+
+  ```powershell
+  vercel env rm VIEW_SESSION_SECRET preview
+  ```
+
+  ```powershell
+  vercel env rm VIEW_SESSION_SECRET development
+  ```
+
+  Ela também pode ser apagada do seu `.env.local` (o agente não abre esse arquivo).
+- ⟨MEDIR-F68B⟩ o resto do que estiver pendente no fechamento.
 
 ## 1.1 O rollback — se o ao vivo pela porta der problema
 
@@ -60,8 +86,18 @@ trava da página projetada (sabotagem E); a contração no app (`contracao-visua
 
 # 3. Os números MEDIDOS × a ficha — e as divergências
 
-⟨MEDIR-F68B⟩ a tabela (a numeração, a montagem fora de `queries/`, as auxiliares invoker, o achado do catálogo, os tempos, a
-contração, os advisors).
+| a ficha / a ordem | medido / feito | |
+|---|---|---|
+| as migrations a partir da `0213`, a versão `1.77.0` | `0213`–`0216` (a expansão) e `0217` (a contração) | igual |
+| a montagem em `queries/relatorios/` | em `src/lib/relatorios/montagem/` | **divergência 1** (decisão 1: em `queries/` a fronteira exigiria ~10 exceções nominais — o explorador mediu 11 ofensores) |
+| as auxiliares `security definer` | `security INVOKER`, sem EXECUTE para ninguém | **divergência 2** (decisão 3: um EXECUTE dado por engano a `anon` não abre nada; a definer abriria a empresa que o chamador escolhesse) |
+| a empresa como parâmetro de `getSnapshotRelatorioV2` | sai da assinatura; vai para a fonte do operador | decisão 1 |
+| "~25 leituras" | 25 pedidos `ler_*` (22 por três auxiliares, 3 em `dados` direto) | §2 do plano |
+| as `rel_*_filiais` lidas pela porta como pelo operador | as duas de itens percorriam o catálogo INTEIRO — sem RLS na porta, a sessão de A via os itens de B | **o achado** (antes de qualquer apply; corrigido na própria `0215`, V18 e E6/E9 o provam) |
+| o teto de 3 s | ⟨MEDIR-F68B⟩ o pior caso por pedido, ensaio e produção | §5 |
+| as 7 linhas de `senha_tentativas` para `backups_migration` | não vão (IP sem finalidade; contadores de janela vencida) | decisão 12, ata |
+| `VIEW_SESSION_SECRET` fora da Vercel | a CLI não está instalada; o comando no §1.0 | decisão 13 |
+| o "antes" com a régua do operador | `09429438…` (ensaio) e `16c6bedd…` (produção), iguais pelo código da branch; em produção o dado da semana S andou à tarde (`f513e685…`) — a `main` e a branch dão o MESMO md5 no mesmo minuto | §0 do plano; `C-regua/main-agora-producao.json` |
 
 ---
 
@@ -74,7 +110,42 @@ F68B) e no §6 do [plano](PLAN-F68B.md).
 
 # 5. Os tempos — o pior caso de cada leitura como `anon` (decisão 6)
 
-⟨MEDIR-F68B⟩ a tabela por pedido (n, p50, p95, máx) no ensaio e em produção, contra a régua de 2,5 s.
+A régua, escrita antes de medir (decisão 6): o pior caso de CADA pedido, n ≥ 10, como `anon` pelo HTTP (PostgREST, a
+chave `anon`, a sessão da senha de fixture no ensaio e a de prova em produção), no Consolidado e na maior filial, com
+"Tudo" e com a faixa inteira (1900 → 2999), página de 1.000 — **abaixo de 2,5 s**. O máximo, em ms:
+
+| pedido | ensaio | produção |
+|---|---|---|
+| `ler_filiais` | 1.173 | ⟨MEDIR-F68B⟩ |
+| `ler_estado_atual` | 1.161 | ⟨MEDIR-F68B⟩ |
+| `ler_estado_asof` | 1.147 | ⟨MEDIR-F68B⟩ |
+| `ler_estornos` | 907 | ⟨MEDIR-F68B⟩ |
+| `ler_lanc_estornados` | 686 | ⟨MEDIR-F68B⟩ |
+| `ler_lancamentos` | 663 | ⟨MEDIR-F68B⟩ |
+| `ler_resumo` | 611 | ⟨MEDIR-F68B⟩ |
+| `ler_tabela` | 581 | ⟨MEDIR-F68B⟩ |
+| `ler_minimos_itens` | 425 | ⟨MEDIR-F68B⟩ |
+| `ler_obs_itens` | 403 | ⟨MEDIR-F68B⟩ |
+| `ler_frescor_itens` | 376 | ⟨MEDIR-F68B⟩ |
+| `ler_mov_itens` | 351 | ⟨MEDIR-F68B⟩ |
+| `ler_saldo_itens` | 326 | ⟨MEDIR-F68B⟩ |
+| `ler_por_motivo` | 299 | ⟨MEDIR-F68B⟩ |
+| `ler_chamados` | 278 | ⟨MEDIR-F68B⟩ |
+| `ler_serie_mensal` | 235 | ⟨MEDIR-F68B⟩ |
+| `ler_tabela_total` (à parte) | 207 | ⟨MEDIR-F68B⟩ |
+| `ler_ativos` | 197 | ⟨MEDIR-F68B⟩ |
+| `ler_retornos_manutencao` | 193 | ⟨MEDIR-F68B⟩ |
+| `ler_tipos_item` | 134 | ⟨MEDIR-F68B⟩ |
+| `ler_anotacoes` | 103 | ⟨MEDIR-F68B⟩ |
+| `ler_serie_curta` (à parte) | 96 | ⟨MEDIR-F68B⟩ |
+| `ler_envios_manutencao` | 77 | ⟨MEDIR-F68B⟩ |
+| `ler_filial` | 66 | ⟨MEDIR-F68B⟩ |
+| `ler_devolucoes_fornecedor` | 64 | ⟨MEDIR-F68B⟩ |
+
+`ler_serie_curta` e `ler_tabela_total` foram medidos à parte (n = 10, "Tudo", Consolidado): a montagem medida não os chama
+(a série curta é de período curto; o total, só quando a tabela trunca). A cauda do as-of (fato 15) por `EXPLAIN (ANALYZE,
+BUFFERS)` no ensaio: a reconstrução leva 8–20 ms; o tempo do pedido é a página de 1.000 linhas projetada e serializada.
+"Período maior não lê linha a mais": as linhas de cada pedido de dados com "Tudo" = com a faixa inteira.
 
 ---
 
@@ -86,7 +157,26 @@ F68B) e no §6 do [plano](PLAN-F68B.md).
 
 # 7. O apply
 
-⟨MEDIR-F68B⟩ ensaio, produção, o merge, o deploy, a senha de prova, a contração.
+## 7.1 O ensaio (`sgmvldiizsrjbxzzpmhh`) — [`G-apply/1-ensaio-apply.txt`](f68b-evidencias/G-apply/1-ensaio-apply.txt), [`2-ensaio-prova.txt`](f68b-evidencias/G-apply/2-ensaio-prova.txt)
+
+As quatro da expansão uma a uma pelo `apply_migration`, com o texto exato do SHA congelado `4e3b4ce1` (CI verde); depois de
+cada uma, o `md5` do `prosrc` e do comentário = o calculado do arquivo, o desenho (INVOKER/DEFINER, `search_path`, quem
+executa). As 121 funções fora da fase byte a byte (`94ec6084…`), as policies iguais (`cee318f5…`), `anon` só nas duas
+portas, os advisors iguais ao "antes", as 13 checagens iguais, o conferidor com 0 recusadas. A prova viva com uma senha
+de FIXTURE (criada pela função de gestão com as claims da conta admin ativa do ensaio, revogada no fim, a trilha com os
+dois eventos): **equivalência de ponta a ponta 28/28** (as 21 combinações e o período padrão do ao vivo) e o **pior caso de
+cada um dos 25 pedidos abaixo de 1,2 s** pelo HTTP como `anon` (n = 10; a régua é 2,5 s) — a tabela no §5.
+
+## 7.2 Produção (`pbtjcalbmepmrqzprusb`) — [`G-apply/4-producao-apply.txt`](f68b-evidencias/G-apply/4-producao-apply.txt)
+
+A mesma exatidão, migration a migration (19:20–19:23 UTC), a menos de 24 h do commit de cada uma. **A paridade do
+catálogo fecha**: o TSV de todas as funções é `d09e12f6…` nos dois bancos. As 121 de fora, as policies, `anon`, os
+advisors e as 13 checagens iguais ao "antes"; as 5 senhas e o contador antigo intocados. Com o app de antes no ar
+(v1.76.0): o smoke pela branch **115 OK · 1 aviso · 0 falha** (o pedido de leitura com token inventado recusado como
+"sessao", sem escrita), o conferidor **272 pontos · 114.445 linhas · 0 recusadas · 0 reprovados**. Nenhum `abrir` em
+produção até a prova com a senha de prova.
+
+## 7.3 ⟨MEDIR-F68B⟩ o merge, o deploy, a prova com a senha de prova, a contração.
 
 ---
 
