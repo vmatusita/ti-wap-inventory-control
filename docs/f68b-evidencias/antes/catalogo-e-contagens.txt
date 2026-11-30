@@ -1,0 +1,63 @@
+F68B — o "antes" dos dois bancos (30/11/2026, ~13:20–13:40 -03), pelo MCP da Supabase, SÓ LEITURA.
+Só contagens, nomes e textos de esquema, configurações e hashes. Instrumentos: docs/f68b-evidencias/instrumentos.sql.
+
+                                         PRODUÇÃO (pbtjcalbmepmrqzprusb)          ENSAIO (sgmvldiizsrjbxzzpmhh)
+status                                   ACTIVE_HEALTHY                           COMING_UP → ACTIVE_HEALTHY (restaurado antes da run)
+funções de public (n · secdef)           123 · 75                                 123 · 75
+md5 do TSV das funções (instr. 1)        0d347254b21687c05fad53879fb70689         0d347254b21687c05fad53879fb70689
+executáveis por anon                     relatorio_publico_abrir(p_slug text, p_senha text, p_origem text);
+                                         relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb)   (os mesmos 2 nos dois)
+policies public+storage (n · md5)        62 · cee318f577345f75dc06b99874b8a867    62 · cee318f577345f75dc06b99874b8a867
+policies que citam anon/public           0                                        0
+proconfig das portas                     abrir=search_path="",lock_timeout=500ms | dados=search_path="" | projetar=search_path=""  (iguais)
+rolconfig                                anon=statement_timeout=3s | authenticated=statement_timeout=8s |
+                                         authenticator=session_preload_libraries=supautils, safeupdate,statement_timeout=8s,lock_timeout=8s |
+                                         service_role=-   (iguais nos dois)
+ledger (linhas · última versão)          196 · 20261119120224                     209 · 20261119115306
+senhas_acesso scrypt · bcrypt            5 · 0                                    1 · 0
+senhas ativas · revogadas                5 · 0                                    0 · 1
+bcrypt ativas (o teto de 5 conta só estas) 0                                      0
+sessoes_visualizador total · abertas     0 · 0                                    0 · 0
+porta_tentativas                         0                                        4
+senha_tentativas                         7                                        0
+backups_migration                        0                                        0
+eventos_admin senha_criada/revogada      2                                        —
+empresas · filiais                       1 · 6                                    1 · 6
+ativos · movimentacoes                   1633 · 4032                              1606 · 3245
+lancamentos_item · anotacoes             519 · 66                                 35 · 0
+relatorios_gerados · itens · tipos_item  15 · 25 · 10                             —
+
+pg_stat_statements (track=top; desde o último restart do banco)
+  PRODUÇÃO  registrar_tentativa_senha  service_role 16 chamadas (média 13,6 ms, máx 42,5)  ← o T0 da contração (= o da F68)
+                                       postgres 5 (scripts/MCP; fora da condição)
+            relatorio_publico_dados    anon 112 (média 22,9 ms, máx 193,5) · postgres 8
+            relatorio_publico_abrir    postgres 6 (nenhuma por anon)
+  ENSAIO    nenhuma forma de registrar_tentativa_senha nem de relatorio_publico_* — o ensaio foi PAUSADO e restaurado
+            (30/11), e o restart zerou o pg_stat_statements: a janela do ensaio é 0 (service_role) desde o restart.
+
+As 13 checagens (checagens_integridade_nucleo(); SÓ chave, total — nunca a amostra)
+  chave                          PRODUÇÃO   ENSAIO
+  arquivo_termo_orfao                3         0
+  ativo_filial_inativa               0         0
+  backup_orfao                      12         0
+  conflito_entre_filiais            57         0     ← ⚠ o fato 3 dizia 59: o dado de produção ANDOU (para baixo) desde
+                                                       a F67C/F68, sem a fase. A linha travada desta fase é 57.
+  conta_sem_perfil                   0         0
+  detentor_em_estado_sem_dono        1         0
+  kit_motivo_orfao                   0         0
+  operador_sem_filial                0         1
+  patrimonio_duplicado               0         0
+  pendencia_de_estornada             0         0
+  perfil_sem_conta                   0         0
+  reserva_aberta                     0         0
+  termo_sem_arquivo                  0         0
+
+Advisors de SEGURANÇA (por nível e nome) — iguais nos dois
+  INFO rls_enabled_no_policy 8 (ambiente, backups_migration, empresas, plataforma_admins, porta_tentativas,
+       senha_tentativas, senhas_acesso, sessoes_visualizador)
+  WARN anon_security_definer_function_executable 2 (as duas portas — declaradas)
+  WARN authenticated_security_definer_function_executable 42
+  WARN auth_leaked_password_protection 1 (configuração do Auth, não de esquema; o fato 2 não o contava)
+  ERROR 0
+Advisors de PERFORMANCE (produção)
+  INFO unindexed_foreign_keys 38 · INFO no_primary_key 1 · INFO unused_index 8 · WARN multiple_permissive_policies 1
