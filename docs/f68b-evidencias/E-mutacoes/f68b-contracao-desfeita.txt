@@ -1,0 +1,8 @@
+# mutação f68b-contracao-desfeita → empresa_no_vocabulario.sql (espera ✗ 5c) — mesa PGlite, 2026-11-30T17:28Z
+extra aplicado: <scratchpad>/mut/f68b-contracao-desfeita.sql
+extra aplicado: <scratchpad>/mut/f68b-contracao-desfeita.prova.sql
+   ✗ 5c a contração da porta antiga: registrar_tentativa_senha e senha_tentativas NÃO existem (0217, F68B) — de pé: a função: 1 de 2 fora da regra
+   ✓ 6e nas exceções a origem de cada x.empresa_id é PROVADA no comando: a variável de registro, o apelido de subselect e o new/old sem gatilho no kit acusam; o apelido declarado no comando passa; maiúsculas não escondem; distinct from não declara tab
+   FIM empresa_no_vocabulario: 16 asserções, 1 falhas
+roteiros: 1 · ✓ 15 · ✗ 1 · erros 0 · 0.9s
+✗ empresa_no_vocabulario: ✗ 5c a contração da porta antiga: registrar_tentativa_senha e senha_tentativas NÃO existem (0217, F68B) — de pé: a função: 1 de 2 fora da regra

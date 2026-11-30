@@ -364,7 +364,13 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // revogada de anon (4b — o par), a diagonal tirada de dados (V5), uma chave de pessoa na lista branca (V8a), o
     // vencimento e a revogação ignorados (V6b, V6a), o teto por empresa removido (V9b), uma recusa com outra cara (V3) e a
     // guarda de admin da empresa removida da gestão (V10a). 188 + 9 = 197, sem folga.
-    expect(MUTACOES.length).toBeLessThanOrEqual(197)
+    // ⚠ O TETO SUBIU DE 197 PARA 205 NA F68B (30/11/2026; PLAN-F68B, decisão 17), no número EXATO. O relatório ao vivo
+    // pela porta escreveu uma mutação por classe de trava desta fase que nenhum teste de mesa já derruba, cada uma medida
+    // DETECTADA na mesa PGlite antes do push (docs/f68b-evidencias/E-mutacoes/): o filtro de empresa tirado de uma
+    // auxiliar (V14), uma coluna de pessoa numa auxiliar (V16), a conferência da filial tirada (V13), a validação do
+    // período tirada (V17), a senha revogada aceita só nas leituras (V15), a ordem de uma leitura trocada (E4 de
+    // f68b_equivalencia.sql), uma auxiliar executável por anon (4c) e a contração desfeita (5c). 197 + 8 = 205, sem folga.
+    expect(MUTACOES.length).toBeLessThanOrEqual(205)
   })
 
   it('os `id` são únicos', () => {

@@ -20,6 +20,15 @@
 // USO
 //   NODE_OPTIONS=--conditions=react-server npx tsx --env-file=.env.local scripts/perf/regua-snapshot.mts \
 //     --alvo=ensaio|producao [--saida=docs/f68b-evidencias/...json]
+//
+//   …e a ponta da PORTA (decisões 6, 10 e 18): a mesma linha com `--porta [--slug=wap] [--repeticoes=10]` e a senha de
+//   visualização em F68B_SENHA_PORTA (a de fixture no ensaio; a de prova em produção — gerada na hora, só na chamada).
+//   O script ABRE a sessão pela porta (`relatorio_publico_abrir`, como anon, pelo HTTP), guarda o token SÓ na memória,
+//   e no fim a ENCERRA (`encerrar`). Imprime, sem valor: (a) por combinação, o md5 da porta e o do operador, projetados
+//   pela mesma lista, e se são iguais; (b) por pedido, n, p50, p95 e o máximo do tempo de cada chamada HTTP
+//   (`--repeticoes` montagens do Consolidado e da maior filial, com "Tudo" e com a faixa inteira 1900→2999), contra o
+//   teto de 2,5 s; (c) por pedido, as linhas lidas com "Tudo" e com a faixa inteira (período maior não lê linha a mais);
+//   (d) por pedido, quantas respostas e linhas passaram pela forma estrita (`lerPorta` faz o safeParse de cada uma).
 // =============================================================================
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -31,6 +40,11 @@ import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../../src/lib/types/database'
 import { getSnapshotRelatorioV2 } from '../../src/lib/relatorios/montagem/snapshot'
 import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador'
+import { fonteDaPorta } from '../../src/lib/relatorios/fonte-porta'
+import { abrirPorta, lerPorta, pedirPorta } from '../../src/lib/supabase/publico'
+import { FORMA_SNAPSHOT } from '../../src/lib/queries/formas/relatorios-gerados'
+import { LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista } from '../../src/lib/relatorios/lista-branca-porta'
+import { resolverPeriodo } from '../../src/lib/relatorios/periodo'
 import { recorteDe } from '../../src/lib/auth/recorte-leitura'
 import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 import { idsDeFiliais } from '../formas/filiais-da-matriz'
@@ -142,6 +156,13 @@ async function montarOperador(slug: string, p: { de: string; ate: string }, incl
   )
 }
 
+const modoPorta = process.argv.includes('--porta')
+if (modoPorta) {
+  await medirPorta()
+  await db.auth.signOut()
+  process.exit(0)
+}
+
 type Linha = { combinacao: string; md5: string; bytes: number; md5_sem_pendencias: string; pendencias: number }
 const linhas: Linha[] = []
 const inicio = Date.now()
@@ -178,3 +199,157 @@ if (saida) {
   console.log(`[regua] gravado ${saida}`)
 }
 await db.auth.signOut()
+
+// ---------------------------------------------------------------------------
+// 5. A PONTA DA PORTA (--porta) — a equivalência de ponta a ponta, os tempos por pedido e as formas
+// ---------------------------------------------------------------------------
+async function medirPorta() {
+  const senhaPorta = process.env.F68B_SENHA_PORTA ?? ''
+  if (senhaPorta.length < 12) recusar('F68B_SENHA_PORTA ausente ou curta (a senha de visualização da prova).')
+  const slugEmpresa = opcao('slug') || 'wap'
+  if (!/^[a-z0-9-]{1,40}$/.test(slugEmpresa)) recusar('--slug fora do formato.')
+  const repeticoes = Number(opcao('repeticoes') || '10')
+  if (!Number.isInteger(repeticoes) || repeticoes < 10 || repeticoes > 30) recusar('--repeticoes entre 10 e 30 (n ≥ 10).')
+  // a porta chama `relatorio_publico_*` pelo client público do app, que lê NEXT_PUBLIC_* na hora da chamada: aponta-o para
+  // o MESMO projeto do alvo (só neste processo; o arquivo não muda). Em produção, NEXT_PUBLIC_* do .env.local é o ensaio.
+  process.env.NEXT_PUBLIC_SUPABASE_URL = url
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = anon
+
+  // O RELÓGIO e o CONTADOR de cada chamada à porta: o tempo HTTP inteiro (cabeçalho + corpo), as linhas e as respostas,
+  // por pedido e por fase. O corpo é lido em memória só para CONTAR linhas — nada dele é impresso nem gravado.
+  type Medida = { ms: number[]; respostas: number; linhas: number }
+  const medidas = new Map<string, Medida>()
+  let fase = 'equivalencia'
+  const fetchOriginal = globalThis.fetch
+  globalThis.fetch = (async (entrada: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    const alvoUrl = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
+    if (!alvoUrl.includes('/rest/v1/rpc/relatorio_publico_dados')) return fetchOriginal(entrada, init)
+    let pedido = '?'
+    try {
+      pedido = String(JSON.parse(String(init?.body ?? '{}')).p_pedido ?? '?')
+    } catch {
+      /* corpo que não é JSON: fica '?' */
+    }
+    const t0 = performance.now()
+    const resposta = await fetchOriginal(entrada, init)
+    const texto = await resposta.clone().text()
+    const ms = performance.now() - t0
+    let n = 0
+    try {
+      const corpo = JSON.parse(texto) as { linhas?: unknown[] }
+      n = Array.isArray(corpo.linhas) ? corpo.linhas.length : 0
+    } catch {
+      /* fora da forma: o lerPorta reprova */
+    }
+    const chave = `${fase}\t${pedido}`
+    const m = medidas.get(chave) ?? { ms: [], respostas: 0, linhas: 0 }
+    m.ms.push(ms)
+    m.respostas += 1
+    m.linhas += n
+    medidas.set(chave, m)
+    return resposta
+  }) as typeof fetch
+
+  // A SESSÃO: aberta pela porta, como anon, pelo HTTP; o token vive só nesta variável
+  const aberta = await abrirPorta(slugEmpresa, senhaPorta, 'regua-f68b')
+  if (aberta.tipo !== 'aberta') recusar(`a porta não abriu (${aberta.tipo}).`)
+  const token = aberta.sessao
+  console.log('[regua] porta: sessão aberta (o token fica na memória)')
+
+  const resultado: Record<string, unknown> = { alvo, ref: refDe(url), head: sha, src_sujo: sujo, medido_em: new Date().toISOString() }
+  try {
+    // (a) A EQUIVALÊNCIA — as 21 combinações, as duas pontas no mesmo minuto
+    const equivalencia: { combinacao: string; md5_porta: string; md5_operador: string; bytes: number; igual: boolean }[] = []
+    for (const p of PERIODOS) {
+      for (const e of escopos) {
+        const periodo = { de: p.de, ate: p.ate, rotulo: 'régua F68B' }
+        const daPorta = await getSnapshotRelatorioV2(fonteDaPorta(slugEmpresa, token), recorteDe(null), e.slug, periodo, false)
+        const doOperador = await montarOperador(e.slug, p, false)
+        const pp = projetarPelaLista(daPorta, LISTA_DO_SNAPSHOT)
+        const po = projetarPelaLista(doOperador, LISTA_DO_SNAPSHOT)
+        // o que a página faz com o da porta: cabe na lista e passa pela forma do snapshot (lança se não)
+        if (!cabeNaLista(pp, LISTA_DO_SNAPSHOT)) throw new Error(`${e.rotulo}·${p.rotulo}: o snapshot da porta não cabe na lista`)
+        FORMA_SNAPSHOT.parse(completarParaRender(pp))
+        const jp = canonico(pp)
+        const jo = canonico(po)
+        equivalencia.push({ combinacao: `${e.rotulo}·${p.rotulo}`, md5_porta: md5(jp), md5_operador: md5(jo), bytes: Buffer.byteLength(jp), igual: jp === jo })
+        console.log(`[regua] porta ${e.rotulo}·${p.rotulo} ${md5(jp)} ${jp === jo ? '= operador' : '≠ operador ' + md5(jo)}`)
+      }
+    }
+    resultado.equivalencia = equivalencia
+    resultado.equivalencia_iguais = `${equivalencia.filter((x) => x.igual).length}/${equivalencia.length}`
+
+    // (b)(c) OS TEMPOS — o Consolidado e a MAIOR filial (a de mais ativos), "Tudo" e a faixa inteira, n montagens cada,
+    // mais as leituras da própria página (as filiais e os tipos de item)
+    const contagens: { rotulo: string; slug: string; ativos: number }[] = []
+    for (const [i, f] of (lidas.data ?? []).entries()) {
+      const { count } = await db.from('ativos').select('id', { count: 'exact', head: true }).eq('filial_id', f.id)
+      contagens.push({ rotulo: `filial#${i + 1}`, slug: f.slug, ativos: count ?? 0 })
+    }
+    const maior = [...contagens].sort((a, b) => b.ativos - a.ativos)[0]
+    if (!maior) recusar('nenhuma filial ativa para medir.')
+    const tudo = resolverPeriodo({ preset: 'tudo' })
+    const faixas = [
+      { rotulo: 'Tudo', de: tudo.de, ate: tudo.ate },
+      { rotulo: 'Faixa', de: '1900-01-01', ate: '2999-12-31' },
+    ]
+    for (const escopo of [{ rotulo: 'geral', slug: 'geral' }, { rotulo: maior.rotulo, slug: maior.slug }]) {
+      for (const f of faixas) {
+        for (let r = 0; r < repeticoes; r++) {
+          fase = `tempos\t${escopo.rotulo}\t${f.rotulo}\t${r}`
+          const fonte = fonteDaPorta(slugEmpresa, token)
+          await Promise.all([fonte.listarFiliais(), lerPorta('ler_tipos_item', slugEmpresa, token, {})])
+          await getSnapshotRelatorioV2(fonte, recorteDe(null), escopo.slug, { de: f.de, ate: f.ate, rotulo: f.rotulo }, false)
+        }
+      }
+    }
+    fase = 'fim'
+    const pct = (xs: number[], q: number) => {
+      const o = [...xs].sort((a, b) => a - b)
+      return Math.round(o[Math.min(o.length - 1, Math.ceil(q * o.length) - 1)]!)
+    }
+    const porPedido = new Map<string, number[]>()
+    const linhasPorFaixa = new Map<string, { Tudo: number; Faixa: number }>()
+    const formas = new Map<string, { respostas: number; linhas: number }>()
+    for (const [chave, m] of medidas) {
+      const partes = chave.split('\t')
+      const pedido = partes[partes.length - 1]!
+      const fz = formas.get(pedido) ?? { respostas: 0, linhas: 0 }
+      fz.respostas += m.respostas
+      fz.linhas += m.linhas
+      formas.set(pedido, fz)
+      if (partes[0] !== 'tempos') continue
+      porPedido.set(pedido, [...(porPedido.get(pedido) ?? []), ...m.ms])
+      // as linhas da PRIMEIRA montagem do Consolidado em cada faixa
+      if (partes[1] === 'geral' && partes[3] === '0') {
+        const lf = linhasPorFaixa.get(pedido) ?? { Tudo: 0, Faixa: 0 }
+        lf[partes[2] as 'Tudo' | 'Faixa'] += m.linhas
+        linhasPorFaixa.set(pedido, lf)
+      }
+    }
+    const TETO_MS = 2500
+    const tempos = [...porPedido.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([pedido, ms]) => ({ pedido, n: ms.length, p50_ms: pct(ms, 0.5), p95_ms: pct(ms, 0.95), max_ms: Math.round(Math.max(...ms)) }))
+    resultado.tempos = { escopos: ['geral', `${maior.rotulo} (a maior: ${maior.ativos} ativos)`], periodos: faixas, repeticoes, teto_ms: TETO_MS, por_pedido: tempos }
+    resultado.acima_do_teto = tempos.filter((t) => t.max_ms >= TETO_MS).map((t) => t.pedido)
+    resultado.linhas_tudo_x_faixa = [...linhasPorFaixa.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([pedido, l]) => ({ pedido, ...l, igual: l.Tudo === l.Faixa }))
+    resultado.formas = [...formas.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([pedido, f]) => ({ pedido, ...f }))
+    for (const t of tempos) console.log(`[regua] tempo ${t.pedido.padEnd(26)} n=${t.n} p50=${t.p50_ms} p95=${t.p95_ms} max=${t.max_ms} ms`)
+    console.log(`[regua] equivalência ${resultado.equivalencia_iguais} · acima de ${TETO_MS} ms: ${(resultado.acima_do_teto as string[]).join(', ') || 'nenhum'}`)
+  } finally {
+    // a sessão de prova sai encerrada, dê certo ou não
+    try {
+      const fim = await pedirPorta('encerrar', slugEmpresa, token)
+      console.log(`[regua] porta: sessão encerrada (${'ok' in fim && fim.ok ? 'ok' : 'recusa'})`)
+    } catch (erro) {
+      console.log(`[regua] porta: o encerrar falhou (${erro instanceof Error ? erro.message.slice(0, 80) : 'erro'})`)
+    }
+    globalThis.fetch = fetchOriginal
+  }
+  if (saida) {
+    mkdirSync(dirname(join(RAIZ, saida)), { recursive: true })
+    writeFileSync(join(RAIZ, saida), JSON.stringify(resultado, null, 2) + '\n')
+    console.log(`[regua] gravado ${saida}`)
+  }
+}

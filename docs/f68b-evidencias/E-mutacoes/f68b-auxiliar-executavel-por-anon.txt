@@ -1,0 +1,9 @@
+# mutação f68b-auxiliar-executavel-por-anon → catalogo_secdef.sql (espera ✗ 4c) — mesa PGlite, 2026-11-30T17:28Z
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-executavel-por-anon.sql
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-executavel-por-anon.prova.sql
+   ✗ 4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC) — relatorio_publico_ler_ativos (anon a executa): 1 de 3 fora da regra
+   ✗ 6a toda INVOKER alcançável por anon está declarada nominalmente — não declarada(s): relatorio_publico_ler_ativos: 1 de 51 fora da regra
+   FIM catalogo_secdef: 19 asserções, 2 falhas
+roteiros: 1 · ✓ 17 · ✗ 2 · erros 0 · 0.2s
+✗ catalogo_secdef: ✗ 4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC) — relatorio_publico_ler_ativos (anon a executa): 1 de 3 fora da
+✗ catalogo_secdef: ✗ 6a toda INVOKER alcançável por anon está declarada nominalmente — não declarada(s): relatorio_publico_ler_ativos: 1 de 51 fora da regra

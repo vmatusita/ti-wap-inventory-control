@@ -231,7 +231,8 @@ const ROTAS = [
         // a porta nova
         { rota: '/r/wap/relatorios/acesso', esperado: 'publica', area: 'porta pública · a entrada por senha (F68)', marcadores: MARCADORES_LOGIN },
         { rota: '/r/wap/relatorios/gerados', esperado: 'porta-entrada', area: 'porta pública · gerados sem sessão (F68)' },
-        { rota: '/r/wap/relatorios/geral', esperado: 'porta-entrada', area: 'porta pública · ao vivo sem sessão (F68)' },
+        // F68B — desde a v1.77.0 esta rota É o relatório ao vivo pela porta (o Consolidado); sem a sessão, a entrada
+        { rota: '/r/wap/relatorios/geral', esperado: 'porta-entrada', area: 'porta pública · ao vivo sem sessão (F68 · F68B)' },
         { rota: '/r/f68-smoke-inexistente/relatorios/acesso', esperado: 'nao-encontrada', area: 'porta pública · empresa inexistente (F68)' },
       ]),
   // F55 — a sonda sem sessão. NÃO usa `checarRota`: não é HTML com marcador,
@@ -425,16 +426,21 @@ async function parteA() {
     const { status, detalhe } = entrada.propria ? await checarSaude(entrada) : await checarRota(entrada)
     registrar('A', entrada.rota, entrada.area, status, detalhe)
   }
-  const porta = await checarPortaComTokenInvalido()
+  const porta = await checarPortaComTokenInvalido('sessao', {})
   registrar('A', 'rpc/relatorio_publico_dados', 'porta pública · token inválido pela chave anon (F68)', porta.status, porta.detalhe)
+  // F68B — um pedido de LEITURA do relatório ao vivo, com o mesmo token inventado: a sessão é conferida ANTES dos
+  // argumentos, da filial e da leitura — a recusa é a mesma, e nada é lido. (Antes do apply da 0216 o pedido está fora
+  // da lista fechada, e a resposta também é a recusa da sessão: o check vale nos dois lados do apply.)
+  const leitura = await checarPortaComTokenInvalido('ler_estado_atual', { filial: 'geral' })
+  registrar('A', 'rpc/relatorio_publico_dados', 'porta pública · pedido de leitura com token inválido (F68B)', leitura.status, leitura.detalhe)
 }
 
 // F68 — A PORTA DO BANCO, PELA CHAVE PÚBLICA, COM UM TOKEN QUE NÃO EXISTE. `relatorio_publico_dados` é uma das duas
 // funções de public executáveis por `anon`; com um token inventado ela TEM de responder a recusa da sessão — e nada
-// mais. Leitura pura (o pedido `sessao` não escreve; `relatorio_publico_abrir`, que escreve o contador e a sessão, NUNCA
-// é chamada pelo smoke). Não há prova positiva da porta em produção: não existe senha de visualização bcrypt lá até o
-// Johnny criar, e a senha só do smoke é da F73.
-async function checarPortaComTokenInvalido() {
+// mais. Leitura pura (nenhum pedido além de `encerrar` escreve, e o smoke não o usa; `relatorio_publico_abrir`, que
+// escreve o contador e a sessão, NUNCA é chamada pelo smoke). Não há prova positiva da porta agendada: a senha só do
+// smoke é da F73 (a prova positiva da F68B foi a da senha de prova, na janela da fase).
+async function checarPortaComTokenInvalido(pedido, args) {
   if (!urlSupabase || !chaveAnon) {
     return { status: FALHA, detalhe: 'sem SMOKE_SUPABASE_URL/SMOKE_SUPABASE_ANON_KEY — a recusa da porta não foi conferida' }
   }
@@ -443,7 +449,7 @@ async function checarPortaComTokenInvalido() {
     resposta = await fetch(`${urlSupabase.replace(/\/+$/, '')}/rest/v1/rpc/relatorio_publico_dados`, {
       method: 'POST',
       headers: { apikey: chaveAnon, authorization: `Bearer ${chaveAnon}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ p_sessao: 'smoke-f68-token-que-nao-existe', p_slug: 'wap', p_pedido: 'sessao', p_args: {} }),
+      body: JSON.stringify({ p_sessao: 'smoke-f68-token-que-nao-existe', p_slug: 'wap', p_pedido: pedido, p_args: args }),
       signal: AbortSignal.timeout(TIMEOUT_HTTP_MS),
     })
   } catch (erro) {

@@ -4178,6 +4178,160 @@ const F68_PORTA_PUBLICA = [
   },
 ]
 
+// =====================================================================================================================
+// F68B (30/11/2026) — O RELATÓRIO AO VIVO PELA PORTA (docs/PLAN-F68B.md, decisão 17). Uma mutação por classe de trava
+// desta fase que nenhum teste de mesa já derruba (a mesa lê o DISCO; estas mudam o BANCO): o filtro de empresa tirado de
+// uma auxiliar (a diagonal POR LINHA), uma coluna de pessoa numa auxiliar, a conferência da filial tirada, a validação do
+// período tirada, a sessão revogada aceita SÓ nos pedidos de leitura (a V6a, do pedido `sessao`, fica verde — a V15 é a
+// única que a vê), a ordem de uma leitura trocada (a equivalência), uma auxiliar executável por anon e a contração
+// desfeita. Cada uma medida DETECTADA na mesa PGlite antes do push (docs/f68b-evidencias/E-mutacoes/).
+// As auxiliares nascem `create function` (0213–0215): mutarFuncaoSemReplace. `dados` é o `create or replace` da 0216:
+// mutarFuncao.
+// =====================================================================================================================
+const AUX_ATIVOS = 'public.relatorio_publico_ler_ativos(text, uuid, smallint, smallint[], jsonb)'
+const AUX_MOVIMENTACOES = 'public.relatorio_publico_ler_movimentacoes(text, uuid, smallint, smallint[], jsonb)'
+const AUX_ITENS = 'public.relatorio_publico_ler_itens(text, uuid, smallint, smallint[], jsonb)'
+const DADOS = 'public.relatorio_publico_dados(text, text, text, jsonb)'
+/** @type {Mutacao[]} */
+const F68B_AO_VIVO = [
+  {
+    id: 'f68b-auxiliar-sem-o-filtro-de-empresa',
+    roteiro: 'isolamento_viewer.sql',
+    classe: 'diagonal-por-linha-aberta',
+    derruba: ['V14'],
+    porque:
+      'O lote de ativos pedido POR ID deixa de filtrar pela empresa da sessão. Um id de outra empresa (lido num cursor, num log, adivinhado) voltaria com patrimônio, marca e modelo — a diagonal por linha que a ficha F68B exige de toda leitura que recebe id.',
+    sql: mutarFuncaoSemReplace(
+      AUX_ATIVOS,
+      `             where a.empresa_id = p_empresa
+               and a.id = any (v_ids)`,
+      `             where true  ${MARCA}
+               and a.id = any (v_ids)`,
+      'f68b-auxiliar-sem-o-filtro-de-empresa',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${AUX_ATIVOS}'::regprocedure) like '%where true  -- MUTAÇÃO%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-auxiliar-com-coluna-de-pessoa',
+    roteiro: 'isolamento_viewer.sql',
+    classe: 'pessoa-na-leitura',
+    derruba: ['V16'],
+    porque:
+      'A leitura dos lançamentos de item passa a devolver o colaborador no lugar da observação — sob uma chave que a lista branca deixa sair. A projeção por chave não pega (a chave é permitida); só a varredura de VALOR com a fixture que tem pessoa pega o nome de quem retirou o item saindo pela chave pública.',
+    sql: mutarFuncaoSemReplace(
+      AUX_ITENS,
+      `                     'observacao', l.observacao, 'estorna_id', l.estorna_id,`,
+      `                     'observacao', l.colaborador, 'estorna_id', l.estorna_id,  ${MARCA}`,
+      'f68b-auxiliar-com-coluna-de-pessoa',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${AUX_ITENS}'::regprocedure) like '%''observacao'', l.colaborador%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-dados-sem-conferir-a-filial',
+    roteiro: 'isolamento_viewer.sql',
+    classe: 'filial-atravessando',
+    derruba: ['V13'],
+    porque:
+      'relatorio_publico_dados deixa de conferir que a filial pedida é da empresa da sessão. As rel_*_filiais recebem o recorte pelo id e não sabem de empresa — a sessão de A, com o id de uma filial de B, leria o resumo e as séries de B.',
+    sql: mutarFuncao(
+      DADOS,
+      `      if not exists (select 1 from public.filiais f where f.empresa_id = v_empresa and f.id = v_filial) then`,
+      `      if false then  ${MARCA}`,
+      'f68b-dados-sem-conferir-a-filial',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${DADOS}'::regprocedure) not like '%f.empresa_id = v_empresa and f.id = v_filial%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-dados-sem-validar-o-periodo',
+    roteiro: 'isolamento_viewer.sql',
+    classe: 'argumento-sem-faixa',
+    derruba: ['V17'],
+    porque:
+      'relatorio_publico_dados deixa de recusar o período invertido (de depois de ate). A leitura roda com o argumento fora da faixa em vez da recusa "argumentos" — a validação ANTES de qualquer leitura é o que mantém a porta de anon previsível (e barata) diante de chamada forjada.',
+    sql: mutarFuncao(
+      DADOS,
+      `      if (v_args ->> 'de') > (v_args ->> 'ate') then`,
+      `      if false then  ${MARCA}`,
+      'f68b-dados-sem-validar-o-periodo',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${DADOS}'::regprocedure) not like '%(v_args ->> ''de'') > (v_args ->> ''ate'')%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-senha-revogada-aceita-nas-leituras',
+    roteiro: 'isolamento_viewer.sql',
+    classe: 'sessao-eterna',
+    derruba: ['V15'],
+    porque:
+      'A conferência da senha ativa passa a valer só para os pedidos antigos: nos pedidos de leitura do ao vivo, a sessão de uma senha revogada continua lendo. A V6a (pelo pedido sessao) fica verde — o relatório ao vivo de quem perdeu o acesso seguiria atualizando a cada 60 s por até 24 h.',
+    sql: mutarFuncao(
+      DADOS,
+      `   where sa.id = v_senha_id and sa.ativa and sa.hash like '${CIFRAO}2%';`,
+      `   where sa.id = v_senha_id and (sa.ativa or left(p_pedido, 4) = 'ler_') and sa.hash like '${CIFRAO}2%';  ${MARCA}`,
+      'f68b-senha-revogada-aceita-nas-leituras',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${DADOS}'::regprocedure) like '%sa.ativa or left(p_pedido, 4) = ''ler_''%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-leitura-com-a-ordem-trocada',
+    roteiro: 'f68b_equivalencia.sql',
+    classe: 'equivalencia-quebrada',
+    derruba: ['E4'],
+    porque:
+      'A leitura das três tabelas do período devolve as linhas em data crescente. A montagem é a mesma, mas a tabela do visualizador sairia em outra ordem que a do operador (e o corte das 500 linhas pegaria outras) — o "mesmo relatório" deixaria de ser o mesmo sem nenhum teste de forma perceber.',
+    sql: mutarFuncaoSemReplace(
+      AUX_MOVIMENTACOES,
+      `    select coalesce(jsonb_agg(x.l order by x.data desc, x.created_at desc, x.id desc), '[]'::jsonb), count(*)`,
+      `    select coalesce(jsonb_agg(x.l order by x.data, x.created_at desc, x.id desc), '[]'::jsonb), count(*)  ${MARCA}`,
+      'f68b-leitura-com-a-ordem-trocada',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('${AUX_MOVIMENTACOES}'::regprocedure) like '%order by x.data, x.created_at desc%'`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-auxiliar-executavel-por-anon',
+    roteiro: 'catalogo_secdef.sql',
+    classe: 'porta-de-anon-alargada',
+    derruba: ['4c'],
+    porque:
+      'Uma auxiliar de leitura ganha EXECUTE para anon "para testar". Ela é INVOKER e recebe a empresa por PARÂMETRO — chamada direto pelo PostgREST, sem passar pela sessão de dados, a empresa seria a que quem chama escrever. A 4a não a vê (só olha as DEFINER); a 4c existe para isso.',
+    sql: `grant execute on function ${AUX_ATIVOS} to anon;  ${MARCA}`,
+    prova: {
+      sql: `select has_function_privilege('anon', '${AUX_ATIVOS}'::regprocedure, 'execute')`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f68b-contracao-desfeita',
+    roteiro: 'empresa_no_vocabulario.sql',
+    classe: 'contracao-desfeita',
+    derruba: ['5c'],
+    porque:
+      'O contador de tentativas por IP da porta antiga volta ao banco (uma migration que o recrie, um rollback parcial). Uma função service_role sem chamador e sem empresa reapareceria no catálogo — a contração da F68B existe para que ela não volte.',
+    sql: `create function public.registrar_tentativa_senha(p_ip text, p_max integer, p_janela integer) returns boolean language sql as ${CIFRAO}${CIFRAO} select true ${CIFRAO}${CIFRAO};  ${MARCA}`,
+    prova: {
+      sql: `select to_regprocedure('public.registrar_tentativa_senha(text, integer, integer)') is not null`,
+      espera: 't',
+    },
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -4206,6 +4360,7 @@ export const MUTACOES = [
   ...F67B_STORAGE,
   ...F67C_ESCRITA,
   ...F68_PORTA_PUBLICA,
+  ...F68B_AO_VIVO,
 ]
 
 /**
