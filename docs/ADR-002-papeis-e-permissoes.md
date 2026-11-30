@@ -742,8 +742,7 @@ peças, devolve `dados` ao corpo da `0212`, derruba as auxiliares) e só então 
 - **Negativas / custo:** (a) a porta devolve ids internos da empresa a quem tem uma sessão (item 2 acima); (b) o texto livre
   sai, como nos gerados; (c) cada aba aberta refaz todas as leituras a cada 60 s (`ViewerAutoRefresh`) — o custo por render é
   medido; o contador da porta só pesa em `abrir`; (d) a leitura mais cara do conjunto (o as-of, com a cauda de ~3,2 s do
-  fato 15) é a que mais perto do teto de 3 s do papel `anon` chega — ⟨MEDIR-F68B⟩ o pior caso de cada pedido, no ensaio e
-  em produção, e o que se fez onde passou de 2,5 s; (e) as auxiliares não são executáveis por ninguém, então não entram na conta dos advisors de `anon` — o número vivo dos advisors é do relatório da fase.
+  fato 15) é a que mais perto do teto de 3 s do papel `anon` chega — medido em 30/11/2026: no ensaio, dentro da montagem (n = 10, Consolidado e a maior filial, com "Tudo" e com a faixa 1900→2999), o pior caso de cada um dos 25 pedidos ficou abaixo de 1,2 s (máx 1.173 ms); em produção, no banco (`pg_stat_statements`, as 2.633 chamadas da porta como `anon`), média 44,1 ms e máximo 402,5 ms — o teto de 3 s nunca foi tocado; cada pedido em série (n = 10) ficou abaixo de 364 ms no pior caso (o mais lento, `ler_tabela`); e a PÁGINA do ao vivo no app no ar teve, no Consolidado, p50 902 ms e máximo 1.458 ms e, numa filial, p50 432 ms e máximo 440 ms. Numa rodada da máquina do agente com a montagem concorrente, 5 pedidos passaram de 2,5 s no HTTP (máx 5,0 s, até `ler_filiais`, uma consulta trivial): é fila da concorrência da própria montagem, não execução da função (detalhe em `RELATORIO-F68B.md`); (e) as auxiliares não são executáveis por ninguém, então não entram na conta dos advisors de `anon` — o número vivo dos advisors é do relatório da fase.
 
 ### 21.6 O que **não** foi criado, de propósito
 

@@ -434,9 +434,9 @@ montado pela `LISTA_DO_SNAPSHOT` antes de passar qualquer prop.
 ### O que ainda não está medido
 
 - O pior caso de tempo de CADA pedido como `anon`, pelo HTTP, no Consolidado e na maior filial, com "Tudo" e com a faixa
-  inteira (n ≥ 10, teto 2,5 s): ⟨MEDIR-F68B⟩ a tabela pedido a pedido, no ensaio e em produção (`scripts/perf/regua-snapshot.mts --porta`).
+  inteira (n ≥ 10, teto 2,5 s; `scripts/perf/regua-snapshot.mts --porta`), medido em 30/11/2026: no ensaio, dentro da montagem (n = 10, Consolidado e a maior filial, com "Tudo" e com a faixa 1900→2999), o pior caso de cada um dos 25 pedidos ficou abaixo de 1,2 s (máx 1.173 ms); em produção, no banco (`pg_stat_statements`, as 2.633 chamadas da porta como `anon`), média 44,1 ms e máximo 402,5 ms — o teto de 3 s nunca foi tocado; cada pedido em série (n = 10) ficou abaixo de 364 ms no pior caso (o mais lento, `ler_tabela`); e a PÁGINA do ao vivo no app no ar teve, no Consolidado, p50 902 ms e máximo 1.458 ms e, numa filial, p50 432 ms e máximo 440 ms. Numa rodada da máquina do agente com a montagem concorrente, 5 pedidos passaram de 2,5 s no HTTP (máx 5,0 s, até `ler_filiais`, uma consulta trivial): é fila da concorrência da própria montagem, não execução da função. A tabela pedido a pedido está em `RELATORIO-F68B.md` e em `f68b-evidencias/`.
 - A equivalência de ponta a ponta (md5 do snapshot da porta = md5 do snapshot do operador projetado pela mesma lista, nas
-  21 combinações da régua): ⟨MEDIR-F68B⟩ o resultado no ensaio e em produção. A equivalência leitura a leitura já roda no CI
+  21 combinações da régua): resultado em 30/11/2026: **28/28 no ensaio e 28/28 em produção** (o snapshot da porta como `anon` = o do operador sem pendências, os dois projetados por `LISTA_DO_SNAPSHOT`; as 21 combinações — o Consolidado e as 6 filiais × três períodos fechados — mais o período padrão do ao vivo, terminando hoje). A equivalência leitura a leitura já roda no CI
   (`supabase/tests/f68b_equivalencia.sql`).
 
 ## O que este inventário NÃO prova

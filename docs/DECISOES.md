@@ -14483,7 +14483,12 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
    (declarado em "o que NÃO prova").
 6. **O teto de 3 s**: a régua escrita antes de medir — o pior caso de cada pedido, n ≥ 10, como `anon` pelo HTTP, no
    Consolidado e na maior filial, com "Tudo" e com a faixa inteira, abaixo de 2,5 s nos dois bancos. Sem `statement_timeout`
-   na função a não ser que a medição peça. ⟨MEDIR-F68B⟩ os números medidos e se algum pedido precisou de ação.
+   na função a não ser que a medição peça. **Medido:** ensaio, na montagem, pior caso 1.173 ms; produção, em série (n = 10,
+   Consolidado e a maior filial, "Tudo", todas as páginas), pior caso 364 ms nos 25 pedidos; no banco (`pg_stat_statements`,
+   2.633 chamadas como `anon`) média 44,1 ms e máximo 402,5 ms, nenhuma falha; a página no ar, máx 1.458 ms. A montagem
+   rodada da máquina do agente passou de 2,5 s em 5 pedidos (máx 5,0 s, inclusive `ler_filiais`, trivial): é a FILA da
+   montagem disparando dezenas de pedidos ao mesmo tempo de longe, não execução — declarada (divergência 3 do relatório) e
+   no backlog. **Nenhum pedido precisou de ação** (nem dividir, nem `statement_timeout`).
 7. **O período na porta** = o do operador (`resolverPeriodo`/`dataISO`, 1900-01-01 → 2999-12-31, `de ≤ ate`), validado no
    servidor e no banco.
 8. **A prova viva no ensaio** (uma senha de fixture pela função de gestão) e **a prova em produção** com a senha de prova
@@ -14491,10 +14496,11 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
 9. **`isolamento_viewer.sql` V13–V18**, com fixture que TEM pessoa nas duas empresas. A V18 ganhou, na execução, o catálogo
    de itens de B (ver "o achado" abaixo).
 10. **A equivalência em três camadas**: por construção (a mesma montagem); leitura a leitura no CI
-    (`supabase/tests/f68b_equivalencia.sql`, E1–E10d: os 25 pedidos como `anon` = a consulta do operador escrita em SQL
+    (`supabase/tests/f68b_equivalencia.sql`, E1–E10e: os 25 pedidos como `anon` = a consulta do operador escrita em SQL
     como membro de A sob RLS, na mesma ordem e na mesma página, Consolidado e as duas filiais); de ponta a ponta no ensaio
     e em produção (`regua-snapshot.mts --porta`: o md5 do snapshot da porta = o do operador sem pendências, as duas pontas
-    projetadas pela mesma lista). ⟨MEDIR-F68B⟩ o resultado de ponta a ponta nos dois bancos.
+    projetadas pela mesma lista). **Medido: 28/28 no ensaio e 28/28 em produção** (as 21 combinações e o período padrão do
+    ao vivo); no CI, `f68b_equivalencia.sql` 15/0 (E1–E10e).
 11. **"Nada muda para o operador"**: a régua do operador (21 combinações: o Consolidado e 6 filiais × três períodos fixos
     no passado — S 23–27/11/2026, M outubro/2026, A jan–out/2026) igual pelo código da `main` e pelo da branch, nos dois
     bancos, antes do apply: ensaio `09429438…`, produção `16c6bedd…` (`f68b-evidencias/antes/` e `C-regua/`).
@@ -14507,7 +14513,9 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
     sai do `.env.example`, da linha 52 do `ci.yml`, do `README.md`, do comentário de `medir.mjs` e da lista de exemplos de
     `observabilidade-linha.test.ts` (a revisão adversarial derrubou o motivo para mantê-lo lá: `MS_CLIENT_SECRET` cobre o
     mesmo ramo da regex; a trava da contração ficou sem exceção). Na Vercel:
-    ⟨MEDIR-F68B⟩ o resultado de `vercel env rm` (ou o comando no topo do relatório).
+    **não removida pelo agente** — a CLI da Vercel não está instalada nesta máquina (instalar dependência está fora da
+    ordem) e o conector devolveria os valores cifrados junto com os nomes; os comandos `vercel env rm` estão no §1.0 do
+    `RELATORIO-F68B.md`. O app não lê a variável desde a v1.76.0: a pendência é de higiene, não de segurança.
 14. **`ViewerAutoRefresh`** vive em `/r/**` (60 s, pausa em aba oculta, um refresh ao voltar), com teste de interação; a
     memória do "Ao vivo" monta o endereço da PORTA. O contador da porta só pesa em `abrir` — o refresh não tranca a porta.
 15. **O ramo morto do visualizador** em `(app)/relatorios/**` sai — o diff é só remoção.
@@ -14579,5 +14587,17 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
   motivo do plano para mantê-lo lá era falso (`MS_CLIENT_SECRET` cobre o mesmo ramo da regex); a trava da contração ficou
   sem exceção.
 
-⟨MEDIR-F68B⟩ a revisão adversarial, o SHA congelado, o CI, o apply no ensaio e em produção, a prova com a senha de prova, a
-contração, a Parte B e a pendência da Vercel — completados no fechamento.
+**O fechamento (30/11/2026).** A revisão adversarial no SHA `1a279c17` (item (e)); o primeiro congelamento `4b190965`
+caiu no CI (204/205: `f68-gestao-sem-guarda-da-empresa` ABORTOU o `isolamento_viewer.sql`, porque a criação da senha da
+V15 lançava sob a mutação — agora num bloco com `exception`); **o SHA congelado é `4e3b4ce1`** (CI verde: 286 arquivos ·
+9.202 casos, 69 roteiros · 1.432 asserções, injetor 205/205, `db:types:diff` verde). O apply da expansão (`0213`–`0216`)
+no ensaio (16:10) e em produção (16:20–16:23), migration a migration com o `md5` de cada `prosrc` e comentário = o
+arquivo, a paridade `d09e12f6…`; o smoke 115 OK · 0 falha e o conferidor 0 recusadas com o app de antes. O merge do PR #105
+(`3a0ef750`, 16:37) e o deploy da v1.77.0 (a sonda: 1.77.0 · `3a0ef75`). A prova com a senha de prova (30/11-2): a
+equivalência 28/28, o HTML do app no ar sem UUID nem pessoa, as sessões encerradas, a senha revogada com a trilha, as
+senhas por formato = o "antes" + 1 revogada; o valor em lugar nenhum. A contração (`0217`) no ensaio e em produção depois
+da janela remedida (`service_role` = 16, o T0 de 19/11): funções 125, definer 74, relações 39, a paridade `9500b2f5…`, o
+smoke 115 OK · 0 falha. A Parte B vermelha pelos mesmos 2 achados da #84, a deriva 0 (a `0217` no ledger). A Parte A
+agendada reprova os checks da porta por falta de `SMOKE_SUPABASE_*` no `env` do job (a #103, pré-existente desde a F68; a
+F68B soma o segundo check) — mudança de workflow fora da ordem, no roteiro do Johnny. A `VIEW_SESSION_SECRET` da Vercel
+ficou com o Johnny (decisão 13). O relatório: `RELATORIO-F68B.md`.
