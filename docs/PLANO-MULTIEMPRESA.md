@@ -1487,13 +1487,16 @@ role e sem nome de pessoa — pela MESMA montagem do operador, lendo pela porta 
   (`supabase/tests/f68b_equivalencia.sql`, E1–E10d, 14 asserções): a porta como `anon` = a consulta do operador em SQL como
   `authenticated` sob RLS, menos as colunas de pessoa, na mesma ordem e na mesma página. (c) De ponta a ponta, no ensaio e em
   produção (`scripts/perf/regua-snapshot.mts --porta`): o md5 do snapshot da porta projetado = o do operador projetado, nas
-  21 combinações da régua. ⟨MEDIR-F68B⟩ o resultado das 21 combinações no ensaio e em produção (md5 e tamanho iguais, e
-  quantas respostas e linhas passaram pela forma Zod).
+  21 combinações da régua. Resultado em 30/11/2026: **28/28 no ensaio e 28/28 em produção** (as 21 combinações — o Consolidado
+  e as 6 filiais × três períodos fechados — mais o período padrão do ao vivo, terminando hoje; o md5 da porta = o do operador
+  em todas). A contagem de respostas e linhas pela forma Zod da porta não está fechada nesta ficha (ver `RELATORIO-F68B.md`).
 - **A contração (`0217`, DESTRUTIVA).** `registrar_tentativa_senha` e `senha_tentativas` saem dos dois bancos, depois do
   deploy, da prova com a senha de prova e da janela por `pg_stat_statements` remedida em cada banco; `view-cookie.ts`, o
   cookie `wap_view` e `VIEW_SESSION_SECRET` saem do app e do ambiente. As 7 linhas de `senha_tentativas` NÃO foram para
-  `backups_migration` (contadores vencidos, a chave é IP — decisão 12 do plano). ⟨MEDIR-F68B⟩ a janela de cada banco logo
-  antes do apply e as contagens depois.
+  `backups_migration` (contadores vencidos, a chave é IP — decisão 12 do plano). Medido em 30/11/2026: a janela remedida logo antes, em cada banco — produção
+  `service_role` 16 (igual ao T0 de 19/11; nenhuma chamada desde o deploy da v1.76.0), ensaio 0; `0217` aplicada no ensaio às
+  16:50 e em produção às 16:51 (-03); `registrar_tentativa_senha` e `senha_tentativas` fora dos dois bancos; funções 126 → 125,
+  definer 75 → 74, relações 40 → 39.
 - **O `ViewerAutoRefresh` e a memória do "Ao vivo"** voltam, em `/r/**` (60 s, pausa em aba oculta); o item "Ao vivo" do
   menu do visualizador lê a memória e monta o endereço da PORTA. O ramo morto das páginas do operador em
   `(app)/relatorios/**` saiu (o diff é só remoção).
@@ -1522,21 +1525,28 @@ dono de `relatorio_publico_dados`), a sessão de A via os itens de B (nome, grup
 **Os números medidos.**
 
 - **Os tempos como `anon`** (o pior caso de cada pedido pelo HTTP, n ≥ 10, Consolidado e maior filial, "Tudo" e a faixa
-  inteira; teto da régua 2,5 s para o `statement_timeout` de 3 s): ⟨MEDIR-F68B⟩ o pior caso de cada um dos 25 pedidos, no
-  ensaio e em produção, com a cauda do as-of (3.206 ms como `authenticated` em 19/11) e o veredito da decisão 6.
-- **As chamadas por render** (o custo do refresh de 60 s): ⟨MEDIR-F68B⟩ quantas chamadas a `dados` o Consolidado faz por
-  render, e a confirmação de que o contador só pesa em `abrir`.
+  inteira; teto da régua 2,5 s para o `statement_timeout` de 3 s): medido em 30/11/2026 — no ensaio, dentro da montagem (n = 10, Consolidado e a maior filial, com "Tudo" e com a faixa 1900→2999), o pior caso de cada um dos 25 pedidos ficou abaixo de 1,2 s (máx 1.173 ms); em produção, no banco (`pg_stat_statements`, as 2.633 chamadas da porta como `anon`), média 44,1 ms e máximo 402,5 ms — o teto de 3 s nunca foi tocado; cada pedido em série (n = 10) ficou abaixo de 364 ms no pior caso (o mais lento, `ler_tabela`); a PÁGINA do ao vivo no app no ar teve, no Consolidado, p50 902 ms e máximo 1.458 ms e, numa filial, p50 432 ms e máximo 440 ms. Numa rodada da máquina do agente, com a montagem concorrente, 5 pedidos passaram de 2,5 s no HTTP (máx 5,0 s, até `ler_filiais`, uma consulta trivial): é fila da concorrência da própria montagem, não execução da função. Veredito da decisão 6: a régua de 2,5 s, escrita antes de medir, foi cumprida pela execução nos dois bancos; a cauda do as-of (3.206 ms como `authenticated` em 19/11) não reapareceu como `anon` (ver `RELATORIO-F68B.md`).
+- **As chamadas por render** (o custo do refresh de 60 s): o número de chamadas a `dados` por render do Consolidado e a confirmação de que o contador só pesa em `abrir` não
+  estão entre os números fechados nesta ficha (ver `RELATORIO-F68B.md`).
 - **"Nada muda para o operador"**: a régua do operador (21 combinações) tirada pelo código da `main` — md5 de tudo `16c6bedd…`
-  em produção e `09429438…` no ensaio — e de novo pelo código da branch e depois do deploy. ⟨MEDIR-F68B⟩ os três iguais.
-- **O CI e as contagens**: 28 asserções em `isolamento_viewer.sql` (as 21 da F68 + V13–V18); `f68b_equivalencia.sql` 14;
+  em produção e `09429438…` no ensaio — e de novo pelo código da branch e depois do deploy. Medido em 30/11/2026: ensaio `09429438…` igual antes e no SHA congelado; produção `16c6bedd…` no "antes" (13:20) e `f513e685…` à tarde — o dado da semana 23–27/11 andou (duas combinações, +530 B), e a `main` no mesmo minuto dá o MESMO `f513e685…`; depois do deploy, `f513e685…` nas 21 combinações, igual a antes do deploy.
+- **O CI e as contagens**: 28 asserções em `isolamento_viewer.sql` (as 21 da F68 + V13–V18); `f68b_equivalencia.sql` 14 na mesa e 15 no CI;
   teto do injetor 197 → **205** (oito mutações, todas DETECTADAS na mesa PGlite, evidência em `f68b-evidencias/E-mutacoes/`).
-  ⟨MEDIR-F68B⟩ as contagens finais de arquivos e casos de teste, a paridade do catálogo depois da contração (113 funções
-  de tipo, 39 relações, se a medição confirmar) e o resultado das 13 checagens.
+  No CI do SHA congelado (run 46491009674; `verificar` e `banco-sem-docker` verdes): vitest 286 arquivos / 9.202 casos; injetor 205/205 mutações
+  detectadas pelo cenário nomeado; `isolamento_viewer.sql` 28/0, `f68b_equivalencia.sql` 15/0, `f68b_rollback.sql` 9/0; a constante L4 de
+  `integridade_tenant` `18b536e3…` (46 funções). Paridade do catálogo ensaio × produção: o TSV de todas as funções `d09e12f6…` nos dois
+  depois da expansão e `9500b2f5…` nos dois depois da contração (125 funções, 39 relações; a contagem de "113 funções de tipo" não foi
+  remedida à parte); as 121 funções fora da fase byte a byte (`94ec6084…`) e as 62 policies iguais (`cee318f5…`), e `anon` executa só as
+  duas portas, nos dois bancos. As 13 checagens nos números travados nos dois bancos (produção: `arquivo_termo_orfao` 3, `backup_orfao` 12,
+  `conflito_entre_filiais` 57, `detentor_em_estado_sem_dono` 1; ensaio: `operador_sem_filial` 1).
 
-**Pronto quando — o estado.** ⟨MEDIR-F68B⟩ o SHA de código congelado e o número de commits da branch `f68b-ao-vivo-pela-porta`;
-nada aplicado em banco vivo até a escrita desta ficha. ⟨MEDIR-F68B⟩ as datas e horas dos applies `0213`–`0216` no
-ensaio e em produção, o merge e o deploy, a prova com a senha de prova (aberta, usada, `encerrar`, revogada, contada), o
-apply da `0217` e a Parte B do `saude.yml`.
+**Pronto quando — o estado.** SHA de código congelado `4e3b4ce1` (congelado primeiro em `4b190965`; o CI desse SHA acusou uma mutação que ABORTAVA o
+`isolamento_viewer.sql` em vez de reprovar — `f68-gestao-sem-guarda-da-empresa` — e o conserto moveu o congelamento); 15 commits de código na branch
+`f68b-ao-vivo-pela-porta`, mais os de documentação. PR #105 mesclado no commit `3a0ef750` em 30/11/2026 às 16:37 (-03); deploy confirmado por
+`/api/saude`: ok · versão 1.77.0 · commit `3a0ef75`. Applies `0213`–`0216`, um a um e com o texto exato: ensaio às 16:10–16:14 (-03), produção às
+16:20–16:23; depois de cada um, o md5 do `prosrc` e do comentário = o do arquivo. A prova com a senha de prova (criada por `senha_acesso_criar`,
+usada em 3 sessões, todas encerradas, revogada no fim, trilha `senha_criada`/`senha_revogada`; senhas por formato no fim: scrypt 5 ativas e
+bcrypt 1 com 0 ativa). Apply da `0217` em 30/11/2026 (ensaio 16:50, produção 16:51). A Parte B do `saude.yml`: resultado no `RELATORIO-F68B.md`.
 
 **Trava.** `isolamento_viewer.sql` V13–V18 (a filial de B, o id de B, a sessão vencida/encerrada/revogada nos pedidos de
 leitura, nenhuma pessoa em resposta nenhuma, argumento fora da faixa, o Consolidado de A sem B); `f68b_equivalencia.sql`;

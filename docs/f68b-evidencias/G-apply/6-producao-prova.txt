@@ -1,0 +1,34 @@
+F68B — a prova em PRODUÇÃO com a senha de prova (decisão 30/11-2 do Johnny), 30/11/2026, depois do merge (3a0ef750) e do
+deploy (/api/saude: ok · 1.77.0 · commit 3a0ef75 · banco ok). Só números e md5; o valor da senha não está em arquivo,
+commit nem evidência (conferido por busca no repositório e no histórico).
+
+Depois do deploy, antes da senha de prova:
+  smoke 115 OK · 1 aviso (kits_modelos) · 0 falha (5-producao-smoke-depois-do-deploy.txt);
+  a régua do OPERADOR f513e685… — as 21 combinações iguais às de antes do deploy (C-regua/depois-do-deploy-producao.json).
+
+A senha de prova: criada por senha_acesso_criar numa transação com as claims de uma das duas contas dev do Johnny (a ata
+13/11-1: as duas são dele), escolhida por subconsulta, sem imprimir id; rótulo "prova F68B (agente)"; trilha senha_criada
+(acao, autor, alvo = o rótulo, empresa) como registrarEventoAdmin grava. Valor aleatório de 28 caracteres, gerado na hora,
+só nas chamadas da prova. `abrir` em produção SÓ para ela (três sessões: a régua, a medição em série, a da página).
+
+A régua --porta (porta-producao.json):
+  EQUIVALÊNCIA de ponta a ponta: 28/28 (o Consolidado e as 6 filiais × S, M, A, e o período padrão do ao vivo) — o
+    snapshot da porta = o do operador (a conta do smoke, sem pendências), os dois projetados por LISTA_DO_SNAPSHOT.
+  FORMAS: todas as respostas pela forma estrita do pedido (lerPorta lança fora dela) — ver o JSON (respostas e linhas por pedido).
+  O HTML DO APP NO AR, com a sessão no cookie da porta: o Consolidado HTTP 200 · 350.266 B · 0 UUID · 0 chave de pessoa com
+    valor · o título; a 1ª filial HTTP 200 · 319.449 B · 0 · 0 · o título (critério 9).
+  O TEMPO dentro da montagem (n = 10 × Consolidado e a maior filial × "Tudo" e a faixa, rodada DA MÁQUINA do agente): 5 pedidos
+    passaram de 2,5 s no HTTP (máx 5,0 s), inclusive ler_filiais, uma consulta trivial (p50 107 ms) — a FILA da própria
+    concorrência da montagem (dezenas de pedidos ao mesmo tempo, de longe), não execução: no banco (pg_stat_statements, as
+    2.633 chamadas da porta como anon) a média foi 44,1 ms e o MÁXIMO 402,5 ms — o teto de 3 s do anon (statement_timeout,
+    que conta a execução) nunca foi tocado, e nenhuma chamada falhou.
+  O TEMPO de CADA pedido EM SÉRIE (uma chamada por vez, n = 10 × Consolidado e a maior filial, "Tudo", todas as páginas,
+    os lotes com 100 ids reais): o PIOR caso de todos os 25 pedidos foi 364 ms (ler_tabela); estado atual 276, as-of 261,
+    lançamentos 266 — todos abaixo da régua de 2,5 s.
+  A PÁGINA no app no ar (o que quem entra por senha espera; a Vercel fica perto do banco): o Consolidado p50 902 ms · máx
+    1.458 ms; a 1ª filial p50 432 ms · máx 440 ms (n = 5).
+
+No fim: a senha de prova REVOGADA por senha_acesso_definir_status com as mesmas claims, trilha senha_revogada; as três
+sessões encerradas (encerrar). As senhas por formato: scrypt 5 (5 ativas — as do "antes", intocadas) · bcrypt 1 (0 ativa —
+a de prova, revogada). Sessões 3 (0 abertas). porta_tentativas 4 (os contadores das três aberturas, que a faxina leva).
+eventos_admin de senha: 2 → 4 (os dois da prova).

@@ -109,8 +109,9 @@ Fora do alcance desta run (o painel é do Johnny). Por nome, o que `src/` lê em
 
 **F68B (30/11/2026) — `VIEW_SESSION_SECRET` sai da Vercel.** Nenhum código a lê mais, então a variável é lixo no painel.
 A remoção é por NOME (`vercel env ls` lista só nomes; `vercel env rm VIEW_SESSION_SECRET <ambiente>` onde existir) e é
-da Frente G da fase, depois do deploy: ⟨MEDIR-F68B⟩ registrar aqui "removida da Vercel em <data> (ambientes: <quais>)" ou
-"comando pendente para o Johnny" conforme o que a Frente G conseguir. Enquanto estiver lá, ela é um segredo sem uso (o
+da Frente G da fase, depois do deploy. **Estado em 30/11/2026: comando pendente para o Johnny** — o agente a tirou do repositório
+(`.env.example`, `ci.yml`, README, `medir.mjs` e a lista de exemplos de `observabilidade-linha.test.ts`), mas NÃO a removeu da Vercel
+(a CLI não está instalada e instalar dependência estava fora da ordem); o comando está no topo do `RELATORIO-F68B.md` §1.0. Enquanto estiver lá, ela é um segredo sem uso (o
 valor ainda assinava o cookie `wap_view` da v1.75.0, hoje sem leitor); remover não derruba sessão nenhuma, porque as
 sessões da porta vivem no banco.
 

@@ -1,0 +1,19 @@
+F68B — a CONTRAÇÃO (0217_contracao_tentativas_senha, DESTRUTIVA), 30/11/2026, depois do deploy da v1.77.0 e da prova com
+a senha de prova. Ensaio primeiro; a janela remedida em CADA banco imediatamente antes do apply.
+
+A janela (pg_stat_statements, track=top; registrar_tentativa_senha por papel):
+  PRODUÇÃO   service_role 16 · postgres 5 (scripts/MCP) — às 16:50:49 (-03), igual ao T0 de 19/11 e ao "antes" de 30/11 13:30:
+             nenhuma chamada do app desde o deploy da v1.76.0 (a contagem não andou em 11 dias).
+  ENSAIO     nenhuma forma (o restore de 30/11 zerou as estatísticas; o app do ensaio não a chama).
+
+As 7 linhas de senha_tentativas (contadores de janela de 60 s vencida, a chave é um IP) NÃO foram para backups_migration
+(decisão 12; ata). O rollback recria a tabela VAZIA.
+
+ENSAIO     ledger 20261130165036 · funções 126 → 125 · definer 75 → 74 · relações 40 → 39 · as duas peças fora ·
+           o TSV de todas 9500b2f51b9497bd8a88c73509fe5eea · as 121 de fora 94ec6084… (iguais) · policies cee318f5… (iguais) ·
+           anon: as mesmas duas portas.
+PRODUÇÃO   ledger 20261130165104 (201 linhas) · funções 126 → 125 · definer 75 → 74 · relações 40 → 39 · as duas peças fora ·
+           o TSV de todas 9500b2f51b9497bd8a88c73509fe5eea = o do ENSAIO (a paridade fecha) · as 121 de fora 94ec6084… ·
+           policies 62 · cee318f5… · anon: as mesmas duas · tabelas com RLS sem policy 8 → 7 (o advisor INFO perde
+           senha_tentativas, como previsto) · as 13 checagens nos números travados · smoke 115 OK · 1 aviso · 0 falha
+           (7-producao-smoke-depois-da-contracao.txt).
