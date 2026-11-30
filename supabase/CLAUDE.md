@@ -34,7 +34,7 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   <não-volátil>`, sem `update`, com `lock_timeout` por `set`/`reset`.
 - **`supabase/rollback/`** guarda os rollbacks de fase (fora do ledger e da trava de hash), cada um ensaiado no CI por um
   roteiro `f<N>_rollback.sql`. O de uma fase pressupõe o das fases posteriores (o da F62 roda o da F64 e o da F63
-  antes; o da F63, o da F64). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
+  antes; o da F63, o da F64). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
   gestão das senhas por empresa saem primeiro; o ensaio é `tests/f68_rollback.sql`). Desde a F67C, o `F67C-desfaz.sql` roda antes do primeiro `F67B-desfaz.sql` de cada roteiro
   de rollback (o `set default` das 20 primeiro). Desde a F67B, o `F67B-desfaz.sql` roda IMEDIATAMENTE antes de todo `F67-desfaz.sql` dos roteiros (as policies do Storage
   da F67B citam `e_admin_na()`/`empresas_de_admin()`, que o da F67 derruba). Desde a F67, o `F67-desfaz.sql` roda antes dos da F66 para trás, e é idempotente nos DOIS
@@ -64,7 +64,28 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
 - **`pgcrypto` no bootstrap do CI:** `ci/bootstrap-roles.sql` cria o esquema `extensions` e a extensão, espelhando o
   ambiente gerenciado; a `0208` só CONFERE que ela existe (não a cria).
 - Roteiros: `tests/isolamento_viewer.sql` (o visualizador só alcança a empresa da senha e só o gerado) e
-  `tests/f68_rollback.sql` (o `F68-desfaz.sql`). O ao vivo pela porta é da F68B.
+  `tests/f68_rollback.sql` (o `F68-desfaz.sql`).
+
+### O ao vivo pela porta (F68B, `0213`–`0217`)
+
+- **Três auxiliares de leitura** por família de tabela — `relatorio_publico_ler_ativos`, `_ler_movimentacoes`, `_ler_itens` —,
+  todas `security INVOKER`, `search_path` vazio, **sem EXECUTE para ninguém** (só `relatorio_publico_dados`, definer, as
+  chama; a 4c de `catalogo_secdef.sql` reprova qualquer `relatorio_publico_*` fora das 2 portas executável por quem quer que
+  seja). Recebem a empresa JÁ derivada da sessão e filtram toda tabela por `empresa_id`; nenhuma seleciona coluna de pessoa.
+- **Os 25 pedidos `ler_*`** entram na lista fechada de `relatorio_publico_dados` (`0216`, `create or replace`; os 5 pedidos
+  da F68 byte a byte) e a lista branca ganha a seção `leituras` — uma lista por pedido, nas duas pontas (`k_lista` ↔
+  `lista-branca-porta.ts`). Acrescentar leitura: Anexo F68B do `docs/RUNBOOK-BANCO.md`.
+- ⚠ **Armadilha das `rel_*_filiais` INVOKER.** `rel_saldo_itens_filiais` e `rel_mov_itens_filiais` (`0143`) percorrem
+  `public.itens` INTEIRO; na porta não há RLS (a auxiliar corre como o dono), então a sessão de uma empresa via os itens de
+  outra (nome, grupo) com saldo zero. A `0215` filtra cada linha pelo item da empresa da sessão. Toda `rel_*` nova usada
+  pela porta precisa do mesmo cuidado: o recorte por filial NÃO basta quando a função varre um catálogo inteiro.
+- **A contração `0217`** (`-- classe: DESTRUTIVA`, só depois do deploy e da janela): `registrar_tentativa_senha` e
+  `senha_tentativas` saem; os catálogos refletem a ausência e a 5c de `empresa_no_vocabulario.sql` reprova a volta delas.
+- **Rollback:** `supabase/rollback/F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros de rollback (recria as
+  duas peças se faltarem, devolve `dados` ao corpo da `0212`, derruba as 3 auxiliares; idempotente nos dois estados).
+- Roteiros: `tests/f68b_equivalencia.sql` (E1–E10d: a saída da porta, como `anon`, = a consulta do operador sob RLS, sem as
+  colunas de pessoa), `tests/isolamento_viewer.sql` estendido (V13–V18: filial e ids de outra empresa, sessão vencida ou
+  revogada, nenhuma pessoa, argumento fora da faixa, o Consolidado sem linha de outra empresa) e `tests/f68b_rollback.sql`.
 
 ## `ci/` — o bootstrap do job `banco-sem-docker`
 

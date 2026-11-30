@@ -1457,6 +1457,142 @@ fase.)*
 
 ### F68B — O relatório ao vivo pela porta pública
 
+*(Ficha REESCRITA pela F68B, 30/11/2026 — executada pela ordem [`prompts/F68B-relatorio-ao-vivo-pela-porta-ultracode.md`](prompts/F68B-relatorio-ao-vivo-pela-porta-ultracode.md),
+plano [`PLAN-F68B.md`](PLAN-F68B.md), migrations `0213`–`0216` (a expansão) e `0217` (a contração), versão `1.77.0`,
+relatório `RELATORIO-F68B.md` (escrito no fechamento da fase). A ficha de origem foi escrita pela F68 (19/11/2026) e está
+preservada abaixo como "ficha de origem"; as decisões 30/11-1 e 30/11-2 do Johnny fixaram o método e a prova em produção.)*
+
+**Objetivo.** Devolver o relatório ao vivo (`/r/<slug>/relatorios/<filial>`) ao gestor que entra por senha, SEM service
+role e sem nome de pessoa — pela MESMA montagem do operador, lendo pela porta —, e contrair o que a F68 deixou de pé.
+
+**O que entrou (PLAN-F68B §1 a §7).**
+
+- **A fonte de leitura.** `FonteRelatorio` (`src/lib/relatorios/montagem/fonte.ts`, só tipos): um método por leitura do
+  censo, devolvendo as LINHAS já no formato que a montagem consome. `getSnapshotRelatorioV2` passou a receber a fonte; a
+  empresa saiu da assinatura. Duas fontes: a do operador (`src/lib/queries/relatorios/fonte-operador.ts`, o código de antes,
+  movido sem mudar nenhuma consulta) e a da porta (`src/lib/relatorios/fonte-porta.ts`, ao lado de `porta-sessao.ts`).
+  **A montagem mora em `src/lib/relatorios/montagem/`** (`snapshot`, `estoque`, `movimentacoes`, `itens`), FORA de
+  `queries/`, e não cria client nem importa `@/lib/supabase/*` (só tipos) — um `CLAUDE.md` aninhado novo guarda a regra.
+- **As 25 leituras pela porta**: 25 pedidos `ler_*` na lista FECHADA de `relatorio_publico_dados` (a `0216`, os 5 pedidos da
+  F68 byte a byte), `p_args` validado por dentro antes de qualquer leitura. As leituras moram em três auxiliares por família
+  de tabela — `relatorio_publico_ler_ativos` (`0213`), `_ler_movimentacoes` (`0214`), `_ler_itens` (`0215`) —,
+  **`security invoker`, `search_path` vazio, sem EXECUTE para ninguém**: cada uma recebe a empresa já derivada da sessão,
+  filtra TODA tabela por ela (a diagonal por linha, inclusive dos ids recebidos), recorta as `rel_*_filiais` pela lista de
+  filiais DA EMPRESA e **não seleciona coluna de pessoa**.
+- **A projeção antes do render.** A lista branca ganhou a seção `leituras` (uma lista por pedido, TS↔SQL); a página
+  `[filial]` projeta o snapshot montado por `LISTA_DO_SNAPSHOT` (a mesma dos gerados) antes de passar qualquer prop: o
+  payload RSC não leva id interno nem pessoa. A anotação sai sem autor; as pendências, `[]`; o texto livre fica (decisão 7
+  da F68), declarado em "o que o relatório não prova".
+- **A equivalência em TRÊS camadas.** (a) Por construção: a mesma montagem. (b) Leitura a leitura no CI
+  (`supabase/tests/f68b_equivalencia.sql`, E1–E10d, 14 asserções): a porta como `anon` = a consulta do operador em SQL como
+  `authenticated` sob RLS, menos as colunas de pessoa, na mesma ordem e na mesma página. (c) De ponta a ponta, no ensaio e em
+  produção (`scripts/perf/regua-snapshot.mts --porta`): o md5 do snapshot da porta projetado = o do operador projetado, nas
+  21 combinações da régua. ⟨MEDIR-F68B⟩ o resultado das 21 combinações no ensaio e em produção (md5 e tamanho iguais, e
+  quantas respostas e linhas passaram pela forma Zod).
+- **A contração (`0217`, DESTRUTIVA).** `registrar_tentativa_senha` e `senha_tentativas` saem dos dois bancos, depois do
+  deploy, da prova com a senha de prova e da janela por `pg_stat_statements` remedida em cada banco; `view-cookie.ts`, o
+  cookie `wap_view` e `VIEW_SESSION_SECRET` saem do app e do ambiente. As 7 linhas de `senha_tentativas` NÃO foram para
+  `backups_migration` (contadores vencidos, a chave é IP — decisão 12 do plano). ⟨MEDIR-F68B⟩ a janela de cada banco logo
+  antes do apply e as contagens depois.
+- **O `ViewerAutoRefresh` e a memória do "Ao vivo"** voltam, em `/r/**` (60 s, pausa em aba oculta); o item "Ao vivo" do
+  menu do visualizador lê a memória e monta o endereço da PORTA. O ramo morto das páginas do operador em
+  `(app)/relatorios/**` saiu (o diff é só remoção).
+
+**O que NÃO mudou (fato medido).** A tela `admin/senhas`, `src/lib/actions/senhas.ts` e `src/components/admin` não tiveram
+uma linha alterada nesta fase (`git diff main...HEAD` vazio nos três); `listarSenhasAcesso` segue como a F68 a deixou.
+
+**As divergências medidas contra a ficha de origem e contra a ordem** (fato 20 do PLAN-F68B): (1) a montagem mora em
+`src/lib/relatorios/montagem/`, não em `src/lib/queries/relatorios/` como a ordem sugeria — a proposta exigiria ~10
+exceções nominais em `queries/**` na fronteira (11 ofensores medidos), e isso é afrouxar; (2) as três auxiliares são
+`security INVOKER` e sem EXECUTE para ninguém, não `definer` como a proposta original — um EXECUTE dado por engano a `anon`
+não abre nada, e a trava 4c acusa o grant pelo nome; (3) o censo da ficha tinha ~25 leituras e fechou em **26** (faltavam a
+contagem da tabela do período, o recorte do Consolidado, os tipos de item da página e a resolução da filial); (4) as
+`rel_*_filiais` são `security invoker` SEM guarda (`0143`, `0179`): chamadas de dentro de uma definer correm como o dono e
+pulam a RLS — o recorte da porta TEM de vir da lista de filiais da empresa da sessão, montada por dentro; (5) o ensaio
+acordou sozinho (`COMING_UP` às 13:14) e `conflito_entre_filiais` caiu de 59 para **57** sem a fase — a linha travada é 57;
+(6) o advisor ganhou 1 WARN `auth_leaked_password_protection` (configuração do Auth, anterior à F68).
+
+**O que esta fase ACHOU antes de qualquer apply.** O roteiro de equivalência pegou um vazamento: `rel_saldo_itens_filiais` e
+`rel_mov_itens_filiais` (`0143`) são INVOKER e percorrem `public.itens` inteiro; na porta, sem RLS (a auxiliar roda com o
+dono de `relatorio_publico_dados`), a sessão de A via os itens de B (nome, grupo) com saldo zero. Corrigido na própria
+`0215` — nunca aplicada em banco nenhum; o lock foi regravado com `--regravar-alterada` — com os ramos `ler_saldo_itens` e
+`ler_mov_itens` filtrando cada linha pelo item da empresa da sessão; a V18 ganhou o caso. Evidência:
+`f68b-evidencias/D-equivalencia/` (a `0215` de antes: E6, E9 e a V18 vermelhas; a de depois: 14 de 14 verdes).
+
+**Os números medidos.**
+
+- **Os tempos como `anon`** (o pior caso de cada pedido pelo HTTP, n ≥ 10, Consolidado e maior filial, "Tudo" e a faixa
+  inteira; teto da régua 2,5 s para o `statement_timeout` de 3 s): ⟨MEDIR-F68B⟩ o pior caso de cada um dos 25 pedidos, no
+  ensaio e em produção, com a cauda do as-of (3.206 ms como `authenticated` em 19/11) e o veredito da decisão 6.
+- **As chamadas por render** (o custo do refresh de 60 s): ⟨MEDIR-F68B⟩ quantas chamadas a `dados` o Consolidado faz por
+  render, e a confirmação de que o contador só pesa em `abrir`.
+- **"Nada muda para o operador"**: a régua do operador (21 combinações) tirada pelo código da `main` — md5 de tudo `16c6bedd…`
+  em produção e `09429438…` no ensaio — e de novo pelo código da branch e depois do deploy. ⟨MEDIR-F68B⟩ os três iguais.
+- **O CI e as contagens**: 28 asserções em `isolamento_viewer.sql` (as 21 da F68 + V13–V18); `f68b_equivalencia.sql` 14;
+  teto do injetor 197 → **205** (oito mutações, todas DETECTADAS na mesa PGlite, evidência em `f68b-evidencias/E-mutacoes/`).
+  ⟨MEDIR-F68B⟩ as contagens finais de arquivos e casos de teste, a paridade do catálogo depois da contração (113 funções
+  de tipo, 39 relações, se a medição confirmar) e o resultado das 13 checagens.
+
+**Pronto quando — o estado.** Código congelado e commitado na branch `f68b-ao-vivo-pela-porta` (12 commits sobre a
+`main`); nada aplicado em banco vivo até a escrita desta ficha. ⟨MEDIR-F68B⟩ as datas e horas dos applies `0213`–`0216` no
+ensaio e em produção, o merge e o deploy, a prova com a senha de prova (aberta, usada, `encerrar`, revogada, contada), o
+apply da `0217` e a Parte B do `saude.yml`.
+
+**Trava.** `isolamento_viewer.sql` V13–V18 (a filial de B, o id de B, a sessão vencida/encerrada/revogada nos pedidos de
+leitura, nenhuma pessoa em resposta nenhuma, argumento fora da faixa, o Consolidado de A sem B); `f68b_equivalencia.sql`;
+`catalogo_secdef.sql` 4c (nenhuma `relatorio_publico_*` além das 2 portas é executável por ninguém) e
+`empresa_no_vocabulario.sql` 5c (as duas peças da contração NÃO existem); `fronteira-viewer.test.ts` estendido (o fecho não
+alcança `fonte-operador.ts`; a montagem não importa `@/lib/supabase/*`; nenhuma coluna de pessoa nos corpos; "`abrir` sem
+`exception`"); `lista-branca-porta.test.ts` com a seção `leituras`; `confinamento-viewer.test.ts`; `rollback-f68b.test.ts` +
+`f68b_rollback.sql`; `viewer-auto-refresh.dom.test.tsx`; o smoke (um pedido de leitura com token inventado → recusa
+`sessao`; `/r/<slug>/relatorios/geral` sem sessão → a entrada); oito mutações novas no injetor (teto 197 → 205).
+
+**Reversão.** Revert do PR de código + deploy PRIMEIRO; depois `supabase/rollback/F68B-desfaz.sql` (recria as duas peças
+da contração se faltarem; devolve `dados` ao corpo da `0212`; derruba as três auxiliares; `notify pgrst`), que roda ANTES do
+`F68-desfaz.sql` em todo roteiro de rollback F62–F68. A contração é irreversível para o DADO sem restaurar do backup — as
+peças voltam, vazias. RUNBOOK, Anexo F68B.
+
+**O que esta fase NÃO promete** (PLAN-F68B §10): que o ao vivo caiba nos 3 s com o dobro do dado de hoje; que nenhum nome
+passe pelo TEXTO LIVRE; que uma segunda empresa real leia pela porta (a prova é a fixture do CI); que a função as-of não
+calcule `colaborador`/`setor` por dentro (calcula; a porta não os seleciona); que o Consolidado do OPERADOR seja de uma
+empresa só para quem é membro de duas (é a F70).
+
+**Notas para as fases seguintes.**
+
+- *(Nota F68B → F69.)* **Nesta fase nada mudou na tela de senhas** (`admin/senhas`, `actions/senhas.ts`, `components/admin`:
+  diff vazio). Segue para a F69: `listarSenhasAcesso` (`src/lib/queries/admin.ts`) continua sem recorte por empresa e lê pelo
+  client administrativo; a plataforma gerindo as senhas de outra empresa; e o formato da senha na UI — conferir o que a tela
+  diz da senha contra o que `senha_acesso_criar` recusa de fato (hash bcrypt do `pgcrypto` conferido pelo banco, teto de 72
+  bytes, 5 senhas ativas por empresa), porque o texto da tela é do tempo do scrypt e esta fase não o tocou.
+- *(Nota F68B → F70.)* O slug da sessão: a página nova lê a empresa de `sessaoDaPorta(slug)` e usa `filialForaDaPorta`, NUNCA
+  `empresaDaOperacao()`/`EMPRESA_LEGADA_ID` — a F70 não precisa tocar a porta. Falta a empresa ESCOLHIDA ao criar a senha
+  (hoje `empresaDaOperacao()` em `senhas.ts`, operações 3 em diante), e o `caminhoDaPorta(<empresa>, <filial>)` da memória do
+  "Ao vivo" recebe a empresa da sessão — um seletor de empresa do operador não muda isso.
+- *(Nota F68B → F71.)* O `CLAUDE.md` da RAIZ ficou velho em (SÓ listadas; o arquivo NÃO foi editado aqui): (1) o mapa de
+  pastas não tem `src/app/r/**` (a porta pública), e a linha "rotas públicas" cita `relatorios/acesso`, que hoje é só o 308
+  para `/r/<slug>/relatorios/acesso`; (2) a lista de `CLAUDE.md` aninhados não tem `src/lib/relatorios/montagem/CLAUDE.md`
+  (e a regra "PARE e reporte se a lista não bater" passa a disparar); (3) o parágrafo do "Visualizador": "hash `scrypt`
+  **nativo** — proibido lib de hash" (a senha é bcrypt do `pgcrypto`, conferido PELO BANCO; o scrypt das 5 senhas antigas não
+  abre mais a porta), "cookie httpOnly, só `/relatorios/**`" (é `wap_porta`, `path: /r/<slug>`, token de sessão do banco
+  guardado como sha-256, 24 h), "As queries dele rodam no servidor com o client administrativo (`resolverAcessoRelatorio`)"
+  (não rodam: a porta é o client `anon` sem cookie, só as duas funções, e `resolverAcessoRelatorio` perdeu o modo viewer) e
+  "esse client e a anon key nunca chegam ao navegador dessa sessão" (a chave `anon` é pública por natureza; o que vale é o
+  que ela alcança — exatamente as duas portas; o ADR-002 §21 diz o que muda para quem tem sessão e a chama direto); (4)
+  "Modelo de acesso … duas portas" não nomeia a superfície pública por empresa (`anon`, as duas únicas exceções de `anon` da
+  base) — "duas portas" ali é login × senha, e a fronteira nova merece uma linha; (5) a regra de componentes poderia ganhar
+  a irmã: um módulo de `src/lib/relatorios/montagem/**` nunca importa `@/lib/supabase/*` em runtime, e `src/lib/queries/**`
+  segue proibido ao fecho de `/r/**`; (6) fora da raiz, da mesma família: `README.md:26` (a tabela de variáveis) e
+  `src/lib/auth/CLAUDE.md:31-33` citavam `VIEW_SESSION_SECRET`/`wap_view` — conferir se os documentos desta fase os
+  alcançaram.
+- *(Nota F68B → F73.)* A senha SÓ do smoke, agendada: a F68B não tem prova positiva agendada (a senha de prova de 30/11 nasce
+  e morre na própria fase), então o smoke de produção só prova as recusas e a entrada; o smoke positivo do ao vivo pela porta
+  depende de uma senha bcrypt permanente criada para ele. O WAF para força bruta distribuída continua sendo da F73 — o
+  contador só pesa em `abrir`, e o refresh de 60 s não o tranca.
+
+---
+
+*Ficha de origem (F68, 19/11/2026), preservada:*
+
 **Objetivo.** Devolver o relatório ao vivo (`/r/<slug>/relatorios/<filial>`) ao gestor que entra por senha, SEM service role
 e sem nome de pessoa, e contrair o que a F68 deixou de pé.
 
@@ -1872,7 +2008,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F67B | Storage e Realtime por empresa | virada | Storage + publication |
 | F67C | O fim do default (a escrita informa a empresa) | virada | 17 funções + 20 defaults (expandir/contrair) + 17 escritores do app + 703 INSERTs de roteiro |
 | F68 | A porta pública por empresa (as duas funções de anon, a senha no banco, os gerados) | virada | 5 migrations (só expansão) + 2 funções de anon + rotas /r/** |
-| F68B | O relatório ao vivo pela porta pública | virada | pedidos novos de `dados` + contração |
+| F68B | O relatório ao vivo pela porta pública (a fonte de leitura, 25 pedidos, a projeção, a contração) | virada | 4 migrations de expansão (`0213`–`0216`) + 1 de contração (`0217`) + a montagem em `relatorios/montagem/` |
 | F69 | Identidade e governança de contas por empresa | virada | trigger + admin |
 | F70 | A camada de UI multiempresa | virada | código |
 | F71 | Os documentos alcançam o sistema | virada | docs |

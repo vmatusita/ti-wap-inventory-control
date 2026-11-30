@@ -334,6 +334,111 @@ por isso que ficam registradas: a F63 que só procurar `.from('ativos')` vai per
 | `src/lib/queries/import-logs.ts` | 146 | `idsPorAtivo` | `movimentacoes` | select | sessao | confia na RLS | F66 | client.from(tabela) genérico; esta invocação roda com tabela='movimentacoes' (chamadas em custoSubstituir:298 e exportarDesvinculosFk:460); SELECT pela sessão, RLS aplica → confia na RLS (F66). |
 | `src/lib/queries/import-logs.ts` | 146 | `idsPorAtivo` | `pendencias_item` | select | sessao | confia na RLS | F66 | Mesma linha 146, segunda invocação com tabela='pendencias_item' (chamadas em custoSubstituir:299 e exportarDesvinculosFk:461); SELECT pela sessão, RLS aplica → confia na RLS (F66). |
 
+## As leituras da porta pública (F68B, 30/11/2026)
+
+> **Acréscimo da F68B (v1.77.0).** Os call-sites acima são `.from()` do app; a F68B acrescenta um terceiro caminho de
+> leitura das tabelas do acervo, que NÃO é `.from()` e por isso não entra nas contagens da F57: o relatório **ao vivo**
+> do visualizador por senha lê pela porta pública (`relatorio_publico_dados`, como `anon`, por `src/lib/supabase/publico.ts`),
+> um pedido `ler_*` por leitura. A tabela abaixo é o inventário desse caminho, fixado na lista fechada `k_leituras` da
+> `0216` e na seção `leituras` da lista branca (`src/lib/relatorios/lista-branca-porta.ts`). O censo de onde saiu cada
+> pedido (26 leituras do snapshot do operador, uma a uma) é o `PLAN-F68B.md` §2; as regras estão em
+> `docs/MATRIZ-REGRAS.md` (a emenda F68B, a partir de R-ACC-153).
+
+**Quem chama:** só `src/lib/relatorios/fonte-porta.ts` (`fonteDaPorta(slug, sessao)`), que implementa a MESMA interface
+`FonteRelatorio` da fonte do operador (`src/lib/queries/relatorios/fonte-operador.ts`) e alimenta a MESMA montagem
+(`src/lib/relatorios/montagem/**`); mais a página `src/app/r/[empresa]/relatorios/(sessao)/[filial]/page.tsx`, que pede
+`ler_tipos_item` direto. Nenhum client é criado fora de `publico.ts` (`lerPorta`), e toda resposta passa pela forma Zod
+estrita do pedido (`FORMAS_DAS_LEITURAS`): linha fora da forma LANÇA, nunca renderiza meio relatório.
+
+**Os números:** **25 pedidos `ler_*`** — 3 servidos pelo próprio `dados` (`ler_filial`, `ler_filiais`, `ler_tipos_item`) e
+**22 por três funções auxiliares**, uma por família de tabela (`security invoker`, `search_path` vazio, sem EXECUTE para
+ninguém — só o dono as chama, de dentro de `dados`). Duas leituras do censo não viram pedido: o recorte do Consolidado
+(`filiaisDoConsolidado`, feito por dentro de `dados` a partir da empresa da sessão) e as pendências (A5/F6A: o snapshot da
+porta sai com `pendencias: []`).
+
+**A régua do filtro de empresa** (a diagonal por linha): a empresa vem da SESSÃO, por dentro do banco, nunca do chamador.
+Toda tabela é filtrada por `empresa_id = <a empresa da sessão>`, inclusive as linhas pedidas **por id** (um id de outra
+empresa volta como um id inexistente); as `rel_*_filiais` recebem o recorte já montado com as filiais da empresa. As
+`rel_saldo_itens_filiais` e `rel_mov_itens_filiais` (`0143`) são INVOKER e percorrem o catálogo `itens` inteiro: chamadas
+de dentro da porta (sem RLS) trariam os itens de OUTRA empresa com saldo zero — por isso `ler_saldo_itens` e
+`ler_mov_itens` filtram cada linha pelo item da empresa da sessão (achado do roteiro de equivalência, corrigido na própria
+`0215` antes de qualquer apply; caso V18 de `isolamento_viewer.sql`).
+
+### Família ATIVOS — `relatorio_publico_ler_ativos` (`0213`)
+
+| pedido | tabelas / função | filtro | paginação | sai |
+|---|---|---|---|---|
+| `ler_estado_atual` | `ativos` | empresa + recorte, fora as duas baixas | `tamanho` + `depois_de` (id) | `id, categoria, marca, modelo, filial_id, status` |
+| `ler_estado_asof` | `rel_estoque_asof_filiais` (recorte da empresa) | recorte | `tamanho` + `desde` | `ativo_id, categoria, marca, modelo, filial_id, status` |
+| `ler_ativos` | `ativos` | empresa + `ids` ≤ 100 | `tamanho` + `depois_de` | `id, patrimonio, marca, modelo, filial_id` |
+| `ler_anotacoes` | `anotacoes` | empresa + `ids` ≤ 100, até o `instante` | `tamanho` + `desde` | `ativo_id, texto, created_at` |
+
+### Família MOVIMENTAÇÕES — `relatorio_publico_ler_movimentacoes` (`0214`)
+
+| pedido | tabelas / função | filtro | paginação | sai |
+|---|---|---|---|---|
+| `ler_chamados` | `movimentacoes` | empresa + `ids` ≤ 100, até a data | `desde` | `ativo_id, chamado, created_at` |
+| `ler_retornos_manutencao` | `movimentacoes` | empresa + período + filial | `desde` | `ativo_id, data, observacao` |
+| `ler_devolucoes_fornecedor` | `movimentacoes` | idem | `desde` | idem |
+| `ler_envios_manutencao` | `movimentacoes` | empresa + `ids` ≤ 100, até a data | `desde` | `ativo_id, data, observacao, chamado, chamado_fornecedor, created_at` |
+| `ler_serie_mensal` | `rel_mov_por_mes_filiais` | recorte | sem página | `mes, tipo, total` |
+| `ler_serie_curta` | `movimentacoes` | empresa + período + filial | `desde` | `data, tipo` |
+| `ler_por_motivo` | `rel_por_motivo_filiais` | recorte | sem página | `tipo, motivo, total` |
+| `ler_resumo` | `rel_resumo_filiais` | recorte | sem página | `tipo, filial_slug, filial_nome, motivo, categoria, total` |
+| `ler_tabela` | `movimentacoes` + `ativos`, `filiais` (origem e destino), `motivos` | empresa em TODA junção + família (saídas, entradas, transferências) + período + filial | `desde`, com limite | `id, data, tipo, chamado, observacao, motivo, termo_assinado, itens_faltantes, ativo{…}, filial{nome}, destino{nome}, motivoRotulo{rotulo}` |
+| `ler_tabela_total` | `movimentacoes` | a mesma consulta, contagem | uma linha | `total` |
+| `ler_estornos` | `movimentacoes` | empresa + `ids` ≤ 100, até a data | `depois_de` | `id, estorno_de, data` |
+
+### Família ITENS — `relatorio_publico_ler_itens` (`0215`)
+
+| pedido | tabelas / função | filtro | paginação | sai |
+|---|---|---|---|---|
+| `ler_minimos_itens` | `itens` | empresa | `depois_de` (inteiro) | `id, estoque_minimo` |
+| `ler_saldo_itens` | `rel_saldo_itens_filiais` | recorte **e** o item da empresa da sessão | `desde` | `filial_id, item_id, item, grupo, ordem, total, estoque, atrelados, falta` |
+| `ler_mov_itens` | `rel_mov_itens_filiais` | recorte **e** o item da empresa da sessão | sem página | `item_id, item, grupo, ordem, entradas, saidas` |
+| `ler_frescor_itens` | `rel_frescor_itens_filiais` | recorte | sem página | `grupo, ultima` |
+| `ler_obs_itens` | `lancamentos_item` | empresa + período + filial | `desde` | `item_id, observacao, data, created_at` |
+| `ler_lanc_estornados` | `lancamentos_item` | empresa, até a data | `depois_de` | `id, estorna_id, data` |
+| `ler_lancamentos` | `lancamentos_item` + `itens`, `filiais` | empresa em TODA junção + período + filial | `desde` | `id, data, tipo, quantidade, chamado, observacao, estorna_id, item{nome, grupo}, filial{nome}` |
+
+### Servidas pelo próprio `dados` (`0216`)
+
+| pedido | tabela | filtro | sai |
+|---|---|---|---|
+| `ler_filial` | `filiais` | empresa da sessão + `slug` | `id, slug, nome` |
+| `ler_filiais` | `filiais` | empresa da sessão, só as ativas, por nome | `id, slug, nome` |
+| `ler_tipos_item` | `tipos_item` | empresa da sessão | `slug, rotulo` |
+
+### A paginação
+
+Todo pedido paginado aceita `tamanho` de 1 a 1.000 e o cursor (`depois_de` no keyset, `desde` no offset) e devolve
+`proximo` só quando há mais. A fonte da porta pede 1.000 por página, em lotes de 100 ids, até 6 em voo — os mesmos
+`CAP_*` e o mesmo `LIMITE_LOTES_PARALELOS` da fonte do operador (`comum.ts`), que LANÇAM acima do domínio em vez de
+devolver um acumulado truncado. O argumento é validado por DENTRO do banco antes de qualquer leitura (`filial` da
+empresa ou nulo, datas exatas `aaaa-mm-dd` na faixa 1900-01-01 a 2999-12-31, `ids` ≤ 100 uuids, `tamanho`, cursor,
+`familia`, `instante`, `slug`); fora disso, a recusa `argumentos`.
+
+### O que NÃO sai (pessoa)
+
+Nenhuma coluna de pessoa é selecionada por auxiliar nenhuma: nem `colaborador`/`setor` (do ativo, da movimentação, da linha
+do as-of), nem `colaborador_atual`/`setor_atual`, nem `colaborador_id`/`criado_por`, nem o autor da anotação. A fonte da
+porta entrega esses campos à montagem como `null`, e a página os omite. A trava é tripla: o corpo vigente das funções não
+cita coluna de pessoa (`fronteira-viewer.test.ts`), a lista branca não a tem (`lista-branca-porta.test.ts`) e o caso V16 de
+`isolamento_viewer.sql` percorre o jsonb de TODAS as respostas dos 25 pedidos com a fixture que TEM pessoa. O **texto livre**
+sai (observação, texto da anotação, chamado): é o conteúdo operacional do relatório, e um operador pode ter digitado um nome ali.
+
+Os **ids internos** (`id`, `ativo_id`, `filial_id`, `item_id`, `estorno_de`, `estorna_id`) saem até o servidor Next, para a
+junção da montagem — cada um com o motivo em `IDS_DAS_LEITURAS`. O navegador não os recebe: a página projeta o snapshot
+montado pela `LISTA_DO_SNAPSHOT` antes de passar qualquer prop.
+
+### O que ainda não está medido
+
+- O pior caso de tempo de CADA pedido como `anon`, pelo HTTP, no Consolidado e na maior filial, com "Tudo" e com a faixa
+  inteira (n ≥ 10, teto 2,5 s): ⟨MEDIR-F68B⟩ a tabela pedido a pedido, no ensaio e em produção (`scripts/perf/regua-snapshot.mts --porta`).
+- A equivalência de ponta a ponta (md5 do snapshot da porta = md5 do snapshot do operador projetado pela mesma lista, nas
+  21 combinações da régua): ⟨MEDIR-F68B⟩ o resultado no ensaio e em produção. A equivalência leitura a leitura já roda no CI
+  (`supabase/tests/f68b_equivalencia.sql`).
+
 ## O que este inventário NÃO prova
 
 - **Classifica por LEITURA do código, não por execução.** Nenhum call-site foi exercitado contra um banco com duas

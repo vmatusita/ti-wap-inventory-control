@@ -596,7 +596,7 @@ precisam ser DA empresa, e o service role no caminho de uma tela pública é o p
    `lista-branca-porta.ts` = `k_lista`): nenhum nome de pessoa e nenhum id interno sai, nem dos snapshots antigos. O texto
    livre (observações, anotações, nº de chamado) sai.
 6. **A rota é `/r/<slug>/relatorios/**`**, fora de `(app)`; a antiga `/relatorios/**` sem operador responde 308 para a porta
-   da empresa legada. O ao vivo pela senha some até a F68B.
+   da empresa legada. O ao vivo pela senha some até a F68B (voltou na v1.77.0 — §21).
 
 ### 20.3 Como funciona por baixo
 
@@ -639,8 +639,119 @@ ensaio, uma prova viva com `set local role anon` e `statement_timeout` de 3 s. R
 
 ### 20.6 O que **não** foi criado, de propósito
 
-- **O relatório ao vivo pela porta e a contração** (`registrar_tentativa_senha`/`senha_tentativas`) — F68B.
+- **O relatório ao vivo pela porta e a contração** (`registrar_tentativa_senha`/`senha_tentativas`) — F68B (feitos: §21).
 - **A lista de senhas por empresa e a escolha da empresa na gestão** — F69/F70 (`empresaDaOperacao()` segue como ponto de
   injeção).
 - **WAF / limite na borda** — F73.
 - **Um console ou um pedido genérico em `dados`**: a lista de pedidos é FECHADA; pedido fora dela é a recusa da sessão.
+
+## 21. Emenda — O relatório ao vivo pela porta (F68B — 30/11/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F68B-relatorio-ao-vivo-pela-porta-ultracode.md`; plano `docs/PLAN-F68B.md`; regras
+R-ACC-153 a R-ACC-162 da `docs/MATRIZ-REGRAS.md`; decisões 30/11-1 e 30/11-2 do Johnny). Emenda ao §20: o §20 entregou a
+porta (entrar, a sessão, os relatórios gerados) e deixou o relatório ao vivo de fora; este o devolve.
+
+### 21.1 Contexto
+
+Depois da F68, quem entrava por senha lia só os relatórios GERADOS (os snapshots congelados, projetados por uma lista branca
+no banco). O relatório AO VIVO — o do operador, calculado na hora a partir do acervo — não existia na porta: a montagem dele
+(as funções de `queries/relatorios/**`) fazia 26 leituras do banco com o client do operador, e a porta não tem client, nem
+identidade, nem RLS. Duas saídas eram possíveis: (a) devolver o snapshot PRONTO pelo banco, calculando tudo em SQL; ou (b)
+servir as LEITURAS pela porta e manter a montagem no TypeScript. O Johnny decidiu (30/11-1): uma montagem só.
+
+### 21.2 Decisão
+
+1. **A montagem fica no TypeScript, e a porta serve LEITURAS.** `getSnapshotRelatorioV2` recebe uma FONTE DE LEITURA
+   (`FonteRelatorio`, um método por leitura do censo). A fonte do operador é o código de sempre; a da porta chama 25 pedidos
+   `ler_*` de `relatorio_publico_dados` (a lista fechada cresce de 5 para 30 pedidos), como `anon`, só por `publico.ts`. A
+   montagem mora em `src/lib/relatorios/montagem/`, não cria client nem importa `@/lib/supabase/*`; e a EMPRESA não é dela —
+   na porta é a da sessão, derivada pelo banco.
+2. **O que a porta passa a devolver a quem tem uma sessão.** Linhas de leitura (ativo, movimentação, lançamento de item,
+   filial, saldo), **com os ids internos da empresa da sessão** — decisão 30/11-1: eles saem do banco até o SERVIDOR Next,
+   porque é com eles que a montagem junta as linhas (o estado do ativo com o chamado, a saída com o estorno, o saldo com o
+   item). Cada id está em `IDS_DAS_LEITURAS` com o motivo, e a lista é TS↔SQL (a seção `leituras` de `LISTA_BRANCA_PORTA` =
+   o `k_lista` do corpo vigente de `dados`). **Pessoa não sai:** as auxiliares não SELECIONAM `colaborador`, `setor`, o autor
+   da anotação, nem `colaborador_id`/`criado_por` — a pessoa chega à montagem como `null`. O texto livre (observação, texto
+   de anotação, chamado) sai, como nos gerados (decisão 7 da F68). Isto MUDA o §20.2 item 5 ("nenhum id interno sai") para as
+   leituras; para os `gerados` e para o snapshot projetado, continua valendo.
+3. **O NAVEGADOR não recebe id: a projeção antes do render.** A página (Server Component) monta o snapshot com ids e, antes de
+   passar QUALQUER prop a um componente, o projeta por `LISTA_DO_SNAPSHOT` — a mesma lista dos gerados —, confere
+   `cabeNaLista` (campo fora da lista lança) e completa para os tipos (`completarParaRender`: chave de pessoa vira `null`,
+   id vira índice sintético). O payload RSC não leva id nem pessoa; `FilialTabs` (Client) recebe só `slug` e `nome`. Quem
+   tem uma sessão e chama a porta direto com a chave `anon` — que é pública por desenho — recebe os ids internos DA EMPRESA
+   DELE, e nada de outra empresa nem de pessoa. É um vazamento aceito e declarado: um id de ativo, sozinho, não identifica
+   ninguém e não abre nada (a RLS, para quem tem conta, e a diagonal, para quem tem sessão, continuam decidindo).
+4. **A diagonal por LINHA.** `dados` deriva a empresa da sessão e a entrega a cada auxiliar, que filtra TODA tabela por
+   `empresa_id = <a empresa>` — inclusive as linhas pedidas por id: o id de outra empresa volta como um id inexistente. A
+   filial de outra empresa recebe a mesma recusa `filial` da inexistente. A diagonal da F68 (a sessão de A com o slug de B)
+   continua, agora também por linha.
+5. **As auxiliares são `security INVOKER`, sem EXECUTE para ninguém.** Três funções por família de tabela
+   (`relatorio_publico_ler_ativos`, `_ler_movimentacoes`, `_ler_itens`), `search_path = ''`, nomes qualificados, nenhum
+   privilégio a `anon`, `authenticated`, `service_role` nem `public`: só o dono as chama, de dentro de `dados` (definer).
+   Isto **desvia da proposta original da ordem (definer)**, e o porquê é a segurança do erro: se um EXECUTE for dado a
+   `anon` por engano, uma invoker corre COMO `anon` e a RLS devolve zero linha; uma definer abriria a empresa que o chamador
+   escolhesse. As exceções de `anon` seguem sendo só as duas portas (R-ACC-144); a asserção 4c prova as três auxiliares
+   (existem, invoker, ninguém as executa) e a 4d, que a família `relatorio_publico_*` é fechada.
+6. **Os argumentos são validados por dentro antes de qualquer leitura** (período na faixa 1900-01-01 → 2999-12-31, de ≤ ate,
+   até 100 ids, `tamanho` 1–1.000, cursor, família), e a página valida de novo pelo `resolverPeriodo` do operador (paridade).
+7. **A prova do teto e da equivalência** é medida, não suposta: a régua do pior caso de cada pedido (n ≥ 10, `anon`, pelo
+   HTTP, abaixo de 2,5 s contra o teto de 3 s do papel), e a equivalência em três camadas — por construção (a mesma
+   montagem), leitura a leitura no CI (`f68b_equivalencia.sql`) e de ponta a ponta pelo md5 do snapshot (o operador e a porta
+   nas mesmas 21 combinações).
+8. **A contração.** O contador antigo da senha (`registrar_tentativa_senha` e `senha_tentativas`) e o cookie `wap_view`
+   saem (`0217` e o app), depois do deploy e da janela remedida. R-ACC-161.
+
+### 21.3 Como funciona por baixo
+
+`0213`, `0214` e `0215` criam as três auxiliares (ADITIVAS); `0216` recria `relatorio_publico_dados` com os 25 pedidos — os 5
+pedidos da F68 ficam byte a byte; um pedido de leitura percorre: sessão → diagonal → argumentos → filial → recorte (o
+Consolidado = as filiais da empresa, montado por dentro, nunca recebido do chamador) → leitura numa auxiliar → projeção pela
+lista do pedido → `{"ok": true, "linhas": [...], "proximo": <cursor|null>}`. A página lê as páginas de 1.000 linhas e os
+lotes de 100 ids (até 6 em voo) — os mesmos limites do operador — e a fonte da porta faz o `safeParse` de TODA resposta. A
+`0217` derruba as duas peças. Rollback: o revert do PR de código e o deploy primeiro; depois `F68B-desfaz.sql` (recria as
+peças, devolve `dados` ao corpo da `0212`, derruba as auxiliares) e só então o `F68-desfaz.sql` (RUNBOOK, Anexo F68B).
+
+### 21.4 Por que assim — as alternativas descartadas
+
+- **O snapshot pronto servido pelo banco: descartado.** Obrigaria a duplicar em SQL as funções de montagem (agrupamento,
+  séries, "sem sinal", o mínimo, a degradação do catálogo, a ordem das tabelas) — duas implementações do mesmo relatório, que
+  divergiriam sem ninguém ver. Com a leitura servida e a montagem única, o que difere entre operador e porta é só de onde vêm
+  as linhas, e o que se prova é a equivalência dessas linhas.
+- **Pedido genérico (tabela, colunas e filtro como parâmetro): descartado** (o §20.6 e a regra do CLAUDE.md: SQL, tabela ou
+  coluna como parâmetro é console). Cada pedido tem os nomes de tabela e de coluna escritos no próprio ramo.
+- **Auxiliares `security definer`: descartado** (item 5 acima).
+- **A montagem em `queries/relatorios/`: descartado.** Exigiria ~10 exceções nominais para a árvore pública alcançar
+  `queries/**` — afrouxar a fronteira. Fora de `queries/`, a fronteira ganha exceções só para o Zod puro e os utilitários puros.
+- **Tirar os ids da resposta da porta: descartado** (decisão 30/11-1). Sem eles a montagem não junta as linhas; recriá-los
+  como ids sintéticos no banco quebraria a equivalência com o operador. O que se garante é que NÃO chegam ao navegador.
+- **Confiar na RLS dentro da porta: impossível**, e este foi o achado da fase (21.5).
+
+### 21.5 Consequências
+
+- **O vazamento que a equivalência achou, antes de qualquer apply.** `rel_saldo_itens_filiais` e `rel_mov_itens_filiais`
+  (`0143`) são INVOKER e percorrem `public.itens` INTEIRO (o `cross join` dos níveis, o `from itens left join lancamentos`); o
+  recorte de filiais só limita os LANÇAMENTOS. Para o operador, quem corta o catálogo das outras empresas é a RLS de `itens`.
+  Na porta, a auxiliar roda com o dono de `relatorio_publico_dados`, que passa por cima da RLS — e a sessão de A via os itens
+  de B (nome e grupo) com saldo zero. Corrigido na própria `0215` (nunca aplicada em banco algum; o lock foi regravado): os
+  ramos `ler_saldo_itens` e `ler_mov_itens` filtram cada linha pelo item da empresa da sessão, e a asserção V18 ganhou o
+  caso. **A lição, que vale para toda leitura futura da porta: a RLS não protege dentro da porta, e o filtro é por LINHA,
+  escrito em cada ramo** — função que recorte "por filiais" mas varra uma tabela de negócio inteira repete o achado.
+- **Positivas:** uma montagem só (corrigir um bug do relatório corrige os dois); o ao vivo volta pela porta sem client
+  administrativo nem de sessão; nenhum nome de pessoa; o navegador não recebe id; o contador antigo e o cookie `wap_view`
+  morrem.
+- **Negativas / custo:** (a) a porta devolve ids internos da empresa a quem tem uma sessão (item 2 acima); (b) o texto livre
+  sai, como nos gerados; (c) cada aba aberta refaz todas as leituras a cada 60 s (`ViewerAutoRefresh`) — o custo por render é
+  medido; o contador da porta só pesa em `abrir`; (d) a leitura mais cara do conjunto (o as-of, com a cauda de ~3,2 s do
+  fato 15) é a que mais perto do teto de 3 s do papel `anon` chega — ⟨MEDIR-F68B⟩ o pior caso de cada pedido, no ensaio e
+  em produção, e o que se fez onde passou de 2,5 s; (e) as auxiliares não são executáveis por ninguém, então não entram na conta dos advisors de `anon` — o número vivo dos advisors é do relatório da fase.
+
+### 21.6 O que **não** foi criado, de propósito
+
+- **O relatório ao vivo com pendências na porta** (`pendencias: null` por desenho; A5/F6A) e o dashboard
+  (`getUltimasMovimentacoes`), que não são do snapshot.
+- **Qualquer leitura de pessoa pela porta**, mesmo anonimizada.
+- **A lista de senhas e a escolha de empresa na gestão** — F69/F70.
+- **O WAF e o limite na borda** — F73.
+- **Prova positiva agendada da porta em produção** (uma senha só do smoke) — F73; a prova da fase usou uma senha de prova
+  criada e revogada na janela (decisão 30/11-2).
+- **Pedido genérico, SQL ou nome de tabela/coluna como parâmetro** — a lista de pedidos é FECHADA.

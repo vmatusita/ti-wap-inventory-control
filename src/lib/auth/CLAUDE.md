@@ -20,7 +20,11 @@ importa para quem mexe NESTE código: implementação, não a política.
   comparação de enum: inverter esse sinal aqui é bug clássico.
 - `acesso.ts` — as guardas de Server Action e a resolução de sessão. Ver abaixo. **Desde a F68 (v1.76.0)** não há
   `getViewerSession` nem o modo `viewer`: `resolverAcessoRelatorio` responde só ao OPERADOR (sem operador, o chamador
-  redireciona; quem entra por senha vive na porta pública, não aqui).
+  redireciona; quem entra por senha vive na porta pública, não aqui). **Desde a F68B** nenhuma página de
+  `(app)/relatorios/**` tem ramo para o visualizador (o `acesso.modo === 'operador'` e os ternários do `ehOperador` saíram): o
+  ao vivo de quem entra por senha é `src/app/r/[empresa]/relatorios/(sessao)/[filial]/page.tsx`, pela fonte da porta
+  (`src/lib/relatorios/fonte-porta.ts`: só pedidos `ler_*` de `relatorio_publico_dados`, como `anon`, sem pessoa e sem
+  pendências) — nunca por `acesso.ts`.
 - `porta-rotas.ts` (F68) — módulo-folha **isomórfico** (sem `server-only`, sem Supabase), a fonte única de como se fala da
   porta pública `/r/<slug>/relatorios/**`: `SLUG_EMPRESA_LEGADA` (espelho do slug da WAP na `0152`; o teste o compara),
   `PORTA_COOKIE` (`wap_porta`, o token opaco da sessão — guardado no banco, não é envelope assinado) e o tempo de vida,
@@ -28,8 +32,10 @@ importa para quem mexe NESTE código: implementação, não a política.
   qualquer outro vira a entrada), `traduzirDestinoLegado`/`portaDaLegada` (o `next` do 308 de `/relatorios/**` sem operador
   para a porta da WAP), `filialForaDaPorta` e as três mensagens das recusas (`MSG_SENHA_INVALIDA`, `MSG_MUITAS_TENTATIVAS`,
   `MSG_FALHA_AO_CONFERIR_SENHA`). Lido pelo proxy, pelas Server Actions e pelas páginas de `src/app/r/**`.
-- `view-cookie.ts` — o nome do cookie ANTIGO do visualizador (`wap_view`). Só o proxy o usa, para APAGÁ-LO de quem
-  ainda o carrega; sai na F68B.
+- `view-cookie.ts` — **REMOVIDO na F68B (v1.77.0)**, com o cookie antigo `wap_view`. O proxy só faz o **308** dos endereços
+  antigos (`/relatorios/**` sem operador → a porta da WAP) e NÃO apaga mais cookie nenhum: o órfão morre sozinho e nada o lê.
+  `VIEW_SESSION_SECRET` também saiu do ambiente; uma mesa varre `src/`, `scripts/`, `.env.example` e `ci.yml` contra o retorno
+  de qualquer um dos três.
 - `senha-sessao.ts` — **REMOVIDO na F68** (scrypt + envelope HMAC com `VIEW_SESSION_SECRET`). A senha agora é conferida
   DENTRO do banco (bcrypt, `relatorio_publico_abrir`) e a sessão é uma linha de `sessoes_visualizador`; não recrie hash
   nem assinatura no app.
@@ -86,7 +92,8 @@ admin) · `0073` (`profiles_guarda_dev`, arquivamento) · `0074` (as cinco RPCs 
 `encerrar_sessoes_usuario`) · `0152`–`0158` (F62: `empresas`/`empresa_legada()`, `membros` e
 `membros_guarda_dev`, o vínculo por membership, e a troca de todo leitor do cargo) · `0185`–`0193` (F67: o cargo
 POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`pode_escrever_unidade` —, o piso pelo cargo
-mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
+mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
+`registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
 por função do banco). Porquê e
 como funciona por baixo: ADR-002 §13 (cargo dev), §14 (zona destrutiva), §15 (o cargo por
