@@ -125,7 +125,13 @@ declare
   -- Medida NA MESA com a ordem do CI EMULADA (o banco da mesa é `C`, o do CI ignora pontuação: ordenar por
   -- `regexp_replace(x,'[^A-Za-z0-9]','','g'), x` reproduz o `84f64e0b…` do CI na lista antiga — docs/f67c-evidencias/):
   -- `1b1de60c…`, IGUAL na cadeia até a 0199 e na cadeia contraída (a F67C não tocou nenhuma das 47). O CI confirma.
-  k_funcoes_pre_0165 constant text := '1b1de60c9eb6db1d797d93a8934bc79e';
+  -- F68B (30/11/2026): o conjunto encolhe em UMA — `registrar_tentativa_senha` (0025), que a contração da F68B derruba
+  -- (0217) — e não ganha nada (as três auxiliares de leitura são novas, e `relatorio_publico_dados` já estava fora). A
+  -- constante de antes, `1b1de60c…` (47), dá lugar à do conjunto sem ela (46). Medida NA MESA pelo método da F67C (a ordem
+  -- do CI EMULADA, `regexp_replace(x,'[^A-Za-z0-9]','','g'), x`), que reproduz `1b1de60c…` na cadeia até a 0212:
+  -- `18b536e3…`, IGUAL na cadeia até a 0212 com a exclusão nova e na cadeia com a F68B inteira (a F68B não tocou nenhuma
+  -- das 46) — docs/f68b-evidencias/. O CI confirma.
+  k_funcoes_pre_0165 constant text := '18b536e3293b94f293b6cd376ffba4c1';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
 begin
@@ -586,7 +592,10 @@ begin
                            'import_gravar_trilha',
                            -- F68 (0211/0212): as seis NOVAS — a gestão das senhas por empresa, as duas portas e a projeção
                            'senha_acesso_criar', 'senha_acesso_conferir', 'senha_acesso_definir_status',
-                           'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar');
+                           'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar',
+                          -- F68B (0213–0215): as três auxiliares de leitura da porta; (0217) o contador antigo, derrubado
+                          'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes', 'relatorio_publico_ler_itens',
+                          'registrar_tentativa_senha');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -618,7 +627,10 @@ begin
                            'import_gravar_trilha',
                            -- F68 (0211/0212): as seis NOVAS — a gestão das senhas por empresa, as duas portas e a projeção
                            'senha_acesso_criar', 'senha_acesso_conferir', 'senha_acesso_definir_status',
-                           'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar'));
+                           'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar',
+                          -- F68B (0213–0215): as três auxiliares de leitura da porta; (0217) o contador antigo, derrubado
+                          'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes', 'relatorio_publico_ler_itens',
+                          'registrar_tentativa_senha'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

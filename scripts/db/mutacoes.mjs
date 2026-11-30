@@ -4053,7 +4053,8 @@ const F68_PORTA_PUBLICA = [
     derruba: ['V5'],
     porque:
       'relatorio_publico_dados deixa de conferir o slug da rota contra a empresa da sessão. A sessão de A com o slug de B passaria — a página da empresa B mostraria o cabeçalho e os dados de A (a diagonal da ficha F68).',
-    sql: mutarFuncaoSemReplace(
+    // F68B: o corpo vigente de dados passou a ser o `create or replace` da 0216 — mutarFuncao (preserva o cabeçalho)
+    sql: mutarFuncao(
       'public.relatorio_publico_dados(text, text, text, jsonb)',
       `  if v_slug <> coalesce(p_slug, '') then`,
       `  if false then  ${MARCA}`,
@@ -4071,7 +4072,8 @@ const F68_PORTA_PUBLICA = [
     derruba: ['V8a'],
     porque:
       'Uma chave de pessoa (colaboradorSetor) entra na lista branca do SQL. Os gerados antigos que congelaram nomes passariam a devolvê-los pela porta pública — o que a decisão 19/11-2 do Johnny proíbe.',
-    sql: mutarFuncaoSemReplace(
+    // F68B: o corpo vigente de dados passou a ser o `create or replace` da 0216 — mutarFuncao (preserva o cabeçalho)
+    sql: mutarFuncao(
       'public.relatorio_publico_dados(text, text, text, jsonb)',
       `"motivo": true, "chamado": true, "termo": true, "obs": true, "estornada": true,`,
       `"motivo": true, "chamado": true, "termo": true, "obs": true, "colaboradorSetor": true, "estornada": true,`,
@@ -4089,7 +4091,8 @@ const F68_PORTA_PUBLICA = [
     derruba: ['V6b'],
     porque:
       'relatorio_publico_dados deixa de conferir o vencimento da sessão. As 24 h voltariam a existir só no cookie do navegador — um cookie copiado viraria acesso sem prazo, que é o defeito que a sessão no banco existe para fechar.',
-    sql: mutarFuncaoSemReplace(
+    // F68B: o corpo vigente de dados passou a ser o `create or replace` da 0216 — mutarFuncao (preserva o cabeçalho)
+    sql: mutarFuncao(
       'public.relatorio_publico_dados(text, text, text, jsonb)',
       `     and s.vence_em > now();`,
       `     ;  ${MARCA}`,
@@ -4107,7 +4110,8 @@ const F68_PORTA_PUBLICA = [
     derruba: ['V6a'],
     porque:
       'relatorio_publico_dados deixa de conferir que a senha da sessão continua ativa. Revogar uma senha na tela Senhas não mataria mais as sessões abertas com ela — o gestor desligado continuaria lendo por até 24 h.',
-    sql: mutarFuncaoSemReplace(
+    // F68B: o corpo vigente de dados passou a ser o `create or replace` da 0216 — mutarFuncao (preserva o cabeçalho)
+    sql: mutarFuncao(
       'public.relatorio_publico_dados(text, text, text, jsonb)',
       `   where sa.id = v_senha_id and sa.ativa and sa.hash like '${CIFRAO}2%';`,
       `   where sa.id = v_senha_id and sa.hash like '${CIFRAO}2%';  ${MARCA}`,

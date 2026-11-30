@@ -201,10 +201,10 @@ describe('3. toda exceção NOMINAL vem com motivo escrito e a migration que a c
     ).toBeDefined()
   })
 
-  /** As quatro cuja migration a ordem F48 nomeia — aqui a procedência é conferida por NÚMERO. */
+  /** As quatro cuja migration a ordem F48 nomeia — aqui a procedência é conferida por NÚMERO. F68B (30/11/2026): três
+   *  — `senha_tentativas` (0025) saiu das listas com a contração (0217), e a tabela não existe mais. */
   const NOMEADAS: { arquivo: string; nome: string; migration: string }[] = [
     { arquivo: 'catalogo_policies', nome: 'senhas_acesso', migration: '0012' },
-    { arquivo: 'catalogo_policies', nome: 'senha_tentativas', migration: '0025' },
     { arquivo: 'catalogo_policies', nome: 'ambiente', migration: '0090' },
     { arquivo: 'catalogo_secdef', nome: 'valida_lancamento_item', migration: '0038' },
   ]
@@ -1037,6 +1037,9 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       // F68 (19/11/2026): + CINCO da mesma classe — as duas portas e a gestão das senhas por empresa
       'relatorio_publico_abrir',
       'relatorio_publico_dados',
+      'relatorio_publico_ler_ativos',
+      'relatorio_publico_ler_itens',
+      'relatorio_publico_ler_movimentacoes',
       'resetar_acervo',
       'resetar_itens',
       'rotulo_alcance_reset',
@@ -1077,6 +1080,10 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     expect(tabelas.senha_acesso_definir_status).toEqual(['senhas_acesso'])
     expect(tabelas.relatorio_publico_abrir).toEqual(['senhas_acesso'])
     expect(tabelas.relatorio_publico_dados).toEqual(['filiais', 'relatorios_gerados', 'tipos_item'])
+    // F68B: as três auxiliares de leitura do ao vivo pela porta, cada uma com as tabelas DELA
+    expect(tabelas.relatorio_publico_ler_ativos).toEqual(['anotacoes', 'ativos'])
+    expect(tabelas.relatorio_publico_ler_movimentacoes).toEqual(['ativos', 'filiais', 'motivos', 'movimentacoes'])
+    expect(tabelas.relatorio_publico_ler_itens).toEqual(['filiais', 'itens', 'lancamentos_item'])
     expect(lista(fonte('empresa_no_vocabulario'), 'k_leitura_tenant'), 'empresa_no_vocabulario.sql: a cópia divergiu').toEqual(tenant)
     expect(lista(fonte('empresa_no_acervo'), 'k_leitura_tenant_nomes'), 'empresa_no_acervo.sql: a cópia dos nomes divergiu').toEqual(
       tenant.map((e) => e.split(':')[0]),

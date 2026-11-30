@@ -127,7 +127,14 @@ declare
   v_ajuste4c       uuid;
   v_max_antes      bigint;
   v_novo_ordem     bigint;
-  k_excecoes       text[] := array['apagar_ativo', 'apagar_ativos_conflito_filiais', 'apagar_movimentacao'];
+  -- F68B (30/11/2026): + relatorio_publico_ler_movimentacoes (0214) — as leituras do relatório ao vivo pela porta ESPELHAM,
+  -- linha a linha, as consultas da fonte do operador (PostgREST: `created_at desc, id desc` nos casos de manutenção e nos
+  -- chamados; `data desc, created_at desc, id desc` nas tabelas do período; `data, id` na série curta). É a ordem VISÍVEL
+  -- das tabelas e a que `ultimoPorAtivo` lê como "o mais recente primeiro"; trocar o desempate aqui quebraria a
+  -- equivalência com o operador (f68b_equivalencia.sql). A régua da `ordem` (F53) é a do ESTADO (o as-of), não a destas
+  -- leituras de exibição — e o estado da porta vem da própria rel_estoque_asof_filiais.
+  k_excecoes       text[] := array['apagar_ativo', 'apagar_ativos_conflito_filiais', 'apagar_movimentacao',
+                                   'relatorio_publico_ler_movimentacoes'];
   v_cnt            bigint;
   v_univ           bigint;
   v_lista          text;
@@ -651,7 +658,7 @@ begin
 
   if v_cnt = 0 then
     v_ok := v_ok + 1;
-    raise notice '✓ 10a nenhuma das % funcoes/views de public que citam movimentacoes desempata por id, fora das 3 excecoes nominais (apagar_ativo, apagar_ativos_conflito_filiais, apagar_movimentacao)', v_univ;
+    raise notice '✓ 10a nenhuma das % funcoes/views de public que citam movimentacoes desempata por id, fora das 4 excecoes nominais (apagar_ativo, apagar_ativos_conflito_filiais, apagar_movimentacao, relatorio_publico_ler_movimentacoes)', v_univ;
   else
     v_falhas := v_falhas + 1;
     raise warning '✗ 10a % objeto(s) desempatam por id fora das excecoes: %', v_cnt, v_lista;

@@ -101,6 +101,10 @@ language sql as $f$
   select md5(coalesce(string_agg(md5(t::text), '' order by t.id), '')) from public.senhas_acesso t
 $f$;
 
+-- F68B (30/11/2026): a F68B (as leituras da porta e a contração) sai PRIMEIRO — o ensaio da F68 parte da cadeia até a
+-- 0212 (com as duas peças da 0025 de pé), que é o estado que o F68-desfaz.sql pressupõe (rollback-f68b.test.ts)
+\ir ../rollback/F68B-desfaz.sql
+
 -- o ANTES
 select set_config('f68rb.antes_sem', pg_temp.f68_impressao(true), true),
        set_config('f68rb.antes_com', pg_temp.f68_impressao(false), true),

@@ -1344,24 +1344,6 @@ export type Database = {
           },
         ]
       }
-      senha_tentativas: {
-        Row: {
-          ip: string
-          janela_fim: string
-          tentativas: number
-        }
-        Insert: {
-          ip: string
-          janela_fim: string
-          tentativas?: number
-        }
-        Update: {
-          ip?: string
-          janela_fim?: string
-          tentativas?: number
-        }
-        Relationships: []
-      }
       // F64 hand-fix (23/09/2026): empresa_id escrito à mão antes do apply (0162/0163); a geração do MCP o substitui.
       senhas_acesso: {
         Row: {
@@ -2190,10 +2172,6 @@ export type Database = {
         Args: { p_confirmacao: string; p_empresa: string; p_justificativa: string; p_raiz: string }
         Returns: string[]
       }
-      registrar_tentativa_senha: {
-        Args: { p_ip: string; p_janela_seg?: number; p_max?: number }
-        Returns: boolean
-      }
       rel_contagem_status_filiais: {
         Args: { p_filiais: number[] }
         Returns: {
@@ -2290,6 +2268,36 @@ export type Database = {
       }
       relatorio_publico_dados: {
         Args: { p_args: Json; p_pedido: string; p_sessao: string; p_slug: string }
+        Returns: Json
+      }
+      relatorio_publico_ler_ativos: {
+        Args: {
+          p_args: Json
+          p_empresa: string
+          p_filial: number
+          p_pedido: string
+          p_recorte: number[]
+        }
+        Returns: Json
+      }
+      relatorio_publico_ler_itens: {
+        Args: {
+          p_args: Json
+          p_empresa: string
+          p_filial: number
+          p_pedido: string
+          p_recorte: number[]
+        }
+        Returns: Json
+      }
+      relatorio_publico_ler_movimentacoes: {
+        Args: {
+          p_args: Json
+          p_empresa: string
+          p_filial: number
+          p_pedido: string
+          p_recorte: number[]
+        }
         Returns: Json
       }
       relatorio_publico_projetar: {

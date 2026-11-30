@@ -110,7 +110,7 @@ declare
   -- (15d) e contra o catálogo (15e), e a trava de mesa `empresa-acervo-sem-leitura.test.ts` a LÊ
   -- daqui (describe 13 de `catalogos-seguranca.test.ts` amarra). Com ela, `k_lote1 ∪ k_lote2 ∪
   -- {filiais}` é `k_negocio` inteiro — `filiais` a ganhou na F62 (0155). As que NÃO recebem a chave
-  -- são as de `k_infra`, cada uma com o motivo escrito lá (`senha_tentativas` e `ambiente` entre elas).
+  -- são as de `k_infra`, cada uma com o motivo escrito lá (`ambiente` entre elas).
   k_lote2 text[] := array[
     'eventos_admin', 'import_logs', 'import_prefixos_patrimonio', 'import_termos_categoria',
     'import_termos_estado', 'kits_modelos', 'motivos', 'relatorios_gerados', 'senhas_acesso',
@@ -187,6 +187,13 @@ declare
   --   · relatorio_publico_abrir (0212)      — as candidatas da porta: as ativas bcrypt da empresa DO SLUG;
   --   · relatorio_publico_dados (0212)      — os gerados, as filiais do filtro e o vocabulário da empresa DA SESSÃO
   --                                           (`= v_empresa`, a empresa que sai da sessão, por dentro).
+  -- F68B (30/11/2026) — TRÊS, a mesma classe (o recorte pela empresa DA SESSÃO, que `dados` deriva e lhes passa como
+  -- `p_empresa`): as auxiliares de leitura do relatório ao vivo pela porta (0213–0215), `security invoker` sem EXECUTE para
+  -- ninguém. Cada uma filtra TODA tabela que lê por `x.empresa_id = p_empresa` (inclusive as linhas pedidas por id — a
+  -- diagonal por linha) e junta os embeds do operador pelo PAR da FK composta:
+  --   · relatorio_publico_ler_ativos (0213)        — ativos e anotações;
+  --   · relatorio_publico_ler_movimentacoes (0214) — movimentações, com o ativo, as filiais e o motivo da linha;
+  --   · relatorio_publico_ler_itens (0215)         — itens e lançamentos, com a filial da linha.
   k_leitura_tenant text[] := array[
     'guarda_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
     'termo_da_empresa:termos_gerados,movimentacoes,ativos',
@@ -212,7 +219,10 @@ declare
     'senha_acesso_conferir:senhas_acesso',
     'senha_acesso_definir_status:senhas_acesso',
     'relatorio_publico_abrir:senhas_acesso',
-    'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item'
+    'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item',
+    'relatorio_publico_ler_ativos:ativos,anotacoes',
+    'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
+    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais'
   ];
 
   -- =======================================================================
@@ -279,10 +289,8 @@ declare
   --                                cargo migra para `membros.papel` (plano §5 → F62,
   --                                decisão 6): quem se recorta é o vínculo, não a pessoa.
   --   · operador_filiais  (0061) — vínculo de ESCRITA de uma conta; mesmo destino.
-  --   · senha_tentativas  (0025) — rate-limit por IP. A própria migration o chama de
-  --                                "Infra de segurança" (0025:19), e a tabela guarda um
-  --                                IP e um contador: nada de empresa nenhuma, nem
-  --                                sequer a senha a que a tentativa se referia.
+  --   (senha_tentativas (0025), o rate-limit por IP da porta antiga, SAIU na F68B — a 0217, a contração, depois da janela:
+  --   a 5c de empresa_no_vocabulario.sql exige que ela NÃO exista, e esta lista, de mão dupla, reprova a volta dela.)
   --   · ambiente          (0090) — marcador de DEPLOY. O `comment on table` da 0090 diz
   --                                com todas as letras: "Não é configuração da aplicação:
   --                                nada no app lê esta tabela". Único consumidor:
@@ -309,10 +317,10 @@ declare
   --                                dela; não se recorta por empresa.
   --   · sessoes_visualizador (0209) — F68: a sessão do visualizador por senha (o sha-256 do token, a empresa e a senha
   --                                — FK composta —, o vencimento); é do MECANISMO da porta pública, não do acervo.
-  --   · porta_tentativas (0210)     — F68: o contador da porta pública (por empresa e por empresa+origem); o par de
-  --                                `senha_tentativas`, que ele substitui na F68B.
+  --   · porta_tentativas (0210)     — F68: o contador da porta pública (por empresa e por empresa+origem); substituiu
+  --                                `senha_tentativas`, que a F68B derrubou (0217).
   k_infra text[] := array[
-    'profiles', 'operador_filiais', 'senha_tentativas', 'ambiente',
+    'profiles', 'operador_filiais', 'ambiente',
     '_bkp_relatorios_gerados_f6a', 'empresas', 'membros', 'plataforma_admins',
     'backups_migration', 'sessoes_visualizador', 'porta_tentativas'
   ];
@@ -332,9 +340,6 @@ declare
   --                         hash a todo logado. É tabela de NEGÓCIO (a virada precisa
   --                         dela lá) E deny-all ao mesmo tempo — as duas coisas juntas
   --                         são o motivo de esta exceção existir.
-  --   · senha_tentativas  — a 0025 liga a RLS e nunca cria policy. Mesmo idioma:
-  --                         rate-limit da mesma porta, escrito por
-  --                         `registrar_tentativa_senha()` (definer).
   --   · ambiente          — a 0090 escreve, na própria migration: "Sem NENHUMA policy:
   --                         invisível para anon e authenticated. Só o dono (e as funções
   --                         `security definer` dele) enxerga — mesmo idioma de
@@ -355,7 +360,8 @@ declare
   -- ⚠ A asserção 4 confere esta lista no SENTIDO CONTRÁRIO: nome aqui que passe a TER
   -- policy de SELECT também REPROVA. Exceção não sobrevive ao motivo que a criou.
   -- =======================================================================
-  k_sem_select text[] := array['senhas_acesso', 'senha_tentativas', 'ambiente', 'empresas', 'plataforma_admins',
+  -- (F68B: senha_tentativas saiu — a 0217 a derrubou; a lista de mão dupla reprova a volta.)
+  k_sem_select text[] := array['senhas_acesso', 'ambiente', 'empresas', 'plataforma_admins',
                                'backups_migration', 'sessoes_visualizador', 'porta_tentativas'];
 
   -- =======================================================================

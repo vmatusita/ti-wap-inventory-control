@@ -142,7 +142,10 @@ declare
     'senha_acesso_conferir:senhas_acesso',
     'senha_acesso_definir_status:senhas_acesso',
     'relatorio_publico_abrir:senhas_acesso',
-    'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item'
+    'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item',
+    'relatorio_publico_ler_ativos:ativos,anotacoes',
+    'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
+    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais'
   ];
   -- Os escritores das onze (fato 8) e o contador da senha: o md5 do `prosrc` VIGENTE, calculado do
   -- arquivo da migration que o define por último (todas ANTES da 0162 até a F67) — o texto que o CI aplica.
@@ -167,8 +170,9 @@ declare
     'resetar_acervo:16b4b7d050922a7bfc610086037d2f67',
     'resetar_itens:60c9861a44b37e8d8e4bd49a96f7cd4d',
     'import_gravar_trilha:2c23d8ae972dd804b2fbb592a20e643b',
-    'registrar_limpeza_termos_sem_linha:2454329e797ef4040ffad036dfd82b7a',
-    'registrar_tentativa_senha:ee0d1c21835858c0dd04eb5a017eabe7'];
+    'registrar_limpeza_termos_sem_linha:2454329e797ef4040ffad036dfd82b7a'];
+  -- F68B (30/11/2026): registrar_tentativa_senha SAIU da lista — a 0217 (a contração) a derrubou com a tabela dela; a 5c
+  -- abaixo exige que as duas NÃO existam. Os escritores das onze são DEZ.
   k_autor    constant uuid := '64000000-0000-4000-8000-0000000000a1';
   -- uma empresa que NÃO existe (o v4 fictício) — o alvo da FK
   k_fantasma constant uuid := '64000000-0000-4000-8000-0000000000f0';
@@ -464,21 +468,21 @@ begin
          coalesce(string_agg(e.nome, ', ') filter (where v.proname is null or v.md5 <> e.md5 or v.assinaturas <> 1), '')
     into v_ruins, v_rot
     from esperado e left join vivo v on v.proname = e.nome;
-  if pg_temp.assert_zero_de('5a o corpo das 10 funções que escrevem nas onze e de registrar_tentativa_senha é o das migrations (as oito da Zona e da mesa, o da F67; a trilha do import e a ferramenta de órfão, o da F67C; o contador da senha, o de ANTES da F64) (md5 do prosrc, uma assinatura cada)' ||
-       case when v_ruins > 0 then ' — mudou: ' || v_rot else '' end, v_ruins, 11) then
+  if pg_temp.assert_zero_de('5a o corpo das 10 funções que escrevem nas onze é o das migrations (as oito da Zona e da mesa, o da F67; a trilha do import e a ferramenta de órfão, o da F67C) (md5 do prosrc, uma assinatura cada)' ||
+       case when v_ruins > 0 then ' — mudou: ' || v_rot else '' end, v_ruins, 10) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- F67 (13/11/2026): os OITO da Zona e da mesa gravam a empresa ALVO EXPLÍCITA na trilha (decisão 1 do Johnny de 13/11).
   -- F67C (16/11/2026): o default saiu — TODO escritor das onze cita a coluna (a trilha do import e a ferramenta de órfão
-  -- passaram a informá-la, 0204); só registrar_tentativa_senha não cita: ela grava senha_tentativas, sem a coluna.
-  select count(*) filter (where (p.prosrc ~ '\mempresa_id\M') <> (p.proname <> 'registrar_tentativa_senha')),
-         coalesce(string_agg(p.proname, ', ') filter (where (p.prosrc ~ '\mempresa_id\M') <> (p.proname <> 'registrar_tentativa_senha')), '')
+  -- passaram a informá-la, 0204). F68B: o contador da senha (que não a citava) saiu na 0217 — os dez a citam.
+  select count(*) filter (where not (p.prosrc ~ '\mempresa_id\M')),
+         coalesce(string_agg(p.proname, ', ') filter (where not (p.prosrc ~ '\mempresa_id\M')), '')
     into v_ruins, v_rot
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and p.proname in (select split_part(e, ':', 1) from unnest(k_escritores) as e);
-  if pg_temp.assert_zero_de('5b os escritores das onze citam empresa_id (a Zona e a mesa desde a F67; a trilha do import e a ferramenta de órfão desde a F67C) e o contador da senha não (senha_tentativas não tem a coluna)' ||
-       case when v_ruins > 0 then ' — fora: ' || v_rot else '' end, v_ruins, 11) then
+  if pg_temp.assert_zero_de('5b os escritores das onze citam empresa_id (a Zona e a mesa desde a F67; a trilha do import e a ferramenta de órfão desde a F67C)' ||
+       case when v_ruins > 0 then ' — fora: ' || v_rot else '' end, v_ruins, 10) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- F68B (30/11/2026) — 5c: A CONTRAÇÃO da porta antiga. O contador de tentativas por IP da senha de visualização (a função

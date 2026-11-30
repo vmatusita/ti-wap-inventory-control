@@ -704,6 +704,9 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       // F68 (19/11/2026): as duas portas e a gestão das senhas por empresa (catalogo_policies.sql, k_leitura_tenant)
       'relatorio_publico_abrir',
       'relatorio_publico_dados',
+      'relatorio_publico_ler_ativos',
+      'relatorio_publico_ler_itens',
+      'relatorio_publico_ler_movimentacoes',
       'resetar_acervo',
       'resetar_itens',
       'rotulo_alcance_reset',

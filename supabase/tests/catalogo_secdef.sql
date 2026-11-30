@@ -140,8 +140,8 @@ declare
     'movimentacao_estornar', 'movimentacao_pendencia_de_termo_restaurada',
     'movimentacao_desfazer_pendencias_item', 'movimentacao_abrir_pendencias_item',
     'movimentacao_transicionar', 'movimentacao_detentor_sincronizado',
-    -- Porta pública por senha (0025): conta tentativa por IP sem sessão nenhuma.
-    'registrar_tentativa_senha',
+    -- (Porta pública por senha (0025): `registrar_tentativa_senha`, que contava tentativa por IP, SAIU na F68B — a 0217,
+    -- a contração, depois da janela; a 1b reprova a volta dela. 74 no total desde então.)
     -- Área /dev (0077/0127): diagnóstico só-leitura, com SQL FIXO por dentro.
     'dev_checagens_integridade', 'ultima_migracao_aplicada',
     -- Integridade e ambiente (0138/F55) — as TRÊS novas, 51 no total.
