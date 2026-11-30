@@ -1,0 +1,175 @@
+{
+  "alvo": "producao",
+  "ref": "pbtjcalbmepmrqzprusb",
+  "head": "159ef412",
+  "src_sujo": false,
+  "medido_em": "2026-11-30T18:50:03.034Z",
+  "duracao_s": 25.4,
+  "periodos": [
+    {
+      "rotulo": "S",
+      "de": "2026-11-23",
+      "ate": "2026-11-27"
+    },
+    {
+      "rotulo": "M",
+      "de": "2026-10-01",
+      "ate": "2026-10-31"
+    },
+    {
+      "rotulo": "A",
+      "de": "2026-01-01",
+      "ate": "2026-10-31"
+    }
+  ],
+  "combinacoes": [
+    {
+      "combinacao": "geral·S",
+      "md5": "856b8fb72e198e5515a4a6f7d154e026",
+      "bytes": 26519,
+      "md5_sem_pendencias": "ac18864da74d77db8dbdfc0ea41a7d53",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#1·S",
+      "md5": "dd96fd980b87355c1d8fb177813e6a37",
+      "bytes": 15243,
+      "md5_sem_pendencias": "1f9b78c075950412ca4247f57a316c6e",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#2·S",
+      "md5": "001e357d0894c8c226451fe965e92f85",
+      "bytes": 4294,
+      "md5_sem_pendencias": "fe502ecaafb27edd6f95e037845d180e",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#3·S",
+      "md5": "e0c378139e843f7f42f1bd24bf53c498",
+      "bytes": 11506,
+      "md5_sem_pendencias": "3ae24c62585f2c36e12d5dc9fce8ed68",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#4·S",
+      "md5": "e8c4ba38f280f16adc8fb8fdedcba65d",
+      "bytes": 2775,
+      "md5_sem_pendencias": "f163dfd25522a253a94477ce8797ae5a",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#5·S",
+      "md5": "737792348c72c6735651eefa72ec274e",
+      "bytes": 5892,
+      "md5_sem_pendencias": "0f18d187548fb9184fda2d1b8428a8fd",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#6·S",
+      "md5": "e8a5552f655c5b1dee020e3c0cc9915e",
+      "bytes": 1317,
+      "md5_sem_pendencias": "e9d9656c2dd88afc7f5d493417aaf4cb",
+      "pendencias": 0
+    },
+    {
+      "combinacao": "geral·M",
+      "md5": "87e66b43ad02158a602a23d1e15d81eb",
+      "bytes": 140604,
+      "md5_sem_pendencias": "7e0c3973e982b578b10f35c86b1a3993",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#1·M",
+      "md5": "f5638e5a522b260e8abce5770458f9ba",
+      "bytes": 79295,
+      "md5_sem_pendencias": "9cf81b91ebd856afd7d28f09e800aa63",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#2·M",
+      "md5": "4390c4a9bca746bf01ea47a4ca420870",
+      "bytes": 13049,
+      "md5_sem_pendencias": "fe0f8e1104634711f52cdb33980f7c75",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#3·M",
+      "md5": "a994e76a8e6095021f69cdb1a9635ee8",
+      "bytes": 46275,
+      "md5_sem_pendencias": "ea2afb878d2d8672b09b7088ad9cf8e7",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#4·M",
+      "md5": "d80bf2aaa00238406691bc617eaf69d0",
+      "bytes": 9916,
+      "md5_sem_pendencias": "d34eaf6cc42eafee8ffddb59a1678fa4",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#5·M",
+      "md5": "8ee2751ca45cc4ea9a1902cb36df6850",
+      "bytes": 14503,
+      "md5_sem_pendencias": "88f983e0e18e2c658d32b066b34d7098",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#6·M",
+      "md5": "95766d3296d47e74784d0aee21dab0d9",
+      "bytes": 1622,
+      "md5_sem_pendencias": "08b250e0a3457ca02414b3431d839d20",
+      "pendencias": 0
+    },
+    {
+      "combinacao": "geral·A",
+      "md5": "adaa0907620e00b9c5d0a65b91e909b8",
+      "bytes": 335733,
+      "md5_sem_pendencias": "270eb0e77243b741497432e10b7f2291",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#1·A",
+      "md5": "7da68142df2b60e2c0ca0f6c15eb73f4",
+      "bytes": 211637,
+      "md5_sem_pendencias": "efb336785e4f114245bbcfd9a2ef1d3c",
+      "pendencias": 5
+    },
+    {
+      "combinacao": "filial#2·A",
+      "md5": "911bac2e5ce0fdfe47220f7dedd567e3",
+      "bytes": 24415,
+      "md5_sem_pendencias": "d53d7bb39f1958c685de4eba34432436",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#3·A",
+      "md5": "6bc8ffe6ea73e838b42fe6d4f4cbe73b",
+      "bytes": 85667,
+      "md5_sem_pendencias": "aaf5827a9f704ad7860b11e3e975f4fe",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#4·A",
+      "md5": "5ea172b9c167f9a5142aa6c34c2500f5",
+      "bytes": 20495,
+      "md5_sem_pendencias": "eb9266d73f3c403aabfc5f8ce989c464",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#5·A",
+      "md5": "3265f3c41cc81ec6586a33860464a17d",
+      "bytes": 25008,
+      "md5_sem_pendencias": "639d28ef97404ca735867365ddc2c3c0",
+      "pendencias": 1
+    },
+    {
+      "combinacao": "filial#6·A",
+      "md5": "2e97877caaa981bef345603db9f534b7",
+      "bytes": 1954,
+      "md5_sem_pendencias": "13194c54cf8b20ddf12bceb305842aeb",
+      "pendencias": 0
+    }
+  ],
+  "md5_de_tudo": "f513e685ab48ff7c9a6c90c0971fa708"
+}

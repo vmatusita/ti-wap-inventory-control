@@ -490,8 +490,15 @@ begin
 
   -- V15 — a sessão nos pedidos de leitura: a vencida, a encerrada e a de senha revogada são recusadas; a de A com o slug de
   --       B, recusa "empresa"; o token inventado, recusa "sessao"
-  v_senha_f68b := pg_temp.f68_valor_como(v_adm_a,
-    format('select public.senha_acesso_criar(%L, %L, %L)', v_a, 'Leitura F68B', 'senha-leitura-f68b'))::uuid;
+  -- a criação NÃO pode abortar o roteiro: uma mutação que deixe outra senha nascer antes (a gestão sem a guarda da empresa
+  -- cria a "Do operador" em A, e A chega ao teto de 5) faria esta chamada lançar 54000 — e o injetor leria "abortou", não
+  -- "detectou" (o molde de f68_estado_como no teto, acima). Sem a senha, a V15 cai pelo `v_estado`, e o roteiro chega ao FIM.
+  begin
+    v_senha_f68b := pg_temp.f68_valor_como(v_adm_a,
+      format('select public.senha_acesso_criar(%L, %L, %L)', v_a, 'Leitura F68B', 'senha-leitura-f68b'))::uuid;
+  exception when others then
+    v_senha_f68b := null;
+  end;
   v_t_rev := pg_temp.f68_abrir(v_slug_a, 'senha-leitura-f68b', '10.6.8.1') ->> 'sessao';
   -- a vencida e a encerrada são de OUTRA senha, que continua ATIVA: a recusa delas só pode vir do vencimento e do
   -- encerramento (achado da revisão adversarial: com a mesma senha revogada, a conferência da senha as recusava por cima)

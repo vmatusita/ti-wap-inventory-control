@@ -28,7 +28,9 @@
 //   pela mesma lista, e se são iguais; (b) por pedido, n, p50, p95 e o máximo do tempo de cada chamada HTTP
 //   (`--repeticoes` montagens do Consolidado e da maior filial, com "Tudo" e com a faixa inteira 1900→2999), contra o
 //   teto de 2,5 s; (c) por pedido, as linhas lidas com "Tudo" e com a faixa inteira (período maior não lê linha a mais);
-//   (d) por pedido, quantas respostas e linhas passaram pela forma estrita (`lerPorta` faz o safeParse de cada uma).
+//   (d) por pedido, quantas respostas e linhas passaram pela forma estrita (`lerPorta` faz o safeParse de cada uma);
+//   (d′) com `--html=https://<host do app>`, o HTML da página do ao vivo no ar, com a sessão no cookie: só a contagem de
+//   UUIDs e de chaves de pessoa com valor (as duas têm de ser 0).
 // =============================================================================
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -290,6 +292,37 @@ async function medirPorta() {
     }
     resultado.equivalencia = equivalencia
     resultado.equivalencia_iguais = `${equivalencia.filter((x) => x.igual).length}/${equivalencia.length}`
+
+    // (d′) O HTML DO APP NO AR (critério 9), com `--html=<origem do app>`: a página do ao vivo, com a sessão da prova no
+    // cookie da porta, não pode levar ao navegador nenhum UUID (todo id interno do banco é uuid, salvo os inteiros de
+    // filial e de item, que a projeção também tira) nem chave de pessoa com valor. Só contagens saem daqui.
+    const origemApp = opcao('html')
+    if (origemApp) {
+      if (!/^https:\/\/[a-z0-9.-]+$/.test(origemApp)) throw new Error('--html: a origem tem de ser https://<host>')
+      const paginas: { pagina: string; status: number; bytes: number; uuids: number; pessoa_com_valor: number; titulo: boolean }[] = []
+      const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+      // a chave de pessoa com um valor que não é nulo (o JSON do RSC escapa as aspas: \"colaborador\":\"…\")
+      const PESSOA = /\\?"(colaborador|setor|autor|colaboradorSetor|colaborador_setor|autorNome|gerado_por|colaborador_atual|setor_atual)\\?":\s*\\?"/g
+      for (const pagina of ['geral', ...filiais.slice(0, 1).map((f) => f.slug)]) {
+        const resp = await fetch(`${origemApp}/r/${slugEmpresa}/relatorios/${pagina}`, {
+          headers: { cookie: `wap_porta=${token}`, 'user-agent': 'regua-f68b' },
+          redirect: 'manual',
+          signal: AbortSignal.timeout(60_000),
+        })
+        const html = await resp.text()
+        paginas.push({
+          pagina: pagina === 'geral' ? 'geral' : 'filial#1',
+          status: resp.status,
+          bytes: Buffer.byteLength(html),
+          uuids: (html.match(UUID) ?? []).length,
+          pessoa_com_valor: (html.match(PESSOA) ?? []).length,
+          titulo: html.includes('Relatório —'),
+        })
+      }
+      resultado.html_do_app = paginas
+      for (const p of paginas)
+        console.log(`[regua] html ${p.pagina}: HTTP ${p.status} · ${p.bytes} B · uuids ${p.uuids} · pessoa com valor ${p.pessoa_com_valor} · título ${p.titulo}`)
+    }
 
     // (b)(c) OS TEMPOS — o Consolidado e a MAIOR filial (a de mais ativos), "Tudo" e a faixa inteira, n montagens cada,
     // mais as leituras da própria página (as filiais e os tipos de item)
