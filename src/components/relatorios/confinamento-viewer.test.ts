@@ -250,15 +250,16 @@ function destinosDeNavegacao(fonte: string): string[] {
   return [...fonte.matchAll(RE_NAVEGACAO)].map((m) => m[2] ?? m[4] ?? '').filter((d) => d.length > 0)
 }
 
-// F68 — os componentes da pasta `components/relatorios/` que só o AO VIVO usa, e que por isso saíram da superfície da
-// porta até a F68B (o ao vivo pela porta). Lista FECHADA: um componente a mais fora do fecho reprova o teste da pasta.
+// F68 — os componentes da pasta `components/relatorios/` que só o ao vivo DO OPERADOR usa, e que por isso ficam fora da
+// superfície da porta. Lista FECHADA: um componente a mais fora do fecho reprova o teste da pasta.
+//
+// F68B (30/11/2026) — o ao vivo voltou à porta: as abas de filial, o seletor de período, a memória da última filial vista
+// (RV-17) e o refresh de 60 s do visualizador ENTRARAM na superfície (a página `/r/<slug>/relatorios/<filial>` os
+// importa) e saíram desta lista. Ficam fora os dois que são do operador: o "Gerar relatório" (escrita) e o canal de tempo
+// real (o client do operador).
 const SO_O_AO_VIVO = [
-  'filial-tabs.tsx', // as abas de filial do ao vivo
   'gerar-relatorio-dialog.tsx', // "Gerar relatório" — escrita do operador
-  'lembrar-relatorio-visitado.tsx', // a memória da última filial vista (RV-17), só do ao vivo
-  'periodo-filtro.tsx', // o seletor de período do ao vivo
   'realtime-refresh.tsx', // o canal do operador no ao vivo
-  'viewer-auto-refresh.tsx', // o refresh de 60 s do visualizador no ao vivo — volta com a F68B
 ]
 
 // Destinos FORA de /relatorios que existem nesta superfície — cada um atrás de uma
@@ -297,6 +298,15 @@ const EXCECOES: {
     guarda: 'comLink &&',
     porque:
       'a seção de Pendências só existe para o operador; `comLink` espelha `links`, que o snapshot e o viewer nunca recebem',
+  },
+  {
+    // F68B (30/11/2026) — as abas de filial entraram na superfície com o ao vivo pela porta
+    arquivo: 'filial-tabs.tsx',
+    href: '${base}/${t.slug}${sufixo}',
+    guarda: 'a base que cada página passa',
+    porque:
+      'as abas levam ao prefixo `base`: `/relatorios` no operador (o padrão) e `caminhoDaPorta(<empresa>)` na porta — a página da porta passa a base da porta',
+    guardaEm: [{ arquivo: 'app/r/[empresa]/relatorios/(sessao)/[filial]/page.tsx', guarda: 'base={caminhoDaPorta(slug)}' }],
   },
   {
     arquivo: 'link-ajuda.tsx',
@@ -481,12 +491,15 @@ describe('confinamento do visualizador: nenhum link da superfície da PORTA sai 
     expect(corpo.replace(/\s+/g, ' ')).toContain('recorteFilial={recorteParaSegmento(Boolean(links), recorteFilial)}')
   })
 
-  it('o snapshot da porta renderiza SEM as colunas de pessoa e sem os links do operador', () => {
-    const detalhe = readFileSync(
-      join(RAIZ, 'app', 'r', '[empresa]', 'relatorios', '(sessao)', 'gerados', '[id]', 'page.tsx'),
-      'utf8',
-    ).replace(/\s+/g, ' ')
-    expect(detalhe).toContain('<CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas')
+  it('o snapshot da porta renderiza SEM as colunas de pessoa e sem os links do operador — em TODA página de /r que o renderize', () => {
+    // F68B: a conferência vale para toda página da árvore pública que renderize o corpo do relatório (o gerado e, desde a
+    // F68B, o ao vivo) — não só a do gerado
+    const comCorpo = arvoreDaPorta(join(RAIZ, 'app', 'r')).filter((a) => readFileSync(a, 'utf8').includes('<CorpoRelatorio'))
+    expect(comCorpo.length).toBeGreaterThanOrEqual(2)
+    for (const a of comCorpo) {
+      const f = readFileSync(a, 'utf8').replace(/\s+/g, ' ')
+      expect(f, a).toContain('<CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas')
+    }
   })
 
   // Os destinos do cabeçalho e das páginas da porta saem de `caminhoDaPorta` — nunca de um literal, nunca de valor

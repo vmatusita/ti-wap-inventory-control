@@ -133,8 +133,9 @@ describe('a fronteira da porta pública (mesa TS): a árvore /r/** só fala pela
     expect(REL).toContain(PUBLICO)
     expect(REL).toContain('src/lib/actions/porta.ts')
     expect(REL).toContain('src/components/relatorios/corpo-relatorio.tsx')
-    // F68B: o ao vivo pela porta é a MESMA montagem do operador, com a fonte da porta
-    for (const m of MONTAGEM) expect(REL, `${m} fora do fecho do ao vivo`).toContain(m)
+    // F68B: o ao vivo pela porta é a MESMA montagem do operador, com a fonte da porta (`fonte.ts` só tem tipos e uma
+    // constante que só a fonte do operador usa em runtime — ela entra por `import type`, e não conta no fecho de runtime)
+    for (const m of MONTAGEM.filter((x) => !x.endsWith('/fonte.ts'))) expect(REL, `${m} fora do fecho do ao vivo`).toContain(m)
     expect(REL).toContain(FONTE_DA_PORTA)
     // e a fonte do operador EXISTE (fora do fecho — a asserção seguinte)
     expect(existsSync(join(RAIZ, FONTE_DO_OPERADOR))).toBe(true)

@@ -23,12 +23,18 @@ function IndicadorTab() {
 
 // Tabs de filial (mockup): filiais ativas + "Consolidado" (slug 'geral'). Tab
 // ativa com o sublinhado amarelo WAP. Preserva o período nos searchParams.
+//
+// F68B — `base` é o prefixo da rota do relatório ao vivo: `/relatorios` no operador (o padrão) e
+// `caminhoDaPorta(<empresa>)` (`/r/<slug>/relatorios`) na porta pública, onde o confinamento exige que nenhum link
+// saia da porta da empresa (`confinamento-viewer.test.ts`).
 export function FilialTabs({
   filiais,
   atual,
+  base = '/relatorios',
 }: {
   filiais: { slug: string; nome: string }[]
   atual: string
+  base?: string
 }) {
   const params = useSearchParams()
   const qs = params.toString()
@@ -46,7 +52,7 @@ export function FilialTabs({
         return (
           <Link
             key={t.slug}
-            href={`/relatorios/${t.slug}${sufixo}`}
+            href={`${base}/${t.slug}${sufixo}`}
             aria-current={ativa ? 'page' : undefined}
             className={cn(
               'flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',

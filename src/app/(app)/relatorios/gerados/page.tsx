@@ -75,7 +75,7 @@ export default async function RelatoriosGeradosPage({
   // F57 — o que a QUERY recebe: a seleção sem padrão ∩ o recorte de quem pede (o visualizador
   // por senha não tem cargo: `null`). O Consolidado é o terceiro valor da vista.
   const unidades = efetivar(
-    recorteDe(acesso.modo === 'operador' ? acesso.operador : null),
+    recorteDe(acesso.operador),
     selecaoDeUnidadesSemPadrao(typeof sp.filial === 'string' ? sp.filial : undefined),
   )
   // Os slugs MARCADOS no seletor, na ORDEM da URL e com o do Consolidado onde ele veio — é o que
@@ -84,12 +84,8 @@ export default async function RelatoriosGeradosPage({
   const selecaoNaUrl = selecaoFilialSlugs(typeof sp.filial === 'string' ? sp.filial : undefined)
   const filialFiltro: string[] = selecaoNaUrl.modo === 'lista' ? selecaoNaUrl.valores : []
 
-  // F25 — 'Ver ao vivo' leva ao mesmo destino por cargo da sidebar. No modo
-  // VISUALIZADOR não há operador (nem cargo), e a função devolve o Consolidado —
-  // que é exatamente o comportamento de antes para essa porta.
-  const hrefAoVivo = await rotaRelatorioPadrao(
-    acesso.modo === 'operador' ? acesso.operador : null,
-  )
+  // F25 — 'Ver ao vivo' leva ao mesmo destino por cargo da sidebar.
+  const hrefAoVivo = await rotaRelatorioPadrao(acesso.operador)
 
   // F29/REL-05a — o arquivo cresce ~6 snapshots por semana; sem paginação a tela
   // passava de 300 linhas no primeiro ano. `page` é o mesmo param (e o mesmo parser
@@ -119,13 +115,7 @@ export default async function RelatoriosGeradosPage({
             <h1 className="text-2xl font-semibold tracking-tight">
               Relatórios gerados
             </h1>
-            {/* Só para o OPERADOR. Esta rota também é do visualizador por
-                senha, e a documentação não é dele: o "?" o mandaria para
-                /login. Mesma guarda (e mesmo motivo) da tela do relatório ao
-                vivo. Achado da revisão adversarial da F20. */}
-            {acesso.modo === 'operador' && (
-              <LinkAjuda pagina="relatorios-gerados" rotulo="Ajuda sobre os relatórios gerados" />
-            )}
+            <LinkAjuda pagina="relatorios-gerados" rotulo="Ajuda sobre os relatórios gerados" />
           </div>
           <p className="text-sm text-muted-foreground">
             O arquivo semanal — snapshots congelados e versionados.

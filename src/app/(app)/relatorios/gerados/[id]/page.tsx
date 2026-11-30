@@ -44,8 +44,6 @@ export default async function RelatorioGeradoPage({
       ),
     )
   }
-  const ehOperador = acesso.modo === 'operador'
-
   const detalhe = await buscarRelatorioGerado(acesso.client, id)
   if (!detalhe) notFound()
 
@@ -68,7 +66,7 @@ export default async function RelatorioGeradoPage({
       registrarFalha({
         escopo: 'relatorios.gerados-tipos-item',
         erro: err,
-        operador: acesso.modo === 'operador' ? acesso.operador.id : null,
+        operador: acesso.operador.id,
       })
       return []
     }),
@@ -131,7 +129,7 @@ export default async function RelatorioGeradoPage({
 
       <CorpoRelatorio
         snapshot={s}
-        ehOperador={ehOperador}
+        ehOperador
         rotulosTipo={mapaRotulosTipo(tiposItem)}
       />
 
