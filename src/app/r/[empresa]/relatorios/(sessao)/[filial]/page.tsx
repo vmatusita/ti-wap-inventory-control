@@ -13,6 +13,7 @@ import { LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista 
 import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
 import { formatDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { CabecalhoDaPagina } from '@/components/layout/pagina'
 import { CorpoRelatorio } from '@/components/relatorios/corpo-relatorio'
 import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
 import { FilialTabs } from '@/components/relatorios/filial-tabs'
@@ -68,39 +69,17 @@ export default async function AoVivoDaPortaPage({
     ate: primeiro(sp.ate),
   })
 
-  try {
-    // As abas (as filiais ATIVAS da empresa, pela porta) — e a filial da URL conferida: o Consolidado ou uma filial da
-    // empresa da sessão; qualquer outro segmento é 404 (o mesmo par `filialForaDaPorta` dos gerados).
-    const [filiais, tipos] = await Promise.all([
-      fonte.listarFiliais(),
-      lerPorta('ler_tipos_item', slug, sessao.token, {}).then((r) => r.linhas),
-    ])
-    if (filialForaDaPorta([filial], filiais)) notFound()
+  // As leituras, a montagem e a projeção num bloco só — uma recusa da porta no meio vira o destino certo (decisão 20);
+  // o JSX fica FORA do try (a regra `react-hooks/error-boundaries`: o try não pega erro de render).
+  const { filiais, tipos, snapshot } = await lerAoVivo()
 
-    const montado = await getSnapshotRelatorioV2(
-      fonte,
-      // o recorte de quem pede só decide as pendências — e o visualizador não as recebe (`incluirPendencias = false`)
-      recorteDe(null),
-      filial,
-      { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
-      false,
-    )
-    const projetado = projetarPelaLista(montado, LISTA_DO_SNAPSHOT)
-    if (!cabeNaLista(projetado, LISTA_DO_SNAPSHOT)) {
-      throw new Error('porta: o snapshot projetado tem campo fora da lista branca — a página não renderiza')
-    }
-    const snapshot = FORMA_SNAPSHOT.parse(completarParaRender(projetado))
-
-    return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Relatório — {snapshot.meta.filialNome}</h1>
-            <p className="text-sm text-muted-foreground">
-              {periodo.rotulo} · {formatDate(periodo.de)} a {formatDate(periodo.ate)}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+  return (
+    <div className="space-y-4">
+      <CabecalhoDaPagina
+        titulo={<>Relatório — {snapshot.meta.filialNome}</>}
+        descricao={`${periodo.rotulo} · ${formatDate(periodo.de)} a ${formatDate(periodo.ate)}`}
+        acoes={
+          <>
             <ViewerAutoRefresh />
             <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-7">
               <Link href={caminhoDaPorta(slug, 'gerados')} aria-label="Relatórios gerados">
@@ -109,25 +88,52 @@ export default async function AoVivoDaPortaPage({
               </Link>
             </Button>
             <BotaoImprimir />
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        <div className="space-y-3">
-          {/* só slug e nome: o id interno da filial não vai ao navegador (FilialTabs é Client Component) */}
-          <FilialTabs filiais={filiais.map((f) => ({ slug: f.slug, nome: f.nome }))} atual={filial} base={caminhoDaPorta(slug)} />
-          <PeriodoFiltro preset={periodo.preset} de={periodo.de} ate={periodo.ate} />
-        </div>
-
-        {/* F32/RV-17 — a memória do "Ao vivo" do cabeçalho da porta (`viewer-nav.tsx`) */}
-        <LembrarRelatorioVisitado slug={filial} />
-
-        <CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas rotulosTipo={mapaRotulosTipo(tipos)} aoVivo />
+      <div className="space-y-3">
+        {/* só slug e nome: o id interno da filial não vai ao navegador (FilialTabs é Client Component) */}
+        <FilialTabs filiais={filiais.map((f) => ({ slug: f.slug, nome: f.nome }))} atual={filial} base={caminhoDaPorta(slug)} />
+        <PeriodoFiltro preset={periodo.preset} de={periodo.de} ate={periodo.ate} />
       </div>
-    )
-  } catch (e) {
-    // Uma recusa da porta no meio da montagem (decisão 20): a sessão morreu → a entrada da MESMA empresa; a diagonal ou a
-    // filial de fora → 404. Qualquer outro erro sobe para o `error.tsx` da porta — nunca meio relatório sem aviso.
-    if (e instanceof RecusaDaPorta && e.recusa !== 'argumentos') tratarRecusa(slug, e.recusa === 'filial' ? 'empresa' : e.recusa)
-    throw e
+
+      {/* F32/RV-17 — a memória do "Ao vivo" do cabeçalho da porta (`viewer-nav.tsx`) */}
+      <LembrarRelatorioVisitado slug={filial} />
+
+      <CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas rotulosTipo={mapaRotulosTipo(tipos)} aoVivo />
+    </div>
+  )
+
+  async function lerAoVivo() {
+    try {
+      // As abas (as filiais ATIVAS da empresa, pela porta) — e a filial da URL conferida: o Consolidado ou uma filial da
+      // empresa da sessão; qualquer outro segmento é 404 (o mesmo par `filialForaDaPorta` dos gerados).
+      const [filiais, tipos] = await Promise.all([
+        fonte.listarFiliais(),
+        lerPorta('ler_tipos_item', slug, sessao.token, {}).then((r) => r.linhas),
+      ])
+      if (filialForaDaPorta([filial], filiais)) notFound()
+
+      const montado = await getSnapshotRelatorioV2(
+        fonte,
+        // o recorte de quem pede só decide as pendências — e o visualizador não as recebe (`incluirPendencias = false`)
+        recorteDe(null),
+        filial,
+        { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
+        false,
+      )
+      const projetado = projetarPelaLista(montado, LISTA_DO_SNAPSHOT)
+      if (!cabeNaLista(projetado, LISTA_DO_SNAPSHOT)) {
+        throw new Error('porta: o snapshot projetado tem campo fora da lista branca — a página não renderiza')
+      }
+      const snapshot = FORMA_SNAPSHOT.parse(completarParaRender(projetado))
+      return { filiais, tipos, snapshot }
+    } catch (e) {
+      // Uma recusa da porta no meio da montagem (decisão 20): a sessão morreu → a entrada da MESMA empresa; a diagonal ou a
+      // filial de fora → 404. Qualquer outro erro sobe para o `error.tsx` da porta — nunca meio relatório sem aviso.
+      if (e instanceof RecusaDaPorta && e.recusa !== 'argumentos') tratarRecusa(slug, e.recusa === 'filial' ? 'empresa' : e.recusa)
+      throw e
+    }
   }
 }

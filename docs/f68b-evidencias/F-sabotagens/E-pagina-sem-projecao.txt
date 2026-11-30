@@ -1,0 +1,11 @@
+# Sabotagem E — a página do ao vivo renderizando o snapshot montado, sem LISTA_DO_SNAPSHOT
+# a troca, em src/app/r/[empresa]/relatorios/(sessao)/[filial]/page.tsx:
+#   -     const projetado = projetarPelaLista(montado, LISTA_DO_SNAPSHOT)
+#   +     const projetado = montado
+# o teste: npx vitest run src/components/relatorios/confinamento-viewer.test.ts — mesa, 30/11/2026 (o arquivo restaurado logo depois)
+     × o ao vivo da porta entrega ao render SÓ o snapshot PROJETADO por LISTA_DO_SNAPSHOT (F68B · sabotagem E) 28ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/components/relatorios/confinamento-viewer.test.ts > confinamento do visualizador: nenhum link da superfície da PORTA sai de /r/** (F68) > o ao vivo da porta entrega ao render SÓ o snapshot PROJETADO por LISTA_DO_SNAPSHOT (F68B · sabotagem E)
+AssertionError: expected 'import Link from \'next/link\'\nimpor…' to contain 'const projetado = projetarPelaLista(m…'
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)

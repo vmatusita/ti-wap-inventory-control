@@ -1,0 +1,11 @@
+# Sabotagem B (3/3) — a chave de pessoa na lista das leituras do SQL (k_lista da 0216, ler_lancamentos): a trava TS↔SQL
+# a troca, em supabase/migrations/0216_porta_publica_leituras.sql:
+#   - "ler_lancamentos": [{"id": true,
+#   + "ler_lancamentos": [{"colaborador": true, "id": true,
+# o teste: npx vitest run src/lib/relatorios/lista-branca-porta.test.ts — mesa, 30/11/2026 (o arquivo restaurado logo depois)
+     × o k_lista de relatorio_publico_dados (corpo vigente) é, por igualdade profunda, LISTA_BRANCA_PORTA 43ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/relatorios/lista-branca-porta.test.ts > lista branca da porta: TS = SQL > o k_lista de relatorio_publico_dados (corpo vigente) é, por igualdade profunda, LISTA_BRANCA_PORTA
+AssertionError: expected { empresa: { slug: true, …(1) }, …(6) } to deeply equal { empresa: { slug: true, …(1) }, …(6) }
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)

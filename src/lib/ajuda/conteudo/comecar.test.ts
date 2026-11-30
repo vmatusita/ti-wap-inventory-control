@@ -423,10 +423,14 @@ describe('acesso-e-sessoes', () => {
     expect(fonte('src', 'components', 'relatorios', 'celulas.tsx')).toContain(
       'const linkavel = ehOperador && ativoId',
     )
-    // Corte 3: sem `links` o tile continua sendo uma <div> (kpi-tiles.tsx).
+    // Corte 3: sem `links` o tile continua sendo uma <div> (kpi-tiles.tsx). Desde a F68B a página do operador não tem
+    // ramo de visitante (passa `links` sempre) e a da porta pública NUNCA os passa.
     expect(
       fonte('src', 'app', '(app)', 'relatorios', '[filial]', 'page.tsx'),
-    ).toContain('const links = ehOperador ? linksKpiAtivos(filialId) : undefined')
+    ).toContain('const links = linksKpiAtivos(filialId)')
+    const porta = fonte('src', 'app', 'r', '[empresa]', 'relatorios', '(sessao)', '[filial]', 'page.tsx')
+    expect(porta).not.toContain('links={')
+    expect(porta).toContain('semPessoas')
   })
 })
 
@@ -525,10 +529,10 @@ describe('mapa-das-telas', () => {
     )
   })
 
-  it('o "?" das telas de relatório existe SÓ atrás da guarda de operador', () => {
-    // As duas rotas de relatório também são do visualizador por senha, e a
-    // documentação não é dele: um "?" sem guarda o mandaria para /login — pior
-    // que "?" nenhum. (Achado da revisão adversarial da F20.)
+  it('o "?" das telas de relatório existe só nas telas do operador, nunca na porta pública', () => {
+    // Até a F67 as duas rotas de relatório também serviam o visualizador por senha e o "?" precisava de guarda de
+    // operador (achado da revisão adversarial da F20). Desde a F68/F68B o visualizador vive em /r/** e as rotas de (app)
+    // são só do operador: o "?" não tem mais guarda — e a porta NUNCA ganha um (o link o mandaria ao /login).
     for (const arquivo of [
       'src/app/(app)/relatorios/[filial]/page.tsx',
       'src/app/(app)/relatorios/gerados/page.tsx',
@@ -536,10 +540,16 @@ describe('mapa-das-telas', () => {
       const src = fonte(...arquivo.split('/'))
       const i = src.indexOf('<LinkAjuda')
       expect(i, `${arquivo} perdeu o "?" do operador`).toBeGreaterThan(-1)
-      expect(
-        src.slice(Math.max(0, i - 200), i),
-        `${arquivo}: o "?" ficou sem guarda de operador`,
-      ).toMatch(/(ehOperador|acesso\.modo === 'operador') && \(\s*$/)
+      expect(src, `${arquivo}: voltou um ramo de visitante`).not.toMatch(/acesso\.modo|ehOperador\s*[?&]/)
+    }
+    for (const arquivo of [
+      ['src', 'app', 'r', '[empresa]', 'relatorios', '(sessao)', '[filial]', 'page.tsx'],
+      ['src', 'app', 'r', '[empresa]', 'relatorios', '(sessao)', 'gerados', 'page.tsx'],
+      ['src', 'app', 'r', '[empresa]', 'relatorios', '(sessao)', 'gerados', '[id]', 'page.tsx'],
+    ]) {
+      const src = fonte(...arquivo)
+      expect(src, `${arquivo.join('/')}: a porta ganhou o "?"`).not.toContain('<LinkAjuda')
+      expect(src, `${arquivo.join('/')}: a porta ganhou o "?" pelo cabeçalho`).not.toMatch(/\bajuda=/)
     }
   })
 

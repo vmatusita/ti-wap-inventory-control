@@ -502,6 +502,31 @@ describe('confinamento do visualizador: nenhum link da superfície da PORTA sai 
     }
   })
 
+  it('o ao vivo da porta entrega ao render SÓ o snapshot PROJETADO por LISTA_DO_SNAPSHOT (F68B · sabotagem E)', () => {
+    // A montagem devolve o snapshot com os ids internos e as chaves de pessoa (nulas, mas presentes) — tudo o que a lista
+    // branca não deixa sair. A página projeta ANTES de qualquer prop: o payload RSC é o que o navegador recebe. A prova é
+    // o caminho do valor na página: `montado` só entra em `projetarPelaLista`; o que vai ao corpo é o `snapshot` da forma,
+    // nascido do projetado; e nenhum prop JSX recebe `montado` nem `projetado` cru.
+    const pagina = readFileSync(join(RAIZ, 'app', 'r', '[empresa]', 'relatorios', '(sessao)', '[filial]', 'page.tsx'), 'utf8')
+    const codigo = pagina
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+      .join('\n')
+    expect(codigo).toContain('const montado = await getSnapshotRelatorioV2(')
+    expect(codigo).toContain('const projetado = projetarPelaLista(montado, LISTA_DO_SNAPSHOT)')
+    expect(codigo).toContain('if (!cabeNaLista(projetado, LISTA_DO_SNAPSHOT))')
+    expect(codigo).toContain('const snapshot = FORMA_SNAPSHOT.parse(completarParaRender(projetado))')
+    // os identificadores, fora de texto entre aspas (a mensagem de erro cita "projetado")
+    const semTextos = codigo.replace(/'[^'\n]*'/g, "''")
+    // `montado`: a declaração e a projeção — e mais nada
+    expect(semTextos.match(/\bmontado\b/g)?.length, 'o snapshot montado (com ids e pessoa) é usado fora da projeção').toBe(2)
+    // `projetado`: a declaração, a conferência da lista e a forma — e mais nada
+    expect(semTextos.match(/\bprojetado\b/g)?.length, 'o projetado é usado fora da conferência e da forma').toBe(3)
+    expect(codigo).not.toMatch(/=\{\s*(montado|projetado)\b/)
+    // e o corpo recebe esse `snapshot` (a forma do <CorpoRelatorio> da porta é conferida no caso acima)
+    expect(codigo.replace(/\s+/g, ' ')).toContain('<CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas')
+  })
+
   // Os destinos do cabeçalho e das páginas da porta saem de `caminhoDaPorta` — nunca de um literal, nunca de valor
   // que o navegador possa editar. A prova é a função pura, com entrada hostil no resto do caminho: o prefixo da porta
   // DA EMPRESA nunca se perde.

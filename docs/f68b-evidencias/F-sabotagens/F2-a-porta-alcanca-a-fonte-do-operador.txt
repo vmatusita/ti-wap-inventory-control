@@ -1,0 +1,17 @@
+# Sabotagem F (2/2) — a fonte da porta importando a fonte do operador (a árvore pública alcançando queries/**)
+# a troca, em src/lib/relatorios/fonte-porta.ts:
+#   - import 'server-only'\n
+#   + import 'server-only'\nimport { fonteDoOperador as _sabotagemF } from '@/lib/queries/relatorios/fonte-operador'\nvoid _sabotagemF\n
+# o teste: npx vitest run src/lib/queries/relatorios/fronteira-viewer.test.ts — mesa, 30/11/2026 (o arquivo restaurado logo depois)
+     × o fecho de runtime NÃO alcança service role, client de sessão, acesso.ts nem queries/** (salvo as 3 exceções puras) — nem a fonte do operador 12ms
+     × nenhum arquivo do fecho cria service role ou client de sessão 110ms
+     × só publico.ts chama o banco, e só as duas portas, pela porta única chamarRpc — nenhum .from(, nenhum .rpc( 134ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa TS): a árvore /r/** só fala pelas duas funções > o fecho de runtime NÃO alcança service role, client de sessão, acesso.ts nem queries/** (salvo as 3 exceções puras) — nem a fonte do operador
+AssertionError: a árvore pública alcançou um módulo proibido — a porta é só publico.ts: expected [ 'src/lib/queries/filiais.ts', …(5) ] to deeply equal []
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa TS): a árvore /r/** só fala pelas duas funções > nenhum arquivo do fecho cria service role ou client de sessão
+AssertionError: expected [ 'src/lib/supabase/server.ts' ] to deeply equal []
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa TS): a árvore /r/** só fala pelas duas funções > só publico.ts chama o banco, e só as duas portas, pela porta única chamarRpc — nenhum .from(, nenhum .rpc(
+AssertionError: expected [ …(5) ] to deeply equal []
+ Test Files  1 failed (1)
+      Tests  3 failed | 21 passed (24)
