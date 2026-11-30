@@ -18,7 +18,9 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import { loadEnvLocal } from '../env-guard'
-import { lerEstadoAtivos } from '../../src/lib/queries/relatorios/estoque'
+import { lerEstadoAtivos } from '../../src/lib/relatorios/montagem/estoque'
+import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador'
+import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 import { periodoAnterior, semanaUtilCorrente } from '../../src/lib/relatorios/periodo'
 import { hojeISO } from '../../src/lib/format'
 import { chamarRpc } from '../../src/lib/supabase/rpc'
@@ -142,7 +144,7 @@ async function contarAtivosVivos(filialId: number | null): Promise<number> {
 
 async function caso(rotulo: string, filialId: number | null, data: string) {
   console.log(`\n· ${rotulo} — as-of ${data}`)
-  const doMotor = (await lerEstadoAtivos(client, filialId, data)).length
+  const doMotor = (await lerEstadoAtivos(fonteDoOperador(client, EMPRESA_LEGADA_ID), filialId, data)).length
   const bruto = await contarAsofBruto(filialId, data)
   const ehFuturoOuHoje = data >= hojeISO()
 
@@ -183,8 +185,8 @@ async function main() {
   console.log(
     `\n· relatório ao vivo consolidado — período ${semana.de}..${semana.ate}, anterior ${anterior.de}..${anterior.ate}`,
   )
-  const kpis = (await lerEstadoAtivos(client, null, semana.ate)).length
-  const kpisAnt = (await lerEstadoAtivos(client, null, anterior.ate)).length
+  const kpis = (await lerEstadoAtivos(fonteDoOperador(client, EMPRESA_LEGADA_ID), null, semana.ate)).length
+  const kpisAnt = (await lerEstadoAtivos(fonteDoOperador(client, EMPRESA_LEGADA_ID), null, anterior.ate)).length
   console.log(`  kpis.total: ${kpis}`)
   console.log(`  kpisAnterior.total: ${kpisAnt}`)
   console.log(`  Δ do total: ${kpis - kpisAnt >= 0 ? '+' : ''}${kpis - kpisAnt}`)

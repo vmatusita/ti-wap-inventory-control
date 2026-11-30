@@ -422,7 +422,7 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     ],
     motivo: 'F67C (fato 25, leitor (a)): resolverColaboradoresPorNome, a lista do campo e o já-cadastrado — da empresa pedida',
   },
-  'src/lib/queries/relatorios/comum.ts': {
+  'src/lib/queries/relatorios/fonte-operador.ts': {
     trechos: [".from('filiais') .select('id, nome, slug') .eq('empresa_id"],
     motivo: 'F67C (fato 25, leitor (a)): resolverFilialPorSlug — o slug da filial é único POR EMPRESA (filiais fica fora das dezenove)',
   },

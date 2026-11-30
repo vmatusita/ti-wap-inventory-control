@@ -18,6 +18,7 @@ import {
 import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
 import { recorteDe } from '@/lib/auth/recorte-leitura'
 import {
+  fonteDoOperador,
   getSnapshotRelatorioV2,
   resolverFilialPorSlug,
   type DbClient,
@@ -103,7 +104,7 @@ export async function gerarRelatorio(input: {
 
   let snapshot
   try {
-    snapshot = await getSnapshotRelatorioV2(client, recorteDe({ papel: aut.papel }), filialSlug, empresaDaOp, {
+    snapshot = await getSnapshotRelatorioV2(fonteDoOperador(client, empresaDaOp), recorteDe({ papel: aut.papel }), filialSlug, {
       de,
       ate,
       rotulo: `${formatDate(de)} a ${formatDate(ate)}`,

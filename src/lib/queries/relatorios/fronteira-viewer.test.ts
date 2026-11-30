@@ -291,9 +291,11 @@ describe('a fronteira da porta pública (mesa SQL): as portas e as auxiliares s�
   for (const nome of Object.keys(TABELAS)) {
     it(`${nome}: só tabelas (e funções) da lista branca, e nunca pessoas`, () => {
       const codigo = codigoDe(nome)
-      const citadas = [...codigo.matchAll(/\b(?:from|join|update|into|using)\s+((?:public|auth)\.\w+)\s*(\()?/gi)]
-      const tabelas = [...new Set(citadas.filter((m) => !m[2]).map((m) => m[1]!.toLowerCase()))]
-      const funcoes = [...new Set(citadas.filter((m) => m[2]).map((m) => m[1]!.toLowerCase()))]
+      // uma FUNÇÃO no FROM/JOIN (`from public.rel_x(…)`) não é tabela; `insert into public.t (colunas)` é tabela
+      const citadas = [...codigo.matchAll(/\b(from|join|update|into|using)\s+((?:public|auth)\.\w+)\s*(\()?/gi)]
+      const ehFuncao = (m: RegExpMatchArray) => Boolean(m[3]) && /^(from|join)$/i.test(m[1]!)
+      const tabelas = [...new Set(citadas.filter((m) => !ehFuncao(m)).map((m) => m[2]!.toLowerCase()))]
+      const funcoes = [...new Set(citadas.filter(ehFuncao).map((m) => m[2]!.toLowerCase()))]
       expect(tabelas.length).toBeGreaterThan(0)
       expect(tabelas.filter((t) => !Object.hasOwn(TABELAS[nome]!, t)), nome).toEqual([])
       expect(funcoes.filter((f) => !Object.hasOwn(FUNCOES[nome] ?? {}, f)), `${nome}: função no FROM fora da lista`).toEqual([])
@@ -377,8 +379,10 @@ describe('a fronteira da porta pública (mesa SQL): as portas e as auxiliares s�
   })
 
   it('o detector da mesa SQL distingue tabela de função e acha a coluna de pessoa (guarda do próprio teste)', () => {
-    const r = [...'select * from public.ativos a join public.rel_x(p) r on true'.matchAll(/\b(?:from|join|update|into|using)\s+((?:public|auth)\.\w+)\s*(\()?/gi)]
-    expect(r.map((m) => [m[1], Boolean(m[2])])).toEqual([['public.ativos', false], ['public.rel_x', true]])
+    const r = [...'select * from public.ativos a join public.rel_x(p) r on true; insert into public.t (c) values (1)'.matchAll(/\b(from|join|update|into|using)\s+((?:public|auth)\.\w+)\s*(\()?/gi)]
+    expect(r.map((m) => [m[2], Boolean(m[3]) && /^(from|join)$/i.test(m[1]!)])).toEqual([
+      ['public.ativos', false], ['public.rel_x', true], ['public.t', false],
+    ])
     expect(PESSOA.test('select a.colaborador_atual from x')).toBe(true)
     expect(PESSOA.test("select m.observacao, m.chamado from x")).toBe(false)
   })

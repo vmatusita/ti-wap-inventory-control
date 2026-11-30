@@ -8,6 +8,7 @@ import { podeEscrever } from '@/lib/auth/papeis'
 import { Button } from '@/components/ui/button'
 import { listarFiliais } from '@/lib/queries/filiais'
 import {
+  fonteDoOperador,
   getSnapshotRelatorioV2,
   resolverFilialPorSlug,
 } from '@/lib/queries/relatorios'
@@ -136,11 +137,11 @@ export default async function RelatorioFilialPage({
   const [filiais, snapshot, tiposItem] = await Promise.all([
     listarFiliais(acesso.client),
     getSnapshotRelatorioV2(
-      acesso.client,
+      // F68B — a fonte do operador (as consultas de sempre, pelo client de sessão) com a empresa da operação
+      fonteDoOperador(acesso.client, empresaDaOp),
       // F57 — o recorte de quem pede; o visualizador por senha não tem cargo (`null`).
       recorteDe(acesso.modo === 'operador' ? acesso.operador : null),
       filialSlug,
-      empresaDaOp,
       { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
       ehOperador, // viewer → sem pendências no snapshot ao vivo
     ),

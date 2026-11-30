@@ -74,7 +74,7 @@ async function capturarEstavel(outfile: string) {
     // F57 — script de manutenção: service role e nenhuma sessão, então o recorte de hoje
     // (universal). Na virada, este é um dos pontos que passam a receber a empresa.
     // F67C: o slug resolve numa empresa — a legada EXPLÍCITA (o script caracteriza os relatórios da WAP; destino F70).
-    v2[chave] = await rel.getSnapshotRelatorioV2(client, recorteDe(null), c.filial, EMPRESA_LEGADA_ID, {
+    v2[chave] = await rel.getSnapshotRelatorioV2(rel.fonteDoOperador(client, EMPRESA_LEGADA_ID), recorteDe(null), c.filial, {
       de: c.de,
       ate: c.ate,
       rotulo: c.nome,
@@ -87,8 +87,8 @@ async function capturarEstavel(outfile: string) {
   // service role). O que se congela aqui continua sendo a MESMA conta que `getKpis` fazia —
   // `kpisDeEstado` sobre o estado de hoje —, com a mesma chave no JSON: as saídas já gravadas
   // seguem comparáveis, e ela é a referência contra a qual a F60 provou os oito números.
-  const est = await import('@/lib/queries/relatorios/estoque')
-  const getKpisConsolidado = est.kpisDeEstado(await est.lerEstadoAtivos(client, null, hojeISO()))
+  const est = await import('@/lib/relatorios/montagem/estoque')
+  const getKpisConsolidado = est.kpisDeEstado(await est.lerEstadoAtivos(rel.fonteDoOperador(client, EMPRESA_LEGADA_ID), null, hojeISO()))
 
   const saida = estavel({ hoje: hojeISO(), v2, getKpisConsolidado })
   writeFileSync(outfile, JSON.stringify(saida, null, 2))

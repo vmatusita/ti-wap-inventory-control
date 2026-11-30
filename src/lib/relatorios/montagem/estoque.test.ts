@@ -7,7 +7,7 @@ import {
   kpisDeEstado,
   type ContagemPorStatus,
   type EstadoAtivo,
-} from '@/lib/queries/relatorios/estoque'
+} from '@/lib/relatorios/montagem/estoque'
 import { agruparReservados } from '@/lib/relatorios/reservados'
 import type { CategoriaAtivo } from '@/lib/dominio'
 

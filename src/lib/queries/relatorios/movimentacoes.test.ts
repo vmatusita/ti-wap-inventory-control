@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DbClient } from './comum'
-import { buscarEstornosAteData } from './movimentacoes'
+import { buscarEstornosAteData } from './fonte-operador'
 import { marcaEstorno } from '@/lib/relatorios/estorno'
 
 // F60 · lote 2 (fato 20 · PLAN-F60 §6.7) — A MARCA "ESTORNADA" SOBREVIVE À MUDANÇA DE FORMA.

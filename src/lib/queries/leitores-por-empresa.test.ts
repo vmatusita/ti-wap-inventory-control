@@ -79,7 +79,7 @@ beforeEach(() => registrarFalha.mockClear())
 
 describe('resolverFilialPorSlug — o slug é único POR EMPRESA', () => {
   it('com o mesmo slug nas duas empresas, devolve a da empresa pedida (e não lança)', async () => {
-    const { resolverFilialPorSlug } = await import('@/lib/queries/relatorios/comum')
+    const { resolverFilialPorSlug } = await import('@/lib/queries/relatorios/fonte-operador')
     const { client } = clienteFalso({
       filiais: [
         { __empresa: EMP_A, id: 1, nome: 'Sede A', slug: 'sede' },

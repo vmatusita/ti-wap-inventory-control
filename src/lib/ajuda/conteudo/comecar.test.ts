@@ -473,7 +473,7 @@ describe('mapa-das-telas', () => {
       rotulosDe('src/components/relatorios/kpi-tiles.tsx', 'TILES'),
       'o painel ganhou um tile de emprestados — a legenda precisa mudar',
     ).not.toContain('Emprestados')
-    expect(fonte('src', 'lib', 'queries', 'relatorios', 'estoque.ts')).toContain(
+    expect(fonte('src', 'lib', 'relatorios', 'montagem', 'estoque.ts')).toContain(
       'k.emprestado++',
     )
     // …e o número deles existe: no grupo "Equipamentos principais" do relatório.

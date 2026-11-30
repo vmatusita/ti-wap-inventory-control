@@ -29,7 +29,8 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../../src/lib/types/database'
-import { getSnapshotRelatorioV2 } from '../../src/lib/queries/relatorios/snapshot'
+import { getSnapshotRelatorioV2 } from '../../src/lib/relatorios/montagem/snapshot'
+import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador'
 import { recorteDe } from '../../src/lib/auth/recorte-leitura'
 import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 import { idsDeFiliais } from '../formas/filiais-da-matriz'
@@ -133,10 +134,9 @@ const md5 = (s: string) => createHash('md5').update(s).digest('hex')
 // ---------------------------------------------------------------------------
 async function montarOperador(slug: string, p: { de: string; ate: string }, incluirPendencias: boolean) {
   return getSnapshotRelatorioV2(
-    db,
+    fonteDoOperador(db, EMPRESA_LEGADA_ID),
     recorteDe({ papel: 'consulta' }),
     slug,
-    EMPRESA_LEGADA_ID,
     { de: p.de, ate: p.ate, rotulo: 'régua F68B' },
     incluirPendencias,
   )
