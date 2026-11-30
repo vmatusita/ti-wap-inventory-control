@@ -23,6 +23,19 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.77.0',
+    data: '2026-11-30',
+    fase: 'F68B',
+    titulo: 'O relatório ao vivo voltou para quem entra por senha, sem nomes de pessoas',
+    mudancas: [
+      'Quem entra por senha no endereço da empresa volta a ver o relatório ao vivo: o Consolidado e uma aba para cada filial, com o filtro de período, o botão Imprimir e a atualização sozinha a cada 60 segundos.',
+      'É o mesmo relatório que a equipe vê em Relatórios, com os mesmos números, mas sem nomes de pessoas (sem colaborador, setor nem autor de anotação) e sem a lista de pendências.',
+      'Os relatórios gerados continuam a um clique, no botão "Relatórios gerados" no topo do relatório ao vivo.',
+      'Revogar uma senha em Administração › Senhas corta também o relatório ao vivo de quem entrou com ela, já na próxima atualização da página.',
+      'Para quem entra com a sua conta, nada muda: Relatórios, ao vivo e gerados, continuam iguais, com os nomes.',
+    ],
+  },
+  {
     versao: '1.76.0',
     data: '2026-11-19',
     fase: 'F68',

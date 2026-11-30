@@ -6,6 +6,35 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 30/11/2026 — F68B · O relatório ao vivo pela porta (a mesma montagem, sem nome de pessoa) ✅
+
+Fase **F68B** (**v1.77.0**) · **com migrations `0213`–`0216` (a expansão: três funções de leitura e `relatorio_publico_dados`
+recriada) e `0217` (a contração: o contador antigo de tentativas por IP sai)** — **nenhum dado de negócio muda, nenhuma
+policy muda, e a chave pública continua alcançando só as duas funções da porta** · sem dependência nova. Quem entra por
+senha volta a ver o relatório AO VIVO — o Consolidado e cada filial da empresa da sessão, com o período, a impressão e a
+atualização a cada 60 s —, montado pela MESMA função que monta o do operador, lendo as mesmas linhas pela porta. Plano em
+[`docs/PLAN-F68B.md`](docs/PLAN-F68B.md), ata em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-11-30 · F68B), relatório em
+[`docs/RELATORIO-F68B.md`](docs/RELATORIO-F68B.md).
+
+- 🧩 **Uma montagem só.** `getSnapshotRelatorioV2` passou a receber uma FONTE DE LEITURA (`src/lib/relatorios/montagem/`):
+  a do operador é o código de antes com a sessão de quem está logado; a da porta são 25 pedidos de leitura nominais de
+  `relatorio_publico_dados`. A montagem não cria client nem importa `@/lib/supabase/*`.
+- 🔒 **Cada leitura pela porta** tira a empresa da SESSÃO, filtra por ela toda tabela — inclusive as linhas pedidas por id
+  (a diagonal por linha) —, recusa a filial de outra empresa como inexistente, valida os argumentos antes de ler, não
+  seleciona coluna de pessoa e sai pela lista branca (a seção nova `leituras`, TS↔SQL). As três auxiliares são INVOKER e
+  ninguém as executa direto.
+- 🙈 **O navegador recebe só a projeção** de `LISTA_DO_SNAPSHOT` — sem nome de pessoa, sem id interno, sem pendências.
+- ⚖️ **A equivalência em três camadas:** por construção (a mesma montagem), leitura a leitura no CI
+  (`f68b_equivalencia.sql`, que achou e fez corrigir, antes de qualquer apply, o catálogo de itens de outra empresa no
+  saldo e na movimentação) e de ponta a ponta no ensaio e em produção (o md5 do snapshot da porta = o do operador).
+- 🧹 **A contração da porta antiga.** `registrar_tentativa_senha`/`senha_tentativas` saem dos dois bancos depois da janela
+  medida; `view-cookie.ts`, o tratamento do `wap_view` e o `VIEW_SESSION_SECRET` saem do app, do CI e da Vercel; o ramo
+  morto do visualizador em `(app)/relatorios/**` sai.
+- 🧪 **As travas.** A fronteira da montagem (sem client, sem `@/lib/supabase/*`), V13–V18 em `isolamento_viewer.sql`, o
+  catálogo (4c/4d, 5c), o rollback `F68B-desfaz.sql` ensaiado e oito mutações novas no injetor (teto 205).
+
+---
+
 ## 19/11/2026 — F68 · A porta pública por empresa (o visualizador por senha sem service role) ✅
 
 Fase **F68** (**v1.76.0**) · **com migrations `0208`–`0212` (só expansão)** — duas tabelas novas (a sessão do visualizador
