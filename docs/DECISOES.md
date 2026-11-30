@@ -14435,3 +14435,149 @@ rollback. **Motivo:** é o MESMO lint de antes crescendo pelo desenho (funções
 de 13/11, decisão 18: "nenhum lint novo"); o único lint NOVO é o par de `anon`, declarado. A regra de bloqueio da ordem
 ("advisor de segurança novo que cite objeto da fase") mira exposição não prevista — e esta é a exposição prevista, só não
 contada na linha do plano. Igual em produção.
+
+---
+
+## 2026-11-30 · F68B (v1.77.0) · o relatório ao vivo pela porta (a mesma montagem, sem nome de pessoa)
+
+**Contexto.** A ordem [`prompts/F68B-relatorio-ao-vivo-pela-porta-ultracode.md`](prompts/F68B-relatorio-ao-vivo-pela-porta-ultracode.md):
+devolver o relatório AO VIVO a quem entra por senha, pela porta pública da F68 — sem client administrativo, sem client de
+sessão, sem nome de pessoa —, montado pela MESMA função que monta o do operador; e contrair a porta antiga (o contador por
+IP, o cookie assinado e o segredo dele). Plano [`PLAN-F68B.md`](PLAN-F68B.md) (os 20 fatos remedidos, a tabela-verdade
+leitura a leitura, a da montagem, a lista das leituras, a das travas, as 20 decisões); migrations `0213`–`0216` (a
+expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; relatório [`RELATORIO-F68B.md`](RELATORIO-F68B.md).
+
+**As decisões do Johnny, registradas.**
+
+- **(30/11-1) Uma montagem só.** `getSnapshotRelatorioV2` recebe uma FONTE DE LEITURA; a do operador é o código de hoje com
+  a sessão de quem está logado; a da porta são pedidos de leitura FECHADOS de `relatorio_publico_dados`. Os módulos da
+  montagem não criam client nem importam `@/lib/supabase/*` (salvo tipos). Os ids internos saem do banco até o SERVIDOR;
+  o NAVEGADOR recebe só a projeção de `LISTA_DO_SNAPSHOT`.
+- **(30/11-2) A prova em produção com uma senha de prova.** Criada por `senha_acesso_criar` numa transação com as claims
+  da conta dev do Johnny, rótulo `prova F68B (agente)`, trilha `senha_criada`/`senha_revogada` como a tela grava; o valor
+  aleatório (≥ 24 caracteres) vive só nas chamadas da prova; `abrir` em produção autorizado SÓ para ela; no fim, encerrar,
+  revogar, contar.
+- Herdadas e aplicadas: 13/11-1 ("dev sou só eu"), 13/11-2 (expandir e contrair, zero janela — aqui a contração da porta
+  antiga, depois da janela medida), 13/11-3 (as 13 checagens travadas na linha de base; a #84 segue como está), 19/11-1
+  (a F68B é a segunda das duas fases da porta) e 19/11-2 (sem nomes, como a ficha).
+
+**As vinte decisões da fase** (o texto inteiro no §6 do plano; aqui o que a execução fixou):
+
+1. **A montagem mora em `src/lib/relatorios/montagem/`**, fora de `queries/` — *divergência da proposta da ordem* (a
+   montagem em `queries/relatorios/`): lá ela exigiria ~10 exceções nominais na fronteira da árvore pública (o explorador
+   das travas mediu 11 ofensores), e isso é afrouxar. A EMPRESA sai da assinatura de `getSnapshotRelatorioV2` e vai para a
+   fonte do operador (`fonteDoOperador(client, empresa)`); a da porta (`fonteDaPorta(slug, token)`) tira a empresa da
+   sessão, por dentro do banco. O `CLAUDE.md` aninhado novo de `montagem/` vai para o mapa da raiz na F71.
+2. **A fronteira**: o fecho da árvore pública não alcança `supabase/admin`, `supabase/server`, `auth/acesso` nem
+   `queries/**` (salvo três exceções nominais e puras: as formas Zod e `comum.ts`); nenhum módulo do fecho cria client; só
+   `publico.ts` chama o banco, e só as duas portas.
+3. **25 pedidos `ler_*`** na lista fechada de `dados`, os argumentos validados por dentro ANTES de qualquer leitura (a
+   recusa `argumentos`); a filial de outra empresa recebe a recusa da inexistente. **As três auxiliares são `security
+   invoker`** — *divergência da proposta da ordem* (definer): chamadas de dentro de `dados` correm como o dono; um EXECUTE
+   dado por engano a `anon` não abriria nada (como `anon`, a RLS devolve zero linha), e a definer abriria tudo. Sem
+   EXECUTE para ninguém; a 4c acusa o grant pelo nome, a 4d fecha a família `relatorio_publico_*`.
+4. **A lista branca das leituras** é a seção `leituras` de `LISTA_BRANCA_PORTA`/`k_lista`, uma lista por pedido, TS↔SQL;
+   o snapshot montado é projetado por `LISTA_DO_SNAPSHOT` antes de qualquer prop.
+5. **Pessoa não computada**: as auxiliares não selecionam coluna de pessoa; a fonte da porta entrega `null`; a anotação sai
+   sem autor. O as-of chama `rel_estoque_asof_filiais` e não seleciona o colaborador/setor que ela calcula por dentro
+   (declarado em "o que NÃO prova").
+6. **O teto de 3 s**: a régua escrita antes de medir — o pior caso de cada pedido, n ≥ 10, como `anon` pelo HTTP, no
+   Consolidado e na maior filial, com "Tudo" e com a faixa inteira, abaixo de 2,5 s nos dois bancos. Sem `statement_timeout`
+   na função a não ser que a medição peça. ⟨MEDIR-F68B⟩ os números medidos e se algum pedido precisou de ação.
+7. **O período na porta** = o do operador (`resolverPeriodo`/`dataISO`, 1900-01-01 → 2999-12-31, `de ≤ ate`), validado no
+   servidor e no banco.
+8. **A prova viva no ensaio** (uma senha de fixture pela função de gestão) e **a prova em produção** com a senha de prova
+   (30/11-2).
+9. **`isolamento_viewer.sql` V13–V18**, com fixture que TEM pessoa nas duas empresas. A V18 ganhou, na execução, o catálogo
+   de itens de B (ver "o achado" abaixo).
+10. **A equivalência em três camadas**: por construção (a mesma montagem); leitura a leitura no CI
+    (`supabase/tests/f68b_equivalencia.sql`, E1–E10d: os 25 pedidos como `anon` = a consulta do operador escrita em SQL
+    como membro de A sob RLS, na mesma ordem e na mesma página, Consolidado e as duas filiais); de ponta a ponta no ensaio
+    e em produção (`regua-snapshot.mts --porta`: o md5 do snapshot da porta = o do operador sem pendências, as duas pontas
+    projetadas pela mesma lista). ⟨MEDIR-F68B⟩ o resultado de ponta a ponta nos dois bancos.
+11. **"Nada muda para o operador"**: a régua do operador (21 combinações: o Consolidado e 6 filiais × três períodos fixos
+    no passado — S 23–27/11/2026, M outubro/2026, A jan–out/2026) igual pelo código da `main` e pelo da branch, nos dois
+    bancos, antes do apply: ensaio `09429438…`, produção `16c6bedd…` (`f68b-evidencias/antes/` e `C-regua/`).
+12. **A contração no banco**, migration própria (`0217`, DESTRUTIVA, sem `if exists`/`cascade`), aplicada só depois do
+    deploy, da prova com a senha de prova e da janela remedida em cada banco (`service_role` = 16 em produção). **As 7
+    linhas de `senha_tentativas` NÃO vão para `backups_migration`**: contadores de janela de 60 s vencida, sem valor para o
+    sistema, e a chave é um IP — guardar IP sem finalidade contraria a minimização; a disciplina da F63 é para valor VIVO
+    sobrescrito. O rollback recria as duas como a `0025` (tabela vazia).
+13. **A contração no app**: `view-cookie.ts` e o tratamento do `wap_view` saem (o proxy só faz o 308); `VIEW_SESSION_SECRET`
+    sai do `.env.example`, da linha 52 do `ci.yml`, do `README.md`, do comentário de `medir.mjs` e da lista de exemplos de
+    `observabilidade-linha.test.ts` (a revisão adversarial derrubou o motivo para mantê-lo lá: `MS_CLIENT_SECRET` cobre o
+    mesmo ramo da regex; a trava da contração ficou sem exceção). Na Vercel:
+    ⟨MEDIR-F68B⟩ o resultado de `vercel env rm` (ou o comando no topo do relatório).
+14. **`ViewerAutoRefresh`** vive em `/r/**` (60 s, pausa em aba oculta, um refresh ao voltar), com teste de interação; a
+    memória do "Ao vivo" monta o endereço da PORTA. O contador da porta só pesa em `abrir` — o refresh não tranca a porta.
+15. **O ramo morto do visualizador** em `(app)/relatorios/**` sai — o diff é só remoção.
+16. **O smoke**: um pedido de leitura com token inventado → a recusa da sessão (vale antes e depois do apply);
+    `/r/wap/relatorios/geral` sem sessão → a entrada.
+17. **O injetor**: oito mutações (V14, V16, V13, V17, V15 só nas leituras, E4, 4c, 5c), todas DETECTADAS na mesa PGlite
+    (`f68b-evidencias/E-mutacoes/`). Teto 197 → 205.
+18. **As formas**: estritas por pedido em `publico.ts` (`FORMAS_DAS_LEITURAS`), chaves = as da lista; o conferidor de formas
+    não ganha os pedidos da porta (ele é `authenticated`) — a conferência contra o dado de produção é a prova de ponta a
+    ponta (a fonte faz o `safeParse` de toda resposta; a régua conta respostas e linhas por pedido).
+19. **"`abrir` sem `exception`"**: a trava de mesa sobre o corpo vigente.
+20. **Quando a porta falha**: a série do estado e o mínimo do catálogo degradam; o resto cai no `error.tsx` da porta; uma
+    recusa no meio vira `RecusaDaPorta` (`sessao` → a entrada; `empresa`/`filial` → 404; `argumentos` → erro).
+
+**O que a execução decidiu além das vinte.**
+
+- **(a) O achado do catálogo de itens — a `0215` corrigida no lugar.** O roteiro de equivalência, escrito por um agente
+  a partir só do código e do plano, reprovou E6/E9 na mesa: `rel_saldo_itens_filiais` e `rel_mov_itens_filiais` (`0143`)
+  são INVOKER e percorrem `public.itens` INTEIRO (o recorte só limita os lançamentos); no operador a RLS corta o catálogo
+  das outras empresas, na porta a auxiliar roda com o dono de `dados` e passa por cima da RLS — a sessão de A via nome e
+  grupo dos itens de B com saldo zero. **Escolha:** corrigir na própria `0215` (os dois ramos filtram cada linha pelo item
+  da empresa da sessão) e regravar a trava com `--regravar-alterada`. **Motivo:** ela nunca chegou a banco nenhum — a sonda
+  de efeito nos dois bancos (0 funções `relatorio_publico_ler_*`, o ledger parado na F68) e o commit nunca tinha saído
+  desta máquina; uma `0218` corretiva deixaria a cadeia com um vazamento aplicável no meio. A V18 ganhou o caso (com a
+  `0215` de antes: 2 de 10; E6/E9 vermelhas — `f68b-evidencias/D-equivalencia/achado-catalogo-de-itens.txt`). Lição para
+  o RUNBOOK (Anexo F68B): uma `rel_*` INVOKER chamada de dentro da porta não tem RLS que a recorte; o filtro é por linha.
+- **(b) A constante L4 de `integridade_tenant.sql`** (o conjunto das funções que a F65 não recria) encolhe em uma
+  (`registrar_tentativa_senha`, derrubada pela `0217`): `18b536e3…` (46), medida na mesa pelo método da F67C (a ordem do
+  CI emulada, que reproduz a constante de antes na cadeia até a `0212`). O CI confirma.
+- **(c) Os commits** seguiram o §8 do plano com dois desvios: as travas do catálogo/rollback/censos foram num commit
+  próprio entre a `0216` e o app (precisavam das quatro migrations), e a remoção de `view-cookie.ts` entrou por engano no
+  commit da `0213` (a mensagem do commit da `0217` o declara). A versão (`chore`) e os documentos vêm depois do código.
+- **(d) O PR em rascunho** recebeu só o primeiro push (as travas vermelhas); o resto foi agrupado até o código congelado,
+  pela cota de CI.
+- **(c′) Os catálogos da contração entraram ANTES da `0217`** (no commit das travas de catálogo/rollback/censos, três
+  commits antes do commit da `0217`), não "no mesmo commit da `0217`" como o §6.12 do plano dizia: os CI dos commits
+  intermediários ficariam vermelhos (a 1a, as listas de mão dupla, a 5c e o `db:types:diff`). Declarado, sem reescrever
+  histórico (nada de push forçado); o rollback da fase é o revert do PR inteiro, nunca de um commit isolado.
+- **(e) A revisão adversarial** (cinco revisores opus em contexto limpo, lendo pelo SHA `1a279c17`, contra o plano e os 26
+  critérios, e um cético opus para os altos). **Dois altos**, ambos mantidos pelo cético (um rebaixado a médio), e
+  corrigidos: a V14 comparava vazio com vazio em chamados, envios e estornos (a fixture de B não tinha a linha) — agora B tem
+  o estorno da saída, o envio com chamado e o estorno de item, com o controle positivo de A em cada pedido (17 casos); a V15
+  não isolava a vencida nem a encerrada (eram da senha revogada) — agora são de uma senha ATIVA, vivas antes (9 casos).
+  Provado na mesa: sem o filtro de empresa nos estornos (movimentação e item) a V14 cai; com o vencimento ignorado só nos
+  `ler_*` a V15 cai (`f68b-evidencias/F-sabotagens/V14-*`, `V15-*`). **Médios corrigidos:** a fronteira cegável por um
+  `export type` sem aspas antes de um import de runtime (o token temperado + o guarda do próprio teste, mais: nenhum import
+  local sem resolver, a lista da montagem fechada contra o disco, `createClient` só em `publico.ts`); a equivalência de ponta
+  a ponta sem o caminho rápido (o período PADRÃO do ao vivo, terminando hoje, entrou); o período a partir de 01/01/1900
+  derrubava a página da porta (o período anterior sai da faixa; a fonte da porta aproxima pela borda — não há linha fora da
+  faixa nos dois bancos, conferido por booleano); a filial DESATIVADA da empresa dava 404 (agora resolve como no operador);
+  a régua `--porta` comparava "Tudo × faixa" em caminhos de código diferentes (os dois pedidos de estado saem da comparação
+  e viram a soma informativa; os pedidos sem medição são listados); a fonte da porta sem teste de comportamento
+  (`fonte-porta.test.ts`, 11 casos, com o laço parando na página vazia e lançando no cursor parado); o `F68-desfaz.sql` sem
+  guarda (agora recusa rodar com a F68B de pé, `55000`; o Anexo F68 do RUNBOOK diz a ordem); o `f68b_rollback.sql` com a
+  régua das peças autorreferente e sem o estado só-expansão (rb7: as peças contra a PRÓPRIA `0025`; rb8: o só-expansão,
+  com uma linha fictícia no contador que o desfaz não toca). **Baixos corrigidos:** a 4c cobre a projeção; a `0217` em
+  `REMOCOES_AUTORIZADAS`; a contagem exata das chamadas de `publico.ts`; o `ViewerAutoRefresh` coalescendo também o tique e
+  a volta à aba; a trava do `FilialTabs` só com slug e nome; os documentos vencidos; a régua sempre encerrando a sessão; os
+  `ids` obrigatórios e o `depois_de` com o tipo do pedido (V17 com 19 casos); a fixture da equivalência com a filial
+  desativada, o mesmo código de motivo nas duas empresas e a ordem dos tipos de item do operador (E10e nova; as três
+  sabotagens acusadas, `F-sabotagens/G2–G4`). **Declarados, sem mudança:** a função as-of calcula colaborador/setor por
+  dentro (a auxiliar não os seleciona — "o que NÃO prova"); o operador encadeia três promessas do recorte em vez de uma
+  (a leitura de `filiais` do Consolidado é memoizada por request e, com uma filial, não há leitura — nenhuma ida ao banco a
+  mais); a evidência da régua da branch foi tirada com a árvore suja (refeita no SHA congelado, na Frente G).
+- **(f) A `0216` também corrigida no lugar** pela revisão (os `ids` obrigatórios, o `depois_de` por pedido, a ordem dos
+  tipos de item), como a `0215`: nenhuma das duas chegou a banco nenhum (a sonda de efeito e o ledger de 30/11), e a trava
+  foi regravada por `--regravar-alterada`.
+- **(g) `VIEW_SESSION_SECRET` saiu também da lista de exemplos de `observabilidade-linha.test.ts`**, como a ordem pede: o
+  motivo do plano para mantê-lo lá era falso (`MS_CLIENT_SECRET` cobre o mesmo ramo da regex); a trava da contração ficou
+  sem exceção.
+
+⟨MEDIR-F68B⟩ a revisão adversarial, o SHA congelado, o CI, o apply no ensaio e em produção, a prova com a senha de prova, a
+contração, a Parte B e a pendência da Vercel — completados no fechamento.

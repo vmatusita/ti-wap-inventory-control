@@ -1,0 +1,9 @@
+# mutação f68b-leitura-com-a-ordem-trocada → f68b_equivalencia.sql (espera ✗ E4) — mesa PGlite, 2026-11-30T17:28Z
+extra aplicado: <scratchpad>/mut/f68b-leitura-com-a-ordem-trocada.sql
+extra aplicado: <scratchpad>/mut/f68b-leitura-com-a-ordem-trocada.prova.sql
+   ✗ E4 as três tabelas do período e o total delas: a porta = o operador (data, created_at, id desc): 1 de 6 fora da regra
+   ✗ E9 as mesmas leituras com UMA filial de A (as duas) em vez do Consolidado: a porta = o operador: 2 de 62 fora da regra
+   FIM f68b_equivalencia: 14 asserções, 2 falhas
+roteiros: 1 · ✓ 12 · ✗ 2 · erros 0 · 1.4s
+✗ f68b_equivalencia: ✗ E4 as três tabelas do período e o total delas: a porta = o operador (data, created_at, id desc): 1 de 6 fora da regra
+✗ f68b_equivalencia: ✗ E9 as mesmas leituras com UMA filial de A (as duas) em vez do Consolidado: a porta = o operador: 2 de 62 fora da regra

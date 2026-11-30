@@ -2209,6 +2209,10 @@ revoke execute on function public.relatorio_publico_dados(text, text, text, json
   APP E BANCO é o que importa:** o app da v1.76.0 fala SÓ pelas funções que o arquivo derruba. Por isso **PRIMEIRO o revert
   do PR de código e o deploy** (o app volta à v1.75.0, que usa o service role e `registrar_tentativa_senha`, que a F68
   deixou de pé), e **DEPOIS** o `F68-desfaz.sql`, inteiro, pelo `execute_sql`. O ledger fica.
+- **Desde a F68B (30/11/2026):** com a F68B no lugar, ela sai PRIMEIRO — o revert do PR de código da F68B e o deploy, o
+  `F68B-desfaz.sql` (recria o contador antigo que a `0217` contraiu e devolve `relatorio_publico_dados` à `0212`; ver o
+  Anexo F68B) — e só então os passos acima. O `F68-desfaz.sql` tem uma GUARDA no topo: com as auxiliares de leitura de pé
+  ou sem `registrar_tentativa_senha`, ele recusa rodar (`55000`) antes de derrubar qualquer coisa.
 - **Ensaio:** `supabase/tests/f68_rollback.sql` no CI, e a inclusão do `\ir ../rollback/F68-desfaz.sql` IMEDIATAMENTE
   antes do `F67C-desfaz.sql` em cada roteiro de rollback F62–F67C (as travas de ordem em `rollback-f6x.test.ts`;
   completude em `rollback-f68.test.ts`).
@@ -2223,3 +2227,148 @@ deployment velho (Skew Protection, até 12 h) ainda os usa. Eles caem na abertur
 `pg_stat_statements` (o molde do Anexo F67C): **T0 = 16 chamadas do `service_role`** a `registrar_tentativa_senha`
 (medido em 19/11/2026, antes do apply); o critério é Δ = 0 depois do deploy e do teto da Skew Protection. Número só, nunca
 conteúdo. A mesma F68B traz o ao vivo pela porta e a limpeza do ramo `ehOperador` morto.
+
+## Anexo F68B — o ao vivo pela porta, e a contração da porta antiga (30/11/2026)
+
+A F68B levou o relatório AO VIVO de quem entra por senha para a porta: a MESMA montagem do operador
+(`src/lib/relatorios/montagem/**`), alimentada por **25 pedidos de leitura `ler_*`** de `relatorio_publico_dados` (3 servidos
+pelo próprio `dados`, 22 por três funções auxiliares), e contraiu as duas peças que a F68 deixou de pé
+(`registrar_tentativa_senha` e `senha_tentativas`). As regras são as da emenda F68B de `docs/MATRIZ-REGRAS.md` (a partir de
+R-ACC-153); o porquê, o ADR-002 §21; o desenho, as vinte decisões do `docs/PLAN-F68B.md` §6. Quatro migrations ADITIVAS
+(`0213`–`0216`: as três auxiliares e o `create or replace` de `dados`) e uma DESTRUTIVA (`0217`, a contração). **Nenhuma
+exceção nova de `anon`:** as duas portas continuam sendo as únicas funções executáveis por `anon` (o advisor esperado
+segue em 2 WARN `anon_security_definer_function_executable`).
+
+### Receita (a) — acrescentar uma leitura à porta
+
+Use quando o relatório ao vivo passar a precisar de uma leitura que a montagem faz e que a porta ainda não serve. **Nunca**
+por pedido genérico (nome de tabela ou de coluna como parâmetro é proibido): cada leitura é um ramo nominal, com as tabelas
+e as colunas escritas.
+
+1. **O pedido, na lista fechada.** O nome entra em `k_leituras` (a lista fechada de `relatorio_publico_dados`) numa
+   migration NOVA que faz `create or replace` de `dados` — nunca editar a `0216` já aplicada, e os pedidos que já existem
+   ficam byte a byte (a trava `migrations-f38.test.ts` pede a recriação autorizada, com motivo, em
+   `RECRIACOES_AUTORIZADAS`). Um pedido fora da lista é a recusa de sempre (V11).
+2. **A auxiliar, por família de tabela** (`relatorio_publico_ler_ativos`, `_ler_movimentacoes` ou `_ler_itens`; função nova só
+   se a família for nova):
+   - `security INVOKER`, `search_path = ''`, nomes qualificados (`public.`), `stable`;
+   - **sem EXECUTE para ninguém:** `revoke all on function … from public, anon, authenticated, service_role;` — só o dono a
+     chama, de dentro de `dados` (definer). Invoker de propósito: um EXECUTE dado por engano a `anon` corre como `anon`, a
+     RLS devolve zero linha e nada abre; uma definer abriria a empresa que o chamador escolhesse. O `public` no `revoke`
+     continua obrigatório (sem ele o revoke é no-op);
+   - recebe a EMPRESA já derivada da sessão (`p_empresa`), a filial e o recorte já conferidos, e os argumentos já validados.
+     **Nunca** lê empresa, filial ou token do chamador.
+3. **O filtro de empresa sobre TODA tabela e sobre os ids recebidos** — a diagonal por linha. Cada tabela da consulta, inclusive
+   as de junção (`ativos`, `filiais`, `motivos`, `itens`…), leva `empresa_id = p_empresa`; o id que vem do cliente
+   (`ids` ≤ 100) só volta se a linha for da empresa (um id de outra empresa devolve o mesmo que um id inexistente).
+   **Cuidado com as `rel_*_filiais`:** são `security invoker` sem guarda (`0143`) e, chamadas de dentro da porta (que não
+   tem RLS), correm como o dono. O recorte (`p_recorte`) as limita às filiais da empresa, mas as que percorrem um catálogo
+   inteiro — `rel_saldo_itens_filiais` e `rel_mov_itens_filiais` percorrem `public.itens` — traziam os itens de OUTRA empresa
+   com saldo zero. Foi o achado do roteiro de equivalência, ANTES de qualquer apply (corrigido na própria `0215`: cada linha
+   é filtrada pelo item da empresa da sessão). Toda `rel_*` nova que toque catálogo precisa do mesmo filtro por linha, e o
+   caso V18 acusa a falta.
+4. **A validação do argumento antes da leitura.** `dados` valida `p_args` por dentro (`filial` da empresa ou nula, datas
+   exatas `aaaa-mm-dd` na faixa 1900-01-01 a 2999-12-31 e `de ≤ ate`, `ids` ≤ 100 uuids, `tamanho` 1–1.000, cursor `desde` ou
+   `depois_de`, `familia`, `instante`, `slug`); fora disso a recusa `argumentos`, sem ler nada. Argumento novo entra nessa
+   validação e no caso V17.
+5. **A lista branca, nas duas pontas.** A forma de UMA linha do pedido entra na seção `leituras` de
+   `src/lib/relatorios/lista-branca-porta.ts` (`LISTA_DAS_LEITURAS`) **e** no `k_lista` do corpo de `dados`, com o MESMO
+   JSON; `lista-branca-porta.test.ts` confere os dois por igualdade profunda contra o corpo vigente (e que todo pedido
+   da lista fechada tem a sua lista, e toda lista o seu pedido). **Nenhuma coluna de pessoa** (colaborador, setor, o autor
+   da anotação, `colaborador_id`, `criado_por`): não é selecionada, e `fronteira-viewer.test.ts` reprova o nome no corpo.
+   Todo nome com cara de id que a lista deixa sair entra em `IDS_DAS_LEITURAS` com o motivo.
+6. **A forma Zod estrita** em `src/lib/supabase/publico.ts` (`FORMAS_DAS_LEITURAS`), com as mesmas chaves da lista do pedido
+   (o teste confere), e o método na fonte da porta (`src/lib/relatorios/fonte-porta.ts`), que traz a paginação (`CAP_*` que
+   LANÇA acima do domínio, lotes de 100 ids). A fonte do operador e a da porta implementam a MESMA interface
+   `FonteRelatorio` — a leitura nova nasce nas duas ou em nenhuma.
+7. **Os catálogos.** A auxiliar nova entra em `k_leitura_tenant` de `supabase/tests/catalogo_policies.sql` e nas cópias
+   (`empresa_no_acervo.sql`, `empresa_no_vocabulario.sql`, `catalogos-seguranca.test.ts`, `empresa-acervo-sem-leitura.test.ts`),
+   com as tabelas DELA; nas duas listas da L4 de `integridade_tenant.sql`; no censo de `diff-tipos.test.mts`; e na
+   família fechada `relatorio_publico_*` da asserção 4d de `catalogo_secdef.sql`. A asserção **4c** acusa pelo NOME qualquer
+   `relatorio_publico_*` além das duas portas que seja executável por `anon`, `authenticated`, `service_role` ou PUBLIC
+   (`catalogo_secdef.sql` 4a/4b seguem valendo para as duas portas).
+8. **A prova de isolamento e a de equivalência no CI:**
+   - **`supabase/tests/isolamento_viewer.sql`** (V13–V18, com fixture que TEM pessoa nas duas empresas): o caso novo em V14
+     (id de B não volta), em V16 (nenhuma chave nem valor de pessoa em nenhuma resposta — o pedido entra na lista dos 25),
+     em V17 (argumento fora da faixa), em V18 (o Consolidado de A não soma B) e em V15 (sessão vencida, encerrada, de
+     senha revogada);
+   - **`supabase/tests/f68b_equivalencia.sql`** (E1–E10): a saída da porta (como `anon`) = as linhas da consulta do operador
+     escrita em SQL (como `authenticated`, membro de A, sob RLS), menos as colunas de pessoa, na mesma ordem e na mesma
+     página; o caso entra na lista de casos (rodados no Consolidado e nas duas filiais de A) e na âncora E10 (onde a
+     fixture tem linha, a resposta tem linha — senão "vazio = vazio" passa).
+9. **A mutação no injetor.** Uma mutação em `scripts/db/mutacoes.mjs` (o bloco `F68B_AO_VIVO`) para a classe nova de
+   defeito que nenhum teste de mesa já derruba (o filtro de empresa tirado, uma coluna de pessoa, a validação tirada, a
+   ordem trocada…), com `derruba:` apontando o roteiro e a asserção, e o teto de `mutacoes.test.mts` subindo com o porquê
+   datado. `npm run db:test:mutations` roda o injetor.
+10. **A medição como `anon`, pelo HTTP.** O tempo que vale é o do papel que o visitante usa: `anon`, pelo PostgREST (o
+    `rolconfig` de `anon` dá 3 s), nunca o do `service_role`. `scripts/perf/regua-snapshot.mts --porta` mede o pior caso de
+    cada pedido (n ≥ 10, o Consolidado e a maior filial, "Tudo" e a faixa inteira 1900→2999), contra o teto de **2,5 s**.
+    A senha de visualização vai em `F68B_SENHA_PORTA` (a de fixture no ensaio; em produção a de prova, gerada na hora e só na
+    chamada); o script abre a sessão por `relatorio_publico_abrir`, guarda o token só na memória e a encerra no fim.
+    Passou do teto: primeiro paginar ou dividir o pedido; só depois, com a documentação do PostgREST e uma medição no ensaio,
+    `set statement_timeout` NA FUNÇÃO, com o valor escrito e só onde precisar — nunca o `rolconfig` de `anon`, nunca o
+    client administrativo.
+11. **A equivalência de ponta a ponta.** O mesmo `--porta` compara o md5 do snapshot montado pela fonte da porta e projetado
+    por `LISTA_DO_SNAPSHOT` com o do operador (montado SEM pendências e projetado pela mesma lista), nas 21 combinações
+    (o Consolidado e as 6 filiais × três períodos fechados). A saída é só md5 e tamanho — o JSON nunca vai a disco.
+
+⚠ **O que um EXECUTE a `anon` na auxiliar NÃO é:** não é um atalho para "chamar direto". Mesmo assim ele é achado (4c
+reprova), porque a lista fechada de `dados` é a superfície contratada.
+
+### O rollback da F68B
+
+- **Quando:** o smoke ou o conferidor reprovaram; um advisor novo que cite objeto da fase; a equivalência diverge; a porta
+  devolve pessoa ou linha de outra empresa. Em produção, antes do diagnóstico.
+- **O arquivo:** `supabase/rollback/F68B-desfaz.sql`, na ordem inversa `0217` → `0213`: (5) recria as duas peças da contração
+  se faltarem (`create … if not exists` / `create or replace`); (4) `dados` volta ao corpo da `0212`; (3, 2, 1) derruba as três
+  auxiliares; `notify pgrst`. Idempotente nos dois estados (só a expansão; expansão + contração).
+- **A ORDEM ENTRE APP E BANCO**, como na F68: **PRIMEIRO o revert do PR de código e o deploy** (o app da v1.77.0 chama os pedidos
+  que o arquivo derruba), **DEPOIS** o `F68B-desfaz.sql`, inteiro, pelo `execute_sql`. O ledger fica. Ele roda ANTES do
+  `F68-desfaz.sql` em todo roteiro de rollback (o `F68-desfaz.sql` não toca as duas peças e as encontra de pé).
+- **Ensaio:** `supabase/tests/f68b_rollback.sql` no CI (a impressão do catálogo volta à de antes da `0213`) e
+  `rollback-f68b.test.ts` na mesa (completude contra as migrations); as constantes de rollback F67/F67B/F67C seguem as mesmas.
+
+### Receita (b) — a contração com a janela por `pg_stat_statements`
+
+É a receita "trocar a assinatura sem trocar o nome" (Anexo F67) e "tirar um DEFAULT com o app no ar" (Anexo F67C) aplicadas a
+um `drop table` + `drop function`. A F68 só EXPANDIU: o app novo deixou de chamar `registrar_tentativa_senha` (a senha vai
+para dentro do banco, `relatorio_publico_abrir`), mas a função e a tabela `senha_tentativas` (`0025`) ficaram de pé porque o
+deployment velho (Skew Protection, teto tratado como 12 h) ainda as chamaria.
+
+1. **Medir ANTES da migration, e de novo logo antes do apply em CADA banco.** O mesmo SQL do passo 2 do Anexo F67
+   (`pg_stat_statements` agrupado por papel; só papel, chamadas e número de formas, **nunca o texto do statement**), com
+   `registrar_tentativa_senha` na lista de nomes (o PostgREST a cita entre aspas: `"public"."registrar_tentativa_senha"(`). Como
+   no F67C: `dealloc` e `stats_reset` iguais entre T0 e T1, senão a janela se repete.
+2. **O número que libera.** O papel que chamava era o `service_role` (a Server Action antiga do visualizador). Em produção o
+   PLAN registra **`service_role` = 16 chamadas, estável** (o mesmo de 19/11/2026), **sem chamador no app desde a v1.76.0** — o
+   deployment velho morreu com o teto da Skew Protection (20/11/2026). A condição de soltar a `0217` é: o número do
+   `service_role` **igual ao T0 em todas as leituras** (Δ = 0 desde o deploy da v1.77.0), mais a prova ESTÁTICA (nenhum
+   chamador pelo nome em `src/**` e `scripts/**`; a mesa da contração, que recusa `view-cookie`, `wap_view` e
+   `VIEW_SESSION_SECRET` fora da lista de chaves sensíveis da observabilidade, verde). `authenticated` e `anon` não aparecem
+   (a função nunca teve EXECUTE para eles). Δ > 0 = chamador vivo: NÃO derrube; identifique pelo papel e pela contagem de
+   formas, espere e releia. No ensaio o restore zerou as estatísticas: a janela dele é 0 desde 30/11/2026.
+3. **A migration é DESTRUTIVA** (`-- classe: DESTRUTIVA`): `drop function public.registrar_tentativa_senha(text, integer,
+   integer)` e `drop table public.senha_tentativas`, **sem `if exists` e sem `cascade`** (o molde da `0193`). Se uma das duas
+   não existir (apply fora de ordem) ou se algo depender dela, o apply FALHA inteiro: o estado inesperado aparece, não é
+   engolido. Vai SÓ depois do deploy e da prova com a senha de prova; ensaio primeiro, depois produção; `npm run db:lock`
+   obrigatório no mesmo commit.
+4. **Por que as 7 linhas de `senha_tentativas` NÃO foram para `backups_migration`.** A disciplina da F63 (backup antes de
+   sobrescrever) é para valor VIVO que o sistema lê. Aqui são 7 contadores de uma janela de 60 s vencida há semanas
+   (conferido por contagem: todas com `janela_fim < now()`), nenhum código as lê desde a F68, e a chave de cada uma é um **IP**:
+   guardar IP sem finalidade contraria a minimização de dado. Nada que o sistema use se perde; a decisão está na ata
+   (`docs/DECISOES.md`) e no cabeçalho da `0217`.
+5. **O que a contração mexe no catálogo, no mesmo commit:** as funções de `public` passam de 126 a 125 (definer 75 → 74), as
+   relações de 40 a 39, o advisor INFO `rls_enabled_no_policy` perde `senha_tentativas` (8 → 7); `catalogo_policies.sql`
+   (`k_infra`/`k_sem_select`), `catalogo_secdef.sql` (`k_secdef`), `empresa_no_vocabulario.sql` (5a/5b) e
+   `catalogos-seguranca.test.ts` (`NOMEADAS`) deixam de listar as duas, e a asserção **5c** de `empresa_no_vocabulario.sql`
+   reprova se alguma voltar (as listas são de mão dupla). O md5 das policies e das outras funções fica igual ao de antes.
+6. **O rollback recria vazio.** `F68B-desfaz.sql` recria a tabela e a função como a `0025` as criou (tabela VAZIA, RLS ligada
+   sem policy, a função com o mesmo corpo, o `revoke` de `public`, `anon` e `authenticated` e o `grant` a `service_role`).
+   **As 7 linhas apagadas não voltam** — não foram guardadas, de propósito (item 4).
+
+### O que este anexo NÃO promete
+
+- Que o ao vivo caiba nos 3 s com o dobro do dado de hoje: a medição é com o volume do dia.
+- Os tempos de cada pedido como `anon` (ensaio e produção) e a equivalência de ponta a ponta: ⟨MEDIR-F68B⟩ os números medidos
+  na Frente G, pedido a pedido (n, p50, p95, máximo, contra o teto de 2,5 s), e o resultado das 21 combinações.
+- Que nenhum nome passe pelo TEXTO LIVRE (observação, texto da anotação, chamado): sai, como nos relatórios gerados.

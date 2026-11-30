@@ -315,8 +315,16 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // _definir_status) e a 0212 as duas portas de anon (relatorio_publico_abrir/_dados) e a projeção da lista branca
     // (relatorio_publico_projetar) — +6. HAND-FIX datado no `database.ts`; a geração do MCP de produção depois do apply o
     // substitui.
-    expect(real.relacoes.size).toBe(40)
-    expect(real.funcoes.size).toBe(111)
+    //
+    // F68B (30/11/2026): relações 40 -> 40, funções 111 -> 114. A 0213–0215 criam as três auxiliares de leitura da porta
+    // (relatorio_publico_ler_ativos/_movimentacoes/_itens — sem EXECUTE para ninguém, mas o gerador lista toda função de
+    // public); a 0216 recria relatorio_publico_dados (nome mantido). HAND-FIX datado no `database.ts`; a geração do MCP
+    // de produção depois do apply o substitui.
+    //
+    // F68B — a CONTRAÇÃO (0217): relações 40 -> 39 (senha_tentativas), funções 114 -> 113 (registrar_tentativa_senha).
+    // HAND-FIX datado no `database.ts` (os dois blocos saíram); a geração do MCP de produção depois do apply o substitui.
+    expect(real.relacoes.size).toBe(39)
+    expect(real.funcoes.size).toBe(113)
     expect(real.colunas.size).toBeGreaterThanOrEqual(314)
   })
 

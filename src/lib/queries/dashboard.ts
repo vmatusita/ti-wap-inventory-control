@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { linhasDe } from '@/lib/supabase/linhas'
 import { filiaisDoConsolidado } from '@/lib/queries/relatorios/recorte-filiais'
-import { kpisDeContagens } from '@/lib/queries/relatorios/estoque'
+import { kpisDeContagens } from '@/lib/relatorios/montagem/estoque'
 import { LEITURA_REL_CONTAGEM_STATUS } from '@/lib/queries/formas/dashboard'
 import type { KpisRelatorio } from '@/lib/relatorios/tipos'
 

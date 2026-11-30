@@ -138,15 +138,22 @@ describe('ehSlugDeRelatorio', () => {
   })
 })
 
+// F68B (30/11/2026) — A MEMÓRIA É DA PORTA. O destino mudou de `/relatorios/<filial>` (a rota antiga do visualizador,
+// que a F68 tirou dele) para o relatório ao vivo da PORTA DA EMPRESA, `/r/<empresa>/relatorios/<filial>`; a empresa vem
+// de quem lê (o cabeçalho da sessão). As asserções mudaram de sentido junto — a regra de segurança é a mesma: nenhuma
+// entrada hostil tira o destino da porta da empresa.
+const EMPRESA = 'ficticia'
+const BASE = '/r/ficticia/relatorios'
+
 describe('hrefDoRelatorioVisitado — a função que fecha o buraco de segurança', () => {
-  it('monta /relatorios/<slug> para slug válido', () => {
-    expect(hrefDoRelatorioVisitado('matriz')).toBe('/relatorios/matriz')
-    expect(hrefDoRelatorioVisitado('cd-afonso-pena')).toBe('/relatorios/cd-afonso-pena')
-    expect(hrefDoRelatorioVisitado('geral')).toBe('/relatorios/geral')
+  it('monta /r/<empresa>/relatorios/<slug> para slug válido', () => {
+    expect(hrefDoRelatorioVisitado(EMPRESA, 'matriz')).toBe(`${BASE}/matriz`)
+    expect(hrefDoRelatorioVisitado(EMPRESA, 'cd-afonso-pena')).toBe(`${BASE}/cd-afonso-pena`)
+    expect(hrefDoRelatorioVisitado(EMPRESA, 'geral')).toBe(`${BASE}/geral`)
   })
 
-  // Entradas hostis do roteiro da ordem — por construção, NUNCA sai de /relatorios/.
-  it('cai no fallback /relatorios/geral para toda entrada hostil', () => {
+  // Entradas hostis do roteiro da ordem — por construção, NUNCA sai da porta da empresa.
+  it('cai no Consolidado da porta para toda entrada hostil', () => {
     const hostis: unknown[] = [
       '../admin',
       '//evil.com',
@@ -164,9 +171,9 @@ describe('hrefDoRelatorioVisitado — a função que fecha o buraco de seguranç
       'a'.repeat(500),
     ]
     for (const h of hostis) {
-      const href = hrefDoRelatorioVisitado(h)
-      expect(href, `entrada hostil ${JSON.stringify(h)}`).toBe('/relatorios/geral')
-      expect(href.startsWith('/relatorios/')).toBe(true)
+      const href = hrefDoRelatorioVisitado(EMPRESA, h)
+      expect(href, `entrada hostil ${JSON.stringify(h)}`).toBe(`${BASE}/geral`)
+      expect(href.startsWith(`${BASE}/`)).toBe(true)
       expect(href.includes('//', 1)).toBe(false)
       expect(href).not.toMatch(/[:?#%]/)
     }
@@ -178,31 +185,31 @@ describe('hrefDoRelatorioVisitado — a função que fecha o buraco de seguranç
 // NÃO diga "do Node 26" aqui: foi essa suposição de runtime que quebrou o CI.
 describe('I/O (lembrarRelatorioVisitado / lerHrefAoVivo) — contra storage real', () => {
   it('sem memória gravada, lê o fallback', () => {
-    expect(lerHrefAoVivo()).toBe('/relatorios/geral')
+    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
   })
 
   it('grava e lê de volta — o caminho feliz', () => {
     lembrarRelatorioVisitado('matriz')
     expect(sessionStorage.getItem(chaveRelatorioVisitado())).toBe('matriz')
-    expect(lerHrefAoVivo()).toBe('/relatorios/matriz')
+    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/matriz`)
   })
 
   it('a escrita mais recente substitui a anterior (é "o ÚLTIMO relatório visitado")', () => {
     lembrarRelatorioVisitado('matriz')
     lembrarRelatorioVisitado('linhares')
-    expect(lerHrefAoVivo()).toBe('/relatorios/linhares')
+    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/linhares`)
   })
 
   it('slug inválido não escreve — curto-circuita antes do sessionStorage.setItem', () => {
     lembrarRelatorioVisitado('matriz')
     lembrarRelatorioVisitado('../admin')
     // A memória boa anterior sobrevive: a tentativa hostil não a substituiu.
-    expect(lerHrefAoVivo()).toBe('/relatorios/matriz')
+    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/matriz`)
   })
 
   it('lê hostil já sentado no storage (editado por fora, ex. devtools) → fallback', () => {
     sessionStorage.setItem(chaveRelatorioVisitado(), '../admin')
-    expect(lerHrefAoVivo()).toBe('/relatorios/geral')
+    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
   })
 
   it('a chave é a esperada pelo padrão de nome de ativos-recentes.ts', () => {
@@ -225,8 +232,8 @@ describe('I/O (lembrarRelatorioVisitado / lerHrefAoVivo) — contra storage real
     })
 
     it('lerHrefAoVivo não lança e devolve o fallback', () => {
-      expect(() => lerHrefAoVivo()).not.toThrow()
-      expect(lerHrefAoVivo()).toBe('/relatorios/geral')
+      expect(() => lerHrefAoVivo(EMPRESA)).not.toThrow()
+      expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
     })
   })
 })

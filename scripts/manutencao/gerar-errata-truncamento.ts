@@ -26,7 +26,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { loadEnvLocal } from '../env-guard'
-import { getSnapshotRelatorioV2 } from '../../src/lib/queries/relatorios/snapshot'
+import { getSnapshotRelatorioV2 } from '../../src/lib/relatorios/montagem/snapshot'
+import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador'
 import { recorteDe } from '../../src/lib/auth/recorte-leitura'
 import { periodoAnterior } from '../../src/lib/relatorios/periodo'
 import type { SnapshotRelatorioV2 } from '../../src/lib/relatorios/tipos'
@@ -194,7 +195,7 @@ async function main() {
     // F57 — script de manutenção: service role e nenhuma sessão, então o recorte de hoje
     // (universal). Na virada, este é um dos pontos que passam a receber a empresa.
     // F67C: o slug resolve na empresa DA LINHA v1 (a errata é versão nova do mesmo relatório).
-    const novo = await getSnapshotRelatorioV2(client, recorteDe(null), escopo, l.empresa_id, periodo, false)
+    const novo = await getSnapshotRelatorioV2(fonteDoOperador(client, l.empresa_id), recorteDe(null), escopo, periodo, false)
     novo.pendencias = (l.dados.pendencias ?? []) as SnapshotRelatorioV2['pendencias']
     const antesK = totalDe(l.dados, 'kpis')
     const antesKA = totalDe(l.dados, 'kpisAnterior')

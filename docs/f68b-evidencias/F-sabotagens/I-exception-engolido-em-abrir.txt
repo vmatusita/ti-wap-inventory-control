@@ -1,0 +1,11 @@
+# Sabotagem I — um bloco exception em relatorio_publico_abrir (o corpo vigente, 0212)
+# a troca, em supabase/migrations/0212_porta_publica.sql:
+#   - end $$;
+#   + exception when others then\n  return jsonb_build_object('ok', false);\nend $$;
+# o teste: npx vitest run src/lib/queries/relatorios/fronteira-viewer.test.ts — mesa, 30/11/2026 (o arquivo restaurado logo depois)
+     × relatorio_publico_abrir NÃO tem bloco exception (F68B, fato 19): um erro do contador derruba a chamada inteira, nunca é engolido 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > relatorio_publico_abrir NÃO tem bloco exception (F68B, fato 19): um erro do contador derruba a chamada inteira, nunca é engolido
+AssertionError: expected 'create function public.relatorio_publ…' not to match /\bexception\b/i
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)

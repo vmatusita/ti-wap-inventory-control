@@ -1,0 +1,6 @@
+# ler_filiais listando também a filial desativada (0216)
+# mesa PGlite, 30/11/2026 — o corpo vigente com UMA troca, por cima da cadeia (o disco não muda); roteiro f68b_equivalencia.sql
+   ✗ E7 filial (a de B não aparece), filiais e tipos de item: a porta = o operador: 1 de 4 fora da regra
+   ✗ E9 as mesmas leituras com UMA filial de A (as duas) em vez do Consolidado: a porta = o operador: 2 de 62 fora da regra
+   ✗ E10e a filial DESATIVADA de A: o Consolidado traz o ativo dela, as abas não a listam, e ela resolve pelo slug (como no operador): 1 de 3 fora da regra
+   FIM f68b_equivalencia: 15 asserções, 3 falhas

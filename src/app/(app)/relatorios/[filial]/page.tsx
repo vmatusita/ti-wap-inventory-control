@@ -8,6 +8,7 @@ import { podeEscrever } from '@/lib/auth/papeis'
 import { Button } from '@/components/ui/button'
 import { listarFiliais } from '@/lib/queries/filiais'
 import {
+  fonteDoOperador,
   getSnapshotRelatorioV2,
   resolverFilialPorSlug,
 } from '@/lib/queries/relatorios'
@@ -18,7 +19,6 @@ import {
   semanaUtilCorrente,
 } from '@/lib/relatorios/periodo'
 import { linksKpiAtivos, recorteFilialAtivos } from '@/lib/relatorios/kpi-links'
-import { LembrarRelatorioVisitado } from '@/components/relatorios/lembrar-relatorio-visitado'
 import { formatDate, hojeISO } from '@/lib/format'
 import { FilialTabs } from '@/components/relatorios/filial-tabs'
 import { PeriodoFiltro } from '@/components/relatorios/periodo-filtro'
@@ -27,7 +27,6 @@ import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
 import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
 import { RealtimeRefresh } from '@/components/relatorios/realtime-refresh'
 import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
-import { ViewerAutoRefresh } from '@/components/relatorios/viewer-auto-refresh'
 import { GerarRelatorioDialog } from '@/components/relatorios/gerar-relatorio-dialog'
 import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
@@ -117,17 +116,15 @@ export default async function RelatorioFilialPage({
     filialId = f.id
   }
 
-  const ehOperador = acesso.modo === 'operador'
-  // Tiles clicáveis SÓ no ao vivo e SÓ para o operador (o viewer não sai de
-  // /relatorios/**). O snapshot congelado nunca recebe `links` (aponta p/ o
+  // Tiles clicáveis SÓ no ao vivo. O snapshot congelado nunca recebe `links` (aponta p/ o
   // inventário de hoje, não o do período).
-  const links = ehOperador ? linksKpiAtivos(filialId) : undefined
+  const links = linksKpiAtivos(filialId)
   // F32/RV-12 — o MESMO gate, para o clique nos segmentos das empilhadas: o
   // fragmento de filial que o destino em `/ativos` precisa carregar (com a
   // sentinela `filial=todas` no consolidado, F25). Duas variáveis com a mesma
   // condição de propósito — o corpo ainda gateia por `links` antes de repassar,
   // e é essa dupla checagem que o teste de confinamento cobra.
-  const recorteFilial = ehOperador ? recorteFilialAtivos(filialId) : undefined
+  const recorteFilial = recorteFilialAtivos(filialId)
 
   // F39 — `tiposItem` com o CLIENT RESOLVIDO, como `listarFiliais` logo acima e
   // pelo mesmo motivo: a sessão por SENHA roda com o client administrativo, e uma
@@ -136,13 +133,12 @@ export default async function RelatorioFilialPage({
   const [filiais, snapshot, tiposItem] = await Promise.all([
     listarFiliais(acesso.client),
     getSnapshotRelatorioV2(
-      acesso.client,
+      // F68B — a fonte do operador (as consultas de sempre, pelo client de sessão) com a empresa da operação
+      fonteDoOperador(acesso.client, empresaDaOp),
       // F57 — o recorte de quem pede; o visualizador por senha não tem cargo (`null`).
-      recorteDe(acesso.modo === 'operador' ? acesso.operador : null),
+      recorteDe(acesso.operador),
       filialSlug,
-      empresaDaOp,
       { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
-      ehOperador, // viewer → sem pendências no snapshot ao vivo
     ),
     listarTiposItem(acesso.client).catch((err): TipoItem[] => {
       // Degrada, nunca derruba: sem o mapa, o item faltante sai com o slug cru —
@@ -151,7 +147,7 @@ export default async function RelatorioFilialPage({
       registrarFalha({
         escopo: 'relatorios.ao-vivo-tipos-item',
         erro: err,
-        operador: acesso.modo === 'operador' ? acesso.operador.id : null,
+        operador: acesso.operador.id,
       })
       return []
     }),
@@ -175,19 +171,14 @@ export default async function RelatorioFilialPage({
             <h1 className="text-2xl font-semibold tracking-tight">
               Relatório — {snapshot.meta.filialNome}
             </h1>
-            {/* Só para o operador: o visualizador por senha não passa do
-                /relatorios/** (o proxy manda o resto para /login) — um "?" que
-                desloga o gestor seria pior que "?" nenhum. */}
-            {ehOperador && (
-              <LinkAjuda pagina="relatorio-ao-vivo" rotulo="Ajuda: como ler o relatório" />
-            )}
+            <LinkAjuda pagina="relatorio-ao-vivo" rotulo="Ajuda: como ler o relatório" />
           </div>
           <p className="text-sm text-muted-foreground">
             {periodo.rotulo} · {formatDate(periodo.de)} a {formatDate(periodo.ate)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {acesso.modo === 'operador' ? <RealtimeRefresh empresaId={empresaDaOperacao()} /> : <ViewerAutoRefresh />}
+          <RealtimeRefresh empresaId={empresaDaOperacao()} />
           <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-7">
             <Link href="/relatorios/gerados" aria-label="Relatórios gerados">
               <FileClock className="size-4" />
@@ -199,7 +190,7 @@ export default async function RelatorioFilialPage({
               `exigirPapel('operador')` em `gerarRelatorio`, e o escopo "geral"
               atravessa as 5 filiais de propósito). Consulta lê o relatório ao
               vivo e o arquivo, mas não gera. */}
-          {acesso.modo === 'operador' && podeEscrever(acesso.operador.papel) && (
+          {podeEscrever(acesso.operador.papel) && (
             <GerarRelatorioDialog
               filialSlug={filialSlug}
               filialNome={snapshot.meta.filialNome}
@@ -226,13 +217,9 @@ export default async function RelatorioFilialPage({
           relatório a cada request, então o último balde da série diária pode ser
           o dia de hoje, ainda enchendo. `links` responde outra pergunta ("quem
           olha pode navegar?") e continua sendo só do operador. */}
-      {/* F32/RV-17 — só a sessão por senha tem o header com o botão "Ao vivo"
-          que lê esta memória; gravar para o operador seria escrever sem leitor. */}
-      {!ehOperador && <LembrarRelatorioVisitado slug={filialSlug} />}
-
       <CorpoRelatorio
         snapshot={snapshot}
-        ehOperador={ehOperador}
+        ehOperador
         links={links}
         recorteFilial={recorteFilial}
         rotulosTipo={mapaRotulosTipo(tiposItem)}

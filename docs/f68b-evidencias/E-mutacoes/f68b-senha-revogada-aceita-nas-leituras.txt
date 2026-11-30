@@ -1,0 +1,7 @@
+# mutação f68b-senha-revogada-aceita-nas-leituras → isolamento_viewer.sql (espera ✗ V15) — mesa PGlite, 2026-11-30T17:28Z
+extra aplicado: <scratchpad>/mut/f68b-senha-revogada-aceita-nas-leituras.sql
+extra aplicado: <scratchpad>/mut/f68b-senha-revogada-aceita-nas-leituras.prova.sql
+   ✗ V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao"; a de A com o slug de B, como "empresa": 1 de 7 fora da regra
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 10.1s
+✗ isolamento_viewer: ✗ V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao"; a de A com o slug de B, como "empresa": 1 de 7 fora da regra

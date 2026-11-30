@@ -3,7 +3,7 @@ import { registrarFalha } from '@/lib/observabilidade'
 import { parseISO, differenceInCalendarDays } from 'date-fns'
 import type { CategoriaAtivo, StatusAtivo } from '@/lib/dominio'
 import { CATEGORIA_ORDEM, STATUS_ORDEM } from '@/lib/dominio'
-import { dataEmSP, fimDoDiaSP, hojeISO } from '@/lib/format'
+import { dataEmSP, hojeISO } from '@/lib/format'
 import type { Periodo } from '@/lib/relatorios/periodo'
 import type {
   ContagemCategoria,
@@ -20,22 +20,13 @@ import {
   datasDaSerieEstado,
   montarPontosEstado,
 } from '@/lib/relatorios/serie-estado'
-import {
-  CAP_ATIVOS,
-  CAP_LOTE,
-  CAP_LOTE_MOVIMENTACOES,
-  CAP_MOVIMENTACOES,
-  modeloDe,
-  paginarPorIds,
-  paginarTodos,
-  ultimoPorAtivo,
-  type DbClient,
-} from './comum'
-import { chamarRpc } from '@/lib/supabase/rpc'
-import { linhasDe } from '@/lib/supabase/linhas'
-import { LEITURA_REL_ESTOQUE_ASOF } from '@/lib/queries/formas/relatorios'
-import { recorteDeFiliais } from './recorte-filiais'
+import { modeloDe, ultimoPorAtivo } from '@/lib/queries/relatorios/comum'
+import type { FonteRelatorio } from './fonte'
 
+// F68B — A MONTAGEM: este módulo não lê o banco. As leituras vêm da FONTE (`./fonte.ts`): a do operador
+// (`queries/relatorios/fonte-operador.ts`, as consultas de sempre) ou a da porta pública (`relatorios/fonte-porta.ts`).
+// O que fica aqui é a regra do relatório — a escolha do caminho rápido, os agregados, os casos de manutenção.
+//
 // Estoque no fim do período: KPIs, categoria × status, disponíveis por modelo,
 // reservados e manutenção — TUDO derivado do estado reconstruído AS-OF (OS-F3
 // 3.5/3.6). Estado atual = fast path barato (período terminando hoje); passado =
@@ -61,39 +52,12 @@ export type EstadoAtivo = {
 // Período no passado → rel_estoque_asof_filiais (reconstrução exata, par mov+estorno se
 // anula). `descartado` nunca entra (baixa).
 export async function lerEstadoAtivos(
-  client: DbClient,
+  fonte: FonteRelatorio,
   filialId: number | null,
   ate: string,
 ): Promise<EstadoAtivo[]> {
   if (ate >= hojeISO()) {
-    type LinhaAtivo = {
-      id: string
-      categoria: CategoriaAtivo
-      marca: string | null
-      modelo: string | null
-      filial_id: number
-      status: StatusAtivo
-      colaborador_atual: string | null
-      setor_atual: string | null
-    }
-    // Keyset pelo `id` (F60 · PLAN §2.1, #38): a ordem já era a PK, então a lista sai igual.
-    const linhas = await paginarTodos<LinhaAtivo>(
-      'Falha ao ler estado atual',
-      {
-        porChave: (depoisDe, tamanho) => {
-          let q = client
-            .from('ativos')
-            .select('id, categoria, marca, modelo, filial_id, status, colaborador_atual, setor_atual')
-            // F14: exclui as DUAS baixas terminais (descartado e devolvido ao fornecedor).
-            .not('status', 'in', '("descartado","devolvido_fornecedor")')
-          if (filialId) q = q.eq('filial_id', filialId)
-          if (depoisDe !== null) q = q.gt('id', depoisDe)
-          return q.order('id', { ascending: true }).limit(tamanho)
-        },
-        chaveDe: (r) => r.id,
-      },
-      CAP_ATIVOS,
-    )
+    const linhas = await fonte.estadoAtual(filialId)
     return linhas.map((r) => ({
       ativo_id: r.id,
       categoria: r.categoria,
@@ -106,45 +70,9 @@ export async function lerEstadoAtivos(
     }))
   }
 
-  // A RPC devolve UMA LINHA POR ATIVO — o mesmo domínio do fast path acima, e
-  // portanto sujeita ao mesmo corte de 1.000 linhas do PostgREST. Ficou anos sem
-  // paginação porque o acervo cabia embaixo do teto; os imports de go-live
-  // (20–31/07/2026) o levaram a ~1,6 mil e o corte passou a valer, em silêncio:
-  // `kpis` (fast path, paginado) contava o acervo inteiro e `kpisAnterior` (aqui)
-  // parava em 1.000, e o comparativo do relatório anunciava centenas de ativos
-  // novos que nunca existiram.
-  //
-  // A função SQL está CORRETA e devolve tudo — o defeito era só a leitura. O
-  // `.order('ativo_id')` NÃO é enfeite: `rel_estoque_asof_filiais` não tem `order by` no
-  // corpo, e paginar por OFFSET sem ordem total repete e perde linhas quando o
-  // plano muda entre duas páginas (ver o bloco de `paginarTodos` em comum.ts).
-  // `ativo_id` é uuid e há uma linha por ativo, então é ordem total.
-  // F58: a linha as-of passa pela forma. `colaborador`/`setor` (e `marca`/`modelo`) chegam
-  // anuláveis desde a porta de RPC — é o SQL vivo que o diz, não o gerador — e a forma confere
-  // isso em runtime; a linha fora do formato LANÇA pelo mesmo caminho de erro desta função (e
-  // `getSerieEstado`, que a embrulha num try/catch, continua degradando igual).
-  //
-  // OFFSET, não keyset (F60 · PLAN §2.1, #39): a fonte é RPC, e o builder que a porta devolve
-  // não tem filtro no TIPO (`rpc.ts`) — o `.gt('ativo_id', …)` do keyset não compila. Teto: uma
-  // linha por ativo.
-  //
-  // F60 · lote 2 — o recorte é a LISTA (`recorteDeFiliais`: `null` → todas as filiais, inclusive
-  // desativadas; um id → `[id]`), lida UMA vez antes das páginas: todas as páginas recortam pela
-  // MESMA lista. A filial do as-of é a CALCULADA na data (a da última movimentação efetiva), e é
-  // sobre ela que a função recorta — não sobre `ativos.filial_id` de hoje (`0143`).
-  const filiais = await recorteDeFiliais(client, filialId)
-  const brutas = await paginarTodos(
-    'Falha ao reconstruir o estoque as-of',
-    (from, to) =>
-      chamarRpc(client, 'rel_estoque_asof_filiais', {
-        p_filiais: filiais,
-        p_data: ate,
-      })
-        .order('ativo_id', { ascending: true })
-        .range(from, to),
-    CAP_ATIVOS,
-  )
-  const linhas = linhasDe(brutas, LEITURA_REL_ESTOQUE_ASOF.forma, LEITURA_REL_ESTOQUE_ASOF.rotulo)
+  // Período no passado → a reconstrução exata (`rel_estoque_asof_filiais`, uma linha por ativo, na ordem de
+  // `ativo_id`). A leitura, a paginação e a forma são da fonte; a filial do as-of é a CALCULADA na data.
+  const linhas = await fonte.estadoAsOf(filialId, ate)
   return linhas.map((r) => ({
     ativo_id: r.ativo_id,
     categoria: r.categoria,
@@ -194,7 +122,7 @@ export async function lerEstadoAtivos(
 // e o número de cada ponto é contado com a mesma régra de `kpisDeEstado` (as duas
 // baixas terminais já saem de `lerEstadoAtivos`).
 export async function getSerieEstado(
-  client: DbClient,
+  fonte: FonteRelatorio,
   filialId: number | null,
   periodo: Periodo,
   // Promise já em voo (hoisted por getSnapshotRelatorioV2) do estado no fim do
@@ -210,7 +138,7 @@ export async function getSerieEstado(
       datas.map((data) =>
         data === periodo.ate && estadoNoFim
           ? estadoNoFim
-          : lerEstadoAtivos(client, filialId, data),
+          : lerEstadoAtivos(fonte, filialId, data),
       ),
     )
     const contagens = estados.map(
@@ -348,35 +276,13 @@ export function disponiveisPorModeloDeEstado(estado: EstadoAtivo[]): ModelosPorC
 type DadosAtivo = { patrimonio: string | null; marca: string | null; modelo: string | null; filial_id: number }
 
 async function dadosAtivos(
-  client: DbClient,
+  fonte: FonteRelatorio,
   ids: string[],
 ): Promise<Map<string, DadosAtivo>> {
   const out = new Map<string, DadosAtivo>()
   if (ids.length === 0) return out
-  // `ids` tinha um teto ACIDENTAL: vinha de leituras que elas próprias truncavam
-  // em 1.000 (os retornos/devoluções de `manutencaoDeEstado`). Paginar aquelas
-  // tirou o teto daqui junto — e uma lista grande de uuids estoura a URL antes
-  // mesmo do corte de linhas. Por lotes resolve os dois.
-  //
-  // Keyset pelo `id`, por lote (F60 · PLAN §2.1, P2): a ordem já era a PK.
-  type Linha = { id: string } & DadosAtivo
-  const linhas = await paginarPorIds<Linha>(
-    'Falha ao ler ativos',
-    ids,
-    {
-      porChave: (lote, depoisDe, tamanho) => {
-        const q = client
-          .from('ativos')
-          .select('id, patrimonio, marca, modelo, filial_id')
-          .in('id', lote)
-          .order('id', { ascending: true })
-          .limit(tamanho)
-        return depoisDe === null ? q : q.gt('id', depoisDe)
-      },
-      chaveDe: (r) => r.id,
-    },
-    CAP_LOTE,
-  )
+  // Por lotes de id, cada lote paginado (a leitura é da fonte).
+  const linhas = await fonte.dadosAtivos(ids)
   for (const r of linhas)
     out.set(r.id, { patrimonio: r.patrimonio, marca: r.marca, modelo: r.modelo, filial_id: r.filial_id })
   return out
@@ -385,55 +291,35 @@ async function dadosAtivos(
 // Último chamado (≤ ate) de cada ativo reservado. As-of correto: só considera
 // movimentações até o fim do período.
 async function chamadoAteData(
-  client: DbClient,
+  fonte: FonteRelatorio,
   ids: string[],
   ate: string,
 ): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map()
-  type LinhaChamado = { ativo_id: string; chamado: string }
-  // Já paginava; o que faltava era quebrar o `.in()` em lotes — pelo mesmo motivo
-  // de `dadosAtivos` (URL). A ordenação por ativo continua correta: o desempate
-  // de `ultimoPorAtivo` é DENTRO de cada ativo, e um ativo nunca se divide entre
-  // dois lotes.
-  //
-  // OFFSET, não keyset (F60 · PLAN §2.1, P3): ordem composta `created_at desc, id desc` sem
-  // cursor simples — é ela que `ultimoPorAtivo` lê como "o mais recente primeiro".
-  const rows = await paginarPorIds<LinhaChamado>(
-    'Falha ao ler chamados as-of',
-    ids,
-    (lote, from, to) =>
-      client
-        .from('movimentacoes')
-        .select('ativo_id, chamado, created_at')
-        .in('ativo_id', lote)
-        .not('chamado', 'is', null)
-        .lte('data', ate)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
-        .range(from, to),
-    CAP_LOTE_MOVIMENTACOES,
-  )
+  // A ordem da leitura (`created_at desc, id desc`, por lote de ativos) é a que `ultimoPorAtivo` lê como "o mais
+  // recente primeiro"; um ativo nunca se divide entre dois lotes.
+  const rows = await fonte.chamadosAteData(ids, ate)
   // Paridade com o motor anterior: chamado '' (string vazia) NÃO reivindica o
   // slot — deixa um chamado real mais antigo vencer. O filtro `.not(is null)` só
   // remove NULL; `movimentacoes.chamado` é `text` sem constraint, então '' é
   // gravável (o seed/app nunca gravam — Zod normaliza ''→null — mas a carga de
   // go-live F4, via CSV fora do Zod, pode).
   return ultimoPorAtivo(
-    rows.filter((r) => r.chamado),
+    rows.filter((r): r is typeof r & { chamado: string } => Boolean(r.chamado)),
     (r) => r.ativo_id,
     (r) => r.chamado,
   )
 }
 
 export async function reservadosDeEstado(
-  client: DbClient,
+  fonte: FonteRelatorio,
   estado: EstadoAtivo[],
   ate: string,
 ): Promise<ItemReservado[]> {
   const ids = estado.filter((a) => a.status === 'reservado').map((a) => a.ativo_id)
   const [dados, chamados] = await Promise.all([
-    dadosAtivos(client, ids),
-    chamadoAteData(client, ids, ate),
+    dadosAtivos(fonte, ids),
+    chamadoAteData(fonte, ids, ate),
   ])
   return itensReservadosDeEstado(estado, dados, chamados)
 }
@@ -464,7 +350,7 @@ export function itensReservadosDeEstado(
 // Manutenção caso a caso, enriquecida (§3.6.3): quem está em manutenção as-of +
 // quem VOLTOU no período; envio (data/obs/chamado), dias, anotações do período.
 export async function manutencaoDeEstado(
-  client: DbClient,
+  fonte: FonteRelatorio,
   estado: EstadoAtivo[],
   filialId: number | null,
   periodo: Periodo,
@@ -473,68 +359,18 @@ export async function manutencaoDeEstado(
   const estadoById = new Map(estado.map((a) => [a.ativo_id, a]))
   const emManutencao = estado.filter((a) => a.status === 'em_manutencao').map((a) => a.ativo_id)
 
-  // Quem voltou de manutenção dentro do período (fechamento do caso).
-  //
-  // As leituras desta função LANÇAM em erro, como todas as irmãs do módulo
-  // (`dadosAtivos`, `chamadoAteData`, `lerEstadoAtivos`). Antes o canal `error`
-  // era descartado e um `data` nulo virava "ninguém voltou da manutenção": a
-  // seção saía incompleta sem nenhum sinal — e `gerarRelatorio` CONGELAVA esse
-  // resultado errado num snapshot imutável. Falhar alto é a única saída honesta.
-  // `paginarTodos` mantém isso: ela lança com o rótulo em qualquer página.
-  //
-  // Paginadas porque o filtro é só tipo + período, e o período pode ser o preset
-  // "Tudo" (2000-01-01 até hoje) — o mesmo par que `buscarLinhasPeriodo` e
-  // `getLancamentosItensPeriodo` já tratavam com `paginarTodos`; estas duas
-  // ficaram de fora da proteção. Desempate por `id`: `created_at` empata dentro
-  // de uma mesma transação (um lote de movimentações grava tudo no mesmo
-  // instante), e ordenação com empate não serve para paginar.
-  //
-  // OFFSET, não keyset (F60 · PLAN §2.1, #40 e #41): ordem composta `created_at desc, id desc`
-  // sem cursor simples — `ultimoPorAtivo` depende dela. Teto do domínio: o preset "Tudo" lê o
-  // tipo inteiro.
-  type LinhaMov = { ativo_id: string; data: string; observacao: string | null }
-  const retornos = await paginarTodos<LinhaMov>(
-    'Falha ao ler retornos de manutenção',
-    (from, to) => {
-      let q = client
-        .from('movimentacoes')
-        .select('ativo_id, data, observacao')
-        .eq('tipo', 'retorno_manutencao')
-        .gte('data', periodo.de)
-        .lte('data', periodo.ate)
-      if (filialId) q = q.eq('filial_id', filialId)
-      return q
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
-        .range(from, to)
-    },
-    CAP_MOVIMENTACOES,
-  )
+  // Quem voltou de manutenção dentro do período (fechamento do caso), e quem foi DEVOLVIDO AO FORNECEDOR (F14/§0 —
+  // outro desfecho do caso, com badge própria; o ativo saiu do inventário, como no descarte). As leituras LANÇAM em erro
+  // (a fonte): um card de manutenção incompleto sem sinal seria congelado por `gerarRelatorio` num snapshot imutável.
+  // A ordem das linhas (`created_at desc, id desc`) é a que `ultimoPorAtivo` lê como "o mais recente primeiro".
+  const retornos = await fonte.desfechosManutencao('retorno_manutencao', filialId, periodo)
   const retornoPorAtivo = ultimoPorAtivo(
     retornos,
     (r) => r.ativo_id,
     (r) => ({ data: r.data, obs: r.observacao }),
   )
 
-  // F14/§0 — quem foi DEVOLVIDO AO FORNECEDOR no período (outro desfecho do caso,
-  // com badge própria; o ativo saiu do inventário, como no descarte).
-  const devolucoes = await paginarTodos<LinhaMov>(
-    'Falha ao ler devoluções ao fornecedor',
-    (from, to) => {
-      let q = client
-        .from('movimentacoes')
-        .select('ativo_id, data, observacao')
-        .eq('tipo', 'devolucao_fornecedor')
-        .gte('data', periodo.de)
-        .lte('data', periodo.ate)
-      if (filialId) q = q.eq('filial_id', filialId)
-      return q
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
-        .range(from, to)
-    },
-    CAP_MOVIMENTACOES,
-  )
+  const devolucoes = await fonte.desfechosManutencao('devolucao_fornecedor', filialId, periodo)
   const devolucaoPorAtivo = ultimoPorAtivo(
     devolucoes,
     (r) => r.ativo_id,
@@ -550,63 +386,12 @@ export async function manutencaoDeEstado(
   ]
   if (ids.length === 0) return []
 
-  // Estas duas herdavam de `ids` um teto que nem era delas: `ids` vinha dos
-  // retornos/devoluções acima, que truncavam em 1.000 e por tabela mantinham a
-  // lista pequena por acidente. Paginar aquelas removeu o acidente — então estas
-  // passam a ler por lotes de id, cada lote paginado. (Mesmo motivo do `throw`
-  // de antes: sem envio não há data, dias em manutenção nem chamado do
-  // fornecedor, e o card sairia mudo em vez de acusar a falha; `paginarPorIds`
-  // lança igual.)
-  type LinhaEnvio = {
-    ativo_id: string
-    data: string
-    observacao: string | null
-    chamado: string | null
-    chamado_fornecedor: string | null
-    created_at: string
-  }
-  type AnotRow = {
-    ativo_id: string
-    texto: string
-    created_at: string
-    autor: { nome: string | null } | null
-  }
-  //
-  // As duas por OFFSET, não keyset (F60 · PLAN §2.1, P4 e P5): ordem composta
-  // `created_at, id` (desc nos envios, asc nas anotações) sem cursor simples.
+  // Os dados, os envios e as anotações, por lotes de id (a fonte). O AUTOR da anotação é pessoa: a fonte da porta não o
+  // lê (chega `null`, e a tela com `semPessoas` não o mostra).
   const [dados, envios, anotacoesRows] = await Promise.all([
-    dadosAtivos(client, ids),
-    paginarPorIds<LinhaEnvio>(
-      'Falha ao ler envios de manutenção',
-      ids,
-      (lote, from, to) =>
-        client
-          .from('movimentacoes')
-          .select('ativo_id, data, observacao, chamado, chamado_fornecedor, created_at')
-          .in('ativo_id', lote)
-          .eq('tipo', 'envio_manutencao')
-          .lte('data', periodo.ate)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .range(from, to),
-      CAP_LOTE_MOVIMENTACOES,
-    ),
-    paginarPorIds<AnotRow>(
-      'Falha ao ler anotações da manutenção',
-      ids,
-      (lote, from, to) =>
-        client
-          .from('anotacoes')
-          .select('ativo_id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(nome)')
-          .in('ativo_id', lote)
-          // Fim do dia `ate` no fuso de São Paulo (UTC-3 fixo), não em UTC — senão as
-          // anotações das últimas 3h do dia (21:00–23:59 BRT) cairiam para fora.
-          .lte('created_at', fimDoDiaSP(periodo.ate))
-          .order('created_at', { ascending: true })
-          .order('id', { ascending: true })
-          .range(from, to),
-      CAP_LOTE,
-    ),
+    dadosAtivos(fonte, ids),
+    fonte.enviosManutencao(ids, periodo.ate),
+    fonte.anotacoesManutencao(ids, periodo.ate),
   ])
 
   const envioPorAtivo = ultimoPorAtivo(

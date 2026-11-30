@@ -1,0 +1,89 @@
+base carregada em 0.9s
+==== supabase/tests/catalogo_secdef.sql ====
+   ✓ 1a toda `security definer` de public está CLASSIFICADA (0 de 75 conferidos)
+   ✓ 1b todo nome classificado existe e continua `security definer` (0 de 75 conferidos)
+   ✓ 2 nenhum nome `security definer` tem mais de uma assinatura viva (0 de 75 conferidos)
+   ✓ 3 `search_path` travado em toda `security definer` (0 de 75 conferidos)
+   ✓ 4a nenhuma `security definer` executável por anon fora das duas portas (k_secdef_anon) (0 de 75 conferidos)
+   ✓ 4b as duas portas de anon existem, são definer com search_path vazio, e só anon as executa (nem PUBLIC, nem authenticated, nem service_role) (0 de 2 conferidos)
+   ✗ 4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC) — relatorio_publico_ler_ativos (não existe); relatorio_publico_ler_itens (não existe); relatorio_publico_ler_movimentacoes (não existe): 3 de 3 fora da regra
+   ✓ 4d a família relatorio_publico_* é fechada (as duas portas, a projeção e as três auxiliares) (0 de 3 conferidos)
+   ✓ 5 valida_lancamento_item é INVOKER de propósito e está FORA da tabela-verdade (0038; motivo em seguranca_catalogo.sql:16-23)
+   ✓ 6a toda INVOKER alcançável por anon está declarada nominalmente (0 de 48 conferidos)
+   ✓ 6b sem exceção declarada — nada a envelhecer (a 6c prova as revogações)
+   ✓ 6c as cinco INVOKER da 0129 seguem sem EXECUTE para anon (0 de 5 conferidos)
+   ✓ 7a toda rel_* declara p_filiais smallint[], ou está em k_excecoes_recorte (0 de 9 conferidos)
+   ✓ 7b toda rel_* fora da exceção tem "= any (p_filiais)" em prosrc (0 de 9 conferidos)
+   ✓ 7c nenhuma rel_* tem disfarce textual conhecido de fail-open em prosrc (prova fraca — a mesa é a autoridade) (0 de 9 conferidos)
+   ✓ 7d toda rel_* é security invoker, stable, não strict, com search_path fixo (0 de 9 conferidos)
+   ✓ 7e authenticated e service_role têm EXECUTE em toda rel_* (0 de 9 conferidos)
+   ✓ 7f toda exceção de k_excecoes_recorte existe como rel_* e não declara p_filiais (exceção viva, não morta) (0 de 1 conferidos)
+   ✓ 7g nenhum nome de k_excecoes_recorte tem mais de uma assinatura rel_* viva (0 de 1 conferidos)
+   FIM catalogo_secdef: 19 asserções, 1 falhas
+==== supabase/tests/empresa_no_vocabulario.sql ====
+   ✓ 1a um INSERT sem empresa_id é RECUSADO (23502) nas onze tabelas do lote 2 — F67C, sem default (0 de 11 conferidos)
+   ✓ 1b toda linha das onze tem empresa_id = public.empresa_legada() (count(*) = count(empresa_id) = da legada) (0 de 73 conferidos)
+   ✓ 2a empresa_id de empresa inexistente é recusado com 23503 nas onze (0 de 11 conferidos)
+   ✓ 2b de volta como postgres, nenhuma linha com a empresa inexistente ficou nas onze (0 de 11 conferidos)
+   3a (medição) update ingênuo em motivos: passou:14 · relfilenode 16589 → 16589 · md5(pk, xmin) e7139c7e9458bb5fc72b8d57d0b71d82 → bd8f767b9070481c859a22606e72ab87
+   3a (medição) update ingênuo em eventos_admin: passou:1 · relfilenode 17097 → 17097 · md5(pk, xmin) 2b207d40d95c112b6647177ec9f7c032 → 4cea912db68613df87ea8398046a250d
+   ✓ 3a o update de backfill ingênuo PASSA em motivos e eventos_admin e reescreve em silêncio (relfilenode igual, md5 de (pk, xmin) diferente) — nada o barra, e só o xmin o denuncia (fato 7) (0 de 4 conferidos)
+   4a (medição) relfilenode: 24603 → (default volátil) 24611 → (default da fase) 24611 · atthasmissing da coluna da fase: t
+   ✓ 4a numa tabela de PK text, o default VOLÁTIL reescreve (relfilenode muda) e o da fase NÃO (relfilenode igual, atthasmissing) (0 de 3 conferidos)
+   4b (medição) update de UMA linha numa subtransação, PK text: relfilenode 24611 → 24611 · md5(pk, xmin) 918bf5ec1887e27832fb41cce5ce8f7c → 0744ae23d79c1727d99c45f5c2c94192 · pk lida: codigo
+   ✓ 4b numa tabela de PK text, um update de uma linha deixa o relfilenode igual e MUDA o md5 de (pk, xmin) lido pela PK do catálogo (0 de 4 conferidos)
+   4c (medição) a PK do catálogo nas quatro sem id [pk nulas:distintas:linhas]: motivos[empresa_id,codigo 0:14:14] import_prefixos_patrimonio[empresa_id,prefixo 0:8:8] import_termos_categoria[empresa_id,termo 0:6:6] import_termos_estado[empresa_id,termo 0:18:18]
+   ✓ 4c o instrumento lê a PK do CATÁLOGO nas quatro tabelas sem id (codigo, prefixo, termo, termo) — nenhuma chave nula, uma por linha (0 de 46 conferidos)
+   ✓ 5a o corpo das 10 funções que escrevem nas onze e de registrar_tentativa_senha é o das migrations (as oito da Zona e da mesa, o da F67; a trilha do import e a ferramenta de órfão, o da F67C; o contador da senha, o de ANTES da F64) (md5 do prosrc, uma assinatura cada) (0 de 11 conferidos)
+   ✓ 5b os escritores das onze citam empresa_id (a Zona e a mesa desde a F67; a trilha do import e a ferramenta de órfão desde a F67C) e o contador da senha não (senha_tentativas não tem a coluna) (0 de 11 conferidos)
+   ✗ 5c a contração da porta antiga: registrar_tentativa_senha e senha_tentativas NÃO existem (0217, F68B) — de pé: a função, a tabela: 2 de 2 fora da regra
+   ✓ 6a as duas exceções nominais LEEM empresa_id de kits_modelos/motivos (a lista não guarda fantasma) e o predicado não as acusa (0 de 4 conferidos)
+   ✓ 6b auto-sabotagem: a função que lê empresa_id do lote 2 é ACUSADA pelo predicado do 15h (o gate sabe reprovar) (0 de 1 conferidos)
+   6c (medição) a exceção com um comando a mais: kit_motivo_da_empresa (num comando que lê outra tabela do lote: perform count(*) from public.eventos_admin e where e.empresa_id = new.empresa_id)
+   ✓ 6c a exceção nominal que lê empresa_id de OUTRA tabela do lote (eventos_admin) num comando é ACUSADA — a exceção vale por comando, não pela função (0 de 1 conferidos)
+   ✓ 6d o léxico do predicado: o -- dentro de texto não esconde a leitura; comentário, texto e dollar-quote não contam; a exceção vale por comando; $1 e identificador citado ficam (0 de 8 conferidos)
+   ✓ 6e nas exceções a origem de cada x.empresa_id é PROVADA no comando: a variável de registro, o apelido de subselect e o new/old sem gatilho no kit acusam; o apelido declarado no comando passa; maiúsculas não escondem; distinct from não declara tabela (0 de 8 conferidos)
+   FIM empresa_no_vocabulario: 16 asserções, 1 falhas
+==== supabase/tests/isolamento_viewer.sql ====
+   ✓ V10a admin de A não cria, não confere, não revoga em B; não-admin não faz nada; a repetida na mesma empresa e a de mais de 72 bytes são recusadas (72 exatos passam) (0 de 12 conferidos)
+   ✓ V10b conferir responde confere / nao_confere, e a senha scrypt responde formato_antigo sem conferir nada (0 de 3 conferidos)
+   ✓ V10c o teto: no máximo 5 senhas ativas bcrypt por empresa (a 6ª é recusada com 54000) (0 de 2 conferidos)
+   ✓ V1 a mesma senha em claro nas duas empresas coexiste, e cada slug abre a sessão da senha DELE (0 de 2 conferidos)
+   ✓ V3 as cinco recusas (sem senha, errada, revogada, slug inexistente, senha de A no slug de B) devolvem EXATAMENTE {"ok": false} (0 de 5 conferidos)
+   ✓ V2 a senha de A no slug de B é recusada (e não abriu sessão nenhuma na B) (0 de 2 conferidos)
+   ✓ V4 a sessão: abrir devolve só {ok, sessao} (token de 64 hex), o banco guarda só o sha-256 (o token não aparece em linha nenhuma) e vence em 24 h (0 de 4 conferidos)
+   ✓ V5 a diagonal: a sessão de A com o slug de B (ou de slug inexistente) é recusada como "empresa"; com o slug dela, abre (0 de 5 conferidos)
+   ✓ V8a nenhuma chave de pessoa nem id interno, e nenhum VALOR de pessoa, em NENHUMA resposta de dados (porta, sessao, gerados, gerado V2 e V1) (0 de 183 conferidos)
+   ✓ V8b o que a lista branca deixa sair, sai: patrimônio, texto da anotação, itens faltantes, o V1, e a lista só com os gerados da empresa da sessão (0 de 6 conferidos)
+   ✓ V8c o gerado de outra empresa responde como inexistente (recusa "gerado") (0 de 1 conferidos)
+   ✓ V11 pedido fora da lista fechada (porta, sessao, gerados, gerado, encerrar) é recusado (0 de 4 conferidos)
+   ✗ V13 a filial de B pedida com a sessão de A recebe a recusa da filial inexistente (por id), e pelo slug o mesmo nada de um slug inexistente; a filial de A abre: 7 de 8 fora da regra
+   ✗ V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos); o id de A volta: 3 de 8 fora da regra
+   ✗ V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao"; a de A com o slug de B, como "empresa": 3 de 7 fora da regra
+   ✗ V16 nenhuma chave nem valor de pessoa em NENHUMA resposta dos 25 pedidos de leitura, com a fixture que tem pessoa; e todos responderam — vazou/recusou: : 26 de 52 fora da regra
+   ✗ V16b o que a lista das leituras deixa sair, sai: a saída (com o ativo), o lançamento (com a observação), a anotação (com o texto) e a contagem: 4 de 4 fora da regra
+   ✗ V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica, instante inválido, slug fora do formato): 15 de 15 fora da regra
+   ✗ V18 o Consolidado de A não soma linha nem filial de B (estado atual, as-of, resumo, filiais, saldo); o ativo de A está lá: 1 de 6 fora da regra
+   ✓ V6a a senha revogada mata a sessão na chamada seguinte (0 de 2 conferidos)
+   ✓ V6b a sessão vencida (no banco) e a encerrada (Sair) são recusadas (0 de 4 conferidos)
+   ✓ V6c revogar pela função encerra as sessões da senha (só as dela), e reativá-la não ressuscita o acesso de antes (0 de 9 conferidos)
+   ✓ V7 hash scrypt (as senhas de antes da F68) nunca abre sessão (0 de 2 conferidos)
+   ✓ V9a o contador por (empresa, origem): a 6ª tentativa da mesma origem na janela recusa "tentativas", mesmo com a senha certa (0 de 1 conferidos)
+   ✓ V9b o teto por EMPRESA: origens forjadas em laço esbarram na 21ª tentativa da janela (mesmo com a senha certa), e a origem estourada nem é gravada (0 de 4 conferidos)
+   ✓ V9c o teto da B não tranca a porta da A (0 de 1 conferidos)
+   ✓ V9d slug inexistente conta num balde único (empresa:inexistente) — a tabela não cresce com slugs inventados (0 de 3 conferidos)
+   (medição) V12: snapshot de 258018 bytes servido pela porta em 165 ms
+   ✓ V12 o pior caso de dados (um snapshot de ~130 KB) sai inteiro pela projeção, sem nomes, bem dentro dos 3 s do anon (0 de 5 conferidos)
+   FIM isolamento_viewer: 28 asserções, 7 falhas
+
+========== RESUMO ==========
+roteiros: 3 · ✓ 54 · ✗ 9 · erros 0 · 11.5s
+✗ catalogo_secdef: ✗ 4c as três auxiliares de leitura da porta existem, são INVOKER com search_path vazio, e NINGUÉM as executa (nem anon, nem authenticated, nem service_role, nem PUBLIC) — relatorio_publico_ler_ativos (não existe); relatorio_publico_ler_itens (não existe); relatorio_publico_ler_movimentacoes (não existe): 3 de 3 fora da regra
+✗ empresa_no_vocabulario: ✗ 5c a contração da porta antiga: registrar_tentativa_senha e senha_tentativas NÃO existem (0217, F68B) — de pé: a função, a tabela: 2 de 2 fora da regra
+✗ isolamento_viewer: ✗ V13 a filial de B pedida com a sessão de A recebe a recusa da filial inexistente (por id), e pelo slug o mesmo nada de um slug inexistente; a filial de A abre: 7 de 8 fora da regra
+✗ isolamento_viewer: ✗ V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos); o id de A volta: 3 de 8 fora da regra
+✗ isolamento_viewer: ✗ V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao"; a de A com o slug de B, como "empresa": 3 de 7 fora da regra
+✗ isolamento_viewer: ✗ V16 nenhuma chave nem valor de pessoa em NENHUMA resposta dos 25 pedidos de leitura, com a fixture que tem pessoa; e todos responderam — vazou/recusou: : 26 de 52 fora da regra
+✗ isolamento_viewer: ✗ V16b o que a lista das leituras deixa sair, sai: a saída (com o ativo), o lançamento (com a observação), a anotação (com o texto) e a contagem: 4 de 4 fora da regra
+✗ isolamento_viewer: ✗ V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica, instante inválido, slug fora do formato): 15 de 15 fora da regra
+✗ isolamento_viewer: ✗ V18 o Consolidado de A não soma linha nem filial de B (estado atual, as-of, resumo, filiais, saldo); o ativo de A está lá: 1 de 6 fora da regra

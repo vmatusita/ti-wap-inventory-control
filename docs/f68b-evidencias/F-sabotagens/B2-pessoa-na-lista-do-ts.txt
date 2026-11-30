@@ -1,0 +1,17 @@
+# Sabotagem B (2/3) — a chave de pessoa na lista das leituras do TS (lista-branca-porta.ts, ler_lancamentos): a trava TS↔SQL
+# a troca, em src/lib/relatorios/lista-branca-porta.ts:
+#   -     id: true, data: true, tipo: true, quantidade: true, chamado: true, observacao: true, estorna_id: true,\n    item:
+#   +     id: true, data: true, tipo: true, quantidade: true, chamado: true, observacao: true, estorna_id: true, colaborador: true,\n    item:
+# o teste: npx vitest run src/lib/relatorios/lista-branca-porta.test.ts — mesa, 30/11/2026 (o arquivo restaurado logo depois)
+     × o k_lista de relatorio_publico_dados (corpo vigente) é, por igualdade profunda, LISTA_BRANCA_PORTA 35ms
+     × cada lista de leitura é a forma de UMA linha (`[{…}]`), sem chave de pessoa 4ms
+     × as formas Zod de publico.ts têm, pedido a pedido, as mesmas chaves que a lista (nenhuma a mais, nenhuma a menos) 3ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/relatorios/lista-branca-porta.test.ts > lista branca da porta: TS = SQL > o k_lista de relatorio_publico_dados (corpo vigente) é, por igualdade profunda, LISTA_BRANCA_PORTA
+AssertionError: expected { empresa: { slug: true, …(1) }, …(6) } to deeply equal { empresa: { slug: true, …(1) }, …(6) }
+ FAIL  |puro| src/lib/relatorios/lista-branca-porta.test.ts > lista branca da porta: a seção `leituras` (F68B) > cada lista de leitura é a forma de UMA linha (`[{…}]`), sem chave de pessoa
+AssertionError: ler_lancamentos: expected [ 'colaborador' ] to deeply equal []
+ FAIL  |puro| src/lib/relatorios/lista-branca-porta.test.ts > lista branca da porta: a seção `leituras` (F68B) > as formas Zod de publico.ts têm, pedido a pedido, as mesmas chaves que a lista (nenhuma a mais, nenhuma a menos)
+AssertionError: ler_lancamentos: expected [ 'chamado', 'data', …(8) ] to deeply equal [ 'chamado', 'colaborador', …(9) ]
+ Test Files  1 failed (1)
+      Tests  3 failed | 13 passed (16)

@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { DbClient } from '@/lib/queries/relatorios/comum'
-import { resolverFilialPorSlug } from '@/lib/queries/relatorios/comum'
+import { resolverFilialPorSlug } from '@/lib/queries/relatorios/fonte-operador'
 import { listarRelatoriosGerados } from '@/lib/queries/gerados'
 import {
   abaRelatorioPadrao,

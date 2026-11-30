@@ -1,0 +1,7 @@
+# mutação f68b-dados-sem-conferir-a-filial → isolamento_viewer.sql (espera ✗ V13) — mesa PGlite, 2026-11-30T17:27Z
+extra aplicado: <scratchpad>/mut/f68b-dados-sem-conferir-a-filial.sql
+extra aplicado: <scratchpad>/mut/f68b-dados-sem-conferir-a-filial.prova.sql
+   ✗ V13 a filial de B pedida com a sessão de A recebe a recusa da filial inexistente (por id), e pelo slug o mesmo nada de um slug inexistente; a filial de A abre: 4 de 8 fora da regra
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 10.1s
+✗ isolamento_viewer: ✗ V13 a filial de B pedida com a sessão de A recebe a recusa da filial inexistente (por id), e pelo slug o mesmo nada de um slug inexistente; a filial de A abre: 4 de 8 fora da regra

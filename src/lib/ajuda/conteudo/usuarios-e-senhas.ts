@@ -283,7 +283,7 @@ export const usuariosESenhas: PaginaAjuda = {
     {
       tipo: 'nota',
       texto:
-        'O endereço de entrada agora é próprio da empresa — a tela devolve o link pronto ao criar a senha, e é esse link que você entrega. As senhas criadas antes da versão 1.76.0 deixaram de funcionar: crie novas em Administração › Senhas de acesso, entregue o link novo e revogue as antigas. Pela senha, o gestor vê os relatórios gerados, sem nomes de pessoas; o relatório ao vivo pela senha volta numa próxima versão.',
+        'O endereço de entrada agora é próprio da empresa — a tela devolve o link pronto ao criar a senha, e é esse link que você entrega. As senhas criadas antes da versão 1.76.0 deixaram de funcionar: crie novas em Administração › Senhas de acesso, entregue o link novo e revogue as antigas. Pela senha, o gestor vê o relatório ao vivo e os relatórios gerados, sem nomes de pessoas e sem a seção de pendências.',
     },
     {
       tipo: 'nota',

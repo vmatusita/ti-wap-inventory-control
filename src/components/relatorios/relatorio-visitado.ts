@@ -24,6 +24,8 @@
 // qualquer entrada que não bata cai no fallback `/relatorios/geral`.
 
 import { chaveDeStorage } from '@/lib/escopo/chave'
+import { caminhoDaPorta } from '@/lib/auth/porta-rotas'
+import { ABA_RELATORIO_CONSOLIDADO } from '@/lib/auth/papeis'
 
 // F61 — a chave é MONTADA por `chaveDeStorage` (`lib/escopo/chave.ts`) no USO, e sai
 // idêntica byte a byte à literal de antes (`wap:relatorios:ultimo`) — nenhum rascunho ou
@@ -34,8 +36,11 @@ export function chaveRelatorioVisitado(): string {
   return chaveDeStorage('relatorios:ultimo')
 }
 
-// O destino seguro quando não há memória, ou a memória é inválida/hostil.
-const HREF_FALLBACK = '/relatorios/geral'
+// F68B — a memória é do relatório ao vivo da PORTA PÚBLICA (o "Ao vivo" do cabeçalho de quem entra por senha): o destino
+// é `caminhoDaPorta(<empresa>, <filial>)`, e o seguro, quando não há memória ou ela é inválida/hostil, é o Consolidado
+// DA MESMA empresa. (Até a v1.75.0 a memória levava a `/relatorios/<filial>`, a rota antiga do visualizador; a F68 tirou o
+// visualizador de lá, e a F68B devolveu o ao vivo — na porta.) A chave do storage não mudou: guarda só o slug da FILIAL;
+// a empresa vem de quem lê (o cabeçalho da sessão).
 
 // Teto de tamanho generoso sobre o maior slug real hoje (`cd-afonso-pena`, 14
 // chars) — só para um valor absurdamente grande (a entrada hostil "string
@@ -74,8 +79,8 @@ export function ehSlugDeRelatorio(v: unknown): v is string {
 // hostis, que sustenta a garantia, e não o varredor de `href` literal de
 // `confinamento-viewer.test.ts` (que só enxerga string entre aspas; ver o
 // comentário em `viewer-nav.tsx`).
-export function hrefDoRelatorioVisitado(bruto: unknown): string {
-  return ehSlugDeRelatorio(bruto) ? `/relatorios/${bruto}` : HREF_FALLBACK
+export function hrefDoRelatorioVisitado(empresaSlug: string, bruto: unknown): string {
+  return caminhoDaPorta(empresaSlug, ehSlugDeRelatorio(bruto) ? bruto : ABA_RELATORIO_CONSOLIDADO)
 }
 
 export function lembrarRelatorioVisitado(slug: string): void {
@@ -85,16 +90,16 @@ export function lembrarRelatorioVisitado(slug: string): void {
     notificarOuvintes()
   } catch {
     // Modo privado ou quota: sem memória do "Ao vivo" — o header cai no
-    // fallback /relatorios/geral, como antes desta fase.
+    // Consolidado da porta, como antes desta fase.
   }
 }
 
-export function lerHrefAoVivo(): string {
+export function lerHrefAoVivo(empresaSlug: string): string {
   try {
-    return hrefDoRelatorioVisitado(sessionStorage.getItem(chaveRelatorioVisitado()))
+    return hrefDoRelatorioVisitado(empresaSlug, sessionStorage.getItem(chaveRelatorioVisitado()))
   } catch {
     // Modo privado, storage indisponível: mesmo fallback de uma leitura vazia.
-    return HREF_FALLBACK
+    return hrefDoRelatorioVisitado(empresaSlug, null)
   }
 }
 

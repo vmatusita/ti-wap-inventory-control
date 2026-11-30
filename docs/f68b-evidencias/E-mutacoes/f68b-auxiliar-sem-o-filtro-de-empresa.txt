@@ -1,0 +1,7 @@
+# mutação f68b-auxiliar-sem-o-filtro-de-empresa → isolamento_viewer.sql (espera ✗ V14) — mesa PGlite, 2026-11-30T17:27Z
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-sem-o-filtro-de-empresa.sql
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-sem-o-filtro-de-empresa.prova.sql
+   ✗ V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos); o id de A volta: 2 de 8 fora da regra
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 10.1s
+✗ isolamento_viewer: ✗ V14 um id de B com a sessão de A não volta — a mesma resposta de um id inexistente (ativos, chamados, envios, anotações, estornos); o id de A volta: 2 de 8 fora da regra

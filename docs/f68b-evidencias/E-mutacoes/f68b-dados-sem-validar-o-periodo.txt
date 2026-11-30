@@ -1,0 +1,7 @@
+# mutação f68b-dados-sem-validar-o-periodo → isolamento_viewer.sql (espera ✗ V17) — mesa PGlite, 2026-11-30T17:28Z
+extra aplicado: <scratchpad>/mut/f68b-dados-sem-validar-o-periodo.sql
+extra aplicado: <scratchpad>/mut/f68b-dados-sem-validar-o-periodo.prova.sql
+   ✗ V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica, instante inválido,
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 10.2s
+✗ isolamento_viewer: ✗ V17 argumento fora da faixa é recusado (período invertido, data inexistente ou fora da faixa, formato, data faltando, ids acima de 100 ou não-uuid, tamanho 0 e 1.001, cursor inválido, família desconhecida, filial não numérica,

@@ -316,6 +316,16 @@ const DA_F38 = [
   '0210',
   '0211',
   '0212',
+  // F68B (30/11/2026) — o relatório ao vivo pela porta: as três auxiliares de leitura (invoker, sem EXECUTE para
+  // ninguém) e a recriação de relatorio_publico_dados com os pedidos de leitura (exceção nominal em
+  // RECRIACOES_AUTORIZADAS, abaixo). Nenhuma toca intocável; nenhuma escreve no acervo.
+  '0213',
+  '0214',
+  '0215',
+  '0216',
+  // F68B — a CONTRAÇÃO da porta antiga: derruba registrar_tentativa_senha e senha_tentativas (0025), depois da janela.
+  // Não toca intocável nem acervo (a tabela é infra — k_infra até a F68B).
+  '0217',
 ]
 
 /**
@@ -790,6 +800,12 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       'import_gravar_trilha',
       'registrar_limpeza_termos_sem_linha',
     ],
+    // F68B (docs/PLAN-F68B.md §7) — a 0216 RECRIA relatorio_publico_dados (0212) para acrescentar os 25 pedidos de leitura
+    // do relatório ao vivo à lista fechada. O que a torna aceitável é o diff: os pedidos da F68 ficam BYTE A BYTE (o
+    // corpo foi gerado do da 0212, e só a linha da lista fechada muda), e o bloco novo é um ramo próprio
+    // (`if p_pedido = any (k_leituras)`); a equivalência dos pedidos de antes é a do isolamento_viewer.sql (V1–V12) e a
+    // dos novos, a de f68b_equivalencia.sql. Não é intocável — está aqui para a exceção ser EXAUSTIVA, como a da 0134.
+    '0216': ['relatorio_publico_dados'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`
@@ -839,6 +855,10 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // F67C — a contração do lote 2: a assinatura antiga da ferramenta de órfão (sem empresa), sem consumidor desde a
     // v1.75.0 (o app chama a nova, uuid primeiro). Só depois do deploy e da janela por forma (RUNBOOK, Anexo F67C).
     '0206': ['registrar_limpeza_termos_sem_linha'],
+    // F68B — a contração da porta antiga: o contador de tentativas por IP da 0025 (com a tabela dele), sem consumidor
+    // desde a v1.76.0. Só depois do deploy e da janela por `pg_stat_statements` (RUNBOOK, Anexo F68B). Achado da revisão
+    // adversarial: sem esta linha, um `drop function` a mais na 0217 passaria em silêncio.
+    '0217': ['registrar_tentativa_senha'],
   }
 
   it('NENHUMA função intocável é recriada pelas migrations da fase', () => {
@@ -1135,6 +1155,12 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       'rel_mov_itens_filiais',
       'rel_saldo_itens_filiais',
       'rel_estoque_asof_filiais',
+      // F68B (0213–0215) — as três auxiliares de leitura da porta: `security invoker` DE PROPÓSITO (um EXECUTE dado por
+      // engano a anon faria a chamada correr como anon, e a RLS devolveria zero linha); a 4c de catalogo_secdef.sql cobra
+      // o mesmo no catálogo, e mais: ninguém as executa.
+      'relatorio_publico_ler_ativos',
+      'relatorio_publico_ler_movimentacoes',
+      'relatorio_publico_ler_itens',
     ]
     const tudo = arquivosDaFase()
       .map((a) => a.sql)

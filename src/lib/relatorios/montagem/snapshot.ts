@@ -1,8 +1,7 @@
 import 'server-only'
 import { periodoAnterior, type Periodo } from '@/lib/relatorios/periodo'
 import type { SnapshotRelatorioV2 } from '@/lib/relatorios/tipos'
-import { listarFiliais } from '@/lib/queries/filiais'
-import { resolverFilialPorSlug, type DbClient } from './comum'
+import type { FonteRelatorio } from './fonte'
 import {
   categoriaDeEstado,
   disponiveisPorModeloDeEstado,
@@ -20,7 +19,6 @@ import {
   getTabelasFinais,
 } from './movimentacoes'
 import { getGruposItens, getLancamentosItensPeriodo } from './itens'
-import { getPendencias } from './pendencias'
 import { efetivar, type RecorteDeLeitura } from '@/lib/auth/recorte-leitura'
 import { chipManutencaoParada } from '@/lib/relatorios/manutencao-alerta'
 import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
@@ -31,6 +29,12 @@ import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
 // tabelas detalhadas. getSnapshotRelatorioV2 reúne as agregações dos módulos
 // (estoque · movimentacoes · itens · pendencias) num objeto schema 2 — o JSON
 // serializável que a geração de relatório (3.8/3.10) congela.
+//
+// F68B (decisão 30/11-1 do Johnny) — A MONTAGEM É UMA. Ela recebe uma FONTE DE LEITURA (`./fonte.ts`), não um client:
+// a do operador (`queries/relatorios/fonte-operador.ts`, as consultas de sempre) e a da porta pública
+// (`relatorios/fonte-porta.ts`, os pedidos de leitura de `relatorio_publico_dados`, sem coluna de pessoa). O ao vivo
+// da porta é o MESMO cálculo do ao vivo do operador POR CONSTRUÇÃO; a régua é o md5 do snapshot
+// (`scripts/perf/regua-snapshot.mts`).
 // ===========================================================================
 
 // O período anterior de MESMA duração (comparativo do Δ dos KPIs: o estado as-of do
@@ -40,22 +44,25 @@ import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
 
 // Monta o SnapshotRelatorio schema 2 (serializável, congelável).
 export async function getSnapshotRelatorioV2(
-  client: DbClient,
+  // F68B — de onde vêm as linhas (o operador ou a porta). A EMPRESA que resolve o slug é da fonte: a da operação na do
+  // operador (F67C; F70: a da sessão), a da SESSÃO na da porta (por dentro do banco).
+  fonte: FonteRelatorio,
   // F57 — o recorte de leitura de QUEM pede (`recorteDe(...)`, auth/recorte-leitura.ts).
   // Obrigatório, e não um padrão silencioso: o relatório CONSOLIDADO lê "todas as filiais", e
   // "todas" só é a resposta certa enquanto o recorte for universal. Na virada, é por este
   // parâmetro que o consolidado de uma empresa deixa de somar a fila da outra.
   recorte: RecorteDeLeitura,
   filialSlug: string,
-  // F67C: a empresa que resolve o slug (a da operação; no viewer, F68: a da senha).
-  empresa: string,
   periodo: Periodo & { rotulo?: string },
   // A5/F6A: o viewer por senha NÃO recebe pendências (defesa em profundidade; o
   // corte de verdade é no render). Geração de snapshot e operador mantêm `true`.
   incluirPendencias = true,
 ): Promise<SnapshotRelatorioV2> {
+  // A fonte da porta não serve pendências (`pendencias: null`): pedir pendências a ela é defeito de quem chama.
+  const lerPendencias = fonte.pendencias
+  if (incluirPendencias && !lerPendencias) throw new Error('getSnapshotRelatorioV2: esta fonte não serve pendências')
   const ehGeral = filialSlug === SLUG_CONSOLIDADO
-  const filial = ehGeral ? null : await resolverFilialPorSlug(client, filialSlug, empresa)
+  const filial = ehGeral ? null : await fonte.resolverFilial(filialSlug)
   if (!ehGeral && !filial) throw new Error(`Filial "${filialSlug}" não encontrada`)
   const filialId = filial?.id ?? null
   const slugParaView = ehGeral ? null : filialSlug
@@ -69,7 +76,7 @@ export async function getSnapshotRelatorioV2(
   // (o `estado` do Promise.all e o 4º parâmetro de `getSerieEstado`) esperam a
   // MESMA promise, então o paralelismo entre eles fica intacto: só a duplicação
   // de trabalho é que some.
-  const estadoNoFim = lerEstadoAtivos(client, filialId, periodo.ate)
+  const estadoNoFim = lerEstadoAtivos(fonte, filialId, periodo.ate)
 
   const [
     estado,
@@ -85,17 +92,16 @@ export async function getSnapshotRelatorioV2(
     filiais,
   ] = await Promise.all([
       estadoNoFim,
-      lerEstadoAtivos(client, filialId, anterior.ate),
-      getSerieMovimentacoes(client, filialId, periodo),
-      getPorMotivo(client, filialId, periodo),
-      incluirPendencias
+      lerEstadoAtivos(fonte, filialId, anterior.ate),
+      getSerieMovimentacoes(fonte, filialId, periodo),
+      getPorMotivo(fonte, filialId, periodo),
+      incluirPendencias && lerPendencias
         // F25 — `getPendencias` passou a receber LISTA de slugs. O relatório é de
         // UMA filial (ou consolidado), então a tradução é aqui e o snapshot
         // congelado não muda de forma.
         // F57 — e a lista passa pelo recorte de quem pede: o consolidado é a seleção
         // `todas`, com nome, e é `efetivar` que decide até onde "todas" alcança.
-        ? getPendencias(
-            client,
+        ? lerPendencias(
             efetivar(
               recorte,
               slugParaView
@@ -104,10 +110,10 @@ export async function getSnapshotRelatorioV2(
             ),
           )
         : Promise.resolve([] as SnapshotRelatorioV2['pendencias']),
-      getGruposItens(client, filialId, periodo),
-      getTabelasFinais(client, filialId, periodo),
-      getResumoPeriodo(client, filialId, periodo),
-      getLancamentosItensPeriodo(client, filialId, periodo),
+      getGruposItens(fonte, filialId, periodo),
+      getTabelasFinais(fonte, filialId, periodo),
+      getResumoPeriodo(fonte, filialId, periodo),
+      getLancamentosItensPeriodo(fonte, filialId, periodo),
       // F32/RV-06 — a evolução do estoque entra no MESMO Promise.all: ela é o
       // caminho mais lento da página (até 6 reconstruções as-of no pior caso, ver
       // `getSerieEstado`), e serializá-la depois somaria o tempo dela ao de tudo
@@ -117,7 +123,7 @@ export async function getSnapshotRelatorioV2(
       // em vez de derrubar este `Promise.all` inteiro (ACHADO 3) — devolve
       // `undefined` também quando o período não junta pontos suficientes, e aí o
       // campo nem existe no snapshot.
-      getSerieEstado(client, filialId, periodo, estadoNoFim),
+      getSerieEstado(fonte, filialId, periodo, estadoNoFim),
       // F33 — a lista de filiais entra AQUI, e não num `await` antes daqui. Ela só
       // é consumida depois (é o `filiaisNome` que `manutencaoDeEstado` recebe), e
       // esperá-la lá em cima adiava o motor inteiro do relatório — as dez leituras
@@ -126,19 +132,19 @@ export async function getSnapshotRelatorioV2(
       // ⚠ E entra DENTRO do array, não como promise guardada numa variável. A
       // diferença não é de estilo: se ela ficasse de fora e o `Promise.all` acima
       // rejeitasse primeiro, a função sairia por exceção antes de esperá-la, e uma
-      // rejeição dela (mesma causa-raiz — é o MESMO client) ficaria sem handler.
+      // rejeição dela (mesma causa-raiz — é a MESMA fonte) ficaria sem handler.
       // Rejeição não tratada derruba o processo no Node, e numa função serverless
       // isso alcança as requisições CONCORRENTES da mesma instância, não só esta.
       // Dentro do array, o próprio `Promise.all` é o handler. É também a diferença
       // para o `estadoNoFim` acima, que parece o mesmo padrão mas é membro daqui.
-      listarFiliais(client),
+      fonte.listarFiliais(),
     ])
 
   const filiaisNome = new Map(filiais.map((f) => [f.id, f.nome]))
 
   const [reservados, manutencao] = await Promise.all([
-    reservadosDeEstado(client, estado, periodo.ate),
-    manutencaoDeEstado(client, estado, filialId, periodo, filiaisNome),
+    reservadosDeEstado(fonte, estado, periodo.ate),
+    manutencaoDeEstado(fonte, estado, filialId, periodo, filiaisNome),
   ])
 
   // F16/T6 — chip "Manutenção parada (30+ dias)" derivado do próprio array de

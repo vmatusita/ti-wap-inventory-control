@@ -1,11 +1,8 @@
 import 'server-only'
 import type { DbClient } from '@/lib/auth/acesso'
 
-// Infra compartilhada da camada de dados dos relatórios (OS-F3 3.6). Reúne o que
-// todos os módulos de relatório usam: o client tipado já resolvido (RLS do
-// operador OU client administrativo p/ sessão por senha — lib/auth/acesso.ts), a
-// resolução de filial e os utilitários de leitura (paginação do PostgREST,
-// "última mov por ativo", rótulo de modelo). Ver docs/DECISOES.md.
+// Infra compartilhada da camada de dados dos relatórios (OS-F3 3.6): os utilitários de leitura (paginação do
+// PostgREST, os tetos por domínio, "última mov por ativo", rótulo de modelo) e o tipo do client. Ver docs/DECISOES.md.
 
 // `DbClient` era declarado aqui E em `lib/auth/acesso.ts` (mesmo alias,
 // `SupabaseClient<Database>`, duas fontes — reauditoria de 18/09/2026, item AJ).
@@ -20,34 +17,10 @@ export type { DbClient }
 
 export type Filial = { id: number; nome: string; slug: string }
 
-// ⚠ LÊ O `error` — e é uma linha que separa "quebrou" de "quebrou em silêncio".
-//
-// Até a F50 esta função fazia `const { data } = await …` e descartava o `error`:
-// qualquer falha virava `null`, e `null` vira `notFound()` em TODA rota de relatório
-// — para o operador E para o visualizador por senha —, sem uma linha de log.
-//
-// Hoje `filiais.slug` é `unique` GLOBAL (`0003_tabelas.sql:11`), então não havia bug
-// ativo: `maybeSingle()` sobre uma coluna única devolve 0 ou 1 linha, nunca duas. O
-// conserto é PREVENTIVO, e a prevenção tem data marcada: quando a unicidade do slug
-// passar a ser por empresa, dois slugs iguais em empresas diferentes farão o
-// PostgREST devolver PGRST116 ("mais de uma linha"), e a versão antiga transformaria
-// isso num 404 mudo em todo relatório — o modo de falha mais caro de diagnosticar,
-// porque a tela não mente: ela some.
-export async function resolverFilialPorSlug(
-  client: DbClient,
-  slug: string,
-  // F67C (leitor (a)): o slug é único POR EMPRESA desde a F65 — a empresa recorta, e `maybeSingle` deixa de lançar com duas.
-  empresa: string,
-): Promise<Filial | null> {
-  const { data, error } = await client
-    .from('filiais')
-    .select('id, nome, slug')
-    .eq('empresa_id', empresa)
-    .eq('slug', slug)
-    .maybeSingle()
-  if (error) throw new Error(`Falha ao resolver a filial "${slug}": ${error.message}`)
-  return data ?? null
-}
+// F68B: `resolverFilialPorSlug` (a única LEITURA que este módulo tinha) mudou para `fonte-operador.ts`, sem mudança —
+// este módulo ficou só com utilitários puros (a paginação, os tetos, o rótulo de modelo, o "último por ativo"), e é
+// por isso que a árvore pública (o ao vivo pela porta) pode alcançá-lo: `fronteira-viewer.test.ts` o lista, com o
+// motivo, e confere que ele não chama o banco.
 
 // Rótulo de modelo a partir de marca+modelo (fonte única das listas do
 // relatório). Vazio → "Sem modelo".

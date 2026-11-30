@@ -1,30 +1,18 @@
 import 'server-only'
-// Barrel público da camada de dados dos relatórios (OS-F3 3.6). O que era o
-// god-file queries/relatorios.ts virou módulos coesos por responsabilidade
-// (comum · estoque · movimentacoes · pendencias · itens · snapshot); este barrel
-// mantém a API pública ESTÁVEL — `@/lib/queries/relatorios` continua exportando
-// exatamente os mesmos nomes de antes, então nenhum consumidor mudou.
+// Barrel público da camada de dados dos relatórios (OS-F3 3.6), do lado do OPERADOR.
 //
-// TODAS as funções recebem o client já resolvido (RLS do operador OU client
-// administrativo p/ sessão por senha — lib/auth/acesso.ts) e são parametrizadas
-// por filial e período. `filialId null` = consolidado (geral). O motor v1 (grade
-// da F3) foi removido na Fase 3.5: o relatório ao vivo e a geração de snapshot
-// consomem uma única implementação por agregação, sobre o estado reconstruído
-// (`lerEstadoAtivos`). Ver docs/DECISOES.md.
+// F68B (30/11/2026) — a MONTAGEM do relatório saiu daqui para `src/lib/relatorios/montagem/**` e recebe uma FONTE DE
+// LEITURA em vez de um client (decisão 30/11-1 do Johnny: a montagem é UMA, para o operador e para a porta pública). As
+// leituras do operador moram em `fonte-operador.ts` (as consultas de sempre, movidas sem mudança); o que este barrel
+// exporta é o que as páginas e as actions do operador usam: a fonte, a montagem (reexportada), a filial pelo slug, as
+// últimas movimentações do dashboard e as pendências. As funções de montagem que só o snapshot usa
+// (`getPorMotivo`, `getResumoPeriodo`, `getSerieMovimentacoes`) deixaram de ser exportadas daqui: nenhum consumidor
+// fora do snapshot as chamava.
 //
-// F60 — `getKpis` SAIU daqui: o dashboard era o único chamador no app, e passou a
-// contar por `rel_contagem_status_filiais` em `queries/dashboard.ts` — um módulo que
-// NÃO aceita client e por isso fica fora da superfície do visualizador por senha
-// (`fronteira-viewer.test.ts`). A regra dos oito números continua uma só
-// (`kpisDeEstado`/`kpisDeContagens`, lado a lado em `estoque.ts`).
+// F60 — `getKpis` SAIU daqui: o dashboard conta por `rel_contagem_status_filiais` em `queries/dashboard.ts`. A regra dos
+// oito números continua uma só (`kpisDeEstado`/`kpisDeContagens`, lado a lado em `relatorios/montagem/estoque.ts`).
 
 export type { DbClient, Filial } from './comum'
-export { resolverFilialPorSlug } from './comum'
-export {
-  getPorMotivo,
-  getResumoPeriodo,
-  getSerieMovimentacoes,
-  getUltimasMovimentacoes,
-} from './movimentacoes'
+export { fonteDoOperador, getUltimasMovimentacoes, resolverFilialPorSlug } from './fonte-operador'
 export { getPendencias } from './pendencias'
-export { getSnapshotRelatorioV2 } from './snapshot'
+export { getSnapshotRelatorioV2 } from '@/lib/relatorios/montagem/snapshot'

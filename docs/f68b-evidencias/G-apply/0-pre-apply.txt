@@ -1,0 +1,17 @@
+F68B — o catálogo dos dois bancos imediatamente antes do apply (30/11/2026), pelo MCP, SÓ LEITURA (instrumento (1) de
+docs/f68b-evidencias/instrumentos.sql, com a coluna fn_md5_outras: o TSV sem relatorio_publico_ler_*, relatorio_publico_dados
+e registrar_tentativa_senha — as funções que a F68B cria, recria ou derruba).
+
+                                   PRODUÇÃO (pbtjcalbmepmrqzprusb)     ENSAIO (sgmvldiizsrjbxzzpmhh)
+funções de public                  123                                  123
+md5 do TSV (todas)                 0d347254b21687c05fad53879fb70689     0d347254b21687c05fad53879fb70689   (= o "antes")
+md5 do TSV (as 121 fora da fase)   94ec6084b041e0204ac16a28542bc288     94ec6084b041e0204ac16a28542bc288
+md5(prosrc) de relatorio_publico_dados   c73b57b56776be7bb6bfd7494f251dca (o corpo da 0212, nos dois)
+
+O md5 ESPERADO de cada peça da fase, calculado dos ARQUIVOS (LF; prosrc = o texto entre `as $$` e `$$`; comentário = o
+literal sem aspas) e conferido contra a cadeia aplicada na mesa PGlite (iguais):
+  0213 relatorio_publico_ler_ativos         prosrc 18a5104afe98c88f1326587266c32333 · comentário cc2c8d18a7c79748b81fdfc981204464
+  0214 relatorio_publico_ler_movimentacoes  prosrc fb7931cea73d42b4d453acdcc708b5fd · comentário 478bda236a7638a4dc151c70f524d57a
+  0215 relatorio_publico_ler_itens          prosrc e1ae1bff3148b60fdd08d8c490dcb5e9 · comentário 48edd1a4c0815741f6c9ed09a1b4b65c
+  0216 relatorio_publico_dados              prosrc 289a62c6467aa753e714a89eeb39a060 · comentário d3913e0a8a6e7402c689359641ced561
+  (inalteradas pela fase: relatorio_publico_abrir 934077345bd9fd21a6190806f2ba2ba0; relatorio_publico_projetar 890258784ffcd537d1711f6866760a22)

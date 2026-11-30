@@ -1,0 +1,9 @@
+# mutação f68b-auxiliar-com-coluna-de-pessoa → isolamento_viewer.sql (espera ✗ V16) — mesa PGlite, 2026-11-30T17:27Z
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-com-coluna-de-pessoa.sql
+extra aplicado: <scratchpad>/mut/f68b-auxiliar-com-coluna-de-pessoa.prova.sql
+   ✗ V16 nenhuma chave nem valor de pessoa em NENHUMA resposta dos 25 pedidos de leitura, com a fixture que tem pessoa; e todos responderam — vazou/recusou: : 1 de 287 fora da regra
+   ✗ V16b o que a lista das leituras deixa sair, sai: a saída (com o ativo), o lançamento (com a observação), a anotação (com o texto) e a contagem: 1 de 4 fora da regra
+   FIM isolamento_viewer: 28 asserções, 2 falhas
+roteiros: 1 · ✓ 26 · ✗ 2 · erros 0 · 10.1s
+✗ isolamento_viewer: ✗ V16 nenhuma chave nem valor de pessoa em NENHUMA resposta dos 25 pedidos de leitura, com a fixture que tem pessoa; e todos responderam — vazou/recusou: : 1 de 287 fora da regra
+✗ isolamento_viewer: ✗ V16b o que a lista das leituras deixa sair, sai: a saída (com o ativo), o lançamento (com a observação), a anotação (com o texto) e a contagem: 1 de 4 fora da regra

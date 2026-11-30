@@ -1,0 +1,7 @@
+# Sabotagem do rollback (rb7): o F68B-desfaz.sql recriando registrar_tentativa_senha com um GRANT a mais (authenticated).
+# A régua do rb1 (a cadeia até a 0212 reconstruída no próprio banco) NÃO a vê — as peças da régua vêm do próprio desfaz;
+# a do rb7 (as peças da PRÓPRIA 0025) vê. Mesa PGlite, 30/11/2026; o arquivo restaurado logo depois.
+   ✗ rb7 as duas peças que o F68B-desfaz recria são as da PRÓPRIA 0025 (função, tabela, RLS, ACL, comentários, colunas, restrições) — do desfaz: 9337a425fa56de7c2ec258192d472940 · da 0025: c65d6b4b2bd
+   FIM f68b_rollback: 9 asserções, 1 falhas
+roteiros: 1 · ✓ 8 · ✗ 1 · erros 0 · 0.9s
+✗ f68b_rollback: ✗ rb7 as duas peças que o F68B-desfaz recria são as da PRÓPRIA 0025 (função, tabela, RLS, ACL, comentários, colunas, restrições) — do desfaz: 9337a425fa56de7c2ec258192d472940 · da 002

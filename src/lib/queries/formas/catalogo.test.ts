@@ -55,6 +55,33 @@ const ARQUIVOS_SRC = varrer(join(RAIZ, 'src'))
   .filter((p) => !p.startsWith(PASTA_FORMAS))
   .map((p) => ({ arquivo: rel(p), fonte: readFileSync(p, 'utf8') }))
 
+// F68B (30/11/2026) — A PORTA reaproveita a forma de uma leitura do operador (`FORMAS_DAS_LEITURAS`, sem as colunas de
+// pessoa), mas NÃO lê a relação: lê pelo pedido `ler_*` de `relatorio_publico_dados`, e quem lê é o RAMO daquele pedido
+// numa das três auxiliares (`0213`–`0215`). A garantia 2 troca de lugar em vez de virar isenção: em `publico.ts`, cada
+// forma `LEITURA_*` está na linha de UM pedido, e o ramo desse pedido no SQL do disco cita a MESMA relação/RPC
+// (`public.<nome>` literal). Uma forma de outra relação num pedido reprova aqui; a igualdade das linhas é a equivalência
+// (`supabase/tests/f68b_equivalencia.sql`).
+const PORTA = 'src/lib/supabase/publico.ts'
+const SQL_AUXILIARES = ['0213_porta_leituras_ativos.sql', '0214_porta_leituras_movimentacoes.sql', '0215_porta_leituras_itens.sql']
+  .map((f) => readFileSync(join(RAIZ, 'supabase', 'migrations', f), 'utf8').replace(/\r\n/g, '\n'))
+  .join('\n')
+/** O ramo de um pedido nas auxiliares: do `  if p_pedido = '<p>'` (ou `in (…'<p>'…)`) de topo até o próximo de topo. */
+function ramoDoPedido(pedido: string): string | null {
+  const linhas = SQL_AUXILIARES.split('\n')
+  const topo = /^ {2}if p_pedido (=|in) /
+  const i = linhas.findIndex((l) => topo.test(l) && l.includes(`'${pedido}'`))
+  if (i < 0) return null
+  const fim = linhas.findIndex((l, k) => k > i && (topo.test(l) || /^end \$\$;/.test(l)))
+  return linhas.slice(i, fim < 0 ? undefined : fim).join('\n')
+}
+/** Em `publico.ts`, o pedido da linha que usa a forma (`  ler_x: …NOME…`); null se a forma aparecer fora de um pedido. */
+function pedidosDaFormaNaPorta(fonte: string, nome: string): (string | null)[] {
+  return fonte
+    .split('\n')
+    .filter((l) => new RegExp(String.raw`\b${nome}\b`).test(l) && !/^\s*(import|\/\/|LEITURA_|\*)/.test(l.trim()) && !/^\s+LEITURA_[A-Z0-9_]+,\s*$/.test(l))
+    .map((l) => /^\s+(ler_[a-z_]+):/.exec(l)?.[1] ?? null)
+}
+
 describe('o catálogo de formas', () => {
   it('a varredura enxerga os módulos e a lista (guarda do próprio teste)', () => {
     expect(EXPORTADOS.length).toBeGreaterThan(0)
@@ -84,8 +111,21 @@ describe('o catálogo de formas', () => {
         d.tipo === 'relacao'
           ? new RegExp(String.raw`\.from\(\s*'${alvo}'\s*\)`)
           : new RegExp(String.raw`chamarRpc\([^,()]+,\s*'${alvo}'`)
-      const semLiteral = usuarios.filter((a) => !literal.test(a.fonte)).map((a) => a.arquivo)
+      const semLiteral = usuarios.filter((a) => a.arquivo !== PORTA && !literal.test(a.fonte)).map((a) => a.arquivo)
       expect(semLiteral, `${nome}: o arquivo usa a forma mas não lê '${alvo}' com o nome literal`).toEqual([])
+      // a porta: o ramo do pedido que usa a forma cita a mesma relação/RPC no SQL da auxiliar
+      const porta = usuarios.find((a) => a.arquivo === PORTA)
+      if (porta) {
+        const pedidos = pedidosDaFormaNaPorta(porta.fonte, nome)
+        expect(pedidos.length, `${nome}: publico.ts importa a forma mas nenhum pedido a usa`).toBeGreaterThan(0)
+        for (const pedido of pedidos) {
+          expect(pedido, `${nome}: em publico.ts, a forma aparece fora da linha de um pedido ler_*`).not.toBeNull()
+          const ramo = ramoDoPedido(pedido!)
+          expect(ramo, `${nome}: o pedido ${pedido} não tem ramo nas auxiliares 0213–0215`).not.toBeNull()
+          const citado = d.tipo === 'relacao' ? new RegExp(String.raw`\bpublic\.${alvo}\b`) : new RegExp(String.raw`\bpublic\.${alvo}\(`)
+          expect(citado.test(ramo!), `${nome}: o ramo de ${pedido} na auxiliar não lê public.${alvo}`).toBe(true)
+        }
+      }
     },
   )
 

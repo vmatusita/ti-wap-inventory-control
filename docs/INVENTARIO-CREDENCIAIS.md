@@ -33,7 +33,7 @@ fase apontava para PRODUÇÃO, com `SEED_CONFIRM=sim`.
 | `NEXT_PUBLIC_SUPABASE_URL` | **ensaio** | app, scripts, smoke | trocado na F55 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **ensaio** | app (navegador), scripts | trocado na F55. **Desde a F68 também no SERVIDOR**, pela porta pública (`lib/supabase/publico.ts`), sem cookie — pública por desenho |
 | `SUPABASE_SERVICE_ROLE_KEY` | **ensaio** | `lib/supabase/admin.ts`, seed, reset, restaurador, carga | trocado na F55; **desde a F68 não serve mais ao visualizador nem à gestão das senhas** (os usos que restam estão declarados em `lib/supabase/superficie-admin.test.ts`); **jamais** a de produção aqui |
-| `VIEW_SESSION_SECRET` | — | **nenhum código** desde a v1.76.0 (F68) | deixou de ser usado: a sessão da porta é um token opaco guardado no banco, não mais o envelope HMAC de `lib/auth/senha-sessao.ts` (removido). Continua no ambiente da Vercel até a contração da F68B (o deployment anterior, sob a Skew Protection, ainda a usa por até 12 h); depois sai. O valor local da F55 é o que restou |
+| ~~`VIEW_SESSION_SECRET`~~ | — | **SAIU** (F68B, v1.77.0, 30/11/2026) | deixou de ser lida pelo código na v1.76.0 (F68: a sessão da porta é um token opaco guardado no banco, não mais o envelope HMAC de `lib/auth/senha-sessao.ts`, removido) e **saiu do app e do repositório na F68B**: `view-cookie.ts` e o apagamento do cookie `wap_view` no proxy foram removidos, a linha saiu do `.env.example`, do `ci.yml` (linha 52), do `README.md`, do comentário de `medir.mjs` e da lista de exemplos da redação de logs (`observabilidade-linha.test.ts`) — nenhum nome sobra em `src/`. **Pode ser apagada do `.env.local`** (o valor local da F55 é o que restou). Na Vercel: ver §4 |
 | `SEED_CONFIRM` | — | `scripts/env-guard.ts` | **VAZIA de propósito**. Confirmação é por SESSÃO: `SEED_CONFIRM=sim npm run db:reset`, na hora |
 | `SEED_PROJECT_REF` | **ensaio** | `scripts/env-guard.ts` | trocado na F55 |
 | `SMOKE_SUPABASE_URL` | **produção** | `scripts/smoke/smoke-prod.mjs` | gravada na F55 **antes** da troca acima: a cascata do smoke é `SMOKE_*` → `NEXT_PUBLIC_*`, e sem ela o smoke pós-deploy passaria a sondar o ensaio sem ninguém notar |
@@ -104,10 +104,17 @@ pessoa digita no navegador.
 
 Fora do alcance desta run (o painel é do Johnny). Por nome, o que `src/` lê em runtime:
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-(`VIEW_SESSION_SECRET` deixou de ser lida na v1.76.0 e segue na Vercel só até a F68B) — mais as de sistema que a própria Vercel injeta (`VERCEL_ENV`,
+(`VIEW_SESSION_SECRET` deixou de ser lida na v1.76.0 e saiu do código na F68B — v1.77.0) — mais as de sistema que a própria Vercel injeta (`VERCEL_ENV`,
 `VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_COMMIT_REF`, `VERCEL_GIT_COMMIT_MESSAGE`).
 
-⚠ **Pendência para o Johnny:** o `VIEW_SESSION_SECRET` do `.env.local` foi trocado por um valor local
+**F68B (30/11/2026) — `VIEW_SESSION_SECRET` sai da Vercel.** Nenhum código a lê mais, então a variável é lixo no painel.
+A remoção é por NOME (`vercel env ls` lista só nomes; `vercel env rm VIEW_SESSION_SECRET <ambiente>` onde existir) e é
+da Frente G da fase, depois do deploy: ⟨MEDIR-F68B⟩ registrar aqui "removida da Vercel em <data> (ambientes: <quais>)" ou
+"comando pendente para o Johnny" conforme o que a Frente G conseguir. Enquanto estiver lá, ela é um segredo sem uso (o
+valor ainda assinava o cookie `wap_view` da v1.75.0, hoje sem leitor); remover não derruba sessão nenhuma, porque as
+sessões da porta vivem no banco.
+
+⚠ **Pendência para o Johnny (histórica, F55; vale só se a variável ainda existir na Vercel):** o `VIEW_SESSION_SECRET` do `.env.local` foi trocado por um valor local
 novo na F55. **Se ele era o mesmo da Vercel**, o de lá também deve ser girado — e trocá-lo invalida todas
 as sessões de visualização por senha ativas, o que é aceitável e reversível.
 
@@ -193,7 +200,7 @@ transcrição da sessão dele, em texto claro:
 
 | nome | o que é | onde mais ele vive |
 |---|---|---|
-| `VIEW_SESSION_SECRET` | assinava o cookie de visualização por senha dos relatórios (sem uso no código desde a v1.76.0; sai da Vercel na F68B) | Vercel (§4) |
+| `VIEW_SESSION_SECRET` | assinava o cookie de visualização por senha dos relatórios (sem uso no código desde a v1.76.0; **removida do repositório na F68B**, v1.77.0; a remoção na Vercel está em §4) | Vercel (§4) |
 | `MS_CLIENT_SECRET` | *client secret* do app do SharePoint | Azure (§6) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave **publicável** do ENSAIO | painel da Supabase |
 | `SMOKE_EMAIL` / `SMOKE_SENHA` | conta administrativa de **PRODUÇÃO** do ritual pós-deploy | Supabase Auth de produção |

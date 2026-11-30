@@ -1,0 +1,80 @@
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ codigoDe src/lib/queries/relatorios/fronteira-viewer.test.ts:289:38
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:293:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > relatorio_publico_ler_ativos: nenhuma coluna de PESSOA no corpo (decisão 5 — nem selecionada, nem lida)
+Error: corpoVigente: nenhuma migration define public.relatorio_publico_ler_ativos
+ ❯ corpoVigente scripts/db/corpo-vigente.mjs:381:9
+    379|   }
+    380|
+    381|   throw new Error(
+       |         ^
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ codigoDe src/lib/queries/relatorios/fronteira-viewer.test.ts:289:38
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:306:34
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > relatorio_publico_ler_movimentacoes: nenhuma coluna de PESSOA no corpo (decisão 5 — nem selecionada, nem lida)
+Error: corpoVigente: nenhuma migration define public.relatorio_publico_ler_movimentacoes
+ ❯ corpoVigente scripts/db/corpo-vigente.mjs:381:9
+    379|   }
+    380|
+    381|   throw new Error(
+       |         ^
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ codigoDe src/lib/queries/relatorios/fronteira-viewer.test.ts:289:38
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:306:34
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/19]⎯
+
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > relatorio_publico_ler_itens: nenhuma coluna de PESSOA no corpo (decisão 5 — nem selecionada, nem lida)
+Error: corpoVigente: nenhuma migration define public.relatorio_publico_ler_itens
+ ❯ corpoVigente scripts/db/corpo-vigente.mjs:381:9
+    379|   }
+    380|
+    381|   throw new Error(
+       |         ^
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ codigoDe src/lib/queries/relatorios/fronteira-viewer.test.ts:289:38
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:306:34
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/19]⎯
+
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > as três auxiliares são security INVOKER, com search_path vazio, e nascem sem EXECUTE para ninguém
+Error: corpoVigente: nenhuma migration define public.relatorio_publico_ler_ativos
+ ❯ corpoVigente scripts/db/corpo-vigente.mjs:381:9
+    379|   }
+    380|
+    381|   throw new Error(
+       |         ^
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:313:32
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/19]⎯
+
+ FAIL  |puro| src/lib/queries/relatorios/fronteira-viewer.test.ts > a fronteira da porta pública (mesa SQL): as portas e as auxiliares só citam o que a lista deixa > as constantes do SQL das leituras são as do TypeScript (os marcadores e os tipos de cada tabela do período)
+Error: Cannot find package '@/lib/relatorios/montagem/fonte' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/lib/queries/relatorios/fronteira-viewer.test.ts
+ ❯ src/lib/queries/relatorios/fronteira-viewer.test.ts:367:33
+    365|   it('as constantes do SQL das leituras são as do TypeScript (os marca…
+    366|     const { OBS_CARGA_GOLIVE, OBS_IMPORT_STARTUP, OBS_SALDO_INICIAL } …
+    367|     const { TIPOS_DA_TABELA } = await import('@/lib/relatorios/montage…
+       |                                 ^
+    368|     const mov = codigoDe('relatorio_publico_ler_movimentacoes')
+    369|     const itens = codigoDe('relatorio_publico_ler_itens')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/19]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  19 failed | 25 passed (44)
+   Start at  13:40:56
+   Duration  1.22s (transform 340ms, setup 0ms, import 972ms, tests 693ms, environment 1ms)
+

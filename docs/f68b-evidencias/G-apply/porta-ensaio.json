@@ -1,0 +1,644 @@
+{
+  "alvo": "ensaio",
+  "ref": "sgmvldiizsrjbxzzpmhh",
+  "head": "4e3b4ce1",
+  "src_sujo": false,
+  "medido_em": "2026-11-30T19:16:07.800Z",
+  "equivalencia": [
+    {
+      "combinacao": "geral·S",
+      "md5_porta": "1e5585e7868047e2e2a42f4233a51012",
+      "md5_operador": "1e5585e7868047e2e2a42f4233a51012",
+      "bytes": 13859,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#1·S",
+      "md5_porta": "709e1a476c10314df399db1f287cd57e",
+      "md5_operador": "709e1a476c10314df399db1f287cd57e",
+      "bytes": 12594,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#2·S",
+      "md5_porta": "586cf7b2be59808c91d02438bde584b0",
+      "md5_operador": "586cf7b2be59808c91d02438bde584b0",
+      "bytes": 2549,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#3·S",
+      "md5_porta": "37c49eda73fcb43f03a509ec6cea82e6",
+      "md5_operador": "37c49eda73fcb43f03a509ec6cea82e6",
+      "bytes": 2867,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#4·S",
+      "md5_porta": "b982c212416a9a210f0c353f94dd6bff",
+      "md5_operador": "b982c212416a9a210f0c353f94dd6bff",
+      "bytes": 1869,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#5·S",
+      "md5_porta": "15d95a75dafb8fcc1504749ec7b965b9",
+      "md5_operador": "15d95a75dafb8fcc1504749ec7b965b9",
+      "bytes": 2418,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#6·S",
+      "md5_porta": "e5d4ef987326ea9fe92fc1c5082d54cd",
+      "md5_operador": "e5d4ef987326ea9fe92fc1c5082d54cd",
+      "bytes": 1680,
+      "igual": true
+    },
+    {
+      "combinacao": "geral·M",
+      "md5_porta": "54e170b218977eafb6c749e47d77afaf",
+      "md5_operador": "54e170b218977eafb6c749e47d77afaf",
+      "bytes": 14174,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#1·M",
+      "md5_porta": "ae4b74d52bcf063d0330c056da114daf",
+      "md5_operador": "ae4b74d52bcf063d0330c056da114daf",
+      "bytes": 12909,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#2·M",
+      "md5_porta": "1a121f98e7c61fe4a759a2b123fd2d6a",
+      "md5_operador": "1a121f98e7c61fe4a759a2b123fd2d6a",
+      "bytes": 2854,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#3·M",
+      "md5_porta": "f87f86a77dd4aff3723fd190880a3978",
+      "md5_operador": "f87f86a77dd4aff3723fd190880a3978",
+      "bytes": 3177,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#4·M",
+      "md5_porta": "9c8c5af61704be9c16d95c0be4ae6a20",
+      "md5_operador": "9c8c5af61704be9c16d95c0be4ae6a20",
+      "bytes": 2174,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#5·M",
+      "md5_porta": "9dc7535140bf7e741c6b61f5374252a4",
+      "md5_operador": "9dc7535140bf7e741c6b61f5374252a4",
+      "bytes": 2723,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#6·M",
+      "md5_porta": "fc2998e0b144a0da934bdd1181438648",
+      "md5_operador": "fc2998e0b144a0da934bdd1181438648",
+      "bytes": 1985,
+      "igual": true
+    },
+    {
+      "combinacao": "geral·A",
+      "md5_porta": "32f938cf0a8b5e96c81e548ca72d1930",
+      "md5_operador": "32f938cf0a8b5e96c81e548ca72d1930",
+      "bytes": 133281,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#1·A",
+      "md5_porta": "4c6d6852c9b914c3a87076289018339f",
+      "md5_operador": "4c6d6852c9b914c3a87076289018339f",
+      "bytes": 109446,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#2·A",
+      "md5_porta": "0b0b7708d75642ec7c9c38d232dc0c85",
+      "md5_operador": "0b0b7708d75642ec7c9c38d232dc0c85",
+      "bytes": 8596,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#3·A",
+      "md5_porta": "1268d06b3fba14979a9811d362eb69a2",
+      "md5_operador": "1268d06b3fba14979a9811d362eb69a2",
+      "bytes": 18470,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#4·A",
+      "md5_porta": "b29ac6fce2c6590839105fe3d7edb858",
+      "md5_operador": "b29ac6fce2c6590839105fe3d7edb858",
+      "bytes": 6164,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#5·A",
+      "md5_porta": "e8c6a419993985f8435d251e75c75e35",
+      "md5_operador": "e8c6a419993985f8435d251e75c75e35",
+      "bytes": 5181,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#6·A",
+      "md5_porta": "c5ea938e6f705790fe49fe3df722673c",
+      "md5_operador": "c5ea938e6f705790fe49fe3df722673c",
+      "bytes": 3248,
+      "igual": true
+    },
+    {
+      "combinacao": "geral·H",
+      "md5_porta": "f81db4463cfd392847c0979b672df235",
+      "md5_operador": "f81db4463cfd392847c0979b672df235",
+      "bytes": 13745,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#1·H",
+      "md5_porta": "8e787d7c513eff0980a9acb2d9bf624a",
+      "md5_operador": "8e787d7c513eff0980a9acb2d9bf624a",
+      "bytes": 12480,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#2·H",
+      "md5_porta": "0d845b54be81110d7b20ea36ed39b465",
+      "md5_operador": "0d845b54be81110d7b20ea36ed39b465",
+      "bytes": 2351,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#3·H",
+      "md5_porta": "90576749581108aa2056fedd3713be63",
+      "md5_operador": "90576749581108aa2056fedd3713be63",
+      "bytes": 2669,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#4·H",
+      "md5_porta": "6ccd92be5f09deef41fb69972807038e",
+      "md5_operador": "6ccd92be5f09deef41fb69972807038e",
+      "bytes": 1671,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#5·H",
+      "md5_porta": "76cac7e7432632641e6ae32a4f9ba889",
+      "md5_operador": "76cac7e7432632641e6ae32a4f9ba889",
+      "bytes": 2220,
+      "igual": true
+    },
+    {
+      "combinacao": "filial#6·H",
+      "md5_porta": "c83a4287970cd4172648ae64609279ed",
+      "md5_operador": "c83a4287970cd4172648ae64609279ed",
+      "bytes": 1482,
+      "igual": true
+    }
+  ],
+  "equivalencia_iguais": "28/28",
+  "tempos": {
+    "escopos": [
+      "geral",
+      "filial#1 (a maior: 1223 ativos)"
+    ],
+    "periodos": [
+      {
+        "rotulo": "Tudo",
+        "de": "2000-01-01",
+        "ate": "2026-11-30"
+      },
+      {
+        "rotulo": "Faixa",
+        "de": "1900-01-01",
+        "ate": "2999-12-31"
+      }
+    ],
+    "repeticoes": 10,
+    "teto_ms": 2500,
+    "por_pedido": [
+      {
+        "pedido": "ler_anotacoes",
+        "n": 40,
+        "p50_ms": 79,
+        "p95_ms": 98,
+        "max_ms": 103
+      },
+      {
+        "pedido": "ler_ativos",
+        "n": 80,
+        "p50_ms": 27,
+        "p95_ms": 40,
+        "max_ms": 197
+      },
+      {
+        "pedido": "ler_chamados",
+        "n": 40,
+        "p50_ms": 55,
+        "p95_ms": 100,
+        "max_ms": 278
+      },
+      {
+        "pedido": "ler_devolucoes_fornecedor",
+        "n": 40,
+        "p50_ms": 25,
+        "p95_ms": 32,
+        "max_ms": 64
+      },
+      {
+        "pedido": "ler_envios_manutencao",
+        "n": 40,
+        "p50_ms": 53,
+        "p95_ms": 74,
+        "max_ms": 77
+      },
+      {
+        "pedido": "ler_estado_asof",
+        "n": 280,
+        "p50_ms": 627,
+        "p95_ms": 953,
+        "max_ms": 1147
+      },
+      {
+        "pedido": "ler_estado_atual",
+        "n": 320,
+        "p50_ms": 614,
+        "p95_ms": 960,
+        "max_ms": 1161
+      },
+      {
+        "pedido": "ler_estornos",
+        "n": 220,
+        "p50_ms": 660,
+        "p95_ms": 786,
+        "max_ms": 907
+      },
+      {
+        "pedido": "ler_filiais",
+        "n": 80,
+        "p50_ms": 111,
+        "p95_ms": 1012,
+        "max_ms": 1173
+      },
+      {
+        "pedido": "ler_filial",
+        "n": 20,
+        "p50_ms": 29,
+        "p95_ms": 45,
+        "max_ms": 66
+      },
+      {
+        "pedido": "ler_frescor_itens",
+        "n": 40,
+        "p50_ms": 236,
+        "p95_ms": 311,
+        "max_ms": 376
+      },
+      {
+        "pedido": "ler_lanc_estornados",
+        "n": 40,
+        "p50_ms": 502,
+        "p95_ms": 609,
+        "max_ms": 686
+      },
+      {
+        "pedido": "ler_lancamentos",
+        "n": 40,
+        "p50_ms": 478,
+        "p95_ms": 576,
+        "max_ms": 663
+      },
+      {
+        "pedido": "ler_minimos_itens",
+        "n": 20,
+        "p50_ms": 283,
+        "p95_ms": 324,
+        "max_ms": 425
+      },
+      {
+        "pedido": "ler_mov_itens",
+        "n": 40,
+        "p50_ms": 209,
+        "p95_ms": 284,
+        "max_ms": 351
+      },
+      {
+        "pedido": "ler_obs_itens",
+        "n": 40,
+        "p50_ms": 266,
+        "p95_ms": 333,
+        "max_ms": 403
+      },
+      {
+        "pedido": "ler_por_motivo",
+        "n": 40,
+        "p50_ms": 151,
+        "p95_ms": 235,
+        "max_ms": 299
+      },
+      {
+        "pedido": "ler_resumo",
+        "n": 40,
+        "p50_ms": 452,
+        "p95_ms": 548,
+        "max_ms": 611
+      },
+      {
+        "pedido": "ler_retornos_manutencao",
+        "n": 40,
+        "p50_ms": 81,
+        "p95_ms": 113,
+        "max_ms": 193
+      },
+      {
+        "pedido": "ler_saldo_itens",
+        "n": 40,
+        "p50_ms": 182,
+        "p95_ms": 261,
+        "max_ms": 326
+      },
+      {
+        "pedido": "ler_serie_mensal",
+        "n": 40,
+        "p50_ms": 123,
+        "p95_ms": 158,
+        "max_ms": 235
+      },
+      {
+        "pedido": "ler_tabela",
+        "n": 120,
+        "p50_ms": 390,
+        "p95_ms": 481,
+        "max_ms": 581
+      },
+      {
+        "pedido": "ler_tipos_item",
+        "n": 40,
+        "p50_ms": 48,
+        "p95_ms": 81,
+        "max_ms": 134
+      }
+    ]
+  },
+  "acima_do_teto": [],
+  "linhas_tudo_x_faixa": [
+    {
+      "pedido": "ler_anotacoes",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_ativos",
+      "Tudo": 64,
+      "Faixa": 64,
+      "igual": true
+    },
+    {
+      "pedido": "ler_chamados",
+      "Tudo": 16,
+      "Faixa": 16,
+      "igual": true
+    },
+    {
+      "pedido": "ler_devolucoes_fornecedor",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_envios_manutencao",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_estornos",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_filiais",
+      "Tudo": 12,
+      "Faixa": 12,
+      "igual": true
+    },
+    {
+      "pedido": "ler_frescor_itens",
+      "Tudo": 2,
+      "Faixa": 2,
+      "igual": true
+    },
+    {
+      "pedido": "ler_lanc_estornados",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_lancamentos",
+      "Tudo": 35,
+      "Faixa": 35,
+      "igual": true
+    },
+    {
+      "pedido": "ler_minimos_itens",
+      "Tudo": 7,
+      "Faixa": 7,
+      "igual": true
+    },
+    {
+      "pedido": "ler_mov_itens",
+      "Tudo": 7,
+      "Faixa": 7,
+      "igual": true
+    },
+    {
+      "pedido": "ler_obs_itens",
+      "Tudo": 28,
+      "Faixa": 28,
+      "igual": true
+    },
+    {
+      "pedido": "ler_por_motivo",
+      "Tudo": 12,
+      "Faixa": 12,
+      "igual": true
+    },
+    {
+      "pedido": "ler_resumo",
+      "Tudo": 48,
+      "Faixa": 48,
+      "igual": true
+    },
+    {
+      "pedido": "ler_retornos_manutencao",
+      "Tudo": 0,
+      "Faixa": 0,
+      "igual": true
+    },
+    {
+      "pedido": "ler_saldo_itens",
+      "Tudo": 49,
+      "Faixa": 49,
+      "igual": true
+    },
+    {
+      "pedido": "ler_serie_mensal",
+      "Tudo": 15,
+      "Faixa": 15,
+      "igual": true
+    },
+    {
+      "pedido": "ler_tabela",
+      "Tudo": 523,
+      "Faixa": 523,
+      "igual": true
+    },
+    {
+      "pedido": "ler_tipos_item",
+      "Tudo": 7,
+      "Faixa": 7,
+      "igual": true
+    },
+    {
+      "pedido": "ler_estado_atual + ler_estado_asof (as linhas do estado, somadas)",
+      "Tudo": 10950,
+      "Faixa": 10962,
+      "nota": "informativo: as duas faixas pedem o estado em datas diferentes (os sábados da série) — não entra no \"igual\""
+    }
+  ],
+  "pedidos_sem_medicao": [
+    "ler_serie_curta",
+    "ler_tabela_total"
+  ],
+  "formas": [
+    {
+      "pedido": "ler_anotacoes",
+      "respostas": 52,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_ativos",
+      "respostas": 104,
+      "linhas": 3012
+    },
+    {
+      "pedido": "ler_chamados",
+      "respostas": 52,
+      "linhas": 708
+    },
+    {
+      "pedido": "ler_devolucoes_fornecedor",
+      "respostas": 68,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_envios_manutencao",
+      "respostas": 52,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_estado_asof",
+      "respostas": 422,
+      "linhas": 213940
+    },
+    {
+      "pedido": "ler_estado_atual",
+      "respostas": 329,
+      "linhas": 224812
+    },
+    {
+      "pedido": "ler_estornos",
+      "respostas": 235,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_filiais",
+      "respostas": 108,
+      "linhas": 648
+    },
+    {
+      "pedido": "ler_filial",
+      "respostas": 44,
+      "linhas": 44
+    },
+    {
+      "pedido": "ler_frescor_itens",
+      "respostas": 68,
+      "linhas": 104
+    },
+    {
+      "pedido": "ler_lanc_estornados",
+      "respostas": 68,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_lancamentos",
+      "respostas": 68,
+      "linhas": 1350
+    },
+    {
+      "pedido": "ler_minimos_itens",
+      "respostas": 24,
+      "linhas": 168
+    },
+    {
+      "pedido": "ler_mov_itens",
+      "respostas": 68,
+      "linhas": 476
+    },
+    {
+      "pedido": "ler_obs_itens",
+      "respostas": 68,
+      "linhas": 1096
+    },
+    {
+      "pedido": "ler_por_motivo",
+      "respostas": 68,
+      "linhas": 515
+    },
+    {
+      "pedido": "ler_resumo",
+      "respostas": 68,
+      "linhas": 1536
+    },
+    {
+      "pedido": "ler_retornos_manutencao",
+      "respostas": 68,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_saldo_itens",
+      "respostas": 68,
+      "linhas": 1792
+    },
+    {
+      "pedido": "ler_serie_curta",
+      "respostas": 21,
+      "linhas": 0
+    },
+    {
+      "pedido": "ler_serie_mensal",
+      "respostas": 47,
+      "linhas": 648
+    },
+    {
+      "pedido": "ler_tabela",
+      "respostas": 204,
+      "linhas": 20171
+    },
+    {
+      "pedido": "ler_tipos_item",
+      "respostas": 40,
+      "linhas": 280
+    }
+  ]
+}

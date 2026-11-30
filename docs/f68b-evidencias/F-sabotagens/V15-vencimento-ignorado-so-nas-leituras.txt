@@ -1,0 +1,5 @@
+# relatorio_publico_dados ignorando o vencimento SÓ nos pedidos ler_* — a V15 com a vencida de senha ATIVA (a V6b, do pedido sessao, fica verde)
+# mesa PGlite, 30/11/2026 — o corpo vigente com UMA troca, aplicado por cima da cadeia (o disco não muda)
+   ✗ V15 os pedidos de leitura com a sessão vencida, encerrada ou de senha revogada (ou inventada) são recusados como "sessao" (a vencida e a encerrada com a senha ATIVA, vivas antes); a de A com o slug de B, como "empresa": 1 de 9 fora da 
+   FIM isolamento_viewer: 28 asserções, 1 falhas
+roteiros: 1 · ✓ 27 · ✗ 1 · erros 0 · 12.7s

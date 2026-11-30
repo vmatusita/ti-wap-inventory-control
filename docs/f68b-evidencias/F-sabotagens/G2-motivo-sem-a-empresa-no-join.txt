@@ -1,0 +1,6 @@
+# ler_tabela juntando o motivo SEM a empresa (0214) — a fixture com o mesmo código de motivo nas duas empresas
+# mesa PGlite, 30/11/2026 — o corpo vigente com UMA troca, por cima da cadeia (o disco não muda); roteiro f68b_equivalencia.sql
+   ✗ E4 as três tabelas do período e o total delas: a porta = o operador (data, created_at, id desc): 2 de 6 fora da regra
+   ✗ E8 a página: a 2ª página da porta (keyset e offset, tamanho pequeno, pelo cursor proximo) = a do operador: 1 de 14 fora da regra
+   ✗ E9 as mesmas leituras com UMA filial de A (as duas) em vez do Consolidado: a porta = o operador: 3 de 62 fora da regra
+   FIM f68b_equivalencia: 15 asserções, 3 falhas

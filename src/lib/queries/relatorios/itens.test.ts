@@ -20,7 +20,8 @@ import {
   type SaldoItemNivel,
 } from '@/lib/queries/itens'
 import type { DbClient } from './comum'
-import { ehSaldoInicialGoLive, lerSaldoItensEmNiveis, mapLancamentoItemRow } from './itens'
+import { ehSaldoInicialGoLive, mapLancamentoItemRow } from '@/lib/relatorios/montagem/itens'
+import { lerSaldoItensEmNiveis } from './fonte-operador'
 
 // B5 (F6B) — funções puras da tabela de movimentações de itens do relatório.
 // O filtro efetivo no banco é o `.or('observacao.is.null,observacao.neq."…"')`
@@ -385,7 +386,7 @@ describe('a leitura de dois níveis tem UMA porta, paginada (F60 · revisão do 
 
   it('a ÚNICA chamada de `rel_saldo_itens_filiais` em `src/**` é a de `lerSaldoItensEmNiveis`, dentro de `paginarTodos`', () => {
     expect(CHAMADAS_DA_RPC_EM_NIVEIS.map(({ onde, funcao, paginada }) => ({ arquivo: onde.split(':')[0], funcao, paginada }))).toEqual([
-      { arquivo: 'src/lib/queries/relatorios/itens.ts', funcao: 'lerSaldoItensEmNiveis', paginada: true },
+      { arquivo: 'src/lib/queries/relatorios/fonte-operador.ts', funcao: 'lerSaldoItensEmNiveis', paginada: true },
     ])
   })
 })

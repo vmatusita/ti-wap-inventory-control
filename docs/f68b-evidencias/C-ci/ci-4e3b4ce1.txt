@@ -1,0 +1,98 @@
+# CI do SHA congelado 4e3b4ce1 (run 46491009674, 30/11/2026): verificar ✓ · banco-sem-docker ✓ — só as linhas de resumo
+banco-sem-docker	Gate de deriva — o `database.ts` conhece tudo o que o banco tem	﻿2026-11-30T19:04:20.9658272Z ##[group]Run npm run db:types:diff
+> node scripts/db/diff-tipos.mjs
+---- gate de deriva de tipos ----
+banco ....... 39 relações · 367 colunas · 113 funções
+database.ts . 39 relações · 367 colunas · 113 funções
+psql:supabase/tests/asof_desempate.sql:811: NOTICE:  FIM asof_desempate: 21 asserções, 0 falhas
+psql:supabase/tests/asserts_ferramenta.sql:130: NOTICE:  FIM asserts_ferramenta: 7 asserções, 0 falhas
+psql:supabase/tests/cargo_dev.sql:1341: NOTICE:  FIM cargo_dev: 71 asserções, 0 falhas
+psql:supabase/tests/cargo_em_membros.sql:258: NOTICE:  ✓ 2 auto-sabotagem: a varredura da 1a ACUSA as quatro funções fictícias (alias, sem alias, gravação, qualificada) — o gate SABE reprovar
+psql:supabase/tests/cargo_em_membros.sql:258: NOTICE:  FIM cargo_em_membros: 5 asserções, 0 falhas
+psql:supabase/tests/cargo_equivalencia.sql:529: NOTICE:  FIM cargo_equivalencia: 7 asserções, 0 falhas
+psql:supabase/tests/cargo_por_empresa.sql:557: NOTICE:  FIM cargo_por_empresa: 15 asserções, 0 falhas
+psql:supabase/tests/catalogo_policies.sql:2430: NOTICE:  FIM catalogo_policies: 48 asserções, 0 falhas
+psql:supabase/tests/catalogo_secdef.sql:880: NOTICE:  FIM catalogo_secdef: 19 asserções, 0 falhas
+psql:supabase/tests/colaborador_estorno.sql:305: NOTICE:  FIM colaborador_estorno: 19 asserções, 0 falhas
+psql:supabase/tests/colaborador_uso_efetivo.sql:259: NOTICE:  FIM colaborador_uso_efetivo: 11 asserções, 0 falhas
+psql:supabase/tests/comprimento_comportamento.sql:510: NOTICE:  ✓ L4a senhas_acesso: INSERT do rótulo com 80 passa, com 81 leva 23514 senhas_acesso_rotulo_tamanho
+psql:supabase/tests/comprimento_comportamento.sql:510: NOTICE:  ✓ L4b senhas_acesso: UPDATE do hash com 200 passa, com 201 leva 23514 senhas_acesso_hash_tamanho
+psql:supabase/tests/comprimento_comportamento.sql:510: NOTICE:  ✓ L4c sem senhas_acesso_hash_tamanho o hash com 201 passa (quem recusou foi o CHECK)
+psql:supabase/tests/comprimento_comportamento.sql:510: NOTICE:  FIM comprimento_comportamento: 28 asserções, 0 falhas
+psql:supabase/tests/comprimento_por_coluna.sql:438: NOTICE:  FIM comprimento_por_coluna: 17 asserções, 0 falhas
+psql:supabase/tests/conflito_entre_empresas.sql:222: NOTICE:  FIM conflito_entre_empresas: 8 asserções, 0 falhas
+psql:supabase/tests/conflito_filiais.sql:947: NOTICE:  ✓ 5c  as funções auxiliares ficam FORA da API de RPC
+psql:supabase/tests/conflito_filiais.sql:947: NOTICE:  FIM conflito_filiais: 51 asserções, 0 falhas
+psql:supabase/tests/definer_sem_tenant.sql:489: NOTICE:  FIM definer_sem_tenant: 9 asserções, 0 falhas
+psql:supabase/tests/dev_destrutivo.sql:1760: NOTICE:  ✓ 2h o INSERT NORMAL de movimentação continua passando E derivando o estado (em_uso)
+psql:supabase/tests/dev_destrutivo.sql:1760: NOTICE:  FIM dev_destrutivo: 109 asserções, 0 falhas
+psql:supabase/tests/dominios_login.sql:108: NOTICE:  FIM dominios_login: 16 asserções, 0 falhas
+psql:supabase/tests/empresa_no_acervo.sql:630: NOTICE:  FIM empresa_no_acervo: 22 asserções, 0 falhas
+psql:supabase/tests/empresa_no_vocabulario.sql:640: NOTICE:  FIM empresa_no_vocabulario: 16 asserções, 0 falhas
+psql:supabase/tests/escrita_atomica_ativos_anotacao.sql:613: NOTICE:  FIM escrita_atomica_ativos_anotacao: 16 asserções, 0 falhas
+psql:supabase/tests/escrita_por_empresa.sql:782: NOTICE:  FIM escrita_por_empresa: 55 asserções, 0 falhas
+psql:supabase/tests/f34_triagem_reserva.sql:416: NOTICE:  FIM f34_triagem_reserva: 21 asserções, 0 falhas
+psql:supabase/tests/f36_detentor.sql:412: NOTICE:  FIM f36_detentor: 18 asserções, 0 falhas
+psql:supabase/tests/f37_colaboradores_tipos.sql:459: NOTICE:  FIM f37_colaboradores_tipos: 26 asserções, 0 falhas
+psql:supabase/tests/f38_itens_com_ativo.sql:1070: NOTICE:  ✓ 14 nenhuma das 10 funções intocadas carrega marca da F38 no corpo
+psql:supabase/tests/f38_itens_com_ativo.sql:1070: NOTICE:  ✓ 11f as cinco funções novas são SECURITY INVOKER
+psql:supabase/tests/f38_itens_com_ativo.sql:1070: NOTICE:  FIM f38_itens_com_ativo: 51 asserções, 0 falhas
+psql:supabase/tests/f41_regularizacao.sql:805: NOTICE:  ✓ 13b exatamente 4 funções, sem SOBRECARGA
+psql:supabase/tests/f41_regularizacao.sql:805: NOTICE:  FIM f41_regularizacao: 26 asserções, 0 falhas
+psql:supabase/tests/f60_recorte.sql:616: NOTICE:  FIM f60_recorte: 17 asserções, 0 falhas
+psql:supabase/tests/f62_rollback.sql:238: NOTICE:  FIM f62_rollback: 4 asserções, 0 falhas
+psql:supabase/tests/f63_rollback.sql:172: NOTICE:  FIM f63_rollback: 5 asserções, 0 falhas
+psql:supabase/tests/f64_rollback.sql:198: NOTICE:  FIM f64_rollback: 5 asserções, 0 falhas
+psql:supabase/tests/f65_rollback.sql:214: NOTICE:  FIM f65_rollback: 5 asserções, 0 falhas
+psql:supabase/tests/f66_rollback.sql:178: NOTICE:  FIM f66_rollback: 6 asserções, 0 falhas
+psql:supabase/tests/f66b_rollback.sql:118: NOTICE:  FIM f66b_rollback: 5 asserções, 0 falhas
+psql:supabase/tests/f67_rollback.sql:185: NOTICE:  FIM f67_rollback: 7 asserções, 0 falhas
+psql:supabase/tests/f67b_rollback.sql:210: NOTICE:  FIM f67b_rollback: 9 asserções, 0 falhas
+psql:supabase/tests/f67c_rollback.sql:255: NOTICE:  FIM f67c_rollback: 11 asserções, 0 falhas
+psql:supabase/tests/f68_rollback.sql:166: NOTICE:  FIM f68_rollback: 7 asserções, 0 falhas
+psql:supabase/tests/f68b_equivalencia.sql:636: NOTICE:  FIM f68b_equivalencia: 15 asserções, 0 falhas
+psql:supabase/tests/f68b_rollback.sql:234: NOTICE:  FIM f68b_rollback: 9 asserções, 0 falhas
+psql:supabase/tests/forma_multiempresa.sql:250: NOTICE:  FIM forma_multiempresa: 8 asserções, 0 falhas
+psql:supabase/tests/fuso_do_negocio.sql:102: NOTICE:  FIM fuso_do_negocio: 5 asserções, 0 falhas
+psql:supabase/tests/import_fora_da_unidade.sql:405: NOTICE:  FIM import_fora_da_unidade: 14 asserções, 0 falhas
+psql:supabase/tests/import_substituir.sql:798: NOTICE:  FIM import_substituir: 32 asserções, 0 falhas
+psql:supabase/tests/imutabilidade_tenant.sql:333: NOTICE:  FIM imutabilidade_tenant: 9 asserções, 0 falhas
+psql:supabase/tests/integridade_alarme.sql:1094: NOTICE:  FIM integridade_alarme: 40 asserções, 0 falhas
+psql:supabase/tests/integridade_tenant.sql:641: NOTICE:  (medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: 18b536e3293b94f293b6cd376ffba4c1 (46 funções)
+psql:supabase/tests/integridade_tenant.sql:641: NOTICE:  FIM integridade_tenant: 24 asserções, 0 falhas
+psql:supabase/tests/isolamento_tenant.sql:1769: NOTICE:  FIM isolamento_tenant: 48 asserções, 0 falhas
+psql:supabase/tests/isolamento_viewer.sql:768: NOTICE:  FIM isolamento_viewer: 28 asserções, 0 falhas
+psql:supabase/tests/itens_extra.sql:163: NOTICE:  FIM itens_extra: 4 asserções, 0 falhas
+psql:supabase/tests/itens_quantidade.sql:266: NOTICE:  FIM itens_quantidade: 14 asserções, 0 falhas
+psql:supabase/tests/kit_motivo_da_empresa.sql:392: NOTICE:  FIM kit_motivo_da_empresa: 14 asserções, 0 falhas
+psql:supabase/tests/ledger_de_migracoes.sql:190: NOTICE:  FIM ledger_de_migracoes: 6 asserções, 0 falhas
+psql:supabase/tests/manutencao_fornecedor.sql:314: NOTICE:  FIM manutencao_fornecedor: 19 asserções, 0 falhas
+psql:supabase/tests/maquina_estados.sql:258: NOTICE:  FIM maquina_estados: 14 asserções, 0 falhas
+psql:supabase/tests/movimentacao_grade.sql:882: NOTICE:  FIM movimentacao_grade: 45 asserções, 0 falhas
+psql:supabase/tests/papeis_rls.sql:1328: NOTICE:  FIM papeis_rls: 77 asserções, 0 falhas
+psql:supabase/tests/pendencias_import_termo.sql:110: NOTICE:  FIM pendencias_import_termo: 5 asserções, 0 falhas
+psql:supabase/tests/pendencias_item.sql:235: NOTICE:  FIM pendencias_item: 15 asserções, 0 falhas
+psql:supabase/tests/reabrir_pendencia_item.sql:203: NOTICE:  FIM reabrir_pendencia_item: 4 asserções, 0 falhas
+psql:supabase/tests/restauracao.sql:585: NOTICE:  ✓ 3d o estado derivado pela máquina (em_estoque) coincide com o do backup
+psql:supabase/tests/restauracao.sql:585: NOTICE:  FIM restauracao: 20 asserções, 0 falhas
+psql:supabase/tests/seguranca_catalogo.sql:230: NOTICE:  FIM seguranca_catalogo: 9 asserções, 0 falhas
+psql:supabase/tests/storage_por_empresa.sql:569: NOTICE:  FIM storage_por_empresa: 36 asserções, 0 falhas
+psql:supabase/tests/storage_termo.sql:369: NOTICE:  FIM storage_termo: 15 asserções, 0 falhas
+psql:supabase/tests/termo_bloqueado.sql:165: NOTICE:  FIM termo_bloqueado: 7 asserções, 0 falhas
+psql:supabase/tests/transferencia_item.sql:425: NOTICE:  FIM transferencia_item: 18 asserções, 0 falhas
+psql:supabase/tests/transicoes_extra.sql:285: NOTICE:  FIM transicoes_extra: 13 asserções, 0 falhas
+psql:supabase/tests/troca.sql:236: NOTICE:  FIM troca: 13 asserções, 0 falhas
+psql:supabase/tests/unicidade_por_empresa.sql:143: NOTICE:  FIM unicidade_por_empresa: 3 asserções, 0 falhas
+psql:supabase/tests/vocabulario_import.sql:473: NOTICE:  FIM vocabulario_import: 56 asserções, 0 falhas
+mutações ativas ..... 205
+em quarentena ....... 2 (declaradas, NÃO executadas)
+controle verde: 36 roteiro(s), nenhum ✗.
+205/205 detectadas pelo cenário nomeado · 161596 ms no total
+ 2026-11-30 19:05:45.250 UTC [1603] WARNING:  ✗ 15l nenhuma coluna empresa_id de tabela de public tem default (a escrita diz a empresa; derivada do catálogo, inclusive tabela futura) — com default: ativos (default '00000000-0000-4000-a000-000000000001'::uuid): 1 de 23 fora da regra
+ 2026-11-30 19:05:49.431 UTC [1653] WARNING:  ✗ 15l nenhuma coluna empresa_id de tabela de public tem default (a escrita diz a empresa; derivada do catálogo, inclusive tabela futura) — com default: motivos (default '00000000-0000-4000-a000-000000000001'::uuid): 1 de 23 fora da regra
+ 2026-11-30 19:06:14.606 UTC [2042] WARNING:  ✗ 15l nenhuma coluna empresa_id de tabela de public tem default (a escrita diz a empresa; derivada do catálogo, inclusive tabela futura) — com default: filiais (default empresa_legada()): 1 de 23 fora da regra
+ 2026-11-30 19:06:15.374 UTC [2049] WARNING:  ✗ 15l nenhuma coluna empresa_id de tabela de public tem default (a escrita diz a empresa; derivada do catálogo, inclusive tabela futura) — com default: f67c_sabotagem_default (default empresa_legada()): 1 de 24 fora da regra
+verificar	Testes (Vitest — funções puras e render de componente)	﻿2026-11-30T19:04:05.6059726Z ##[group]Run npm run test
+ ^[[32m✓^[[39m ^[[30m^[[43m puro ^[[49m^[[39m scripts/db/diff-tipos.test.mts ^[[2m(^[[22m^[[2m17 tests^[[22m^[[2m)^[[22m^[[32m 8^[[2mms^[[22m^[[39m
+ ^[[32m✓^[[39m ^[[30m^[[43m puro ^[[49m^[[39m scripts/smoke/deriva-migrations.test.mts ^[[2m(^[[22m^[[2m31 tests^[[22m^[[2m)^[[22m^[[32m 19^[[2mms^[[22m^[[39m
+^[[2m Test Files ^[[22m ^[[1m^[[32m286 passed^[[39m^[[22m^[[90m (286)^[[39m
