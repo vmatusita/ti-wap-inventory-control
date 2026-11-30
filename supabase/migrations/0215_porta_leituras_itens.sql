@@ -15,6 +15,13 @@
 --     composta.
 -- As consultas espelham as da fonte do operador (`fonte-operador.ts`), menos o COLABORADOR do lançamento, que não é
 -- selecionado.
+-- ⚠ O CATÁLOGO DE ITENS NAS DUAS `rel_*` (achado do roteiro de equivalência, `tests/f68b_equivalencia.sql`, antes de
+-- qualquer apply). `rel_saldo_itens_filiais` e `rel_mov_itens_filiais` (0143) são INVOKER e percorrem `public.itens`
+-- INTEIRO (o `cross join` dos níveis; o `from itens left join lancamentos`) — o recorte de filiais só limita os
+-- lançamentos. Para o operador quem corta o catálogo das outras empresas é a RLS de `itens`; aqui a auxiliar roda com o
+-- dono de `relatorio_publico_dados`, que passa por cima da RLS — sem o filtro abaixo, a sessão de A veria os itens de B
+-- (nome e grupo) com saldo zero. Os dois ramos filtram cada linha pelo item DA EMPRESA DA SESSÃO, e a ordem da função
+-- (o `with ordinality`) fica intacta.
 -- =====================================================================================================================
 
 set lock_timeout = '2s';
@@ -67,6 +74,8 @@ begin
                                       'ordem', r.ordem, 'total', r.total, 'estoque', r.estoque,
                                       'atrelados', r.atrelados, 'falta', r.falta) as j
               from public.rel_saldo_itens_filiais(p_recorte, v_ate) r
+             -- o catálogo DA EMPRESA (a função percorre `itens` inteiro; ver o cabeçalho)
+             where exists (select 1 from public.itens i where i.empresa_id = p_empresa and i.id = r.item_id)
              order by r.filial_id nulls first, r.grupo, r.ordem, r.item, r.item_id
              offset v_desde
              limit v_tam + 1) x;
@@ -83,7 +92,9 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('item_id', r.item_id, 'item', r.item, 'grupo', r.grupo, 'ordem', r.ordem,
                                                  'entradas', r.entradas, 'saidas', r.saidas) order by r.k), '[]'::jsonb)
       into v_linhas
-      from public.rel_mov_itens_filiais(p_recorte, v_de, v_ate) with ordinality as r(item_id, item, grupo, ordem, entradas, saidas, k);
+      from public.rel_mov_itens_filiais(p_recorte, v_de, v_ate) with ordinality as r(item_id, item, grupo, ordem, entradas, saidas, k)
+     -- o catálogo DA EMPRESA (a função percorre `itens` inteiro; ver o cabeçalho)
+     where exists (select 1 from public.itens i where i.empresa_id = p_empresa and i.id = r.item_id);
     return jsonb_build_object('linhas', v_linhas, 'proximo', 'null'::jsonb);
   end if;
 

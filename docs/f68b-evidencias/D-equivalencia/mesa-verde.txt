@@ -1,0 +1,17 @@
+# f68b_equivalencia.sql na mesa PGlite (cadeia até a 0217, com a 0215 corrigida) — 2026-11-30T17:28Z
+   ✓ E1 estado atual, as-of, lote de ativos e anotações: a porta = o operador (jsonb, mesma ordem), com id de B no lote (0 de 5 conferidos)
+   ✓ E2 chamados, retornos, devoluções ao fornecedor e envios à manutenção: a porta = o operador (0 de 4 conferidos)
+   ✓ E3 séries mensal e curta, por motivo e resumo: a porta = o operador (a ordem da função) (0 de 4 conferidos)
+   ✓ E4 as três tabelas do período e o total delas: a porta = o operador (data, created_at, id desc) (0 de 6 conferidos)
+   ✓ E5 estornos de movimentação e lançamentos que estornam: a porta = o operador (0 de 2 conferidos)
+   ✓ E6 itens (mínimos, saldo, movimentação, frescor, observações, lançamentos): a porta = o operador (0 de 6 conferidos)
+   ✓ E7 filial (a de B não aparece), filiais e tipos de item: a porta = o operador (0 de 4 conferidos)
+   ✓ E8 a página: a 2ª página da porta (keyset e offset, tamanho pequeno, pelo cursor proximo) = a do operador (0 de 14 conferidos)
+   ✓ E8b o cursor proximo existe onde há mais linhas (uuid no keyset, inteiro no offset) e a página seguinte difere (0 de 10 conferidos)
+   ✓ E9 as mesmas leituras com UMA filial de A (as duas) em vez do Consolidado: a porta = o operador (0 de 62 conferidos)
+   ✓ E10 âncora: no Consolidado cada pedido tem linha na fixture (a de B, não) — a igualdade não é vazio = vazio (0 de 29 conferidos)
+   ✓ E10b a filial de B pelo slug devolve lista vazia à sessão de A (a porta e o operador) (0 de 1 conferidos)
+   ✓ E10c o lote de 8 ids (2 de B) devolve só os 6 de A, e nenhum linha tem pessoa (0 de 1 conferidos)
+   ✓ E10d nenhuma resposta da porta carrega o nome de uma pessoa da fixture (colaborador, setor) (0 de 107 conferidos)
+   FIM f68b_equivalencia: 14 asserções, 0 falhas
+roteiros: 1 · ✓ 14 · ✗ 0 · erros 0 · 1.4s

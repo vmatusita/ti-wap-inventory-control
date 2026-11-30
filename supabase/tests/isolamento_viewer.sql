@@ -559,12 +559,23 @@ begin
          where l ->> 'slug' = 'f65-f68b-b') <> 0),
       ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_saldo_itens', jsonb_build_object('ate', current_date::text)) -> 'linhas') l
          where (l ->> 'filial_id')::int = (v_fb ->> 'filiais')::int) <> 0),
-      -- o controle: o consolidado de A traz o ativo de A
+      -- o CATÁLOGO de itens de B (saldo zero) não aparece no saldo nem na movimentação de itens de A: as duas rel_* de
+      -- itens percorrem `itens` inteiro, e na porta não há RLS para cortá-lo — quem corta é o filtro da auxiliar (o achado
+      -- do roteiro de equivalência, antes de qualquer apply)
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_saldo_itens', jsonb_build_object('ate', current_date::text)) -> 'linhas') l
+         where (l ->> 'item_id')::int = (v_fb ->> 'itens')::int) <> 0),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_mov_itens', v_per) -> 'linhas') l
+         where (l ->> 'item_id')::int = (v_fb ->> 'itens')::int) <> 0),
+      -- o controle: o consolidado de A traz o ativo de A, e o item de A no saldo e na movimentação
       ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_estado_atual', '{}'::jsonb) -> 'linhas') l
-         where l ->> 'id' = v_fa ->> 'ativos') <> 1)
+         where l ->> 'id' = v_fa ->> 'ativos') <> 1),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_saldo_itens', jsonb_build_object('ate', current_date::text)) -> 'linhas') l
+         where (l ->> 'item_id')::int = (v_fa ->> 'itens')::int) < 1),
+      ((select count(*) from jsonb_array_elements(pg_temp.f68_dados(v_t_a, v_slug_a, 'ler_mov_itens', v_per) -> 'linhas') l
+         where (l ->> 'item_id')::int = (v_fa ->> 'itens')::int) <> 1)
     ) as t(ruim) where ruim;
-  if pg_temp.assert_zero_de('V18 o Consolidado de A não soma linha nem filial de B (estado atual, as-of, resumo, filiais, saldo); o ativo de A está lá',
-       v_cnt, 6) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('V18 o Consolidado de A não soma linha nem filial de B (estado atual, as-of, resumo, filiais, saldo) nem o catálogo de itens de B (saldo, movimentação); o ativo e o item de A estão lá',
+       v_cnt, 10) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ==========================================================================
   -- V6 — revogada, vencida, encerrada
