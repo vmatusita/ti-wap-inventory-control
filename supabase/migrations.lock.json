@@ -214,6 +214,7 @@
     "0209_porta_sessoes.sql": "7233cc32fcd70f809e260ac0494a7d388d1825e93b946b9af52120938bb39f47",
     "0210_porta_tentativas.sql": "83a74c337b2fe9c736919ec198cce0ef76f734fefee9b3f9a8d644e0e6bb3d07",
     "0211_porta_gestao_senhas.sql": "3ac5f4e4fb5946a18bc84c7dda6c0502952bbaa127c2f2022099c94ff5130945",
-    "0212_porta_publica.sql": "4d7bb4fc87236133c2c53f8a19fd6acfe98a321c353115bd42ec0bf16018c3cf"
+    "0212_porta_publica.sql": "4d7bb4fc87236133c2c53f8a19fd6acfe98a321c353115bd42ec0bf16018c3cf",
+    "0213_porta_leituras_ativos.sql": "f55341e75a5036b163000c86e4d75968819348f2f7563fcbb85d5fd1cd14056f"
   }
 }
