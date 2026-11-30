@@ -2209,6 +2209,10 @@ revoke execute on function public.relatorio_publico_dados(text, text, text, json
   APP E BANCO é o que importa:** o app da v1.76.0 fala SÓ pelas funções que o arquivo derruba. Por isso **PRIMEIRO o revert
   do PR de código e o deploy** (o app volta à v1.75.0, que usa o service role e `registrar_tentativa_senha`, que a F68
   deixou de pé), e **DEPOIS** o `F68-desfaz.sql`, inteiro, pelo `execute_sql`. O ledger fica.
+- **Desde a F68B (30/11/2026):** com a F68B no lugar, ela sai PRIMEIRO — o revert do PR de código da F68B e o deploy, o
+  `F68B-desfaz.sql` (recria o contador antigo que a `0217` contraiu e devolve `relatorio_publico_dados` à `0212`; ver o
+  Anexo F68B) — e só então os passos acima. O `F68-desfaz.sql` tem uma GUARDA no topo: com as auxiliares de leitura de pé
+  ou sem `registrar_tentativa_senha`, ele recusa rodar (`55000`) antes de derrubar qualquer coisa.
 - **Ensaio:** `supabase/tests/f68_rollback.sql` no CI, e a inclusão do `\ir ../rollback/F68-desfaz.sql` IMEDIATAMENTE
   antes do `F67C-desfaz.sql` em cada roteiro de rollback F62–F67C (as travas de ordem em `rollback-f6x.test.ts`;
   completude em `rollback-f68.test.ts`).

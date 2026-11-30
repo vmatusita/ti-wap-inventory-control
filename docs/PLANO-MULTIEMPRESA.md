@@ -1533,8 +1533,8 @@ dono de `relatorio_publico_dados`), a sessão de A via os itens de B (nome, grup
   ⟨MEDIR-F68B⟩ as contagens finais de arquivos e casos de teste, a paridade do catálogo depois da contração (113 funções
   de tipo, 39 relações, se a medição confirmar) e o resultado das 13 checagens.
 
-**Pronto quando — o estado.** Código congelado e commitado na branch `f68b-ao-vivo-pela-porta` (12 commits sobre a
-`main`); nada aplicado em banco vivo até a escrita desta ficha. ⟨MEDIR-F68B⟩ as datas e horas dos applies `0213`–`0216` no
+**Pronto quando — o estado.** ⟨MEDIR-F68B⟩ o SHA de código congelado e o número de commits da branch `f68b-ao-vivo-pela-porta`;
+nada aplicado em banco vivo até a escrita desta ficha. ⟨MEDIR-F68B⟩ as datas e horas dos applies `0213`–`0216` no
 ensaio e em produção, o merge e o deploy, a prova com a senha de prova (aberta, usada, `encerrar`, revogada, contada), o
 apply da `0217` e a Parte B do `saude.yml`.
 

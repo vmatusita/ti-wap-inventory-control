@@ -299,9 +299,10 @@ relatório, como nos gerados (decisão 7 da F68) — declarado em "o que este re
     peças, e as encontra de pé) → os anteriores. Idempotente nos dois estados (só a expansão; expansão + contração).
 13. **A contração no app e no ambiente.** `view-cookie.ts` sai; o proxy deixa de apagar o `wap_view` (nenhum é válido
     desde 20/11; o órfão morre sozinho, e nada o lê). `VIEW_SESSION_SECRET` sai do `.env.example`, da linha 52 do `ci.yml`,
-    do `README.md:26` e do comentário de `medir.mjs` (vira passado). **Fica** na lista de chaves sensíveis de
-    `observabilidade-linha.test.ts:295`: ali é um NOME de exemplo para a redação (não depende de a variável existir) — tirar
-    não muda nada e enfraqueceria a cobertura da regex; a trava de mesa da contração isenta só esse arquivo, por nome.
+    do `README.md:26`, do comentário de `medir.mjs` (vira passado) e da lista de chaves sensíveis de
+    `observabilidade-linha.test.ts` (como a ordem pede). *(Corrigido na revisão adversarial, 30/11: o plano o mantinha lá
+    como exemplo da redação, com um motivo falso — `MS_CLIENT_SECRET`, no mesmo caso, já exercita o mesmo ramo da regex.
+    A trava de mesa da contração ficou SEM exceção.)*
     Na Vercel: `vercel env ls` (só NOMES) e `vercel env rm VIEW_SESSION_SECRET <ambiente>` onde existir; sem CLI ou sem
     permissão, o comando no topo do relatório. `INVENTARIO-CREDENCIAIS.md` registra a saída.
 14. **O `ViewerAutoRefresh` e a memória do "Ao vivo".** Ele sai de `(app)` e vive em `/r/**`, com o comportamento da F50
@@ -380,7 +381,10 @@ catálogo, smoke e conferidor limpos → merge → régua igual e prova com a se
 
 ## 9. O SHA de código congelado
 
-*(preenchido na Frente G, passo 3: o último commit que toca `src/**`, `scripts/**` ou `supabase/**`.)*
+**`4b190965`** (30/11/2026) — `fix(f68b): a revisão adversarial …`, o último commit que toca `src/**`, `scripts/**` ou
+`supabase/**`. Depois dele, só `docs/**` e `CHANGELOG.md` (salvo o que o CI ou o apply pedirem — declarado no relatório).
+Na mesa, nesse SHA: vitest 286 arquivos / 9.202 casos; `lint`, `typecheck`, `build`, `contraste` e `verificar:actions`
+limpos; a mesa PGlite com 69 roteiros, 1.424 ✓ e só os 9 ✗ de ambiente conhecidos; as oito mutações da fase detectadas.
 
 ---
 

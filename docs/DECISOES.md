@@ -14504,8 +14504,9 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
     sistema, e a chave é um IP — guardar IP sem finalidade contraria a minimização; a disciplina da F63 é para valor VIVO
     sobrescrito. O rollback recria as duas como a `0025` (tabela vazia).
 13. **A contração no app**: `view-cookie.ts` e o tratamento do `wap_view` saem (o proxy só faz o 308); `VIEW_SESSION_SECRET`
-    sai do `.env.example`, da linha 52 do `ci.yml`, do `README.md` e do comentário de `medir.mjs`. **Fica** como NOME de
-    exemplo em `observabilidade-linha.test.ts` (a regex de redação; não depende de a variável existir). Na Vercel:
+    sai do `.env.example`, da linha 52 do `ci.yml`, do `README.md`, do comentário de `medir.mjs` e da lista de exemplos de
+    `observabilidade-linha.test.ts` (a revisão adversarial derrubou o motivo para mantê-lo lá: `MS_CLIENT_SECRET` cobre o
+    mesmo ramo da regex; a trava da contração ficou sem exceção). Na Vercel:
     ⟨MEDIR-F68B⟩ o resultado de `vercel env rm` (ou o comando no topo do relatório).
 14. **`ViewerAutoRefresh`** vive em `/r/**` (60 s, pausa em aba oculta, um refresh ao voltar), com teste de interação; a
     memória do "Ao vivo" monta o endereço da PORTA. O contador da porta só pesa em `abrir` — o refresh não tranca a porta.
@@ -14541,6 +14542,42 @@ expansão) e `0217` (a contração); evidência em `docs/f68b-evidencias/`; rela
   commit da `0213` (a mensagem do commit da `0217` o declara). A versão (`chore`) e os documentos vêm depois do código.
 - **(d) O PR em rascunho** recebeu só o primeiro push (as travas vermelhas); o resto foi agrupado até o código congelado,
   pela cota de CI.
+- **(c′) Os catálogos da contração entraram ANTES da `0217`** (no commit das travas de catálogo/rollback/censos, três
+  commits antes do commit da `0217`), não "no mesmo commit da `0217`" como o §6.12 do plano dizia: os CI dos commits
+  intermediários ficariam vermelhos (a 1a, as listas de mão dupla, a 5c e o `db:types:diff`). Declarado, sem reescrever
+  histórico (nada de push forçado); o rollback da fase é o revert do PR inteiro, nunca de um commit isolado.
+- **(e) A revisão adversarial** (cinco revisores opus em contexto limpo, lendo pelo SHA `1a279c17`, contra o plano e os 26
+  critérios, e um cético opus para os altos). **Dois altos**, ambos mantidos pelo cético (um rebaixado a médio), e
+  corrigidos: a V14 comparava vazio com vazio em chamados, envios e estornos (a fixture de B não tinha a linha) — agora B tem
+  o estorno da saída, o envio com chamado e o estorno de item, com o controle positivo de A em cada pedido (17 casos); a V15
+  não isolava a vencida nem a encerrada (eram da senha revogada) — agora são de uma senha ATIVA, vivas antes (9 casos).
+  Provado na mesa: sem o filtro de empresa nos estornos (movimentação e item) a V14 cai; com o vencimento ignorado só nos
+  `ler_*` a V15 cai (`f68b-evidencias/F-sabotagens/V14-*`, `V15-*`). **Médios corrigidos:** a fronteira cegável por um
+  `export type` sem aspas antes de um import de runtime (o token temperado + o guarda do próprio teste, mais: nenhum import
+  local sem resolver, a lista da montagem fechada contra o disco, `createClient` só em `publico.ts`); a equivalência de ponta
+  a ponta sem o caminho rápido (o período PADRÃO do ao vivo, terminando hoje, entrou); o período a partir de 01/01/1900
+  derrubava a página da porta (o período anterior sai da faixa; a fonte da porta aproxima pela borda — não há linha fora da
+  faixa nos dois bancos, conferido por booleano); a filial DESATIVADA da empresa dava 404 (agora resolve como no operador);
+  a régua `--porta` comparava "Tudo × faixa" em caminhos de código diferentes (os dois pedidos de estado saem da comparação
+  e viram a soma informativa; os pedidos sem medição são listados); a fonte da porta sem teste de comportamento
+  (`fonte-porta.test.ts`, 11 casos, com o laço parando na página vazia e lançando no cursor parado); o `F68-desfaz.sql` sem
+  guarda (agora recusa rodar com a F68B de pé, `55000`; o Anexo F68 do RUNBOOK diz a ordem); o `f68b_rollback.sql` com a
+  régua das peças autorreferente e sem o estado só-expansão (rb7: as peças contra a PRÓPRIA `0025`; rb8: o só-expansão,
+  com uma linha fictícia no contador que o desfaz não toca). **Baixos corrigidos:** a 4c cobre a projeção; a `0217` em
+  `REMOCOES_AUTORIZADAS`; a contagem exata das chamadas de `publico.ts`; o `ViewerAutoRefresh` coalescendo também o tique e
+  a volta à aba; a trava do `FilialTabs` só com slug e nome; os documentos vencidos; a régua sempre encerrando a sessão; os
+  `ids` obrigatórios e o `depois_de` com o tipo do pedido (V17 com 19 casos); a fixture da equivalência com a filial
+  desativada, o mesmo código de motivo nas duas empresas e a ordem dos tipos de item do operador (E10e nova; as três
+  sabotagens acusadas, `F-sabotagens/G2–G4`). **Declarados, sem mudança:** a função as-of calcula colaborador/setor por
+  dentro (a auxiliar não os seleciona — "o que NÃO prova"); o operador encadeia três promessas do recorte em vez de uma
+  (a leitura de `filiais` do Consolidado é memoizada por request e, com uma filial, não há leitura — nenhuma ida ao banco a
+  mais); a evidência da régua da branch foi tirada com a árvore suja (refeita no SHA congelado, na Frente G).
+- **(f) A `0216` também corrigida no lugar** pela revisão (os `ids` obrigatórios, o `depois_de` por pedido, a ordem dos
+  tipos de item), como a `0215`: nenhuma das duas chegou a banco nenhum (a sonda de efeito e o ledger de 30/11), e a trava
+  foi regravada por `--regravar-alterada`.
+- **(g) `VIEW_SESSION_SECRET` saiu também da lista de exemplos de `observabilidade-linha.test.ts`**, como a ordem pede: o
+  motivo do plano para mantê-lo lá era falso (`MS_CLIENT_SECRET` cobre o mesmo ramo da regex); a trava da contração ficou
+  sem exceção.
 
 ⟨MEDIR-F68B⟩ a revisão adversarial, o SHA congelado, o CI, o apply no ensaio e em produção, a prova com a senha de prova, a
 contração, a Parte B e a pendência da Vercel — completados no fechamento.
