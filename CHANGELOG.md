@@ -6,6 +6,30 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 01/12/2026 — F69 · Identidade e governança de contas por empresa (com as contas dev ainda em `membros`) ✅
+
+Fase **F69** (**v1.78.0**) · **com migrations `0218`–`0222` (a expansão: a tabela de domínios por empresa, as leituras de
+conta por empresa, o vínculo pelo convite, a leitura de perfis por colega e o gatilho de conta nova lendo a tabela) e
+`0223` (a contração: o gatilho cria só o perfil)** — **nenhuma linha existente muda; as únicas linhas escritas são os três
+domínios da WAP; a única policy tocada é a leitura de `profiles`** · sem dependência nova. A porta de entrada de gente
+passou a ser POR EMPRESA, e o segundo módulo que lia pessoas por fora da RLS (`queries/admin.ts`) passou a ler só a empresa
+de quem opera, sem enumerar o projeto Auth. Plano em [`docs/PLAN-F69.md`](docs/PLAN-F69.md), ata em
+[`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-01 · F69), relatório em [`docs/RELATORIO-F69.md`](docs/RELATORIO-F69.md).
+
+- 🌐 **Os domínios de login são dado:** `empresa_dominios` (a WAP com os três de hoje), o casamento por sufixo exato com o
+  `@`, sem curinga, numa função só; o gatilho não tem mais domínio escrito no corpo (trava TS↔SQL `dominios-sql.test.ts`).
+- 🤝 **O vínculo nasce do convite**, na empresa do convite, com o domínio DAQUELA empresa (`vincular_conta`); depois da
+  contração, a conta que nasce por fora do convite (inclusive por cadastro público) não tem vínculo e não lê nada.
+- 🔑 **A conta compartilhada** (decisões 01/12-1 e 01/12-2 do Johnny): convidar quem já tem conta em outra empresa vincula
+  sem link; o link de acesso dessa conta só a plataforma gera; desativar vale na empresa, e o bloqueio de login do Auth só
+  entra quando a conta fica sem vínculo ativo em empresa nenhuma; a troca de e-mail segue a regra de apagar e encerrar.
+- 🧭 **`queries/admin.ts` por empresa:** toda função recebe a empresa, sem default; e-mail, último acesso e bloqueio pelas
+  funções do banco (`contas_da_empresa`, `conta_por_email`); as senhas sem o client administrativo, com o formato;
+  `fronteira-admin.test.ts` nasce allow-list.
+- 👥 **A leitura de perfis por colega:** quem lê é membro ativo; quem é lido é colega (o desativado continua legível).
+- ✅ **Nada muda para quem opera a WAP:** a lista de usuários igual por hash, a leitura de perfis igual conta a conta, as
+  outras 61 policies byte a byte, as 13 checagens nos números travados.
+
 ## 30/11/2026 — F68B · O relatório ao vivo pela porta (a mesma montagem, sem nome de pessoa) ✅
 
 Fase **F68B** (**v1.77.0**) · **com migrations `0213`–`0216` (a expansão: três funções de leitura e `relatorio_publico_dados`
