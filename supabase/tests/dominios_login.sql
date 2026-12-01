@@ -42,17 +42,26 @@ declare
   v_cfg    text;
   v_emp_b  uuid;
   v_ids    uuid[] := '{}';
+  v_ids_txt text[];
 begin
   -- D0 — o corpo vivo, do catálogo (o gêmeo de banco da trava de mesa dominios-sql.test.ts)
   select p.prosrc, coalesce(array_to_string(p.proconfig, ','), '')
     into v_src, v_cfg
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'handle_new_user';
-  if v_src is not null and v_src !~* '\milike\M' and v_src !~* '@[a-z0-9-]+(\.[a-z0-9-]+)+'
+  -- a LISTA FECHADA de literais (a mesma de dominios-sql.test.ts): a mensagem, as duas chaves do metadado e o vazio — o
+  -- domínio não volta nem partido ('%@wap' || '.ind.br') nem como regex (~* '@wap\.ind\.br$'); e nenhum casamento por
+  -- padrão (like, ilike, similar to, ~) nem concatenação (||)
+  select coalesce(array_agg(distinct replace(m[1], '''''', '''') order by replace(m[1], '''''', '''')), '{}')
+    into v_ids_txt
+    from regexp_matches(coalesce(v_src, ''), '''((?:[^'']|'''')*)''', 'g') as m;
+  if v_src is not null and v_src !~* '\m(i?like|similar\s+to)\M' and strpos(v_src, '~') = 0 and strpos(v_src, '||') = 0
+     and v_ids_txt = array['', 'Login restrito aos domínios de e-mail aceitos por uma empresa do sistema.', 'nome', 'sobrenome']
      and v_src ~ 'public\.empresa_dominios' and v_cfg = 'search_path=""' then
-    v_ok := v_ok + 1; raise notice '✓ D0 o handle_new_user vivo não tem domínio literal nem ilike, lê empresa_dominios e tem search_path vazio';
+    v_ok := v_ok + 1; raise notice '✓ D0 o handle_new_user vivo tem só os literais da lista fechada, não casa por padrão nem concatena, lê empresa_dominios e tem search_path vazio';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ D0 o handle_new_user vivo cita domínio literal/ilike ou não lê a tabela (proconfig %)', v_cfg;
+    v_falhas := v_falhas + 1; raise warning '✗ D0 o handle_new_user vivo foge da lista fechada de literais, casa por padrão/concatena ou não lê a tabela (literais %, proconfig %)',
+      array_length(v_ids_txt, 1), v_cfg;
   end if;
 
   -- D1 — a lista da WAP é a de hoje, exatamente

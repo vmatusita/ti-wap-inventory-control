@@ -16,11 +16,17 @@ import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email'
 //   2. a ÂNCORA certa: quem define o gatilho é `create or replace function public.handle_new_user`; a âncora ingênua
 //      `function public.handle_new_user` casa também com os `revoke all on function public.handle_new_user()` da 0038, da
 //      0041 e da 0057, que NÃO redefinem nada (a armadilha da ficha F69);
-//   3. o corpo VIGENTE (a última redefinição, resolvida pelo `corpo-vigente.mjs`) não tem domínio literal nem `ilike`, e
-//      lê a tabela.
+//   3. o corpo VIGENTE (a última redefinição, resolvida pelo `corpo-vigente.mjs`) lê a tabela e tem uma LISTA FECHADA
+//      de literais (a mensagem de recusa, as duas chaves do metadado e o texto vazio) — e nenhum operador de casamento
+//      por padrão (`like`, `ilike`, `similar to`, `~`) nem concatenação (`||`). A revisão adversarial da F69 mostrou que
+//      proibir só "`ilike` e `@dominio.tld` contíguo" deixava o domínio voltar partido (`'%@wap' || '.ind.br'`) ou como
+//      regex (`~* '@wap\.ind\.br$'`): a lista fechada pega as duas formas, e qualquer outra que ainda não se imaginou.
 //
-// A metade de BANCO (no CI) é `supabase/tests/dominios_login.sql`: D0 (o `prosrc` vivo sem domínio literal, citando a
-// tabela) e D1 (a tabela = os três da legada).
+// O seed da legada pode vir de MAIS de uma migration (até a F70, acrescentar um domínio é migration nova — RUNBOOK, Anexo
+// F69): a trava soma o que todas semeiam para a legada.
+//
+// A metade de BANCO (no CI) é `supabase/tests/dominios_login.sql`: D0 (o `prosrc` vivo com a mesma lista fechada,
+// citando a tabela) e D1 (a tabela = os três da legada).
 
 const RAIZ = process.cwd()
 const PASTA = join(RAIZ, 'supabase', 'migrations')
@@ -60,10 +66,18 @@ function semeadosParaALegada(): { arquivo: string; dominios: string[] }[] {
 }
 
 describe('os domínios de login: o TS espelha o seed da WAP', () => {
-  it('existe UMA migration que semeia empresa_dominios para a legada, com os MESMOS domínios do TS', () => {
+  it('as migrations que semeiam empresa_dominios para a legada somam EXATAMENTE os domínios do TS', () => {
     const seeds = semeadosParaALegada()
-    expect(seeds.map((s) => s.arquivo), 'nenhuma (ou mais de uma) migration semeia empresa_dominios para a legada').toHaveLength(1)
-    expect([...seeds[0].dominios].sort()).toEqual([...DOMINIOS_OPERADOR].sort())
+    expect(seeds.length, 'nenhuma migration semeia empresa_dominios para a legada').toBeGreaterThan(0)
+    expect(seeds[0].arquivo).toBe('0218_empresa_dominios.sql')
+    const soma = [...new Set(seeds.flatMap((s) => s.dominios))].sort()
+    expect(soma).toEqual([...new Set(DOMINIOS_OPERADOR)].sort())
+  })
+
+  it('nenhuma migration APAGA domínio da legada por fora (a soma acima só vale se ninguém tira)', () => {
+    for (const { arquivo, sql } of MIGRATIONS) {
+      expect(semComentario(sql), `${arquivo} apaga/altera empresa_dominios`).not.toMatch(/(delete\s+from|update)\s+public\.empresa_dominios\b/i)
+    }
   })
 
   it('cada domínio do TS começa com @, é minúsculo e só tem [a-z0-9.-] depois dele (a forma do CHECK da tabela)', () => {
@@ -91,12 +105,49 @@ describe('o gatilho handle_new_user: a âncora e o corpo vigente', () => {
     expect(arquivo).toBe(certa[certa.length - 1])
   })
 
-  it('o corpo vigente não tem domínio literal nem ilike, e lê a tabela empresa_dominios', () => {
+  // A lista FECHADA de literais do corpo (entre os `$$`): a mensagem de recusa, as duas chaves do metadado e o vazio.
+  // Literal novo no gatilho é decisão: entra aqui E no D0 de dominios_login.sql, com o motivo.
+  const LITERAIS_PERMITIDOS = [
+    'Login restrito aos domínios de e-mail aceitos por uma empresa do sistema.',
+    'nome',
+    'sobrenome',
+    '',
+  ]
+  const corpo = () => {
     const { sql } = corpoVigente('public.handle_new_user', RAIZ)
-    const codigo = semComentario(lf(sql))
-    expect(codigo, 'ilike no corpo vigente do handle_new_user').not.toMatch(/\bilike\b/i)
-    expect(codigo, 'domínio literal no corpo vigente do handle_new_user').not.toMatch(/@[a-z0-9-]+(\.[a-z0-9-]+)+/i)
-    for (const d of DOMINIOS_OPERADOR) expect(codigo).not.toContain(d.slice(1))
+    const m = /\$\$([\s\S]*)\$\$/.exec(lf(sql))
+    expect(m, 'o corpo vigente do handle_new_user não está entre $$').not.toBeNull()
+    return semComentario(m![1])
+  }
+  const literais = (codigo: string) => [...codigo.matchAll(/'((?:[^']|'')*)'/g)].map((x) => x[1].replace(/''/g, "'"))
+
+  it('o corpo vigente lê a tabela empresa_dominios e tem SÓ os literais da lista fechada', () => {
+    const codigo = corpo()
     expect(codigo).toMatch(/\bpublic\.empresa_dominios\b/)
+    expect(new Set(literais(codigo))).toEqual(new Set(LITERAIS_PERMITIDOS))
+    for (const d of DOMINIOS_OPERADOR) expect(codigo).not.toContain(d.slice(1))
+  })
+
+  it('o corpo vigente não casa por padrão (like, ilike, similar to, ~) nem concatena texto (||)', () => {
+    const codigo = corpo()
+    expect(codigo).not.toMatch(/\b(i?like|similar\s+to)\b/i)
+    expect(codigo).not.toMatch(/~/)
+    expect(codigo).not.toMatch(/\|\|/)
+  })
+
+  // a régua da lista fechada contra as formas que a revisão achou (o domínio partido, a regex, o like): cada uma reprova
+  it.each([
+    ["or lower(new.email) like '%@wap' || '.ind.br'"],
+    ["or new.email ~* '@wap\\.ind\\.br$'"],
+    ["or new.email ~ '@wap[.]ind[.]br$'"],
+    ["or new.email similar to '%@(wap).ind.br'"],
+  ])('a lista fechada reprova a sabotagem %s', (sabotagem) => {
+    const codigo = corpo().replace('then\n    raise exception', `${sabotagem}\n  then\n    raise exception`)
+    const passaria =
+      [...new Set(literais(codigo))].every((l) => LITERAIS_PERMITIDOS.includes(l)) &&
+      !/\b(i?like|similar\s+to)\b/i.test(codigo) &&
+      !/~/.test(codigo) &&
+      !/\|\|/.test(codigo)
+    expect(passaria).toBe(false)
   })
 })

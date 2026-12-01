@@ -4458,6 +4458,87 @@ const F69_IDENTIDADE = [
     ),
     prova: provaMarca('public.contas_da_empresa(uuid)'),
   },
+  // Revisão adversarial da F69 (01/12/2026): cinco mutações para asserções que nasceram da revisão — cada uma medida
+  // DETECTADA na mesa PGlite antes do push (docs/f69-evidencias/E-mutacoes/). A sexta candidata — tirar a guarda do cargo
+  // dev do vínculo — NÃO acorda o I12, medido: a segunda linha é definir_vinculos_usuario → exigir_gestao_de, que recusa
+  // (42501) alvo dev a quem não é dev da empresa. Mutação equivalente não entra no lote.
+  {
+    id: 'f69-vinculo-aceita-conta-da-plataforma',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['I13b'],
+    porque:
+      'O vínculo aceita a conta da PLATAFORMA pedida por um administrador comum: a plataforma vira membro de B, conta como "outro administrador ativo" de B e vira "conta de outra empresa" para a WAP (o dev da WAP perde apagar, encerrar sessões e trocar o e-mail dela).',
+    sql: mutarFuncaoSemReplace(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      `  if exists (select 1 from public.plataforma_admins pa where pa.profile_id = p_alvo) and not public.e_plataforma() then`,
+      `  if false then  ${MARCA}`,
+      'f69-vinculo-aceita-conta-da-plataforma',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f69-tinha-do-vinculo-ignora-situacao',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'ban-sem-resposta-certa',
+    derruba: ['I11b'],
+    porque:
+      'O "tinha vínculo ativo" do vínculo passa a contar a membership DESATIVADA: a conta banida (sem vínculo ativo em lugar nenhum) que é vinculada em B nunca tem o ban tirado — a pessoa recebe o acesso e não consegue entrar (contra a 01/12-2).',
+    sql: mutarFuncaoSemReplace(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      `                      where m.profile_id = p_alvo and m.ativo and p.excluido_em is null);
+  v_outra`,
+      `                      where m.profile_id = p_alvo and p.excluido_em is null);  ${MARCA}
+  v_outra`,
+      'f69-tinha-do-vinculo-ignora-situacao',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f69-tem-outra-empresa-forjado',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'conta-compartilhada-escondida',
+    derruba: ['I4'],
+    porque:
+      'A busca por e-mail esconde que a conta é também de outra empresa (o lado de banco da sabotagem E): o convite em B de uma conta de A deixa de vincular sem link, e o link de recuperação de uma conta compartilhada passa a ser gerado.',
+    sql: mutarFuncaoSemReplace(
+      'public.conta_por_email(uuid, text)',
+      `           exists (select 1 from public.membros o where o.profile_id = v_id and o.empresa_id <> p_empresa),`,
+      `           false,  ${MARCA}`,
+      'f69-tem-outra-empresa-forjado',
+    ),
+    prova: provaMarca('public.conta_por_email(uuid, text)'),
+  },
+  {
+    id: 'f69-janela-sem-nascimento',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'excecao-de-janela-eterna',
+    derruba: ['E4'],
+    porque:
+      'A "membership do gatilho" deixa de exigir que tenha nascido com o perfil: depois da contração, reconvidar em menos de 10 minutos uma conta convidada como operador sem filial reescreve o cargo — o caso da janela vira uma porta permanente.',
+    sql: mutarFuncaoSemReplace(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      `    if not (v_nasceu = v_perfil and v_papel = 'operador' and v_ativo and v_ultimo is null`,
+      `    if not (true and v_papel = 'operador' and v_ativo and v_ultimo is null  ${MARCA}`,
+      'f69-janela-sem-nascimento',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f69-perfis-so-de-ativos',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'autor-ilegivel',
+    derruba: ['I25'],
+    porque:
+      'A leitura de perfis passa a mostrar só os colegas ATIVOS: o nome do autor que saiu da empresa (desativado ou com a conta apagada) some das movimentações, dos termos e da trilha antigos (o critério 9).',
+    sql: mutarFuncaoSemReplace(
+      'public.perfis_de_colegas()',
+      `   where m.empresa_id in (select public.empresas_do_membro())`,
+      `   where m.empresa_id in (select public.empresas_do_membro()) and m.ativo  ${MARCA}`,
+      'f69-perfis-so-de-ativos',
+    ),
+    prova: provaMarca('public.perfis_de_colegas()'),
+  },
 ]
 
 export const MUTACOES = [

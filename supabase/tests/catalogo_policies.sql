@@ -881,17 +881,18 @@ begin
     v_falhas := v_falhas + 1;
   end if;
 
-  -- 6a-ter — F69: a policy de SELECT das tabelas de `k_piso_colegas` (`profiles`) cita `perfis_de_colegas` e NÃO cita o piso
-  -- (`papel_atual`) nem a legada (`empresa_legada`): quem lê é o colega de empresa, não o cargo mais forte em alguma.
+  -- 6a-ter — F69: a policy de SELECT das tabelas de `k_piso_colegas` (`profiles`) é EXATAMENTE `id = any (array (select
+  -- perfis_de_colegas()))` — sem o piso (`papel_atual`), sem a legada: quem lê é o colega de empresa, não o cargo mais forte.
   select count(*), coalesce(string_agg(nome, ', ' order by nome), '')
     into v_cnt, v_lista
     from unnest(k_piso_colegas) as nome
    where not exists (
      select 1 from pg_policies p
       where p.schemaname = 'public' and p.tablename = nome and p.cmd = 'SELECT'
-        and coalesce(p.qual, '') ilike '%perfis_de_colegas%'
-        and coalesce(p.qual, '') not ilike '%papel_atual%'
-        and coalesce(p.qual, '') not ilike '%empresa_legada%'
+        -- a FORMA exata (a revisão adversarial da F69: "cita perfis_de_colegas" aceitaria `exists (select 1 from
+        -- perfis_de_colegas())`, que lê TODOS os perfis): o próprio id dentro do conjunto dos colegas, nada além
+        and coalesce(p.qual, '') = '(id = ANY (ARRAY( SELECT perfis_de_colegas() AS perfis_de_colegas)))'
+        and p.with_check is null
    );
   if pg_temp.assert_zero_de(
        '6a-ter as policies de SELECT por colegas (' || array_length(k_piso_colegas, 1) ||

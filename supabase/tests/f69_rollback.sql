@@ -116,6 +116,16 @@ language sql as $f$
              coalesce((select string_agg(md5(t::text), '' order by t.id) from public.profiles t), ''))
 $f$;
 
+-- a forma EXATA da policy "leitura operador" de profiles (comando | papéis | permissiva | using | with check) — a régua
+-- INDEPENDENTE do rb1b: o texto que o Postgres devolve para a policy da 0187 (medido na cadeia até a 0217)
+create function pg_temp.f69_policy_perfis() returns text
+language sql as $f$
+  select coalesce((select p.polcmd::text || '|' || p.polroles::regrole[]::text || '|' || p.polpermissive::text || '|' ||
+                          coalesce(pg_get_expr(p.polqual, p.polrelid), '') || '|' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '')
+                     from pg_policy p
+                    where p.polrelid = 'public.profiles'::regclass and p.polname = 'leitura operador'), '(sem a policy)')
+$f$;
+
 -- o ANTES (a cadeia inteira, com a F69)
 select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_antes', pg_temp.f69_objetos()::text, true),
@@ -127,6 +137,7 @@ select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
 select set_config('f69rb.depois1', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_depois1', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.gatilho_da_0153', pg_temp.f69_gatilho_da_0153()::text, true),
+       set_config('f69rb.policy1', pg_temp.f69_policy_perfis(), true),
        set_config('f69rb.linhas_depois1', pg_temp.f69_linhas(), true);
 
 -- a régua INDEPENDENTE do gatilho (rb8): depois do desfaz, a conta nova @wap.ind.br nasce COM a membership operador ativa na
@@ -193,6 +204,7 @@ select set_config('f69rb.n_so_expansao', pg_temp.f69_objetos()::text, true);
 \ir ../rollback/F69-desfaz.sql
 select set_config('f69rb.depois_so_expansao', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_depois_so_expansao', pg_temp.f69_objetos()::text, true),
+       set_config('f69rb.policy_so_expansao', pg_temp.f69_policy_perfis(), true),
        set_config('f69rb.linhas_so_expansao', pg_temp.f69_linhas(), true);
 
 do $$
@@ -203,10 +215,19 @@ begin
   raise notice '(medição) a impressão da cadeia até a 0217 (a régua de rb1): %', current_setting('f69rb.ate_0217');
   if pg_temp.assert_zero_de('rb0 antes do rollback, o que a F69 pôs existe (as 8 funções, a tabela, o gatilho pela tabela e a policy de profiles pelos colegas)',
        (current_setting('f69rb.n_antes')::int <> 11)::int, 1) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
-  if pg_temp.assert_zero_de('rb1 depois do F69-desfaz, o catálogo de public e as policies são EXATAMENTE os da cadeia até a 0217 (a impressão de antes da 0218)' ||
+  -- rb1 compara com a cadeia até a 0217 RECONSTRUÍDA no mesmo banco (a F68B sai e volta): pega resíduo em todo objeto que a
+  -- F68B recria; o que a F69 tocou e a F68B não recria tem régua própria — a rb2 (os 11 objetos por nome e o gatilho da
+  -- 0153) e a rb1b (a forma exata da policy de profiles, um texto fixo medido na cadeia até a 0217).
+  if pg_temp.assert_zero_de('rb1 depois do F69-desfaz, o catálogo de public e as policies são os da cadeia até a 0217 reconstruída (a F68B sai e volta)' ||
        case when current_setting('f69rb.depois1') <> current_setting('f69rb.ate_0217')
             then ' — depois: ' || current_setting('f69rb.depois1') || ' · até a 0217: ' || current_setting('f69rb.ate_0217') else '' end,
        (current_setting('f69rb.depois1') <> current_setting('f69rb.ate_0217'))::int, 1) then
+    v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('rb1b depois do F69-desfaz (nos dois estados), a policy "leitura operador" de profiles é a da 0187, texto a texto' ||
+       case when current_setting('f69rb.policy1') <> 'r|{authenticated}|true|(( SELECT papel_na_empresa(empresa_legada()) AS papel_na_empresa) IS NOT NULL)|'
+            then ' — veio: ' || current_setting('f69rb.policy1') else '' end,
+       (current_setting('f69rb.policy1') <> 'r|{authenticated}|true|(( SELECT papel_na_empresa(empresa_legada()) AS papel_na_empresa) IS NOT NULL)|')::int
+       + (current_setting('f69rb.policy_so_expansao') <> 'r|{authenticated}|true|(( SELECT papel_na_empresa(empresa_legada()) AS papel_na_empresa) IS NOT NULL)|')::int, 2) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   if pg_temp.assert_zero_de('rb2 nada da F69 sobrou, e o handle_new_user voltou ao da 0153 (três literais, search_path = public, a membership legada, sem EXECUTE para a API)',
        current_setting('f69rb.n_depois1')::int + current_setting('f69rb.gatilho_da_0153')::int, 3) then

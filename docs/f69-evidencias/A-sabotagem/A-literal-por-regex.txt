@@ -1,0 +1,27 @@
+SABOTAGEM A — o domínio literal de volta ao gatilho, como REGEX (a forma que a trava antiga deixava passar):
+  0223, no corpo: and not (new.email ~* '@wap.ind.br$')   (aplicada no arquivo, medida, revertida)
+
+== mesa: npx vitest run src/lib/validators/dominios-sql.test.ts
+     × o corpo vigente lê a tabela empresa_dominios e tem SÓ os literais da lista fechada 14ms
+     × o corpo vigente não casa por padrão (like, ilike, similar to, ~) nem concatena texto (||) 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/validators/dominios-sql.test.ts > o gatilho handle_new_user: a âncora e o corpo vigente > o corpo vigente lê a tabela empresa_dominios e tem SÓ os literais da lista fechada
+AssertionError: expected Set{ '@wap.ind.br$', …(4) } to deeply equal Set{ …(4) }
+ FAIL  |puro| src/lib/validators/dominios-sql.test.ts > o gatilho handle_new_user: a âncora e o corpo vigente > o corpo vigente não casa por padrão (like, ilike, similar to, ~) nem concatena texto (||)
+AssertionError: expected '\nbegin\n  if new.email is null\n    …' not to match /~/
+      Tests  2 failed | 9 passed (11)
+
+SABOTAGEM A, a forma CONCATENADA (a que a trava antiga — sem ilike, sem @dominio.tld contíguo, sem 'wap.ind.br' contíguo — deixava passar):
+  0223, no corpo: and not (lower(new.email) like '%@wap' || '.ind.br')   (aplicada no arquivo, medida, revertida)
+
+== mesa: npx vitest run src/lib/validators/dominios-sql.test.ts
+     × o corpo vigente lê a tabela empresa_dominios e tem SÓ os literais da lista fechada 16ms
+     × o corpo vigente não casa por padrão (like, ilike, similar to, ~) nem concatena texto (||) 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected Set{ '%@wap', '.ind.br', …(4) } to deeply equal Set{ …(4) }
+AssertionError: expected '\nbegin\n  if new.email is null\n    …' not to match /\b(i?like|similar\s+to)\b/i
+      Tests  2 failed | 9 passed (11)
+
+== banco (mesa PGlite, PG 17.5): o corpo sabotado recriado + supabase/tests/dominios_login.sql
+WARNING:  ✗ D0 o handle_new_user vivo foge da lista fechada de literais, casa por padrão/concatena ou não lê a tabela (literais 6, proconfig search_path="")
+NOTICE:  FIM dominios_login: 43 asserções, 1 falhas

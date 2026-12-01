@@ -377,7 +377,13 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // desfeita (I24), o vínculo pela união dos domínios (I9), o casamento por like (D3), a busca sem a guarda de empresa
     // (I6), a busca devolvendo o cargo de outra empresa (I4), o "tem vínculo ativo" ignorando a situação (I17), a leitura
     // de perfis sem o recorte (I23) e a lista de contas sem a empresa (I2). 205 − 1 + 8 = 212, sem folga.
-    expect(MUTACOES.length).toBeLessThanOrEqual(212)
+    // ⚠ E DE 212 PARA 217 NA REVISÃO ADVERSARIAL DA F69 (01/12/2026), no número EXATO: cinco asserções nasceram da revisão
+    // e cada uma ganhou a mutação que a acorda, medida DETECTADA na mesa PGlite (a do cargo dev sem a guarda do vínculo NÃO
+    // acorda o I12 — a segunda linha, exigir_gestao_de, recusa —, e ficou de fora): a conta da plataforma vinculada por um
+    // administrador comum (I13b), o "tinha" do vínculo ignorando a situação
+    // (I11b), o "é também de outra empresa" forjado na busca (I4), a "membership do gatilho" sem a regra do nascimento
+    // (E4) e a leitura de perfis só de colegas ativos (I25). 212 + 5 = 217, sem folga.
+    expect(MUTACOES.length).toBeLessThanOrEqual(217)
   })
 
   it('os `id` são únicos', () => {
