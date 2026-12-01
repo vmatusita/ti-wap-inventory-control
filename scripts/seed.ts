@@ -1445,13 +1445,16 @@ async function garantirPerfisSeed(
       .eq('id', id)
       .select('id')
     if (perfErr) throw new Error(`Falha ao gravar o perfil de ${p.email}: ${perfErr.message}`)
-    // F62: o cargo e a situacao, na membership da empresa legada (o trigger handle_new_user a
-    // cria). O `.select()` pela mesma razao: sem membership a conta ficaria no default.
+    // F62: o cargo e a situacao, na membership da empresa legada. F69 (01/12/2026): o trigger
+    // handle_new_user (0223) cria SO o perfil — a membership nao nasce mais com a conta —, entao
+    // o seed a CRIA ou a atualiza (upsert na empresa legada) em vez de so atualizar a que o
+    // gatilho criava. O `.select()` pela mesma razao: sem retorno, uma escrita vazia passaria.
     const { data: membroGravado, error: upErr } = await db
       .from('membros')
-      .update({ papel: papelGravado, ativo: p.ativo })
-      .eq('profile_id', id)
-      .eq('empresa_id', EMPRESA_LEGADA_ID)
+      .upsert(
+        { empresa_id: EMPRESA_LEGADA_ID, profile_id: id, papel: papelGravado, ativo: p.ativo },
+        { onConflict: 'empresa_id,profile_id' },
+      )
       .select('id')
     if (upErr) {
       // 42501 numa persona com cargo manual e quase sempre o trigger da 0073 falando. A
@@ -1470,7 +1473,7 @@ async function garantirPerfisSeed(
     if (!perfilGravado || perfilGravado.length === 0 || !membroGravado || membroGravado.length === 0) {
       throw new Error(
         `A conta ${p.email} existe no Auth mas nao tem perfil/membership — nada foi gravado. ` +
-          'Confira o trigger handle_new_user no banco de ensaio.',
+          'Confira o trigger handle_new_user (cria o perfil) e o upsert da membership no banco de ensaio.',
       )
     }
 

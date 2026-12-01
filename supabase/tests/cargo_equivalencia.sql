@@ -231,6 +231,8 @@ begin
                                   encrypted_password, email_confirmed_at, created_at, updated_at)
           values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
                   'f62.grade.' || v_n || '@wap.ind.br', '', now(), now(), now());
+          -- F69: depois da contração o gatilho cria SÓ o perfil; a membership que ele criava vem do helper
+          perform pg_temp.vinculo_de_fixture(v_id);
 
           -- o corpo ANTIGO lê daqui
           update public.profiles  -- F62/cargo-congelado: corpo antigo
@@ -273,6 +275,9 @@ begin
             'f62.grade.dupla.admin@wap.ind.br', '', now(), now(), now()),
            (k_dupla_operador, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
             'f62.grade.dupla.operador@wap.ind.br', '', now(), now(), now());
+    -- F69: depois da contração o gatilho cria SÓ o perfil; a membership que ele criava vem do helper
+    perform pg_temp.vinculo_de_fixture(k_dupla_admin);
+    perform pg_temp.vinculo_de_fixture(k_dupla_operador);
     update public.profiles set papel = 'admin'    where id = k_dupla_admin;  -- F62/cargo-congelado: corpo antigo
     update public.profiles set papel = 'operador' where id = k_dupla_operador;  -- F62/cargo-congelado: corpo antigo
     update public.membros set papel = 'admin'

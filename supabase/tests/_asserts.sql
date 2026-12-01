@@ -590,3 +590,23 @@ begin
     'import_termos_estado', 'f65 termo ' || p_marca);
 end;
 $fn$;
+
+-- =============================================================
+-- F69 (01/12/2026): pg_temp.vinculo_de_fixture — a membership que o gatilho criava
+-- =============================================================
+-- Depois da contração (0223) `handle_new_user` cria SÓ o perfil: a conta de fixture nasce sem vínculo nenhum.
+-- Os roteiros que dependiam da membership que o gatilho criava (operador, ativa, empresa legada) chamam este helper
+-- logo depois do `insert into auth.users` — o que o gatilho fazia, na empresa informada ou na legada. NÃO o chame
+-- onde o roteiro prova justamente a conta SEM vínculo (dominios_login, identidade_por_empresa, isolamento_tenant 9l).
+create or replace function pg_temp.vinculo_de_fixture(
+  p_conta   uuid,
+  p_empresa uuid default null
+) returns void
+language plpgsql
+as $fn$
+begin
+  insert into public.membros (empresa_id, profile_id)
+  values (coalesce(p_empresa, public.empresa_legada()), p_conta)
+  on conflict (empresa_id, profile_id) do nothing;
+end;
+$fn$;

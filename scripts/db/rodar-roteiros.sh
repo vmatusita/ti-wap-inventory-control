@@ -76,7 +76,13 @@ psql "$DBURL" -v ON_ERROR_STOP=1 -q -c "
                           email_confirmed_at, created_at, updated_at)
   select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated',
          'authenticated', 'ci@wap.ind.br', '', now(), now(), now()
-   where not exists (select 1 from auth.users where email = 'ci@wap.ind.br');" || {
+   where not exists (select 1 from auth.users where email = 'ci@wap.ind.br');
+  -- F69 (01/12/2026): depois da contração (0223) o gatilho cria SÓ o perfil; os roteiros
+  -- usam esta conta como o 'perfil ativo mais antigo' e ela precisa da membership operador
+  -- ativa na legada, que o gatilho criava antes. Idempotente.
+  insert into public.membros (empresa_id, profile_id)
+  select public.empresa_legada(), u.id from auth.users u where u.email = 'ci@wap.ind.br'
+  on conflict (empresa_id, profile_id) do nothing;" || {
   echo "::error::não consegui preparar o operador de teste em $DBURL"
   exit 1
 }
