@@ -18,6 +18,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from '../../src/lib/types/database'
+import { chamarRpc } from '../../src/lib/supabase/rpc'
 import { montarListaUsuarios } from '../../src/lib/queries/montar-lista-usuarios'
 import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 
@@ -65,7 +67,7 @@ if (alvo === 'ensaio') {
 }
 if (!url || !anon || !email || !senha) recusar('credencial incompleta para o alvo.')
 
-const db = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } })
+const db = createClient<Database>(url, anon, { auth: { persistSession: false, autoRefreshToken: false } })
 {
   const { data, error } = await db.auth.signInWithPassword({ email, password: senha })
   if (error || !data?.session) recusar(`login recusado (${error?.status ?? '?'} ${error?.code ?? ''}).`)
@@ -76,7 +78,7 @@ const empresa = EMPRESA_LEGADA_ID
 const [membrosRes, vinculosRes, contasRes] = await Promise.all([
   db.from('membros').select('profile_id, papel, ativo').eq('empresa_id', empresa),
   db.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', empresa),
-  db.rpc('contas_da_empresa', { p_empresa: empresa }),
+  chamarRpc(db, 'contas_da_empresa', { p_empresa: empresa }),
 ])
 if (membrosRes.error || vinculosRes.error || contasRes.error) recusar('leitura falhou (membros, vínculos ou contas_da_empresa).')
 const ids = (membrosRes.data ?? []).map((m) => m.profile_id as string)

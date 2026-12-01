@@ -4321,6 +4321,7 @@ const F68B_AO_VIVO = [
 // Uma mutação por classe de trava desta fase que nenhum teste de mesa derruba: o banco é quem decide o domínio da
 // empresa, a busca sem vazar, o "tem vínculo ativo" do ban, a leitura de perfis por colega e a contração do gatilho.
 // Cada uma medida DETECTADA na mesa PGlite antes do push (docs/f69-evidencias/E-mutacoes/).
+/** @type {Mutacao[]} */
 const F69_IDENTIDADE = [
   {
     id: 'f69-contracao-desfeita',
