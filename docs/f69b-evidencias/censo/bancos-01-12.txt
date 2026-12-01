@@ -1,0 +1,144 @@
+F69B — O CENSO DOS DOIS BANCOS, 01/12/2026 (13:48–13:55 -03), pelo MCP da Supabase, SÓ LEITURA.
+Instrumentos: docs/f69b-evidencias/instrumentos.sql (1)–(7). Só contagem, nome de objeto, texto de esquema, cargo e hash.
+
+⚠ ESTE NÃO É O "ANTES" DO APPLY. A F69 não fechou (a 0223 não está em nenhum dos dois bancos — PLAN-F69B.md §0): o
+  "antes" é REFEITO, com os mesmos blocos, na run de execução, depois da contração da F69 e do PR de documentação dela.
+  Serve para (a) remedir os 15 fatos, (b) validar os instrumentos nos dois bancos, (c) dar a linha de comparação do que a
+  0223 vai mudar (só o handle_new_user: o md5 do TSV de funções e o handle_new_user_md5).
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+FATO 1 — A PARTIDA (git e ledger)
+  main = d4e8f8f1 (merge do PR #108, 11:49) · package.json 1.78.0
+  tag v1.78.0: NÃO publicada (git ls-remote: a última é v1.77.0)
+  a sessão da F69 na branch f69-pos-deploy (local, sem push) com 3 arquivos modificados e 2 evidências sem commit
+  ledger PRODUÇÃO 206 linhas · último handle_new_user_le_dominios (0222) — a 0223 contracao_handle_new_user AUSENTE
+  ledger ENSAIO   219 linhas · último handle_new_user_le_dominios (0222) — a 0223 AUSENTE
+  a janela da contração da F69 (12 h de Skew Protection depois do deploy das 11:50) fecha às 23:50 de 01/12
+  → BLOQUEIO "A F69 não fechou": esta run entrega só o PLAN-F69B.md com o censo (a ordem, "Bloqueios").
+
+FATO 2 — OS BANCOS
+  produção pbtjcalbmepmrqzprusb · PG 17.6 · rotulo_de_ambiente() NULL
+  ensaio   sgmvldiizsrjbxzzpmhh · PG 17.11 · rotulo_de_ambiente() 'desenvolvimento'
+  os dois responderam a todas as leituras às 13:48–13:55 (ACTIVE_HEALTHY de fato).
+
+(1) O CATÁLOGO                                  PRODUÇÃO                          ENSAIO
+  funções de public · security definer          133 · 81                          133 · 81
+  md5 do TSV de funções (assinatura+prosrc+ACL) 15aab129b55f9b64f491f8527e034fee  15aab129b55f9b64f491f8527e034fee
+  idem sem o handle_new_user                    94408fd9d75fa2ade23b6cdb627c055d  94408fd9d75fa2ade23b6cdb627c055d
+  executáveis por anon                          2 (relatorio_publico_abrir, relatorio_publico_dados) — iguais
+  policies (public+storage) · md5               62 · 4b47960002a1d5c030801e850a5af8e8 (os dois)
+  handle_new_user (md5 do prosrc)               4ede2da0842433a5cb2327bdc2b4c92b (o da 0222 — o esperado da F69)
+  gatilhos de auth.users                        trg_on_auth_user_created:O (os dois)
+  gatilhos de identidade                        profiles.profiles_guarda_dev · operador_filiais.operador_filiais_deriva_membership
+                                                · membros.membros_guarda_dev (os dois)
+  restrições de membros                         membros_pkey · membros_empresa_id_fkey · membros_profile_id_fkey ·
+                                                membros_empresa_id_uidx (u) · membros_empresa_profile_uidx (u) — nenhum CHECK
+  restrições de plataforma_admins               plataforma_admins_pkey · plataforma_admins_profile_id_fkey
+  restrições de operador_filiais                pkey · usuario_filial_uidx (u) · filial_id_fkey · filial_da_empresa_fk ·
+                                                membro_fk · usuario_id_fkey
+  → a paridade ensaio × produção fecha. É o estado "F69 com a expansão" (0218–0222) que o RELATORIO-F69 §14 registra.
+
+(2) O CENSO DAS FUNÇÕES (fatos 6–8) — 48 funções de public citam o vocabulário da fase (lista completa no PLAN §2)
+  citam membros 26 · citam 'dev' 19 · citam empresa_legada() 9 no prosrc COM comentários (as 8 do fato 6 + o
+    handle_new_user, que a 0223 tira). Sem comentário, CHAMAM a legada 8 (empresas_com_modelo_de_termo só a cita em
+    comentário e carrega o LITERAL do uuid, como a própria empresa_legada) — medido às 14:0x com o regex sobre o prosrc sem
+    as linhas "--"
+  citam e_plataforma() 7 (papel_na_empresa, apagar_usuario, encerrar_sessoes_usuario, registrar_limpeza_termos_sem_linha,
+    vincular_conta, conta_por_email, conferir_troca_de_email) · leem plataforma_admins 3 (e_plataforma, vincular_conta,
+    conta_por_email)
+  e_dev() NÃO EXISTE no banco — guarda_acervo, membros_guarda_dev e profiles_guarda_dev têm "e_dev(" no corpo (o PLAN §3
+    diz se é comentário ou chamada)
+  existe_outro_admin_ativo(p_excluindo uuid, p_escopo uuid DEFAULT NULL) · plpgsql · 0 dependentes em pg_depend
+  pg_depend (deptype n) dos alvos: e_admin 27 · empresas_de_admin 32 · empresas_do_membro 19 · empresas_de_escrita 15 ·
+    papel_atual 19 · unidades_de_escrita 9 · pode_escrever 4 · perfis_de_colegas 1 · e_plataforma 0 · papel_na_empresa 0
+    (os dependentes são as policies — por isso o corpo muda com create or replace, a assinatura nunca)
+
+(3) O CENSO DAS POLICIES (fato 9) — 62 (public + storage). Pela função que decide (uma policy pode ter duas):
+  papel_atual 19 (todas com empresas_do_membro) · e_admin 20 (+ empresas_de_admin; o fato 9 diz 24 — o 24 é o de
+  empresas_de_admin, que tem 20 com e_admin + as 4 do bucket backups-import) · pode_escrever 4 (+ empresas_de_escrita)
+  empresas_de_admin 24 · empresas_do_membro 19 · empresas_de_escrita 12 · unidades_de_escrita 6 · perfis_de_colegas 1
+  e_admin_na 1 (storage backups-import leitura) · e_dev_na 1 (_bkp_relatorios_gerados_f6a) · pode_ler_arquivo_termo 1
+  (storage termos leitura) · auth.uid 1 (profiles atualiza próprio) · as 3 de escrita do bucket termos chamam
+  pode_escrever_arquivo_termo
+  → nenhuma policy cita membros, plataforma_admins, e_plataforma ou papel_na_empresa direto. Todas passam por uma função.
+
+(4) AS IDENTIDADES (fatos 3 e 4)                PRODUÇÃO                          ENSAIO
+  empresas                                      1                                 1
+  perfis · arquivados                           17 · 3                            5 · 0
+  contas no Auth · banidas agora                14 · 0                            5 · 1
+  memberships                                   17                                5
+  por cargo                                     dev 2 · admin 2 (+1 inativo) ·    admin 1 (+2 inativos) · operador 1 ·
+                                                operador 5 (+2 inativos) ·        consulta 1
+                                                consulta 5
+  perfis sem membership                         0                                 0
+  plataforma_admins                             2 (as 2 dev; 0 arquivado; 2 com   0
+                                                conta; 1 nunca entrou; 0 banida)
+  memberships das contas da plataforma          2 (dev, ativas)                   0
+  dev fora da plataforma                        0                                 0
+  vínculos de filial · de dev · da plataforma   25 · 6 · 6                        5 · 0 · 0
+  filiais                                       6                                 6
+  admins ATIVOS da WAP com conta viva           2                                 1
+  backups_migration                             0                                 0
+  eventos_admin                                 128                               11
+  → fatos 3 e 4 confirmados, número a número.
+
+(5) A AUTORIA DA PLATAFORMA E OS AUTORES LEGÍVEIS (fato 5), produção, por tabela.coluna
+  tabela.coluna                  com_autor  da_plataforma  fora_hoje  fora_sem_dev  ilegível_regra_nova
+  anotacoes.criado_por                  68              5          0             5                    0
+  colaboradores.criado_por             145              3          0             3                    0
+  eventos_admin.autor                  128            105          0           105                    0
+  import_logs.criado_por                12             11          0            11                    0
+  itens.criado_por                       0              0          0             0                    0
+  kits_modelos.criado_por                0              0          0             0                    0
+  lancamentos_item.criado_por          519             36          0            36                    0
+  membros.profile_id                    17              2          0             2                    0
+  movimentacoes.criado_por            4038            872          0           872                    0
+  operador_filiais.usuario_id           25              6          0             6                    0
+  pendencias_item.resolvida_por         17              0          0             0                    0
+  plataforma_admins.profile_id           2              2          —             —                    —
+  relatorios_gerados.gerado_por         15             10          0            10                    0
+  senhas_acesso.criado_por               6              6          0             6                    0
+  termos_gerados.atualizado_por         29              1          0             1                    0
+  termos_gerados.gerado_por            344             14          0            14                    0
+  → 16 FKs de public para profiles (15 em tabela com empresa_id + plataforma_admins). Divergência com o fato 5: termos tem
+    DUAS colunas (gerado_por 14 de 344 e atualizado_por 1 de 29). Sem a decisão 01/12-6, a soma de fora_sem_dev é 1.071
+    linhas — 1.063 de autoria (6 delas em senhas_acesso, que nenhuma conta lê: a tabela não tem policy) + as 2 memberships
+    e os 6 vínculos, que a contração apaga — com autor ilegível; com ela, 0.
+
+(6) AS 13 CHECAGENS (chave, total) — a linha travada do #84
+  PRODUÇÃO  backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 57 · detentor_em_estado_sem_dono 1 · as
+            outras nove 0 (conta_sem_perfil, perfil_sem_conta, operador_sem_filial, reserva_aberta, kit_motivo_orfao,
+            termo_sem_arquivo, ativo_filial_inativa, patrimonio_duplicado, pendencia_de_estornada)  — = F69
+  ENSAIO    operador_sem_filial 1 · as outras doze 0
+
+(7) A VISÃO CONTA A CONTA (decisão 8) — o bloco (7), transaction_read_only, raise exception no fim
+  PRODUÇÃO  14 contas · 23 tabelas + 2 buckets · 15 FKs de autor · md5 1952c7cd45ccdfa956e13a66274f601f (13:54:57)
+    histograma (vetor resumido; o vetor inteiro está na saída do bloco):
+      2  papel=dev   · plat=true  · pne=dev   · adm · esc · em/ee/ea=1 · ue=6 · pc=17 · TODAS as tabelas T (kits_modelos v)
+         · _bkp_relatorios_gerados_f6a T · storage.backups-import T · storage.termos 344 · ileg 0      ← A PLATAFORMA
+      2  papel=admin · plat=false · pne=admin · adm · esc · em/ee/ea=1 · ue=6 · pc=17 · tudo T, menos _bkp 0 · ileg 0
+      3  papel=operador · ue=1 · pc=17 · eventos_admin/import_logs/_bkp/backups-import 0, o resto T · ileg 0
+      2  papel=operador · ue=2 · idem
+      5  papel=consulta · ee/ea/ue=0 · pc=17 · idem operador · ileg 0
+    posições (md5 curto, na ordem do id, que não sai): 93aa829a ddfcc1b6 c8be3d35 ddfcc1b6 ddfcc1b6 8c1cdf5f 6a7d8513
+      93aa829a 8c1cdf5f ddfcc1b6 6a7d8513 c8be3d35 c8be3d35 ddfcc1b6
+  ENSAIO    5 contas · 23 tabelas + 2 buckets · 15 FKs · md5 a12e3b48e2154d7f9df6433f94f15e19 (13:54:36)
+      2 inativas (papel=- · tudo 0/v) · 1 admin (tudo T) · 1 operador · 1 consulta · ileg 0 em todas
+  Notas medidas:
+  - storage.termos é PARCIAL para todos (344 objetos legíveis, inclusive para a plataforma): o bucket tem arquivo sem linha
+    (a checagem arquivo_termo_orfao = 3). O número exato anda quando um termo novo é gerado; a comparação antes × depois
+    dessa classe é "o mesmo número para todas as contas no mesmo bloco" + o mesmo número quando nenhum termo foi gerado.
+  - a 1ª validação no ensaio (13:53) classificava a tabela VAZIA como T e o storage como um total só; o bloco passou a
+    dar "v" para vazia e a separar os buckets (a 2ª validação, 13:54, é a deste arquivo).
+  - pc=17 para TODA conta viva de produção: o histograma {"17":14} da F69 continua.
+
+ADVISORS DE SEGURANÇA (produção e ensaio iguais, 13:51)
+  INFO  rls_enabled_no_policy 8 (ambiente, backups_migration, empresa_dominios, empresas, plataforma_admins,
+        porta_tentativas, senhas_acesso, sessoes_visualizador)
+  WARN  anon_security_definer_function_executable 2 (as duas portas)
+  WARN  authenticated_security_definer_function_executable 49
+  WARN  auth_leaked_password_protection 1
+  ERROR 0
+  → = a contagem final da F69 (8 / 49 / 2 / 1 / 0). Os de DESEMPENHO não foram remedidos nesta run (entram no "antes"
+    refeito; os últimos medidos são os da F69: INFO unindexed_foreign_keys 38 · no_primary_key 1 · unused_index 7 (prod) /
+    35 (ensaio) · WARN multiple_permissive_policies 1).
