@@ -32,8 +32,6 @@ const RAIZ = join(process.cwd(), 'src', 'lib', 'queries')
 const CONGELADOS: Record<string, string> = {
   'admin.ts::listarMotivosAdmin':
     'catálogo de motivos em /admin/motivos; a tela é de administração e a lista vazia é visível ao próprio admin, que sabe que cadastrou motivo',
-  'admin.ts::listarSenhasAcesso':
-    'lista de senhas em /admin/senhas, lida pelo client administrativo; mesma tela, mesmo leitor, e o hash nunca sai do servidor',
   'itens.ts::getUltimoLancamento':
     'o "repetir último" do lançamento de item — conveniência de pré-preenchimento: falhar em silêncio devolve formulário vazio, que é o estado normal de quem nunca lançou',
   'itens.ts::getHistoricoLancamentos':

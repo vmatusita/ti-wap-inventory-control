@@ -28,12 +28,15 @@ import {
   decidirLinkDeAcesso,
   msgDominioNaoAceito,
   MSG_VINCULADO_SEM_LINK,
+  MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU,
+  ErroDeBuscaDeConta,
   type DecisaoComLink,
   type RespostaConta,
 } from '@/lib/auth/convite'
 import {
   BAN_INDEFINIDO,
   decidirLoginNoAuth,
+  respostaDeVinculos,
   type DecisaoLogin,
   type RespostaVinculos,
 } from '@/lib/auth/conta-compartilhada'
@@ -110,10 +113,12 @@ function linkConfirmacao(
 // infere o retorno via ReturnType — não importa o tipo.
 //
 // `aviso`: o convite deu certo mas algo secundário não — a conta existe e o link vale, só o vínculo não foi gravado.
-// `semLink` (F69): o acesso foi liberado SEM link — a pessoa já tinha conta (em outra empresa).
+// `semLink` (F69): o acesso foi liberado SEM link — a pessoa já tinha conta (em outra empresa); `linkPendente`: o acesso foi
+// gravado, mas o Auth não produziu o link (use "Gerar novo link de acesso").
+// `vinculado` (F69): a conta já existia e o cargo e as filiais pedidos foram gravados AGORA neste convite.
 type ConviteResult =
-  | { ok: true; link: string; reenvio: boolean; aviso?: string }
-  | { ok: true; semLink: true; mensagem: string; aviso?: string }
+  | { ok: true; link: string; reenvio: boolean; aviso?: string; vinculado?: boolean }
+  | { ok: true; semLink: true; mensagem: string; aviso?: string; linkPendente?: boolean }
   | { ok: false; erro: string }
 type LinkResult = { ok: true; link: string; reenvio: boolean; aviso?: string } | { ok: false; erro: string }
 
@@ -147,52 +152,80 @@ export async function convidarUsuario(input: {
   try {
     resposta = await contaPorEmail(empresa, email)
   } catch (err) {
+    // a frase do próprio banco (duas contas com o e-mail; e-mail inválido) chega ao admin
+    if (err instanceof ErroDeBuscaDeConta) return { ok: false, erro: err.message }
     registrarFalha({ escopo: 'admin.usuarios-email-convite', erro: err, operador: aut.uid })
     resposta = null
   }
   const decisao = decidirConvite(resposta, papel)
   if (decisao.caminho === 'recusar') return { ok: false, erro: decisao.mensagem }
 
+  // A origem do link ANTES de qualquer efeito (vínculo, Auth): sem ela nada seria entregável, e o vínculo não deve
+  // ficar gravado por uma chamada que vai falhar por isso. O vínculo sem link não precisa dela.
+  const origem = origemDaRequisicao(await headers())
+  if (!origem && decisao.caminho !== 'vincular-sem-link') {
+    return { ok: false, erro: 'Não foi possível montar o link (endereço do site ausente).' }
+  }
+
   const admin = createAdminClient()
 
   // Conta que já existe e ainda não é DESTA empresa: o vínculo primeiro (cargo + filiais pedidos) e, se a conta não
   // tinha vínculo ativo em empresa nenhuma, o bloqueio de login sai (decisão 01/12-2).
-  let avisoLogin: string | undefined
   if (decisao.caminho === 'vincular-sem-link' || decisao.caminho === 'vincular-e-link') {
     const v = await vincularNaEmpresa(supabase, empresa, decisao.contaId, papel, filiais)
     if (!v.ok) return { ok: false, erro: v.erro }
     const decisaoLogin = decidirLoginNoAuth('vinculou', v.resposta)
     const login = await aplicarLoginNoAuth(admin, decisao.contaId, decisaoLogin, aut.uid)
-    if (login === 'falhou' || login === 'sem-resposta') avisoLogin = MSG_DESBLOQUEIO_PENDENTE
-    if (decisao.caminho === 'vincular-sem-link') {
+    const avisoLogin = login === 'falhou' || login === 'sem-resposta' ? MSG_DESBLOQUEIO_PENDENTE : undefined
+
+    // O link de recuperação define a senha da conta INTEIRA: só sai se o banco, SOB A TRAVA da conta, disse que ela NÃO
+    // tem vínculo ativo em outra empresa (a leitura da busca pode ter envelhecido). Sem a resposta, não sai.
+    const semLinkPorOutraEmpresa = decisao.caminho === 'vincular-e-link' && v.resposta?.temOutraEmpresa !== false
+    if (decisao.caminho === 'vincular-sem-link' || semLinkPorOutraEmpresa) {
       await registrarEventoAdmin({
         empresa, // F67C: a empresa ALVO (a da operação, destino F70)
         acao: 'convite_gerado',
         autor: aut.uid,
         alvo: email,
-        detalhe: { papel, filiais, sem_link: true, conta_existente: true, login_no_auth: login },
+        detalhe: { papel, filiais, sem_link: true, conta_existente: true, login_no_auth: login, link_gerado: false },
       })
       revalidatePath('/admin/usuarios')
-      return { ok: true, semLink: true, mensagem: MSG_VINCULADO_SEM_LINK, ...(avisoLogin ? { aviso: avisoLogin } : {}) }
+      return {
+        ok: true,
+        semLink: true,
+        mensagem: decisao.nuncaEntrou ? MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU : MSG_VINCULADO_SEM_LINK,
+        ...(avisoLogin ? { aviso: avisoLogin } : {}),
+      }
     }
-  }
 
-  const origem = origemDaRequisicao(await headers())
-  if (!origem) {
-    return { ok: false, erro: 'Não foi possível montar o link (endereço do site ausente).' }
-  }
-
-  // Conta que já existe (desta empresa, ou sem vínculo nenhum e agora vinculada): o link de RECUPERAÇÃO.
-  if (decisao.caminho === 'link' || decisao.caminho === 'vincular-e-link') {
-    const r = await gerarLinkDeRecuperacao(admin, origem, email, aut.uid, decisao)
-    if (r) return avisoLogin ? { ...r, aviso: [r.aviso, avisoLogin].filter(Boolean).join(' ') } : r
+    // vincular-e-link: o acesso JÁ foi gravado. O link é o que falta — e a trilha sai de qualquer jeito.
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    await registrarEventoAdmin({
+      empresa,
+      acao: 'convite_gerado',
+      autor: aut.uid,
+      alvo: email,
+      detalhe: { papel, filiais, conta_existente: true, vinculada_agora: true, login_no_auth: login, link_gerado: r !== null },
+    })
+    revalidatePath('/admin/usuarios')
+    if (r) {
+      return { ...r, vinculado: true, ...(avisoLogin || r.aviso ? { aviso: [r.aviso, avisoLogin].filter(Boolean).join(' ') } : {}) }
+    }
     return {
-      ok: false,
-      erro:
-        decisao.caminho === 'vincular-e-link'
-          ? 'O acesso a esta empresa foi liberado, mas não foi possível gerar o link agora. Use "Gerar novo link" na lista de usuários.'
-          : 'Não foi possível gerar o link de acesso agora. Tente de novo em instantes.',
+      ok: true,
+      semLink: true,
+      linkPendente: true,
+      mensagem:
+        'O acesso a esta empresa foi liberado com o cargo e as filiais escolhidos, mas não foi possível gerar o link agora. Use "Gerar novo link de acesso" na lista de usuários.',
+      ...(avisoLogin ? { aviso: avisoLogin } : {}),
     }
+  }
+
+  // Conta desta empresa: o link de RECUPERAÇÃO (reenvio, cargo intocado).
+  if (decisao.caminho === 'link') {
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    if (r) return r
+    return { ok: false, erro: 'Não foi possível gerar o link de acesso agora. Tente de novo em instantes.' }
   }
 
   // Conta NOVA: o convite cria a conta em auth.users (o gatilho handle_new_user cria o perfil e barra, no banco, o
@@ -213,8 +246,7 @@ export async function convidarUsuario(input: {
   }
 
   // O cargo NUNCA vem de `raw_user_meta_data` (o próprio usuário edita o metadata dele — ADR-002 §5): o vínculo grava
-  // o cargo e as filiais pela RPC, com a sessão de quem convida. Se falhar, a conta existe SEM vínculo nesta empresa —
-  // não lê nem escreve nada (falha segura) — e o aviso manda convidar de novo (o caminho "conta sem vínculo").
+  // o cargo e as filiais pela RPC, com a sessão de quem convida.
   const v = await vincularNaEmpresa(supabase, empresa, convite.data.user.id, papel, filiais)
   await registrarEventoAdmin({
     empresa, // F67C: a empresa ALVO (a da operação, destino F70)
@@ -229,17 +261,19 @@ export async function convidarUsuario(input: {
   return {
     ok: true,
     reenvio: false,
-    link: linkConfirmacao(origem, convite.data.properties.hashed_token, 'invite'),
+    link: linkConfirmacao(origem!, convite.data.properties.hashed_token, 'invite'),
     ...(v.ok
       ? {}
       : {
-          aviso: `A conta foi criada e o link abaixo vale, mas o acesso a esta empresa não foi gravado: ${v.erro} Convide de novo o mesmo e-mail para liberar o acesso — até lá esta pessoa não lê nem escreve nada.`,
+          // Verdadeiro nos dois estados do banco (o gatilho pode já ter criado um vínculo padrão, ou nenhum): o que se
+          // pediu NÃO foi gravado, e o que a pessoa tem até lá é o padrão ou nada.
+          aviso: `A conta foi criada e o link abaixo vale, mas o cargo e as filiais pedidos NÃO foram gravados: ${v.erro} Abra "Editar" na lista de usuários para definir (se a pessoa aparecer lá) ou convide de novo o mesmo e-mail. Até lá ela pode ter só o acesso padrão ou nenhum.`,
         }),
   }
 }
 
 const MSG_DESBLOQUEIO_PENDENTE =
-  'O acesso foi liberado, mas o bloqueio de login da conta pode não ter sido removido — se a pessoa não conseguir entrar, tente de novo.'
+  'O acesso foi liberado, mas o bloqueio de login da conta pode não ter sido removido. Se a pessoa não conseguir entrar, desative e reative o acesso dela na lista de usuários para refazer o desbloqueio.'
 
 // O VÍNCULO nesta empresa (F69, `vincular_conta` — 0220), com a SESSÃO de quem convida: o banco confere a empresa, o
 // cargo de quem pede, o domínio DESTA empresa, as filiais e se a pessoa já é membro; e responde, sob a trava por conta,
@@ -263,11 +297,8 @@ async function vincularNaEmpresa(
     if (error.code === '23505') return { ok: false, erro: error.message }
     return { ok: false, erro: traduzErroDeGestao(error.message, error.code) }
   }
-  const linha = Array.isArray(data) ? data[0] : null
-  return {
-    ok: true,
-    resposta: linha ? { tinhaVinculoAtivo: linha.tinha_vinculo_ativo, temVinculoAtivo: linha.tem_vinculo_ativo } : null,
-  }
+  // estrito: campo ausente/não booleano → null (a decisão falha fechada); nunca um undefined lido como "sem vínculo"
+  return { ok: true, resposta: respostaDeVinculos(Array.isArray(data) ? data[0] : null) }
 }
 
 // O BLOQUEIO DE LOGIN no Supabase Auth — o ÚNICO lugar deste arquivo que o altera, e só com a decisão do módulo
@@ -357,6 +388,7 @@ export async function gerarLinkDeAcesso(input: { email: string }): Promise<LinkR
   try {
     resposta = await contaPorEmail(empresaDaOperacao(), email)
   } catch (err) {
+    if (err instanceof ErroDeBuscaDeConta) return { ok: false, erro: err.message }
     registrarFalha({ escopo: 'admin.usuarios-email-acesso', erro: err, operador: aut.uid })
     resposta = null
   }
@@ -606,10 +638,7 @@ export async function definirStatusUsuario(input: {
   if (erroStatus) {
     return { ok: false, erro: traduzErroDeGestao(erroStatus.message, erroStatus.code) }
   }
-  const linha = Array.isArray(situacao) ? situacao[0] : null
-  const resposta: RespostaVinculos | null = linha
-    ? { tinhaVinculoAtivo: linha.tinha_vinculo_ativo, temVinculoAtivo: linha.tem_vinculo_ativo }
-    : null
+  const resposta: RespostaVinculos | null = respostaDeVinculos(Array.isArray(situacao) ? situacao[0] : null)
 
   // O bloqueio de login da CONTA, só com a resposta do banco (01/12-2).
   const decisaoLogin = decidirLoginNoAuth(ativo ? 'reativou' : 'desativou', resposta)
@@ -631,16 +660,16 @@ export async function definirStatusUsuario(input: {
     return {
       ok: true,
       aviso: ativo
-        ? 'O acesso foi reativado nesta empresa, mas o bloqueio de login da conta pode não ter sido removido — se a pessoa não conseguir entrar, tente reativar de novo.'
-        : 'O acesso foi desativado nesta empresa (efeito imediato: esta pessoa não lê nem escreve mais nada aqui), mas não foi possível bloquear o login da conta. Tente desativar de novo.',
+        ? 'O acesso foi reativado nesta empresa, mas o bloqueio de login da conta pode não ter sido removido — se a pessoa não conseguir entrar, desative e reative de novo para refazer o desbloqueio.'
+        : 'O acesso foi desativado nesta empresa (efeito imediato: esta pessoa não lê nem escreve mais nada aqui), mas não foi possível bloquear o login da conta. Reative e desative de novo para reaplicar o bloqueio.',
     }
   }
   if (login === 'sem-resposta') {
     return {
       ok: true,
       aviso: ativo
-        ? 'O acesso foi reativado nesta empresa, mas não foi possível confirmar o bloqueio de login da conta. Se a pessoa não conseguir entrar, tente reativar de novo.'
-        : 'O acesso foi desativado nesta empresa (efeito imediato), mas não foi possível confirmar se a conta ainda entra em outra empresa: o login dela não foi bloqueado. Tente desativar de novo.',
+        ? 'O acesso foi reativado nesta empresa, mas não foi possível confirmar o bloqueio de login da conta. Se a pessoa não conseguir entrar, desative e reative de novo para refazer o desbloqueio.'
+        : 'O acesso foi desativado nesta empresa (efeito imediato), mas não foi possível confirmar se a conta ainda entra em outra empresa: o login dela não foi bloqueado. Reative e desative de novo para reaplicar o bloqueio.',
     }
   }
   if (!ativo && login === 'mantido') {

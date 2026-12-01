@@ -55,4 +55,41 @@ describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
     expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull()
     expect(screen.queryByText(/token_hash/)).toBeNull()
   })
+
+  it('conta sem vínculo, vinculada agora: o diálogo diz que cargo e filiais FORAM gravados (não "não alterados")', async () => {
+    convidarUsuario.mockResolvedValue({
+      ok: true,
+      reenvio: true,
+      vinculado: true,
+      link: 'https://exemplo.test/auth/confirm?token_hash=ficticio&type=recovery',
+    })
+    const user = userEvent.setup()
+    render(<ConvidarUsuarioDialog filiais={[]} euPapel="admin" />)
+    await convidarComoConsulta(user)
+    expect(await screen.findByText(/vinculada a esta empresa agora/)).toBeTruthy()
+    expect(screen.queryByText(/não foram alterados/)).toBeNull()
+    expect(screen.getByRole('button', { name: /Copiar/ })).toBeTruthy()
+  })
+
+  it('reenvio de conta desta empresa: o cargo e as filiais NÃO foram alterados', async () => {
+    convidarUsuario.mockResolvedValue({ ok: true, reenvio: true, link: 'https://exemplo.test/auth/confirm?token_hash=ficticio&type=recovery' })
+    const user = userEvent.setup()
+    render(<ConvidarUsuarioDialog filiais={[]} euPapel="admin" />)
+    await convidarComoConsulta(user)
+    expect(await screen.findByText(/não foram alterados/)).toBeTruthy()
+  })
+
+  it('acesso gravado mas o link não saiu: diz que o cargo foi gravado e manda gerar o link na lista', async () => {
+    convidarUsuario.mockResolvedValue({
+      ok: true,
+      semLink: true,
+      linkPendente: true,
+      mensagem: 'O acesso a esta empresa foi liberado com o cargo e as filiais escolhidos, mas não foi possível gerar o link agora.',
+    })
+    const user = userEvent.setup()
+    render(<ConvidarUsuarioDialog filiais={[]} euPapel="admin" />)
+    await convidarComoConsulta(user)
+    expect(await screen.findByText(/já foram gravados/)).toBeTruthy()
+    expect(screen.queryByText(/plataforma/)).toBeNull()
+  })
 })

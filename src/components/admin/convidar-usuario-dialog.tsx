@@ -28,7 +28,11 @@ import { CargoEFiliais, type FilialOpcao } from '@/components/admin/usuarios/car
 
 // F69: o convite de quem JÁ tem conta em outra empresa libera o acesso SEM link (a pessoa entra com a senha que já usa —
 // decisão 01/12-1); o diálogo mostra a mensagem da action no lugar do link.
-type Gerado = { link: string; reenvio: boolean } | { semLink: true; mensagem: string }
+// `vinculado`: a conta já existia e o cargo e as filiais escolhidos foram gravados AGORA; `linkPendente`: o acesso foi
+// gravado mas o link não saiu.
+type Gerado =
+  | { link: string; reenvio: boolean; vinculado: boolean }
+  | { semLink: true; mensagem: string; linkPendente: boolean }
 
 // Convite de operador — gera um LINK (sem depender do e-mail do Supabase, que
 // tem limite ~2/h). O admin copia o link e envia por WhatsApp/Teams/e-mail. Mesmo
@@ -111,7 +115,11 @@ export function ConvidarUsuarioDialog({
         // O cargo pode não ter sido gravado mesmo com a conta criada — o aviso vem da
         // action e é ALERTA, não sucesso, para o admin não fechar a tela achando que acabou.
         if (res.aviso) toast.warning(res.aviso, { duration: 12000 })
-        setGerado('semLink' in res ? { semLink: true, mensagem: res.mensagem } : { link: res.link, reenvio: res.reenvio })
+        setGerado(
+          'semLink' in res
+            ? { semLink: true, mensagem: res.mensagem, linkPendente: res.linkPendente === true }
+            : { link: res.link, reenvio: res.reenvio, vinculado: res.vinculado === true },
+        )
         router.refresh()
       } catch {
         toast.error('Não foi possível gerar o link agora. Tente de novo.')
@@ -147,8 +155,9 @@ export function ConvidarUsuarioDialog({
               <DialogDescription>{gerado.mensagem}</DialogDescription>
             </DialogHeader>
             <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-              Se ela não lembrar a senha, o link de acesso desta conta só pode ser gerado pela plataforma, porque a mesma
-              conta entra em outra empresa.
+              {gerado.linkPendente
+                ? 'O cargo e as filiais já foram gravados. O link é o que falta: use "Gerar novo link de acesso" na linha da pessoa, na lista de usuários.'
+                : 'Se ela não lembrar a senha, o link de acesso desta conta só pode ser gerado pela plataforma, porque a mesma conta entra em outra empresa.'}
             </p>
             <DialogFooter>
               <Button onClick={() => fechar(false)}>Concluir</Button>
@@ -171,12 +180,20 @@ export function ConvidarUsuarioDialog({
             </DialogHeader>
             {/* Reenvio NÃO mexe em cargo (a action recusa esse atalho de propósito: seria
                 uma forma de rebaixar alguém sem passar pelas travas de autoproteção). */}
-            {gerado.reenvio && (
+            {gerado.vinculado ? (
               <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                O cargo e as filiais de escrita desta conta{' '}
-                <strong>não foram alterados</strong> — este link só devolve o acesso. Para
-                mudar cargo ou filiais, use <strong>Editar</strong> na lista de usuários.
+                Esta conta já existia e foi <strong>vinculada a esta empresa agora</strong>, com o
+                cargo e as filiais de escrita que você escolheu. Para mudar depois, use{' '}
+                <strong>Editar</strong> na lista de usuários.
               </p>
+            ) : (
+              gerado.reenvio && (
+                <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                  O cargo e as filiais de escrita desta conta{' '}
+                  <strong>não foram alterados</strong> — este link só devolve o acesso. Para
+                  mudar cargo ou filiais, use <strong>Editar</strong> na lista de usuários.
+                </p>
+              )
             )}
             <div className="flex items-center gap-2 rounded-md bg-muted/40 p-3">
               <code className="min-w-0 flex-1 break-all font-mono text-xs">

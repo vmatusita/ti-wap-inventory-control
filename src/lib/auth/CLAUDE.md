@@ -18,12 +18,22 @@ importa para quem mexe NESTE código: implementação, não a política.
   link, vincular e gerar link) e do "Gerar novo link de acesso" (`decidirLinkDeAcesso`), com as frases em pt-BR. **Decide pela
   resposta do banco e FALHA FECHADO**: resposta ausente (`null`) → recusa; nunca supõe "é um desconhecido". Só uma
   `DecisaoComLink` chega a `gerarLinkDeRecuperacao` (o ÚNICO `generateLink('recovery')` de `src/`). A tabela-verdade é o
-  PLAN-F69 §4; `convite.test.ts` a cobre e lê a fonte das actions.
+  PLAN-F69 §4; `convite.test.ts` a cobre e lê a fonte das actions. Também mora aqui `respostaDeConta(linha)`, o mapeamento
+  snake→camel ESTRITO da linha de `conta_por_email` (campo fora do tipo → `null` → recusa). Ordem das recusas: "domínio não
+  aceito AQUI" vem ANTES de qualquer frase que revele o estado da conta em outra empresa.
 - `conta-compartilhada.ts` (F69) — módulo **PURO**: `decidirLoginNoAuth(evento, resposta)` diz se o Auth bane, desbane ou não
   faz nada, a partir do par `tinha`/`tem` vínculo ativo que o banco devolve (`definir_situacao_na_empresa`, `vincular_conta`).
   Banir só quando a conta ficou SEM vínculo ativo em empresa nenhuma; desbanir só quando NÃO tinha nenhum; **sem resposta →
   nada** (e a action registra a falha). `ban_duration` só existe dentro de `aplicarLoginNoAuth` (`actions/admin.ts`), que só
-  recebe uma decisão deste módulo. `conta-compartilhada.test.ts` lê a fonte.
+  recebe uma decisão deste módulo. `respostaDeVinculos(linha)` é o mapeamento ESTRITO da linha de `vincular_conta` /
+  `definir_situacao_na_empresa` (booleano que não é booleano → `null` → nada no Auth; nunca um `undefined` lido como "sem
+  vínculo", que baniria). `conta-compartilhada.test.ts` lê a fonte.
+- **REGRA DO AUTH ADMINISTRATIVO: a chamada ao Auth só vem DEPOIS da resposta do banco**, e só com a decisão destes dois
+  módulos puros. As travas que a seguram: `conta-compartilhada.test.ts` (o ban só dentro de `aplicarLoginNoAuth`, com o
+  ternário `banir ? BAN_INDEFINIDO : 'none'`, o 2º argumento de todo `decidirLoginNoAuth` vindo de `respostaDeVinculos`, e o
+  literal do ban só neste módulo), `convite.test.ts` (os dois únicos chamadores de `gerarLinkDeRecuperacao`, nenhum
+  `generateLink` além de invite/recovery, o 1º argumento das decisões tirado de `await contaPorEmail(`) e
+  `queries/fronteira-admin.test.ts` (`auth.admin` só nos arquivos e métodos nomeados; `queries/admin.ts` com imports em allow-list).
 - `papeis.ts` — módulo **isomórfico** (sem `server-only`, sem `node:crypto`, sem Supabase):
   importado por Server Actions, Server Components, componentes `'use client'` e páginas de
   ajuda. `PAPEIS` (o array de cargos) **não é conferido pelo compilador** — esquecer um cargo

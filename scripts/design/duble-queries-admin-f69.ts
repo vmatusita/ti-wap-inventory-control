@@ -18,6 +18,7 @@ const SENHAS: SenhaFicticia[] = [
 ]
 
 // a página de ANTES (main) chama sem argumento; a de DEPOIS, com a empresa — o dublê aceita os dois
-export async function listarSenhasAcesso(_empresaId?: string): Promise<SenhaFicticia[]> {
+export async function listarSenhasAcesso(...empresa: [string?]): Promise<SenhaFicticia[]> {
+  void empresa
   return SENHAS
 }

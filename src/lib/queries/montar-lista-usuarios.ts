@@ -26,6 +26,11 @@ export type UsuarioAdmin = {
    * usado) OU a leitura das contas falhou (`avisoAuth`).
    */
   ultimoAcesso: string | null
+  /**
+   * A conta tem vínculo ATIVO em OUTRA empresa (só o booleano — nunca qual). É por isso que um usuário desativado AQUI
+   * pode continuar com o login liberado (o bloqueio de login é da conta). `null` = não foi possível saber.
+   */
+  ativoEmOutraEmpresa: boolean | null
 }
 
 export type ListaUsuarios = {
@@ -42,7 +47,15 @@ export function montarListaUsuarios(entrada: {
   membros: readonly { profile_id: string; papel: PapelUsuario; ativo: boolean }[]
   perfis: readonly { id: string; nome: string | null; created_at: string }[]
   vinculos: readonly { usuario_id: string; filial_id: number }[]
-  contas: readonly { id: string; email: string | null; ultimo_acesso: string | null; banido: boolean }[] | null
+  contas:
+    | readonly {
+        id: string
+        email: string | null
+        ultimo_acesso: string | null
+        banido: boolean
+        ativo_em_outra_empresa: boolean
+      }[]
+    | null
 }): ListaUsuarios {
   const membroPorPerfil = new Map(entrada.membros.map((m) => [m.profile_id, m]))
   const contaPorId = new Map((entrada.contas ?? []).map((c) => [c.id, c]))
@@ -71,6 +84,7 @@ export function montarListaUsuarios(entrada: {
       vinculos: (vinculosPorUsuario.get(p.id) ?? []).sort((a, b) => a - b),
       banido: aviso ? null : (conta?.banido ?? false),
       ultimoAcesso: conta?.ultimo_acesso ?? null,
+      ativoEmOutraEmpresa: aviso ? null : (conta?.ativo_em_outra_empresa ?? false),
     }]
   })
   return { usuarios, avisoAuth: aviso }

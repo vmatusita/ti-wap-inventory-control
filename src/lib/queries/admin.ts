@@ -6,7 +6,7 @@ import type { TipoMovimentacao } from '@/lib/dominio'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { linhaOuFalha, linhasOuFalha } from '@/lib/supabase/linhas'
-import type { RespostaConta } from '@/lib/auth/convite'
+import { ErroDeBuscaDeConta, respostaDeConta, type RespostaConta } from '@/lib/auth/convite'
 import { montarListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
 import {
   FORMA_CONTA_POR_EMAIL,
@@ -61,7 +61,13 @@ export async function listarUsuarios(empresaId: string): Promise<ListaUsuarios> 
     : { data: [], error: null }
   if (perfisRes.error) throw new Error(`Falha ao listar usuários: ${perfisRes.error.message}`)
 
-  let contas: { id: string; email: string | null; ultimo_acesso: string | null; banido: boolean }[] | null = null
+  let contas: {
+    id: string
+    email: string | null
+    ultimo_acesso: string | null
+    banido: boolean
+    ativo_em_outra_empresa: boolean
+  }[] | null = null
   if (contasRes.error) {
     registrarFalha({ escopo: 'admin.usuarios-contas', erro: contasRes.error })
   } else {
@@ -110,24 +116,18 @@ export async function idsDeAdminsAtivos(empresaId: string): Promise<string[]> {
 export async function contaPorEmail(empresaId: string, email: string): Promise<RespostaConta> {
   const client = await createClient()
   const { data, error } = await chamarRpc(client, 'conta_por_email', { p_empresa: empresaId, p_email: email })
-  if (error) throw new Error(`Falha ao consultar a conta: ${error.message}`)
+  if (error) {
+    // P0001 (duas contas com o mesmo e-mail) e 22023 (e-mail inválido) trazem a frase pt-BR do banco: o admin precisa
+    // dela, "tente de novo" não resolve nenhum dos dois.
+    if ((error.code === 'P0001' || error.code === '22023') && error.message) throw new ErroDeBuscaDeConta(error.message)
+    throw new Error(`Falha ao consultar a conta: ${error.message}`)
+  }
   const r = linhaOuFalha(Array.isArray(data) ? data[0] : null, FORMA_CONTA_POR_EMAIL, 'admin.conta-por-email')
   if (!r.ok || !r.linha) throw new Error('Falha ao conferir a resposta da busca por e-mail.')
-  const l = r.linha
-  return {
-    existe: l.existe,
-    contaId: l.conta_id,
-    membroAqui: l.membro_aqui,
-    papelAqui: l.papel_aqui,
-    ativoAqui: l.ativo_aqui,
-    perfilArquivado: l.perfil_arquivado,
-    temOutraEmpresa: l.tem_outra_empresa,
-    alvoPlataforma: l.alvo_plataforma,
-    nuncaEntrou: l.nunca_entrou,
-    dominioAceitoAqui: l.dominio_aceito_aqui,
-    souDevAqui: l.sou_dev_aqui,
-    souPlataforma: l.sou_plataforma,
-  }
+  // o mapeamento snake → camel é PURO e estrito (convite.ts): campo fora do tipo → null → falha fechada
+  const resposta = respostaDeConta(r.linha)
+  if (!resposta) throw new Error('A resposta da busca por e-mail veio fora da forma esperada.')
+  return resposta
 }
 
 // E-mail de login de um MEMBRO da empresa, ou null se a leitura falhou ou a conta não é desta empresa. Usado pela
@@ -297,7 +297,13 @@ export type SenhaAdmin = {
 // sai do banco; sai o formato. Até a F69 esta lista vinha do client ADMINISTRATIVO, sem empresa e sem o formato.
 export async function listarSenhasAcesso(empresaId: string): Promise<SenhaAdmin[]> {
   const client = await createClient()
-  const { data } = await chamarRpc(client, 'senhas_acesso_da_empresa', { p_empresa: empresaId })
+  const { data, error } = await chamarRpc(client, 'senhas_acesso_da_empresa', { p_empresa: empresaId })
+  // Falha NÃO é lista vazia: um 42501 viraria "Nenhuma senha de acesso criada ainda." — o admin criaria outra por cima.
+  if (error) {
+    registrarFalha({ escopo: 'admin.senhas-acesso', erro: error })
+    throw new Error(`Falha ao listar as senhas de acesso: ${error.message}`)
+  }
   const r = linhasOuFalha(data, LEITURA_SENHAS_ACESSO.forma, LEITURA_SENHAS_ACESSO.rotulo)
-  return r.ok ? r.linhas.map((l) => ({ ...l, formato: l.formato === 'atual' ? 'atual' : 'antigo' })) : []
+  if (!r.ok) throw new Error('Falha ao conferir a resposta das senhas de acesso.')
+  return r.linhas.map((l) => ({ ...l, formato: l.formato === 'atual' ? 'atual' : 'antigo' }))
 }

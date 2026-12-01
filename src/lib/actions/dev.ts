@@ -12,6 +12,7 @@ import { casa, FRASES_DO_AUTH } from '@/lib/supabase/erros-do-banco'
 import { emailDoUsuario, getEstadoUsuario, idsDeAdminsAtivos } from '@/lib/queries/admin'
 import { rodarChecagens, type Checagem } from '@/lib/queries/dev'
 import { chamarRpc } from '@/lib/supabase/rpc'
+import { BAN_INDEFINIDO } from '@/lib/auth/conta-compartilhada'
 import {
   alterarEmailUsuarioSchema,
   apagarUsuarioSchema,
@@ -211,7 +212,7 @@ export async function apagarUsuario(input: {
     // depende do perfil. Assim o estado degradado ainda NEGA acesso por completo, e o que
     // sobra pendente é só a liberação do e-mail — que a checagem "perfil sem conta" da /dev
     // não pega (o caso é o inverso), então o aviso precisa dizer o que fazer à mão.
-    const ban = await admin.auth.admin.updateUserById(usuarioId, { ban_duration: '876000h' })
+    const ban = await admin.auth.admin.updateUserById(usuarioId, { ban_duration: BAN_INDEFINIDO })
     if (ban.error) {
       registrarFalha({
         escopo: 'dev.apagar-usuario-ban-emergencia',

@@ -227,23 +227,131 @@ describe('fronteira de queries/admin.ts — o que ela lê', () => {
 describe('fronteira do Auth administrativo em src/', () => {
   const codigo = arquivosDe('src').filter((p) => !ehTeste(p))
 
-  it('auth.admin.<método> só nos arquivos e métodos da lista nominal (com motivo)', () => {
+  const terminaEmAuth = (e: ts.Expression) =>
+    (ts.isPropertyAccessExpression(e) && e.name.text === 'auth') || (ts.isIdentifier(e) && e.text === 'auth')
+
+  it('auth.admin.<método>( só nos arquivos e métodos da lista nominal (com motivo) — e SEMPRE como chamada direta', () => {
     const fora: string[] = []
     for (const p of codigo) {
       const sf = arvore(p)
       visitar(sf, (n) => {
-        if (!ts.isPropertyAccessExpression(n)) return
-        const pai = n.expression
-        if (!ts.isPropertyAccessExpression(pai) || pai.name.text !== 'admin') return
-        const avo = pai.expression
-        if (!ts.isPropertyAccessExpression(avo) || avo.name.text !== 'auth') return
-        const metodo = n.name.text
-        const permitidos = AUTH_ADMIN[p]
+        // `<x>.auth.admin` — o ponto de partida; o que vem depois tem de ser `.metodo(` e nada mais
+        if (!ts.isPropertyAccessExpression(n) || n.name.text !== 'admin' || !terminaEmAuth(n.expression)) return
         const linha = sf.getLineAndCharacterOfPosition(n.getStart()).line + 1
-        if (!permitidos || !(metodo in permitidos)) fora.push(`${p.split(sep).join('/')}:${linha} auth.admin.${metodo}`)
+        const onde = `${p.split(sep).join('/')}:${linha}`
+        const uso = n.parent
+        const chamada = uso && ts.isPropertyAccessExpression(uso) && uso.expression === n ? uso.parent : undefined
+        if (!uso || !ts.isPropertyAccessExpression(uso) || !chamada || !ts.isCallExpression(chamada) || chamada.expression !== uso) {
+          // \`const a = x.auth.admin\`, \`x.auth.admin['m']\`, \`foo(x.auth.admin)\`: o Auth administrativo escapa da lista nominal
+          fora.push(`${onde} auth.admin sem ser seguido de .<método>( — não é chamada direta`)
+          return
+        }
+        const permitidos = AUTH_ADMIN[p]
+        if (!permitidos || !(uso.name.text in permitidos)) fora.push(`${onde} auth.admin.${uso.name.text}`)
+      })
+      visitar(sf, (n) => {
+        const linha = sf.getLineAndCharacterOfPosition(n.getStart()).line + 1
+        const onde = `${p.split(sep).join('/')}:${linha}`
+        // `x.auth['admin']`
+        if (ts.isElementAccessExpression(n) && terminaEmAuth(n.expression) && n.argumentExpression && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'admin') {
+          fora.push(`${onde} auth['admin']`)
+        }
+        // `const { admin } = x.auth` e `const { auth: { admin } } = x`
+        if (ts.isBindingElement(n) && ts.isObjectBindingPattern(n.parent)) {
+          const nome = (n.propertyName ?? n.name) as ts.Node
+          const ehAdmin = (ts.isIdentifier(nome) || ts.isStringLiteralLike(nome)) && nome.text === 'admin'
+          if (ehAdmin) {
+            const dono = n.parent.parent
+            if (ts.isVariableDeclaration(dono) && dono.initializer && terminaEmAuth(dono.initializer)) fora.push(`${onde} const { admin } = …auth`)
+            if (ts.isParameter(dono)) fora.push(`${onde} parâmetro desestruturado { admin }`)
+            if (ts.isBindingElement(dono) && dono.propertyName && ts.isIdentifier(dono.propertyName) && dono.propertyName.text === 'auth') {
+              fora.push(`${onde} { auth: { admin } }`)
+            }
+          }
+        }
       })
     }
     expect(fora).toEqual([])
+  })
+
+  it('createAdminClient não ganha apelido (import … as) nem namespace (import * as ns from supabase/admin) em src/', () => {
+    const fora: string[] = []
+    for (const p of codigo) {
+      const sf = arvore(p)
+      for (const st of sf.statements) {
+        if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue
+        const modulo = st.moduleSpecifier.text
+        const nb = st.importClause?.namedBindings
+        if (!nb) continue
+        if (ts.isNamespaceImport(nb) && modulo === '@/lib/supabase/admin') fora.push(`${p}: import * as ${nb.name.text} from '${modulo}'`)
+        if (ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            if (el.propertyName?.text === 'createAdminClient') fora.push(`${p}: createAdminClient as ${el.name.text}`)
+          }
+        }
+      }
+    }
+    expect(fora).toEqual([])
+  })
+
+  it('queries/admin.ts não reexporta função (export { … }) nem exporta const <x> = <chamada>( cuja função embrulhada não recebe empresaId', () => {
+    const sf = arvore(ALVO)
+    const ruins: string[] = []
+    for (const st of sf.statements) {
+      if (ts.isExportDeclaration(st) && !st.isTypeOnly) ruins.push('export { … } de valor')
+      if (ts.isExportAssignment(st)) ruins.push('export default')
+      if (ts.isVariableStatement(st) && ts.getModifiers(st)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
+        for (const d of st.declarationList.declarations) {
+          const ini = d.initializer
+          if (!ini || ts.isArrowFunction(ini) || ts.isFunctionExpression(ini)) continue
+          if (ts.isCallExpression(ini) || ts.isIdentifier(ini)) {
+            const embrulhada = ts.isCallExpression(ini)
+              ? ini.arguments.find((a): a is ts.ArrowFunction | ts.FunctionExpression => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
+              : undefined
+            const p0 = embrulhada?.parameters[0]
+            const ok = p0 && ts.isIdentifier(p0.name) && p0.name.text === 'empresaId' && !p0.questionToken && !p0.initializer
+            if (!ok) ruins.push(`export const ${ts.isIdentifier(d.name) ? d.name.text : '?'} = <chamada/alias> sem empresaId obrigatório`)
+          }
+        }
+      }
+    }
+    expect(ruins).toEqual([])
+  })
+
+  // Os módulos que queries/admin.ts pode importar. Um `.from`/`.rpc` movido para um helper fora desta lista não escapa:
+  // o helper tem de entrar aqui, com motivo, e passar pela mesma allow-list.
+  const IMPORTS_DE_QUERIES_ADMIN: Record<string, string> = {
+    'server-only': 'marca o módulo como só de servidor',
+    '@/lib/supabase/server': 'o client de SESSÃO (createClient)',
+    '@/lib/supabase/admin': 'o client ADMINISTRATIVO, só onde a decisão não pode depender de policy',
+    '@/lib/observabilidade': 'o registro de falha (registrarFalha)',
+    '@/lib/dominio': 'só tipo: TipoMovimentacao',
+    '@/lib/auth/papeis': 'só tipo: PapelUsuario',
+    '@/lib/supabase/rpc': 'a porta única de RPC (chamarRpc)',
+    '@/lib/supabase/linhas': 'conferência da forma das linhas (linhaOuFalha, linhasOuFalha)',
+    '@/lib/auth/convite': 'RespostaConta, o mapeamento puro respostaDeConta e o erro de busca',
+    '@/lib/queries/montar-lista-usuarios': 'a montagem PURA da lista (não lê nada)',
+    '@/lib/queries/formas/admin': 'as formas das leituras (zod)',
+  }
+
+  it('queries/admin.ts só importa módulos da allow-list (um .from movido para um helper é pego aqui)', () => {
+    const sf = arvore(ALVO)
+    const fora: string[] = []
+    for (const st of sf.statements) {
+      if (ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier)) {
+        if (!(st.moduleSpecifier.text in IMPORTS_DE_QUERIES_ADMIN)) fora.push(st.moduleSpecifier.text)
+      }
+      if (ts.isExportDeclaration(st) && st.moduleSpecifier && ts.isStringLiteral(st.moduleSpecifier)) {
+        if (!(st.moduleSpecifier.text in IMPORTS_DE_QUERIES_ADMIN)) fora.push(`export … from '${st.moduleSpecifier.text}'`)
+      }
+    }
+    expect(fora).toEqual([])
+    visitar(sf, (n) => {
+      if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword) fora.push('import() dinâmico')
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'require') fora.push('require(')
+    })
+    expect(fora).toEqual([])
+    for (const m of Object.values(IMPORTS_DE_QUERIES_ADMIN)) expect(m.length).toBeGreaterThan(10)
   })
 
   it('cada motivo da lista nominal é uma frase de verdade', () => {

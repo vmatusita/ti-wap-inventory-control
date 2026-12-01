@@ -11,7 +11,31 @@
 // trava por conta (duas empresas mexendo ao mesmo tempo: a segunda vê a primeira). O app só executa.
 
 /** O que o banco devolve junto da desativação, da reativação e do vínculo (0220). */
-export type RespostaVinculos = { tinhaVinculoAtivo: boolean; temVinculoAtivo: boolean }
+export type RespostaVinculos = {
+  tinhaVinculoAtivo: boolean
+  temVinculoAtivo: boolean
+  /**
+   * Só o `vincular_conta`: a conta tem vínculo ativo em OUTRA empresa, lido sob a trava por conta (0220). É o que decide,
+   * sem corrida, se o link de recuperação pode sair (ele define a senha da conta inteira).
+   */
+  temOutraEmpresa?: boolean
+}
+
+/**
+ * A linha que `vincular_conta` / `definir_situacao_na_empresa` devolveu → a resposta tipada, ou `null`.
+ * ESTRITO: só vale se `tinha_vinculo_ativo` e `tem_vinculo_ativo` forem booleanos de verdade — um campo ausente,
+ * trocado ou nulo vira `null` (e a decisão falha FECHADA: nada no Auth), nunca um `undefined` lido como "sem vínculo"
+ * (que baniria a conta). `tem_outra_empresa`, quando presente, também tem de ser booleano.
+ */
+export function respostaDeVinculos(linha: unknown): RespostaVinculos | null {
+  if (!linha || typeof linha !== 'object') return null
+  const l = linha as Record<string, unknown>
+  if (typeof l.tinha_vinculo_ativo !== 'boolean' || typeof l.tem_vinculo_ativo !== 'boolean') return null
+  const base: RespostaVinculos = { tinhaVinculoAtivo: l.tinha_vinculo_ativo, temVinculoAtivo: l.tem_vinculo_ativo }
+  if (l.tem_outra_empresa === undefined) return base
+  if (typeof l.tem_outra_empresa !== 'boolean') return null
+  return { ...base, temOutraEmpresa: l.tem_outra_empresa }
+}
 
 export type EventoDeConta = 'desativou' | 'reativou' | 'vinculou'
 

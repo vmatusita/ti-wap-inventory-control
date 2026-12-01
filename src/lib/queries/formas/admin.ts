@@ -49,6 +49,8 @@ export const LEITURA_CONTAS_DA_EMPRESA = leituraDeRpc({
     email: z.string().nullable(),
     ultimo_acesso: z.string().nullable(),
     banido: z.boolean(),
+    // a conta tem vínculo ATIVO em outra empresa (só o booleano — nunca qual)
+    ativo_em_outra_empresa: z.boolean(),
   }),
   retorno: 'linhas',
   matriz: { tipo: 'empresa-legada', empresa: 'p_empresa' },

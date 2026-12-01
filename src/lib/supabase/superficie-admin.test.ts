@@ -78,7 +78,7 @@ const DECLARADOS: Record<string, Declaracao> = {
   'src/lib/actions/dev.ts': {
     motivo:
       'Troca o e-mail de login (`auth.admin.updateUserById`, depois de `conferir_troca_de_email` — F69) e remove a conta do Auth (`auth.admin.deleteUser`) depois de a RPC arquivar o perfil. São as duas operações que o CLAUDE.md reserva ao cargo dev, e nenhuma existe fora do client administrativo.',
-    guarda: '`exigirDev`, no topo de cada export (linhas 54, 111).',
+    guarda: '`exigirDev`, no topo de cada export que chega ao client administrativo (a troca de e-mail e a exclusão da conta).',
   },
   'src/lib/actions/dev-destrutivo.ts': {
     motivo:

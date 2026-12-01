@@ -1,0 +1,46 @@
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+ ❯ |puro| src/lib/queries/fronteira-admin.test.ts (12 tests | 4 failed) 3444ms
+     × toda função exportada USA o empresaId (não só o recebe) 20ms
+     × toda função exportada recebe empresaId: string como 1º parâmetro, obrigatório e sem default 2ms
+     × auth.admin.<método>( só nos arquivos e métodos da lista nominal (com motivo) — e SEMPRE como chamada direta 2574ms
+     × o texto listUsers não aparece em lugar nenhum de src/ (fora desta trava): a enumeração do Auth saiu do sistema 138ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/queries/fronteira-admin.test.ts > fronteira de queries/admin.ts — o que ela lê > toda função exportada USA o empresaId (não só o recebe)
+AssertionError: expected [ 'sabotagemListar' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "sabotagemListar",
++ ]
+ ❯ src/lib/queries/fronteira-admin.test.ts:191:20
+    189|       if (!usa) naoUsa.push(st.name.text)
+    190|     }
+    191|     expect(naoUsa).toEqual([])
+       |                    ^
+    192|   })
+    193|
+
+=== segunda sabotagem: função exportada sem empresaId ===
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+ ❯ |puro| src/lib/queries/fronteira-admin.test.ts (12 tests | 2 failed) 3235ms
+     × toda função exportada USA o empresaId (não só o recebe) 13ms
+     × toda função exportada recebe empresaId: string como 1º parâmetro, obrigatório e sem default 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/queries/fronteira-admin.test.ts > fronteira de queries/admin.ts — o que ela lê > toda função exportada USA o empresaId (não só o recebe)
+AssertionError: expected [ 'sabotagemSemEmpresa' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "sabotagemSemEmpresa",
++ ]
+ ❯ src/lib/queries/fronteira-admin.test.ts:191:20
+    189|       if (!usa) naoUsa.push(st.name.text)
+    190|     }
+    191|     expect(naoUsa).toEqual([])
+       |                    ^
+    192|   })
+    193|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+ FAIL  |puro| src/lib/queries/fronteira-admin.test.ts > fronteira de queries/admin.ts — o que ela lê > toda função exportada recebe empresaId: string como 1º parâmetro, obrigatório e sem default

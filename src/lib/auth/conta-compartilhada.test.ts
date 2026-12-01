@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BAN_INDEFINIDO, decidirLoginNoAuth } from '@/lib/auth/conta-compartilhada'
+import { BAN_INDEFINIDO, decidirLoginNoAuth, respostaDeVinculos } from '@/lib/auth/conta-compartilhada'
 
 // A TRAVA DO BLOQUEIO DE LOGIN (F69 · Frente B · decisão 9 e 01/12-2 do Johnny).
 //
@@ -39,6 +39,39 @@ describe('decidirLoginNoAuth — banir só sem vínculo ativo; desbanir só quem
   })
 })
 
+describe('respostaDeVinculos — a linha do banco → a resposta (estrita; falta de booleano NUNCA vira ban)', () => {
+  it('a linha certa vira o objeto exato', () => {
+    expect(respostaDeVinculos({ tinha_vinculo_ativo: true, tem_vinculo_ativo: false })).toEqual({ tinhaVinculoAtivo: true, temVinculoAtivo: false })
+    expect(respostaDeVinculos({ tinha_vinculo_ativo: false, tem_vinculo_ativo: true, tem_outra_empresa: true })).toEqual({
+      tinhaVinculoAtivo: false,
+      temVinculoAtivo: true,
+      temOutraEmpresa: true,
+    })
+  })
+  it('campo ausente, nulo, trocado ou de outro tipo → null', () => {
+    for (const ruim of [
+      null,
+      undefined,
+      'x',
+      [],
+      {},
+      { tinha_vinculo_ativo: true },
+      { tem_vinculo_ativo: false },
+      { tinha_vinculo_ativo: null, tem_vinculo_ativo: false },
+      { tinha_vinculo_ativo: 'true', tem_vinculo_ativo: false },
+      { tinha_vinculo_ativo: 1, tem_vinculo_ativo: 0 },
+      { tinhaVinculoAtivo: true, temVinculoAtivo: false },
+      { tinha_vinculo_ativo: true, tem_vinculo_ativo: false, tem_outra_empresa: 'sim' },
+      { tinha_vinculo_ativo: true, tem_vinculo_ativo: false, tem_outra_empresa: null },
+    ]) {
+      expect(respostaDeVinculos(ruim), JSON.stringify(ruim)).toBeNull()
+    }
+  })
+  it('linha malformada → a decisão falha FECHADA (nada, com falha), nunca banir', () => {
+    expect(decidirLoginNoAuth('desativou', respostaDeVinculos({ tem_vinculo_ativo: undefined }))).toEqual({ acao: 'nada', falha: true })
+  })
+})
+
 describe('a fonte das actions: o ban só sai com a decisão do módulo', () => {
   const fonte = readFileSync(join(process.cwd(), 'src', 'lib', 'actions', 'admin.ts'), 'utf8')
   const funcao = (nome: string) => {
@@ -73,5 +106,66 @@ describe('a fonte das actions: o ban só sai com a decisão do módulo', () => {
 
   it('a desativação passa pela RPC que responde o tinha/tem (definir_situacao_na_empresa)', () => {
     expect(funcao('definirStatusUsuario')).toMatch(/'definir_situacao_na_empresa'/)
+  })
+
+  it('aplicarLoginNoAuth mapeia a decisão assim: banir → BAN_INDEFINIDO, qualquer outra → none (o ternário não se inverte)', () => {
+    expect(funcao('aplicarLoginNoAuth')).toMatch(/ban_duration:\s*decisao\.acao\s*===\s*'banir'\s*\?\s*BAN_INDEFINIDO\s*:\s*'none'/)
+  })
+
+  it('todo decidirLoginNoAuth(evento, X) recebe como X um identificador tirado de respostaDeVinculos — nunca um literal', () => {
+    const chamadas = [...fonte.matchAll(/decidirLoginNoAuth\(([^,()]*(?:\([^)]*\))?[^,()]*),\s*([^)]*)\)/g)]
+    expect(chamadas.length).toBeGreaterThanOrEqual(2)
+    for (const c of chamadas) {
+      const arg = c[2]!.trim()
+      expect(arg, `2º argumento de decidirLoginNoAuth: ${arg}`).toMatch(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$/)
+      const dona = ['convidarUsuario', 'definirStatusUsuario'].map(funcao).find((f) => f.includes(c[0]))
+      expect(dona, `a chamada ${c[0]} está fora das duas actions conhecidas`).toBeTruthy()
+      if (arg.includes('.')) {
+        // v.resposta: o v vem de vincularNaEmpresa, que monta a resposta por respostaDeVinculos
+        expect(arg).toBe('v.resposta')
+        expect(dona).toMatch(/vincularNaEmpresa\(/)
+        expect(funcao('vincularNaEmpresa')).toMatch(/respostaDeVinculos\(/)
+      } else {
+        expect(dona, `${arg} não é atribuído de respostaDeVinculos( na mesma função`).toMatch(
+          new RegExp(String.raw`\b${arg}\b[^\n]*=\s*respostaDeVinculos\(`),
+        )
+      }
+    }
+  })
+
+  it('o literal do ban (876000h) só existe em conta-compartilhada.ts — o resto de src/ importa BAN_INDEFINIDO', () => {
+    const achados: string[] = []
+    const varrer = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name)
+        if (e.isDirectory()) varrer(p)
+        else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.(ts|tsx)$/.test(e.name) && e.name !== 'conta-compartilhada.ts') {
+          if (readFileSync(p, 'utf8').includes('876000h')) achados.push(p)
+        }
+      }
+    }
+    varrer(join(process.cwd(), 'src'))
+    expect(achados).toEqual([])
+    const dev = readFileSync(join(process.cwd(), 'src', 'lib', 'actions', 'dev.ts'), 'utf8')
+    expect(dev).toMatch(/ban_duration:\s*BAN_INDEFINIDO/)
+  })
+})
+
+describe('os avisos de repetição — "tente de novo" não refaz a chamada ao Auth (a action sai cedo quando o estado não mudou)', () => {
+  const fonte = readFileSync(join(process.cwd(), 'src', 'lib', 'actions', 'admin.ts'), 'utf8')
+  const i = fonte.search(/export async function definirStatusUsuario\(/)
+  const corpo = fonte.slice(i, fonte.indexOf('// ---- Filiais ----'))
+  const desbloqueio = fonte.slice(fonte.indexOf('const MSG_DESBLOQUEIO_PENDENTE'), fonte.indexOf('const MSG_DESBLOQUEIO_PENDENTE') + 400)
+
+  it('nenhum aviso manda só "tentar de novo" / "reativar de novo" / "desativar de novo"', () => {
+    for (const texto of [corpo, desbloqueio]) {
+      expect(texto).not.toMatch(/[Tt]ente (reativar |desativar )?de novo/)
+      expect(texto).not.toMatch(/tente de novo\./)
+    }
+  })
+  it('manda a ação que funciona: o par desativar+reativar refaz a chamada ao Auth', () => {
+    expect(corpo).toMatch(/Reative e desative de novo para reaplicar o bloqueio/)
+    expect(corpo).toMatch(/desative e reative de novo para refazer o desbloqueio/)
+    expect(desbloqueio).toMatch(/desative e reative/)
   })
 })

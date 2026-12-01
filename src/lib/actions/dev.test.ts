@@ -11,8 +11,9 @@ import { describe, expect, it } from 'vitest'
 // revalidar cache —, exatamente o que o cargo Administrador NÃO tem. Uma action nova aqui sem
 // `exigirDev`, ou uma guarda rebaixada para `exigirAdmin`, entregaria essas ferramentas a todo
 // administrador em silêncio: o banco continuaria recusando as duas RPCs que exigem `e_dev()`
-// por dentro (0074), mas `alterarEmailUsuario` e `revalidarGrupo` NÃO passam por RPC nenhuma —
-// elas rodam no service role e no cache do Next, onde não há segunda linha de defesa.
+// por dentro (0074), mas `revalidarGrupo` NÃO passa por RPC nenhuma (roda no cache do Next, sem segunda linha de defesa) e
+// `alterarEmailUsuario` só chama `conferir_troca_de_email` (a conferência de empresa/domínio — F69) antes do service
+// role: a decisão de QUEM pode trocar e-mail continua sendo desta guarda.
 
 const FONTE = readFileSync(fileURLToPath(new URL('./dev.ts', import.meta.url)), 'utf8')
 
