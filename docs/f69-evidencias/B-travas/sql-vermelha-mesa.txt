@@ -1,0 +1,6 @@
+F69 · Frente B — as travas VERMELHAS, antes de qualquer correção (01/12/2026 09:33 -03). HEAD bf93c35c + as travas na árvore.
+Mesa PGlite (PG 17.5 em WASM, fora do projeto): a cadeia 0001–0217 + bootstrap do CI; os dois roteiros da fase. O CI é a autoridade.
+
+✗ dominios_login — erro: relation "public.empresa_dominios" does not exist ; sem linha FIM ; 1 ✗: ✗ D0 o handle_new_user vivo cita domínio literal/ilike ou não lê a tabela (proconfig search_path=public)
+✗ identidade_por_empresa — erro: relation "public.empresa_dominios" does not exist ; sem linha FIM
+2 roteiro(s), 0 asserções; 2 com problema
