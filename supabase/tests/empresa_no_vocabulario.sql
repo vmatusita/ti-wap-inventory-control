@@ -145,7 +145,9 @@ declare
     'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item',
     'relatorio_publico_ler_ativos:ativos,anotacoes',
     'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
-    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais'
+    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais',
+    -- F69 (01/12/2026): o recorte da security definer pela empresa informada (0219)
+    'senhas_acesso_da_empresa:senhas_acesso'
   ];
   -- Os escritores das onze (fato 8) e o contador da senha: o md5 do `prosrc` VIGENTE, calculado do
   -- arquivo da migration que o define por último (todas ANTES da 0162 até a F67) — o texto que o CI aplica.

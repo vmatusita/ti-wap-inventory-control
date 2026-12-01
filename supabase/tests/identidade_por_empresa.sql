@@ -80,9 +80,10 @@ begin
   perform pg_temp.plantar_cargo(k_dev_b, 'dev', true, v_emp_b);
   perform pg_temp.plantar_cargo(k_so_b, 'consulta', true, v_emp_b);
   -- as senhas (hash FICTÍCIO: um do formato antigo, um do atual, em cada empresa)
-  insert into public.senhas_acesso (empresa_id, rotulo, hash, ativa)
-  values (v_emp_a, 'F69 A antiga', 'scrypt$f69$ficticio', true), (v_emp_a, 'F69 A atual', '$2a$10$F69FicticioAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', true),
-         (v_emp_b, 'F69 B atual', '$2a$10$F69FicticioBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', true);
+  insert into public.senhas_acesso (empresa_id, rotulo, hash, ativa, criado_por)
+  values (v_emp_a, 'F69 A antiga', 'scrypt$f69$ficticio', true, k_admin_a),
+         (v_emp_a, 'F69 A atual', '$2a$10$F69FicticioAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', true, k_admin_a),
+         (v_emp_b, 'F69 B atual', '$2a$10$F69FicticioBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', true, k_admin_b);
 
   -- ---------------------------------------------------------------- I1 o mesmo e-mail, cargos diferentes
   perform set_config('request.jwt.claims', json_build_object('sub', k_misto, 'role', 'authenticated')::text, true);

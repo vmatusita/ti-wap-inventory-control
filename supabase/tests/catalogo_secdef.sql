@@ -217,7 +217,19 @@ declare
     -- asserção 4). Quem entra por senha não tem identidade no banco; a porta é a função, pequena e auditável por inteiro
     -- (ADR-002 §20). Leem/escrevem `senhas_acesso`, `sessoes_visualizador`, `porta_tentativas` (deny-all) e os gerados
     -- da empresa da SESSÃO.
-    'relatorio_publico_abrir', 'relatorio_publico_dados'
+    'relatorio_publico_abrir', 'relatorio_publico_dados',
+    -- F69 (01/12/2026, 0219–0221) — SETE, 81 no total: a identidade e a governança de contas POR EMPRESA. Todas
+    -- search_path vazio, EXECUTE só de authenticated, SQL fixo; as seis com parâmetro guardam a empresa informada ANTES de
+    -- qualquer leitura (e_admin_na / exigir_gestao_de / e_dev_na — em definer_sem_tenant.sql, k_escopo_ok):
+    --   · conta_por_email, contas_da_empresa — leem auth.users e membros (fora da RLS) e devolvem só o que a empresa
+    --     informada pode saber (de outra empresa, só um booleano);
+    --   · senhas_acesso_da_empresa           — lê senhas_acesso (deny-all) da empresa informada, sem o hash;
+    --   · vincular_conta, definir_situacao_na_empresa, conferir_troca_de_email — a escrita e a conferência do vínculo, da
+    --     situação e da troca de e-mail por empresa (chamam as RPCs de gestão da 0189);
+    --   · perfis_de_colegas (sem parâmetro)  — o conjunto de perfis que a policy de profiles lê (os colegas de empresa de
+    --     quem lê): precisa do dono pelo mesmo ciclo 42P17 das funções de conjunto da F62.
+    'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa', 'vincular_conta',
+    'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas'
   ];
 
   -- -----------------------------------------------------------------------

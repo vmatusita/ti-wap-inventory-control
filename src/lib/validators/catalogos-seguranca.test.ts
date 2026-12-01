@@ -994,7 +994,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     expect(/k_sem_guarda_empresa\s+text\[\]\s*:=\s*array\[\]::text\[\]/.test(fonte('imutabilidade_tenant'))).toBe(true)
     const semGuarda = lista(fonte('imutabilidade_tenant'), 'k_empresa_id_sem_guarda')
     // F68 (19/11/2026): + sessoes_visualizador — INFRA, presa à empresa da senha pela FK composta (o molde de operador_filiais)
-    expect(semGuarda).toEqual(['membros', 'operador_filiais', 'sessoes_visualizador'])
+    // F69 (01/12/2026): + empresa_dominios — INFRA de identidade, deny-all (sem policy, sem escrita pela API), presa à empresa pela PK/FK
+    expect(semGuarda).toEqual(['empresa_dominios', 'membros', 'operador_filiais', 'sessoes_visualizador'])
     expect(semGuarda.filter((t) => negocio.includes(t)), 'uma tabela de NEGÓCIO entrou na lista da infra sem guarda').toEqual([])
   })
 
@@ -1002,7 +1003,7 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     const casos: [string, string[]][] = [
       ['forma_multiempresa', ['operador_filiais_filial_id_fkey', 'movimentacoes→filiais']],
       ['unicidade_por_empresa', lista(fonte('unicidade_por_empresa'), 'k_unicidade_implicita')],
-      ['imutabilidade_tenant', ['membros', 'operador_filiais', 'sessoes_visualizador']],
+      ['imutabilidade_tenant', ['membros', 'operador_filiais', 'sessoes_visualizador', 'empresa_dominios']],
     ]
     for (const [nome, entradas] of casos) {
       const comentarios = fonte(nome).split('\n').filter((l) => /^\s*--/.test(l)).join('\n')
@@ -1046,6 +1047,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       'senha_acesso_conferir',
       'senha_acesso_criar',
       'senha_acesso_definir_status',
+      // F69 (01/12/2026): + UMA da mesma classe — as senhas de acesso DA EMPRESA informada (0219)
+      'senhas_acesso_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
       'vocabulario_unidades_guarda',
@@ -1084,6 +1087,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     expect(tabelas.relatorio_publico_ler_ativos).toEqual(['anotacoes', 'ativos'])
     expect(tabelas.relatorio_publico_ler_movimentacoes).toEqual(['ativos', 'filiais', 'motivos', 'movimentacoes'])
     expect(tabelas.relatorio_publico_ler_itens).toEqual(['filiais', 'itens', 'lancamentos_item'])
+    // F69: a listagem das senhas por empresa lê só senhas_acesso (vincular_conta, que lê filiais, fica FORA: o 15h não a toma por leitura de lote)
+    expect(tabelas.senhas_acesso_da_empresa).toEqual(['senhas_acesso'])
     expect(lista(fonte('empresa_no_vocabulario'), 'k_leitura_tenant'), 'empresa_no_vocabulario.sql: a cópia divergiu').toEqual(tenant)
     expect(lista(fonte('empresa_no_acervo'), 'k_leitura_tenant_nomes'), 'empresa_no_acervo.sql: a cópia dos nomes divergiu').toEqual(
       tenant.map((e) => e.split(':')[0]),

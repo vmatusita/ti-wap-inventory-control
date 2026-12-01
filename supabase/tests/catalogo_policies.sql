@@ -194,6 +194,11 @@ declare
   --   · relatorio_publico_ler_ativos (0213)        — ativos e anotações;
   --   · relatorio_publico_ler_movimentacoes (0214) — movimentações, com o ativo, as filiais e o motivo da linha;
   --   · relatorio_publico_ler_itens (0215)         — itens e lançamentos, com a filial da linha.
+  -- F69 (01/12/2026) — UMA, a mesma classe (o recorte da security definer pela empresa INFORMADA, docs/PLAN-F69.md): a
+  -- guarda da gestão (e_admin_na) já conferiu a empresa, e a leitura da coluna recorta pela mesma empresa:
+  --   · senhas_acesso_da_empresa (0219) — as senhas de acesso DA EMPRESA informada (s.empresa_id = p_empresa), sem o hash.
+  -- (vincular_conta, 0220, também lê filiais.empresa_id = p_empresa, mas dentro de um not exists que o predicado do 15h não
+  -- toma por leitura de lote — o 15k a reprovaria como exceção fantasma —; por isso fica fora desta lista.)
   k_leitura_tenant text[] := array[
     'guarda_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
     'termo_da_empresa:termos_gerados,movimentacoes,ativos',
@@ -222,7 +227,8 @@ declare
     'relatorio_publico_dados:relatorios_gerados,filiais,tipos_item',
     'relatorio_publico_ler_ativos:ativos,anotacoes',
     'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
-    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais'
+    'relatorio_publico_ler_itens:itens,lancamentos_item,filiais',
+    'senhas_acesso_da_empresa:senhas_acesso'
   ];
 
   -- =======================================================================
@@ -269,8 +275,8 @@ declare
   -- ⚠ Nos comentários das entradas: nada de aspa simples.
   k_recorte_excecoes text[] := array[
     'public._bkp_relatorios_gerados_f6a / dev le backup f6a', -- 0128 · motivo: backup congelado de uma fase, sem a coluna, só o dev lê · destino: permanente
-    'public.profiles / atualiza proprio perfil', -- 0059 · motivo: identidade da conta, a pessoa edita o próprio nome · destino: F69 (a leitura cruzada de perfis por empresa)
-    'public.profiles / leitura operador' -- 0070 · motivo: identidade da conta, lida por colegas de qualquer filial · destino: F69 (a leitura cruzada de perfis por empresa)
+    'public.profiles / atualiza proprio perfil', -- 0059 · motivo: identidade da conta, a pessoa edita o próprio nome (id igual ao da sessão) · destino: permanente
+    'public.profiles / leitura operador' -- 0070 · motivo: identidade da conta, sem empresa_id; desde a 0221 a leitura é pelos COLEGAS de empresa (perfis_de_colegas, via membership), nunca pela empresa legada · destino: permanente
   ];
 
   -- A GUARDA DO ANALISADOR DO RECORTE (16g): o que cada árvore SINTÉTICA tem de produzir, `caso:achado`. As que não
@@ -319,10 +325,16 @@ declare
   --                                — FK composta —, o vencimento); é do MECANISMO da porta pública, não do acervo.
   --   · porta_tentativas (0210)     — F68: o contador da porta pública (por empresa e por empresa+origem); substituiu
   --                                `senha_tentativas`, que a F68B derrubou (0217).
+  -- F69 (01/12/2026) — onze no total:
+  --   · empresa_dominios (0218)     — F69: os domínios de e-mail que cada EMPRESA aceita no login e no convite. É do MECANISMO
+  --                                de identidade (o gatilho handle_new_user e as funções da F69, todas security definer, a leem
+  --                                como dono), não do acervo: sem guarda_empresa (escrita só por migration ou SQL da
+  --                                plataforma, nunca pela API) e sem policy (deny-all). A leitura do administrador pela tela é
+  --                                a F70 — a policy nasce com ela.
   k_infra text[] := array[
     'profiles', 'operador_filiais', 'ambiente',
     '_bkp_relatorios_gerados_f6a', 'empresas', 'membros', 'plataforma_admins',
-    'backups_migration', 'sessoes_visualizador', 'porta_tentativas'
+    'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios'
   ];
 
   -- =======================================================================
@@ -356,13 +368,14 @@ declare
   --                         policy e revoke all dos três papéis da API — o molde de `ambiente`.
   --   · sessoes_visualizador — F68 (0209): a sessão da porta pública do relatório; só as duas portas (definer) a leem e a escrevem, e o token nunca chega a um client.
   --   · porta_tentativas — F68 (0210): o contador da porta pública; só relatorio_publico_abrir (definer) o lê e o escreve, antes de qualquer senha.
+  --   · empresa_dominios — F69 (0218): os domínios aceitos por empresa; só o gatilho handle_new_user e as funções da F69 (definer) a leem, como dono; a leitura do administrador é da F70, com a tela.
   --
   -- ⚠ A asserção 4 confere esta lista no SENTIDO CONTRÁRIO: nome aqui que passe a TER
   -- policy de SELECT também REPROVA. Exceção não sobrevive ao motivo que a criou.
   -- =======================================================================
   -- (F68B: senha_tentativas saiu — a 0217 a derrubou; a lista de mão dupla reprova a volta.)
   k_sem_select text[] := array['senhas_acesso', 'ambiente', 'empresas', 'plataforma_admins',
-                               'backups_migration', 'sessoes_visualizador', 'porta_tentativas'];
+                               'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios'];
 
   -- =======================================================================
   -- O PISO DE LEITURA CONGELADO (R-ACC-25, migration 0070).
@@ -394,7 +407,15 @@ declare
   -- empresa com a legada EXPLÍCITA (`papel_na_empresa(empresa_legada()) is not null`), que mantém o
   -- gate da 0070 (desativado não lê) — destino F69, a leitura de perfis por empresa. A 6a-bis
   -- confere a forma; a 6c a conta no universo.
-  k_piso_legada text[] := array['profiles'];
+  -- F69 (01/12/2026): a lista ESVAZIOU — a 0221 tirou `profiles` dela (a policy de SELECT passou a `perfis_de_colegas()`, o
+  -- recorte pelos colegas de empresa, sem a legada explícita). Fica vazia de propósito: a 6a-bis agora afirma que NENHUMA
+  -- policy de SELECT de public cita a legada, e a lista só volta a ter entrada por decisão escrita.
+  k_piso_legada text[] := array[]::text[];
+
+  -- F69 (01/12/2026): as tabelas SEM `empresa_id` cuja policy de SELECT lê pelos COLEGAS DE EMPRESA — `id = any (array (select
+  -- public.perfis_de_colegas()))` (0221): os perfis com membership numa empresa de quem lê (leitor membro ATIVO; o próprio
+  -- leitor está no conjunto). Sem piso `papel_atual` e sem a legada. A 6a-ter confere a forma; a 6c a aceita no universo.
+  k_piso_colegas text[] := array['profiles'];
 
   -- As TRÊS que decidem por CARGO em vez do piso, e por quê — congeladas junto, para
   -- que uma delas afrouxar para `papel_atual()` (que é MAIS permissivo) reprove:
@@ -838,23 +859,45 @@ begin
     v_falhas := v_falhas + 1;
   end if;
 
-  -- 6a-bis — F67: a policy de SELECT das tabelas de `k_piso_legada` cita a forma por empresa com a
-  -- legada EXPLÍCITA (`papel_na_empresa` e `empresa_legada`) e NÃO o piso (`papel_atual`).
+  -- 6a-bis — F67, reescrita na F69: NENHUMA policy de SELECT de public cita a empresa legada (a forma
+  -- `papel_na_empresa(empresa_legada())` da 0187 foi a última, em `profiles`; a 0221 a trocou pelos colegas de empresa).
+  -- O universo são as policies de SELECT de public (nunca vazio); `k_piso_legada` segue vazia.
+  select count(*) into v_univ
+    from pg_policies p where p.schemaname = 'public' and p.cmd = 'SELECT';
+
+  select count(*), coalesce(string_agg(p.tablename || ' / ' || p.policyname, ', ' order by p.tablename, p.policyname), '')
+    into v_cnt, v_lista
+    from pg_policies p
+   where p.schemaname = 'public' and p.cmd = 'SELECT'
+     and coalesce(p.qual, '') ilike '%empresa_legada%'
+     -- a ÚNICA citação permanente (0187): o backup congelado de uma fase, lido só pelo dev da WAP (e_dev_na da legada)
+     and not (p.tablename = '_bkp_relatorios_gerados_f6a' and p.policyname = 'dev le backup f6a');
+  if pg_temp.assert_zero_de(
+       '6a-bis nenhuma policy de SELECT de public lê pela empresa legada explícita (k_piso_legada está vazia)' ||
+       case when v_cnt > 0 then ' — cita a legada: ' || v_lista else '' end,
+       v_cnt, v_univ) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- 6a-ter — F69: a policy de SELECT das tabelas de `k_piso_colegas` (`profiles`) cita `perfis_de_colegas` e NÃO cita o piso
+  -- (`papel_atual`) nem a legada (`empresa_legada`): quem lê é o colega de empresa, não o cargo mais forte em alguma.
   select count(*), coalesce(string_agg(nome, ', ' order by nome), '')
     into v_cnt, v_lista
-    from unnest(k_piso_legada) as nome
+    from unnest(k_piso_colegas) as nome
    where not exists (
      select 1 from pg_policies p
       where p.schemaname = 'public' and p.tablename = nome and p.cmd = 'SELECT'
-        and coalesce(p.qual, '') ilike '%papel_na_empresa%'
-        and coalesce(p.qual, '') ilike '%empresa_legada%'
+        and coalesce(p.qual, '') ilike '%perfis_de_colegas%'
         and coalesce(p.qual, '') not ilike '%papel_atual%'
+        and coalesce(p.qual, '') not ilike '%empresa_legada%'
    );
   if pg_temp.assert_zero_de(
-       '6a-bis as policies de SELECT sem par (' || array_length(k_piso_legada, 1) ||
-       ') leem pela forma por empresa com a legada explícita, não pelo piso' ||
+       '6a-ter as policies de SELECT por colegas (' || array_length(k_piso_colegas, 1) ||
+       ') leem por perfis_de_colegas, sem o piso papel_atual e sem a legada' ||
        case when v_cnt > 0 then ' — fora da forma: ' || v_lista else '' end,
-       v_cnt, array_length(k_piso_legada, 1)::bigint) then
+       v_cnt, array_length(k_piso_colegas, 1)::bigint) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
@@ -904,9 +947,10 @@ begin
    where p.schemaname = 'public' and p.cmd = 'SELECT'
      and not (p.tablename = any (k_piso_papel))
      and not (p.tablename = any (k_piso_cargo))
-     and not (p.tablename = any (k_piso_legada));
+     and not (p.tablename = any (k_piso_legada))
+     and not (p.tablename = any (k_piso_colegas));
   if pg_temp.assert_zero_de(
-       '6c toda policy de SELECT de public está numa das três listas do piso' ||
+       '6c toda policy de SELECT de public está numa das listas do piso (papel, cargo, legada vazia, colegas)' ||
        case when v_cnt > 0 then ' — não decidida(s): ' || v_lista else '' end,
        v_cnt, v_univ) then
     v_ok := v_ok + 1;

@@ -73,7 +73,9 @@ declare
                                                   'relatorio_publico_dados',
                                                   -- F68B (0213–0215): as três auxiliares de leitura da porta
                                                   'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes',
-                                                  'relatorio_publico_ler_itens'];
+                                                  'relatorio_publico_ler_itens',
+                                                  -- F69 (0219): o recorte da security definer pela empresa informada
+                                                  'senhas_acesso_da_empresa'];
   k_autor   constant uuid := '63000000-0000-4000-8000-000000000001';
   -- uma empresa que NÃO existe (o v4 fictício) — o alvo da FK
   k_fantasma constant uuid := '63000000-0000-4000-8000-0000000000f0';

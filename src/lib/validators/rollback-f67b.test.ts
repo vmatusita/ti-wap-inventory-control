@@ -200,7 +200,8 @@ describe('o rollback da F67B (supabase/rollback/F67B-desfaz.sql) é COMPLETO con
     // F67C (16/11/2026): a cadeia inteira tem a F67C por cima — ela sai antes da F67B (rollback-f67c.test.ts)
     // F68 (19/11/2026): e a F68 por cima da F67C — ela sai antes de tudo (rollback-f68.test.ts)
     // F68B (30/11/2026): e a F68B por cima da F68 — ela sai antes de tudo (rollback-f68b.test.ts)
-    expect(inclui).toEqual(['F68B-desfaz', 'F68-desfaz', 'F67C-desfaz', 'F67B-desfaz', 'F67-desfaz', 'F67-desfaz', 'F67-desfaz'])
+    // F69 (01/12/2026): e a F69 por cima da F68B — ela sai antes de tudo (rollback-f69.test.ts)
+    expect(inclui).toEqual(['F69-desfaz', 'F68B-desfaz', 'F68-desfaz', 'F67C-desfaz', 'F67B-desfaz', 'F67-desfaz', 'F67-desfaz', 'F67-desfaz'])
   })
 
   it('o ensaio f67b_rollback.sql roda o arquivo três vezes (contraído, de novo, só-expansão), reaplica as quatro da expansão e emite UMA linha FIM', () => {

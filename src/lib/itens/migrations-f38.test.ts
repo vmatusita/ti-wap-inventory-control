@@ -326,6 +326,16 @@ const DA_F38 = [
   // F68B — a CONTRAÇÃO da porta antiga: derruba registrar_tentativa_senha e senha_tentativas (0025), depois da janela.
   // Não toca intocável nem acervo (a tabela é infra — k_infra até a F68B).
   '0217',
+  // F69 (01/12/2026) — identidade e governança de contas por empresa: os domínios de login como dado (a tabela deny-all e
+  // o casamento, invoker), as leituras e o vínculo de conta por empresa (definer, com a guarda da empresa informada), a
+  // leitura de perfis por colega (a única policy da fase) e o handle_new_user recriado em duas etapas (0222 expansão, 0223
+  // contração). Nenhuma toca intocável (handle_new_user não está em INTOCAVEIS) nem escreve no acervo.
+  '0218',
+  '0219',
+  '0220',
+  '0221',
+  '0222',
+  '0223',
 ]
 
 /**
@@ -1161,6 +1171,9 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       'relatorio_publico_ler_ativos',
       'relatorio_publico_ler_movimentacoes',
       'relatorio_publico_ler_itens',
+      // F69 (0218) — o casamento de e-mail com domínio: `security invoker` DE PROPÓSITO, sem EXECUTE para ninguém (só as
+      // funções do dono a chamam; a chamada por um papel da API não leria a tabela deny-all de qualquer forma).
+      'email_casa_dominio',
     ]
     const tudo = arquivosDaFase()
       .map((a) => a.sql)

@@ -133,7 +133,12 @@ declare
     -- F68 (0211): a GESTÃO DAS SENHAS DE VISUALIZAÇÃO por empresa — as três chamam `e_admin_na(p_empresa)` ANTES de
     -- qualquer efeito e só tocam a linha cujo empresa_id é a informada. (As duas PORTAS da 0212 ficam FORA deste universo:
     -- não são executáveis por authenticated — só por anon —, e o par nominal delas mora em catalogo_secdef.sql, 4a/4b.)
-    'senha_acesso_criar', 'senha_acesso_conferir', 'senha_acesso_definir_status'
+    'senha_acesso_criar', 'senha_acesso_conferir', 'senha_acesso_definir_status',
+    -- F69 (01/12/2026, 0219/0220): as SEIS com parâmetro da identidade por empresa — cada uma guarda a empresa INFORMADA por
+    -- uma primitiva por empresa antes de qualquer efeito (e_admin_na; exigir_gestao_de; e_dev_na) e nunca cita a legada.
+    -- (perfis_de_colegas não tem parâmetro: fora deste universo, como as funções de conjunto.)
+    'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa', 'vincular_conta',
+    'definir_situacao_na_empresa', 'conferir_troca_de_email'
   ];
 
   -- -----------------------------------------------------------------------

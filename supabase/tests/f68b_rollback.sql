@@ -133,6 +133,7 @@ select set_config('f68brb.antes', pg_temp.f68b_impressao(), true),
        set_config('f68brb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois1', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_depois1', pg_temp.f68b_objetos()::text, true),
@@ -140,6 +141,7 @@ select set_config('f68brb.depois1', pg_temp.f68b_impressao(), true),
        set_config('f68brb.senhas_depois1', pg_temp.f68b_senhas(), true);
 
 -- de novo (idempotente)
+\ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois2', pg_temp.f68b_impressao(), true);
 
@@ -167,6 +169,7 @@ select set_config('f68brb.pecas_da_0025', pg_temp.f68b_impressao_pecas(), true);
 insert into public.senha_tentativas (ip, tentativas, janela_fim) values ('203.0.113.7', 1, now() - interval '1 day');
 select set_config('f68brb.n_so_expansao', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_so_expansao', pg_temp.f68b_pecas()::text, true);
+\ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois_so_expansao', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_depois_so_expansao', pg_temp.f68b_objetos()::text, true),
@@ -179,6 +182,14 @@ delete from public.senha_tentativas where ip = '203.0.113.7';
 \ir ../migrations/0215_porta_leituras_itens.sql
 \ir ../migrations/0216_porta_publica_leituras.sql
 \ir ../migrations/0217_contracao_tentativas_senha.sql
+-- F69 (01/12/2026): a cadeia do "antes" tem a F69 por cima (ela sai ANTES, em cada \ir do F69-desfaz acima); reaplicá-la
+-- devolve o catálogo de antes, byte a byte (o ensaio da própria F69 é f69_rollback.sql)
+\ir ../migrations/0218_empresa_dominios.sql
+\ir ../migrations/0219_contas_por_empresa.sql
+\ir ../migrations/0220_vinculo_por_convite.sql
+\ir ../migrations/0221_leitura_de_perfis_por_colega.sql
+\ir ../migrations/0222_handle_new_user_le_dominios.sql
+\ir ../migrations/0223_contracao_handle_new_user.sql
 select set_config('f68brb.reaplicado', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_reaplicado', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_reaplicado', pg_temp.f68b_pecas()::text, true),
