@@ -98,10 +98,13 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   definer`, `search_path = ''`, `e_admin_na(p_empresa)` ANTES de qualquer leitura e **42501** (nunca "vazio") para quem não é
   admin da empresa. De outra empresa, a busca devolve só o booleano `tem_outra_empresa` — nunca qual, nunca o cargo lá (ADR-002 §22).
 - **O vínculo e a situação** (`0220`): `vincular_conta` cria a membership NA EMPRESA DO CONVITE (domínio DESTA empresa, 22023;
-  filiais da empresa, 42501; só a "membership do gatilho" da janela da expansão é aceita se já existir, o resto é 23505) e
-  `definir_situacao_na_empresa` desativa/reativa pela regra de `definir_status_usuario`; as duas devolvem `(tinha_vinculo_ativo,
-  tem_vinculo_ativo)` na mesma transação e **sob a trava por conta** (`pg_advisory_xact_lock(hashtext('conta_vinculos'), …)`) —
-  o app só bane no Auth quando `tem = false` e só desbane quando `tinha = false`. `conferir_troca_de_email` só confere. Nenhuma
+  filiais da empresa, 42501; a conta da PLATAFORMA só pela plataforma, 42501; só a "membership do gatilho" da janela da expansão
+  — nascida NA MESMA TRANSAÇÃO do perfil, `membros.created_at = profiles.created_at`, de conta nova que nunca entrou — é aceita se
+  já existir, o resto é 23505; depois da contração nenhuma nasce assim e o caso morre sozinho) e `definir_situacao_na_empresa`
+  desativa/reativa pela regra de `definir_status_usuario`; as duas devolvem `(tinha_vinculo_ativo, tem_vinculo_ativo)` — o vínculo
+  também `tem_outra_empresa` — na mesma transação e **sob a trava por conta** (`pg_advisory_xact_lock(hashtext('conta_vinculos'),
+  …)`) — o app só bane no Auth quando `tem = false`, só desbane quando `tinha = false` e não gera link quando `tem_outra_empresa`.
+  A trava ordena as LEITURAS; a ordem das chamadas ao Auth (depois do commit) não — risco residual registrado para a F70 (ADR-002 §22). `conferir_troca_de_email` só confere. Nenhuma
   escreve na trilha: a trilha é do app, com a empresa ALVO.
 - **A leitura de perfis por colega** (`0221`): `perfis_de_colegas()` (definer, `stable`) e `alter policy "leitura operador" on
   profiles using (id = any (array (select public.perfis_de_colegas())))` — a ÚNICA policy que a F69 toca. `profiles` saiu de
@@ -112,10 +115,12 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   TS↔SQL é `create or replace function public.handle_new_user` (os `revoke` da `0038`/`0041`/`0057` casariam com a ingênua).
   Roteiro novo que cria conta por `insert into auth.users` e precisa da membership planta a sua (`pg_temp.vinculo_de_fixture`
   onde a suíte acusar) — o gatilho não a cria mais.
-- Roteiros: `tests/identidade_por_empresa.sql` (duas empresas fictícias: I1–I24, I2b, I23b; E1–E3 o estado da expansão),
-  `tests/dominios_login.sql` (D0–D5: o corpo vivo, a lista da legada, o CHECK, o casamento, o domínio de outra empresa, a
-  contração), `tests/isolamento_tenant.sql` estendido e `tests/f69_rollback.sql` (o `F69-desfaz.sql`, idempotente nos dois
-  estados de produção). O CI ganhou `banned_until` e `last_sign_in_at` em `auth.users` (`ci/bootstrap-auth.sql`).
+- Roteiros: `tests/identidade_por_empresa.sql` (duas empresas fictícias: I1–I25, I2b, I11b, I13b, I22b, I23b; E1–E6 o estado da
+  expansão e os limites da janela; I25 o autor legível — o critério 9), `tests/dominios_login.sql` (D0–D5: o corpo vivo com uma
+  LISTA FECHADA de literais — o domínio não volta nem partido por `||` nem como regex —, a lista da legada, o CHECK, o
+  casamento, o domínio de outra empresa, a contração), `tests/isolamento_tenant.sql` estendido e `tests/f69_rollback.sql` (o `F69-desfaz.sql`, idempotente nos dois
+  estados de produção; RECUSA se `empresa_dominios` tiver linha além do seed da WAP — backup primeiro; devolve o EXECUTE de
+  `service_role` do gatilho quando o privilégio padrão do esquema o dá, como produção e ensaio tinham antes da 0222). O CI ganhou `banned_until` e `last_sign_in_at` em `auth.users` (`ci/bootstrap-auth.sql`).
 
 ## `ci/` — o bootstrap do job `banco-sem-docker`
 

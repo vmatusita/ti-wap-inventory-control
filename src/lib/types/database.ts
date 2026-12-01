@@ -1901,6 +1901,7 @@ export type Database = {
       contas_da_empresa: {
         Args: { p_empresa: string }
         Returns: {
+          ativo_em_outra_empresa: boolean
           banido: boolean
           email: string
           id: string
@@ -2491,6 +2492,7 @@ export type Database = {
           p_papel: Database["public"]["Enums"]["papel_usuario"]
         }
         Returns: {
+          tem_outra_empresa: boolean
           tem_vinculo_ativo: boolean
           tinha_vinculo_ativo: boolean
         }[]

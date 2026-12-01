@@ -16,7 +16,9 @@
 --     é dev desta empresa ou a plataforma. Mais de uma conta com o mesmo e-mail → recusa (falha fechada).
 --   · contas_da_empresa(p_empresa) — o e-mail, o último acesso e o bloqueio de login (banned_until no futuro) dos
 --     MEMBROS da empresa (qualquer situação; conta não arquivada): uma junção pontual com `auth.users`, sem enumerar o
---     projeto.
+--     projeto. E o booleano `ativo_em_outra_empresa` (nunca qual): pela decisão 01/12-2, quem é desativado AQUI e segue
+--     ativo em outra empresa não é banido — a tela precisa distinguir esse caso (o login liberado é o esperado) da falha
+--     do bloqueio (o login liberado é um erro a corrigir).
 --   · senhas_acesso_da_empresa(p_empresa) — as senhas de visualização DA empresa, SEM o hash, com o FORMATO derivado do
 --     hash por dentro: 'atual' (bcrypt, `$2…`, o que a porta pública confere) ou 'antigo' (as scrypt de antes da F68, que
 --     não abrem mais) — a mesma régua de `senha_acesso_conferir` (0211). A plataforma lista qualquer empresa.
@@ -99,7 +101,7 @@ begin
 end $$;
 
 create function public.contas_da_empresa(p_empresa uuid)
-returns table (id uuid, email text, ultimo_acesso timestamptz, banido boolean)
+returns table (id uuid, email text, ultimo_acesso timestamptz, banido boolean, ativo_em_outra_empresa boolean)
 language plpgsql
 stable
 security definer
@@ -110,7 +112,9 @@ begin
     raise exception 'Esta ação é restrita a administradores da empresa.' using errcode = '42501';
   end if;
   return query
-    select p.id, u.email::text, u.last_sign_in_at, coalesce(u.banned_until > now(), false)
+    select p.id, u.email::text, u.last_sign_in_at, coalesce(u.banned_until > now(), false),
+           exists (select 1 from public.membros o
+                    where o.profile_id = p.id and o.empresa_id <> p_empresa and o.ativo)
       from public.membros m
       join public.profiles p on p.id = m.profile_id
       left join auth.users u on u.id = p.id
@@ -140,7 +144,7 @@ end $$;
 comment on function public.conta_por_email(uuid, text) is
   'F69 (0219): "de quem é este e-mail?" SEM enumerar o Auth — UMA linha: existe; o cargo e a situação só DESTA empresa; de outra empresa só o booleano tem_outra_empresa (nunca qual nem o cargo lá); se é a plataforma; se nunca entrou; se o domínio é aceito por ESTA empresa; se quem pede é dev desta empresa ou a plataforma. Guarda: e_admin_na(p_empresa) (42501). Duas contas com o mesmo e-mail → recusa.';
 comment on function public.contas_da_empresa(uuid) is
-  'F69 (0219): e-mail, último acesso e bloqueio de login (banned_until no futuro) dos MEMBROS da empresa (qualquer situação, conta não arquivada) — a lista de usuários sem enumerar o Auth. Guarda: e_admin_na(p_empresa) (42501).';
+  'F69 (0219): e-mail, último acesso e bloqueio de login (banned_until no futuro) dos MEMBROS da empresa (qualquer situação, conta não arquivada) e o booleano ativo_em_outra_empresa (nunca qual) — a lista de usuários sem enumerar o Auth. Guarda: e_admin_na(p_empresa) (42501).';
 comment on function public.senhas_acesso_da_empresa(uuid) is
   'F69 (0219): as senhas de visualização DA empresa, sem o hash, com o formato (atual = bcrypt, que a porta confere; antigo = scrypt de antes da F68, que não abre mais). Guarda: e_admin_na(p_empresa) (42501); a plataforma lista qualquer empresa.';
 

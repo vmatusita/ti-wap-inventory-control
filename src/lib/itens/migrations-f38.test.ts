@@ -816,6 +816,14 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // (`if p_pedido = any (k_leituras)`); a equivalência dos pedidos de antes é a do isolamento_viewer.sql (V1–V12) e a
     // dos novos, a de f68b_equivalencia.sql. Não é intocável — está aqui para a exceção ser EXAUSTIVA, como a da 0134.
     '0216': ['relatorio_publico_dados'],
+    // F69 (docs/PLAN-F69.md §5) — a 0222 RECRIA handle_new_user (o corpo da 0153) para ler o domínio de
+    // `empresa_dominios` ("alguma empresa aceita") em vez dos três literais, com `search_path = ''` — e AINDA cria a
+    // membership legada (a expansão: o app velho grava o cargo por cima). A 0223, a contração, recria a mesma função sem
+    // a membership (o vínculo nasce do convite, em `vincular_conta`). Não é intocável — está aqui para a exceção ser
+    // EXAUSTIVA: as duas migrations recriam SÓ o gatilho; a prova do corpo é `dominios_login.sql` (D0–D5) e o E1–E3 de
+    // `identidade_por_empresa.sql`.
+    '0222': ['handle_new_user'],
+    '0223': ['handle_new_user'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`

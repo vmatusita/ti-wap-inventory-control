@@ -12,10 +12,15 @@
 --     nunca pela união dos domínios); as filiais são da empresa (42501). Os vínculos de filial pela MESMA regra de hoje
 --     (`definir_vinculos_usuario`). Se a membership nesta empresa já existe, só se aceita a "membership do gatilho" — o
 --     caso da janela entre esta expansão e a contração (0223): operador, ativa, sem vínculo de filial, de uma conta que
---     NUNCA entrou e foi criada há menos de 10 minutos —, que recebe o cargo por `definir_papel_usuario`; qualquer outra
---     é recusada (23505): reconvidar não reescreve cargo (as travas de autoproteção vivem em "Editar").
---     Devolve (tinha_vinculo_ativo, tem_vinculo_ativo): o app tira o bloqueio de login do Auth SÓ quando a conta não
---     tinha vínculo ativo em empresa nenhuma (decisão 01/12-2 do Johnny).
+--     NUNCA entrou e foi criada há menos de 10 minutos, e cuja membership nasceu NA MESMA TRANSAÇÃO do perfil (o
+--     `created_at` dos dois é o mesmo `now()` — só o gatilho faz isso; depois da contração nenhuma membership nasce
+--     assim, e o caso morre sozinho) —, que recebe o cargo por `definir_papel_usuario`; qualquer outra é recusada
+--     (23505): reconvidar não reescreve cargo (as travas de autoproteção vivem em "Editar"). A conta da PLATAFORMA só a
+--     plataforma vincula (42501 — a regra do convite vive no banco, não só no app).
+--     Devolve (tinha_vinculo_ativo, tem_vinculo_ativo, tem_outra_empresa), lidos SOB a trava por conta: o app tira o
+--     bloqueio de login do Auth SÓ quando a conta não tinha vínculo ativo em empresa nenhuma (decisão 01/12-2 do
+--     Johnny), e NÃO gera link de recuperação quando a conta é também de outra empresa (01/12-1) — a resposta da busca,
+--     lida antes, pode ter envelhecido entre a busca e o vínculo.
 --   · definir_situacao_na_empresa(p_empresa, p_alvo, p_ativo) — desativa/reativa A MEMBERSHIP DESTA empresa pela regra
 --     de hoje (`definir_status_usuario`, intocada — o app velho continua a chamá-la na janela) e devolve, na MESMA
 --     transação, (tinha_vinculo_ativo, tem_vinculo_ativo): o app bane a conta no Auth SÓ quando ela ficou sem vínculo
@@ -36,7 +41,7 @@
 set lock_timeout = '2s';
 
 create function public.vincular_conta(p_empresa uuid, p_alvo uuid, p_papel public.papel_usuario, p_filiais smallint[])
-returns table (tinha_vinculo_ativo boolean, tem_vinculo_ativo boolean)
+returns table (tinha_vinculo_ativo boolean, tem_vinculo_ativo boolean, tem_outra_empresa boolean)
 language plpgsql
 volatile
 security definer
@@ -47,10 +52,13 @@ declare
   v_email   text;
   v_criada  timestamptz;
   v_ultimo  timestamptz;
+  v_perfil  timestamptz;
   v_membro  uuid;
   v_papel   public.papel_usuario;
   v_ativo   boolean;
+  v_nasceu  timestamptz;
   v_tinha   boolean;
+  v_outra   boolean;
   v_janela  text := current_setting('estoque.gestao_usuarios', true);
 begin
   -- 1) as guardas, ANTES de qualquer efeito
@@ -82,8 +90,13 @@ begin
   if not found then
     raise exception 'Conta não encontrada.' using errcode = 'P0002';
   end if;
-  if not exists (select 1 from public.profiles p where p.id = p_alvo and p.excluido_em is null) then
+  select p.created_at into v_perfil from public.profiles p where p.id = p_alvo and p.excluido_em is null;
+  if not found then
     raise exception 'Usuário não encontrado (ou já apagado).' using errcode = 'P0002';
+  end if;
+  -- a conta da PLATAFORMA: só a plataforma a vincula (a regra do convite, no banco)
+  if exists (select 1 from public.plataforma_admins pa where pa.profile_id = p_alvo) and not public.e_plataforma() then
+    raise exception 'Esta conta é da plataforma: só a plataforma pode vinculá-la a uma empresa.' using errcode = '42501';
   end if;
 
   -- 4) o domínio DESTA empresa (nunca a união das empresas)
@@ -98,16 +111,19 @@ begin
     raise exception 'Uma das filiais informadas não é desta empresa.' using errcode = '42501';
   end if;
 
-  -- 6) o "tinha": algum vínculo ATIVO, em qualquer empresa, com o perfil vivo
+  -- 6) o "tinha": algum vínculo ATIVO, em qualquer empresa, com o perfil vivo; e se a conta é também de OUTRA empresa
   v_tinha := exists (select 1 from public.membros m join public.profiles p on p.id = m.profile_id
                       where m.profile_id = p_alvo and m.ativo and p.excluido_em is null);
+  v_outra := exists (select 1 from public.membros o where o.profile_id = p_alvo and o.empresa_id <> p_empresa);
 
   -- 7) a membership nesta empresa
-  select m.id, m.papel, m.ativo into v_membro, v_papel, v_ativo
+  select m.id, m.papel, m.ativo, m.created_at into v_membro, v_papel, v_ativo, v_nasceu
     from public.membros m where m.empresa_id = p_empresa and m.profile_id = p_alvo;
   if v_membro is not null then
-    -- só a "membership do gatilho" (a janela entre a expansão e a contração) recebe o cargo do convite
-    if not (v_papel = 'operador' and v_ativo and v_ultimo is null and v_criada > now() - interval '10 minutes'
+    -- só a "membership do gatilho" (a janela entre a expansão e a contração) recebe o cargo do convite: nasceu com o
+    -- perfil (o mesmo now()), operador, ativa, sem vínculo de filial, de conta nova que nunca entrou
+    if not (v_nasceu = v_perfil and v_papel = 'operador' and v_ativo and v_ultimo is null
+            and v_criada > now() - interval '10 minutes'
             and not exists (select 1 from public.operador_filiais vf where vf.membro_id = v_membro)) then
       raise exception 'Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais, use "Editar" na lista de usuários.'
         using errcode = '23505';
@@ -122,7 +138,7 @@ begin
   -- 8) os vínculos de filial, pela regra de hoje
   perform public.definir_vinculos_usuario(p_empresa, p_alvo, coalesce(p_filiais, '{}'::smallint[]));
 
-  return query select v_tinha, true;
+  return query select v_tinha, true, v_outra;
 end $$;
 
 create function public.definir_situacao_na_empresa(p_empresa uuid, p_alvo uuid, p_ativo boolean)
@@ -181,7 +197,7 @@ begin
 end $$;
 
 comment on function public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[]) is
-  'F69 (0220): cria a membership NA EMPRESA DO CONVITE (cargo + filiais), com a sessão de quem convida. Guarda: e_admin_na(p_empresa); dev só com e_dev_na; nunca o próprio; o e-mail casa com um domínio DESTA empresa (22023); filiais desta empresa (42501). Membership já existente: só a do gatilho da janela (operador, ativa, sem vínculo, conta nova que nunca entrou) recebe o cargo; qualquer outra → 23505. Devolve (tinha_vinculo_ativo, tem_vinculo_ativo) sob a trava por conta — o app só tira o ban do Auth quando não tinha.';
+  'F69 (0220): cria a membership NA EMPRESA DO CONVITE (cargo + filiais), com a sessão de quem convida. Guarda: e_admin_na(p_empresa); dev só com e_dev_na; nunca o próprio; a conta da plataforma só pela plataforma (42501); o e-mail casa com um domínio DESTA empresa (22023); filiais desta empresa (42501). Membership já existente: só a do gatilho da janela (nascida com o perfil, operador, ativa, sem vínculo, conta nova que nunca entrou) recebe o cargo; qualquer outra → 23505. Devolve (tinha_vinculo_ativo, tem_vinculo_ativo, tem_outra_empresa) sob a trava por conta — o app só tira o ban do Auth quando não tinha, e não gera link quando a conta é também de outra empresa.';
 comment on function public.definir_situacao_na_empresa(uuid, uuid, boolean) is
   'F69 (0220): desativa/reativa a membership DESTA empresa pela regra de definir_status_usuario e devolve, na mesma transação e sob a trava por conta, (tinha_vinculo_ativo, tem_vinculo_ativo) — o app bane no Auth só quando a conta ficou sem vínculo ativo, e desbane só quando não tinha nenhum.';
 comment on function public.conferir_troca_de_email(uuid, uuid, text) is

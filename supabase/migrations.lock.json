@@ -221,8 +221,8 @@
     "0216_porta_publica_leituras.sql": "2a8dc17566060cef0041a3f7949c637369cd72feb6bf932155c7de4b5ec5e651",
     "0217_contracao_tentativas_senha.sql": "82a3ba21320e3fff47f3239874b4d6acae1f9989717f0c5eea679f9b4c57090f",
     "0218_empresa_dominios.sql": "9b02e55025c9bf8be689e0fb559ce8070548638d9c790c15db6516c6a3955be5",
-    "0219_contas_por_empresa.sql": "7cab5ef839bdccd73767adea87fef87e205891e1cc2e0982061d691048fb286a",
-    "0220_vinculo_por_convite.sql": "257e1809249f32a03e3dd252b61abddf70891c4ec196eae298033b3f333f9d09",
+    "0219_contas_por_empresa.sql": "d086ace2579ee23fd57b3e04c68a380326b6dda1e9842ef6dd45544f9db6d374",
+    "0220_vinculo_por_convite.sql": "af1b055183ece3b27a33e5be6ff27571b9f0cd361efcffeedee7ea513de7a34b",
     "0221_leitura_de_perfis_por_colega.sql": "49d33d8b485136d134597f43b6cff0eb7645fb691fa538272a7e34b34b6f4e00",
     "0222_handle_new_user_le_dominios.sql": "343c6ef7bbbb7546b3d97143c31b7751cade6bc86582edd935f75e5122fa5634",
     "0223_contracao_handle_new_user.sql": "1f7113c28f6cecec5fa119bfac8de08981fa75975bdc9c6ae73b49cb0d39ba70"

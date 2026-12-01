@@ -179,6 +179,7 @@ declare
   v_m    boolean;
   v_t2   boolean;
   v_m2   boolean;
+  v_o    boolean;
   v_pap  text;
 begin
   if public.rotulo_de_ambiente() is distinct from 'desenvolvimento' then
@@ -205,7 +206,7 @@ begin
   select * into v_r from public.conta_por_email(public.empresa_legada(), 'F69.Prova.Viva@wap.ind.br');
   select count(*) filter (where s.formato = 'antigo'), count(*) filter (where s.formato = 'atual') into v_sa, v_sat
     from public.senhas_acesso_da_empresa(public.empresa_legada()) s;
-  select * into v_t, v_m from public.vincular_conta(public.empresa_legada(), v_id, 'consulta', '{}'::smallint[]);
+  select * into v_t, v_m, v_o from public.vincular_conta(public.empresa_legada(), v_id, 'consulta', '{}'::smallint[]);
   v_pap := (select m.papel::text from public.membros m where m.profile_id = v_id and m.empresa_id = public.empresa_legada());
   select * into v_t2, v_m2 from public.definir_situacao_na_empresa(public.empresa_legada(), v_id, false);
   raise exception 'F69_VIVA %', jsonb_build_object(
@@ -215,7 +216,7 @@ begin
                                 'tem_outra_empresa', v_r.tem_outra_empresa, 'dominio_aceito_aqui', v_r.dominio_aceito_aqui,
                                 'nunca_entrou', v_r.nunca_entrou),
     'senhas', jsonb_build_object('antigo', v_sa, 'atual', v_sat),
-    'vinculo', jsonb_build_object('tinha', v_t, 'tem', v_m, 'papel_gravado', v_pap),
+    'vinculo', jsonb_build_object('tinha', v_t, 'tem', v_m, 'outra_empresa', v_o, 'papel_gravado', v_pap),
     'desativar', jsonb_build_object('tinha', v_t2, 'tem', v_m2));
 end $f69v$;
 
