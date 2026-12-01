@@ -23,6 +23,19 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.78.0',
+    data: '2026-12-01',
+    fase: 'F69',
+    titulo: 'Usuários e senhas por empresa: o convite de quem já tem conta libera o acesso sem link',
+    mudancas: [
+      'Em Administração › Senhas de acesso, cada senha mostra o formato: "Atual" abre os relatórios; "Antigo — não abre mais" é das senhas criadas antes da versão 1.76.0, que ficam na lista até serem revogadas.',
+      'Convidar alguém que já tem conta no sistema por outra empresa libera o acesso a esta empresa com o cargo escolhido, sem gerar link: a pessoa entra com a senha que já usa.',
+      'Desativar alguém vale para esta empresa: o login da pessoa só é bloqueado quando ela fica sem acesso a empresa nenhuma, e volta a ser liberado quando um acesso é reativado.',
+      'A lista de Administração › Usuários passou a buscar o e-mail e o último acesso só das pessoas desta empresa. As mesmas pessoas, cargos, e-mails e último acesso de antes aparecem na tela.',
+      'O link de acesso de uma conta que também é usada em outra empresa não é mais gerado por aqui: a pessoa entra com a senha que já usa, e um link novo, se precisar, vem de quem administra o sistema.',
+    ],
+  },
+  {
     versao: '1.77.0',
     data: '2026-11-30',
     fase: 'F68B',

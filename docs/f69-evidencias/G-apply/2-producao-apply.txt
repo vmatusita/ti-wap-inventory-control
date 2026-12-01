@@ -1,0 +1,76 @@
+F69 — o APPLY da EXPANSÃO em PRODUÇÃO (pbtjcalbmepmrqzprusb), pelo apply_migration do MCP, migration a migration (01/12/2026)
+Dentro de 24 h do commit das migrations (0218–0222 commitadas 01/12 10:03–10:04; 0219/0220 corrigidas 11:06). O texto de cada
+chamada é o do arquivo, o MESMO aplicado no ensaio; a exatidão pelo md5 de cada prosrc e comentário (md5-esperado.txt).
+
+O "ANTES" REFEITO, logo antes (11:28 -03) — instrumentos.sql (1)–(4):
+  funções 125 · secdef 74 · fn_md5 9500b2f51b9497bd8a88c73509fe5eea · sem o handle 202bea959a1f2f6b331e037f0dbcef8f
+  anon: só as 2 portas · policies 62 · cee318f577345f75dc06b99874b8a867 · fora de profiles d8fb09cdc2bd3ff8c6bb041b4ddaa5cb
+  handle_new_user 6d766504686456ce57926bcbd165dc7c · search_path=public · profiles/leitura 8c3b2187de6e72e4b10532f27f0b3d1b
+  gatilhos de auth.users: trg_on_auth_user_created:O · ledger 201 · 20261130165104 · PG 17.6
+  identidades: empresas 1 · perfis 17 (3 arquivados, os 3 sem conta) · contas 14 · banidas 0 · nunca entraram 1 ·
+               memberships 17 · 2+ empresas 0 · sem membership 0 · dev 2 · admin 2 (+1) · operador 5 (+2) · consulta 5 ·
+               plataforma 2 · vínculos 25
+  13 checagens: arquivo_termo_orfao 3 · backup_orfao 12 · conflito_entre_filiais 57 · detentor_em_estado_sem_dono 1 ·
+                as outras 9 em 0 (= a linha travada; o #84 em 12 e 1)
+  senhas: scrypt 5 · bcrypt 1 · ativas 5 · revogadas 1 · trilha: convite_gerado 6 · eventos_admin 128
+  régua (4) 11:28:47: n 14 · 8f7d9300e2264d2824c4599d8094abcc · com vínculos 0347fa37f80bea3e226860dc068a70ac
+    (≠ a84105d6… da manhã: o último acesso de contas que entraram desde então — o k4, sem o último acesso, é
+     0600840f173b67c3e005dca3c2cea4c9 na grafia do (4), "t"/"f")
+  → catálogo, identidades, checagens, senhas e trilha IGUAIS ao "antes" da manhã.
+
+O APPLY, migration a migration
+  0218 empresa_dominios (ledger 20261201112957, 11:29 -03) → success
+       email_casa_dominio 36f2d942f0d2680e8f355388abaf8a64 · coment. 21fa36c22f00b25153e84a2c92e55c90 (= arquivo = ensaio) ·
+       INVOKER · immutable · search_path="" · EXECUTE 0/0/0/0 · empresa_dominios: RLS ligada · 0 policy · 0 gatilho ·
+       pkey, fkey, forma, dominio_tamanho · 3 linhas, as 3 da legada
+       funções 126 · fora da fase 202bea95… (= antes) · policies fora de profiles d8fb09cd… (= antes) · ledger 202
+  0219 contas_por_empresa (ledger 20261201113046, 11:30 -03) → success
+       conta_por_email c11c9e6a… · b45a32be… · contas_da_empresa 234b744d… · 9d674892… · senhas_acesso_da_empresa
+       f11aca01… · 24fa7c13… (= arquivo = ensaio; md5 completos em md5-esperado.txt) · definer · stable · search_path="" ·
+       EXECUTE 0/1/0/0 · funções 129 · secdef 77 · fora da fase 202bea95… · policies fora de profiles d8fb09cd… · ledger 203
+  0220 vinculo_por_convite (ledger 20261201113147, 11:31 -03) → success
+       vincular_conta 3144da28… · 429badd5… · definir_situacao_na_empresa 85c67bd5… · 20484bb9… · conferir_troca_de_email
+       084150bc… · 9764f0ae… (= arquivo = ensaio) · definer · search_path="" · EXECUTE 0/1/0/0 · funções 132 · secdef 80 ·
+       fora da fase 202bea95… · policies fora de profiles d8fb09cd… · a de profiles ainda 8c3b2187… · ledger 204
+  0221 leitura_de_perfis_por_colega (ledger 20261201113217, 11:32 -03) → success
+       perfis_de_colegas 214a7722… · 4da3b01f… (= arquivo = ensaio) · definer · stable · search_path="" · EXECUTE 0/1/0/0
+       profiles "leitura operador": (id = ANY (ARRAY( SELECT perfis_de_colegas() AS perfis_de_colegas))) · SELECT ·
+       {authenticated} · sem with check · ab357c9b3cb1f0c29f44f62f125890d9 (= ensaio)
+       policies 62 · as 61 de fora d8fb09cd… (= antes) · todas 4b47960002a1d5c030801e850a5af8e8 (= ensaio) · funções 133 ·
+       secdef 81 · fora da fase 202bea95… · ledger 205
+  0222 handle_new_user_le_dominios (ledger 20261201113247, 11:32 -03) → success
+       handle_new_user 4ede2da0842433a5cb2327bdc2b4c92b (= arquivo 0222 = ensaio) · definer · search_path="" · EXECUTE
+       0/0/0/0 · sem ilike, sem literal, lê empresa_dominios, AINDA cria a membership · trg_on_auth_user_created:O
+       funções 133 · secdef 81 · todas 15aab129b55f9b64f491f8527e034fee · fora da fase 202bea95… · anon: só as 2 portas ·
+       policies 62 · fora de profiles d8fb09cd… · todas 4b47960002a1d5c030801e850a5af8e8 · ledger 206
+
+→ A EXPANSÃO em produção: 5 migrations, 5 success; cada prosrc e comentário = o do arquivo.
+→ A PARIDADE ENSAIO × PRODUÇÃO do catálogo FECHA: funções 15aab129b55f9b64f491f8527e034fee e policies
+  4b47960002a1d5c030801e850a5af8e8 nos DOIS bancos (o instrumento (1), com as ACL de anon/authenticated/service_role).
+
+AS PROVAS DE PRODUÇÃO depois da expansão (11:33– -03), o app no ar ainda o 1.77.0 — só leitura, só contagem
+  notify pgrst · conta a conta f69-depois (as 14 contas vivas, as claims de cada uma, transação que termina em exceção):
+    14 contas · 17 perfis · histograma {"17":14} · divergência leitura 0 · oráculos 0 (depois/conta-a-conta/producao-f69-depois.json)
+    = o "antes" {"17":14}: cada conta ativa lê os 17 perfis, antes e depois
+  instrumentos.sql (9), as claims de uma conta DEV da plataforma (escolhida dentro do banco), transaction_read_only:
+    F69_PROD {"contas_da_empresa": 14, "ativas_em_outra_empresa": 0, "busca_acha_o_membro": true,
+              "busca_sem_outra_empresa": true, "busca_dominio_aceito": true, "sou_dev_aqui": true, "sou_plataforma": true,
+              "senhas": {"antigo": 5, "atual": 1}}
+    → a lista de contas da WAP tem o tamanho do fato 3 (14); a busca acha o membro pelo e-mail em caixa alta; as senhas
+      com o formato batem com o "antes" (scrypt 5 · bcrypt 1)
+  smoke (node scripts/smoke/smoke-prod.mjs a partir da branch, o app no ar 1.77.0 · commit c1a186a): 115 OK · 1 aviso
+    (kits_modelos sem kit cadastrado — o de sempre) · 0 n/a · 0 falha (G-apply/smoke-pos-expansao.txt)
+    → o banco novo não quebra o app velho (a janela da expansão)
+  conferidor (scripts/formas/conferir.mts --alvo=producao, a conta do smoke, ADMIN): 273 pontos · 114565 linhas ·
+    0 recusadas · 0 reprovados · as duas formas novas EXERCIDAS: admin.senhas-acesso 6 linhas · admin.contas-da-empresa
+    14 linhas (G-apply/conferidor-producao-depois.json)
+  os advisors de SEGURANÇA (14:37 UTC) = os do ensaio: ERROR 0 · rls_enabled_no_policy 8 · anon 2 · authenticated 49 ·
+    leaked_password 1 → só o declarado
+  as 13 checagens (11:37:58): arquivo_termo_orfao 3 · backup_orfao 12 · conflito_entre_filiais 57 ·
+    detentor_em_estado_sem_dono 1 · as outras 9 em 0 (= a linha travada; o #84 em 12 e 1) · memberships 17 · perfis 17 ·
+    contas 14 · empresa_dominios 3
+  a régua da lista de usuários, os DOIS caminhos em SQL no mesmo minuto:
+    (4) o caminho velho (11:37:58) n 14 · 7713be2c5bf3364edf4d108143c50c63 · com vínculos ff6a857c8ee9f4a04ac389c608e0a415
+    (7) o caminho novo  (11:38:07) n 14 · 7713be2c5bf3364edf4d108143c50c63 · com vínculos ff6a857c8ee9f4a04ac389c608e0a415
+    → IGUAIS. (≠ o 8f7d9300… das 11:28: o login do smoke e do conferidor mudou o último acesso da conta do smoke entre
+      as duas medições — o k4 sem o último acesso não muda; a régua compara os dois caminhos no MESMO minuto.)

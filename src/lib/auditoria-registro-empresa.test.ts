@@ -54,13 +54,17 @@ function chamadas(texto: string): string[] {
   return out
 }
 
-describe('as 15 chamadas de registrarEventoAdmin informam a empresa', () => {
+// F69 (01/12/2026): 16 — o convite de quem já tem conta em outra empresa (vincular sem link, decisão 01/12-1 do Johnny)
+// grava a sua própria linha de `convite_gerado`, com a empresa ALVO (`empresa`, a da operação). 17 desde a revisão
+// adversarial da F69: o convite que VINCULA uma conta sem vínculo e gera o link (vincular-e-link) grava a trilha do
+// vínculo (cargo, filiais, desbloqueio, link gerado ou não) mesmo quando o link falha — antes ficava sem trilha nenhuma.
+describe('as 17 chamadas de registrarEventoAdmin informam a empresa', () => {
   const todas = arquivos(join(process.cwd(), 'src', 'lib', 'actions')).flatMap((a) =>
     chamadas(readFileSync(a, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')).map((objeto) => ({ a, objeto })),
   )
 
-  it('universo contado: 15 chamadas', () => {
-    expect(todas).toHaveLength(15)
+  it('universo contado: 17 chamadas', () => {
+    expect(todas).toHaveLength(17)
   })
 
   it.each(todas.map((c, i) => [i, c.a.replaceAll('\\', '/').split('src/')[1], c.objeto] as const))(

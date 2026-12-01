@@ -215,6 +215,7 @@ export function CriarSenhaDialog() {
                   onChange={(e) => setSenha(e.target.value)}
                   placeholder="mínimo 8 caracteres"
                   autoComplete="off"
+                  aria-describedby="senha-valor-regra"
                 />
                 <Button
                   type="button"
@@ -226,6 +227,10 @@ export function CriarSenhaDialog() {
                   Gerar
                 </Button>
               </div>
+              {/* F69: o que o banco recusa, dito antes (senha_acesso_criar, 0211). */}
+              <p id="senha-valor-regra" className="text-xs text-muted-foreground">
+                De 8 a 72 bytes (letra com acento conta 2). Cada empresa tem no máximo 5 senhas ativas.
+              </p>
             </div>
 
             <DialogFooter>

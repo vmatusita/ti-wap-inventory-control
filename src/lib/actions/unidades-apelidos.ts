@@ -9,6 +9,7 @@ import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { apelidoFilialSchema, removerApelidoUnidadeSchema } from '@/lib/validators/admin'
 import { listarVocabularioDeUnidades, type ApelidoDeFilial } from '@/lib/queries/admin'
 import { encontrarDonoDoTermo, mensagemColisaoApelido } from '@/lib/unidades/dono-do-termo'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // Administração › Filiais — incluir/remover apelido de unidade (F56 · Frente E ·
 // Decisão 13 do PLAN-F56). A tela em `filial-dialog.tsx`/`filial-apelidos.tsx`
@@ -53,7 +54,7 @@ export async function incluirApelidoUnidade(input: {
 
   // Pré-conferência amigável (Decisão 2/13 do PLAN-F56) — nomeia a filial dona
   // sem depender de desmontar a mensagem do Postgres (regra de erros.ts).
-  const vocabulario = await listarVocabularioDeUnidades()
+  const vocabulario = await listarVocabularioDeUnidades(empresaDaOperacao())
   const dono = encontrarDonoDoTermo(apelido, vocabulario.filiais, vocabulario.apelidos)
   const colisao = mensagemColisaoApelido(apelido, filialId, dono)
   if (colisao) return { ok: false, erro: colisao }

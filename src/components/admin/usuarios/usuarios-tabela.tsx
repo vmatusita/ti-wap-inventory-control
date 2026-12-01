@@ -235,9 +235,17 @@ export function UsuariosTabela({
                           Login bloqueado no Auth — reative para liberar a entrada.
                         </p>
                       )}
-                      {!u.ativo && u.banido === false && (
+                      {/* Desativado AQUI e sem ban: normal quando a conta tem acesso ativo em outra empresa (o bloqueio de
+                          login é da conta, e só entra sem vínculo ativo em empresa nenhuma); sem isso, é desativação pela
+                          metade. */}
+                      {!u.ativo && u.banido === false && u.ativoEmOutraEmpresa === true && (
+                        <p className="text-xs text-muted-foreground">
+                          Login liberado: a conta tem acesso ativo em outra empresa.
+                        </p>
+                      )}
+                      {!u.ativo && u.banido === false && u.ativoEmOutraEmpresa !== true && (
                         <p className="text-xs text-destructive">
-                          Ainda consegue fazer login (mas não escreve nada) — desative de novo.
+                          Ainda consegue fazer login (mas não escreve nada) — reative e desative de novo.
                         </p>
                       )}
                     </TableCell>

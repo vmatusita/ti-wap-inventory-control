@@ -1,0 +1,101 @@
+// F69 — A RÉGUA DA LISTA DE USUÁRIOS pelo CAMINHO VELHO (o `listarUsuarios` de `main` em 1.77.0), SÓ NO ENSAIO.
+// Instrumento TEMPORÁRIO da Frente A: roda uma vez no "antes", o texto vai para
+// `docs/f69-evidencias/antes/regua-usuarios-velho.mts.txt` e o arquivo sai do repositório (a F69 tira a enumeração do
+// Auth do sistema; este é o último leitor dela, e só lê).
+//
+// O que ele faz: o MESMO algoritmo do `listarUsuarios` velho — profiles vivos × a membership na legada × os vínculos na
+// legada × a conta do Auth, achada pela ENUMERAÇÃO paginada (`auth.admin.listUsers`, 50 × 200) — e imprime SÓ o tamanho
+// e o md5 do conjunto ordenado por id das tuplas (id, cargo, situação, banido, último acesso em ms, md5 do e-mail) e
+// da régua "com vínculos". Nenhum id, e-mail ou nome sai do processo. O instrumento SQL (instrumentos.sql, (4)) tem de
+// dar o mesmo md5 no ensaio: é a prova de que o SQL é o caminho velho, e é o SQL que mede produção (a mesa não tem a
+// chave administrativa de produção).
+//
+// USO (a credencial vai do arquivo direto para o process.env; ninguém abre o .env.local):
+//   npx tsx --env-file=.env.local scripts/f69/regua-usuarios-velho.mts
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+
+const EMPRESA_LEGADA_ID = /EMPRESA_LEGADA_ID\s*=\s*'([0-9a-f-]{36})'/.exec(
+  readFileSync('src/lib/auth/empresa-legada.ts', 'utf8'),
+)?.[1]
+const refDe = (u: string) => {
+  try {
+    return new URL(u).hostname.split('.')[0] ?? ''
+  } catch {
+    return ''
+  }
+}
+const recusar = (m: string): never => {
+  console.error(`[regua-velho] RECUSADO: ${m}`)
+  process.exit(2)
+}
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
+const chave = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+const refEnsaio = process.env.SEED_PROJECT_REF ?? ''
+const envGuard = readFileSync('scripts/env-guard.ts', 'utf8')
+const refsProducao = [...(/REFS_DE_PRODUCAO_CONHECIDOS\s*=\s*\[([^\]]*)\]/.exec(envGuard)?.[1] ?? '').matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1])
+if (!EMPRESA_LEGADA_ID) recusar('não li EMPRESA_LEGADA_ID.')
+if (!url || !chave || !refEnsaio) recusar('faltam NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / SEED_PROJECT_REF (rode com --env-file=.env.local).')
+if (refsProducao.length === 0) recusar('não li REFS_DE_PRODUCAO_CONHECIDOS.')
+if (refDe(url) !== refEnsaio) recusar('o ref de NEXT_PUBLIC_SUPABASE_URL não é o SEED_PROJECT_REF (o ensaio).')
+if (refsProducao.includes(refDe(url))) recusar('o ref é de PRODUÇÃO — este instrumento só roda no ensaio.')
+
+const admin = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
+
+const [perfisRes, membrosRes, vinculosRes] = await Promise.all([
+  admin.from('profiles').select('id').is('excluido_em', null),
+  admin.from('membros').select('profile_id, papel, ativo').eq('empresa_id', EMPRESA_LEGADA_ID!),
+  admin.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', EMPRESA_LEGADA_ID!),
+])
+if (perfisRes.error || membrosRes.error || vinculosRes.error) recusar('leitura falhou.')
+
+type Conta = { email: string | null; banido: boolean; ultimoMs: number | null }
+const contas = new Map<string, Conta>()
+const agora = Date.now()
+for (let pagina = 1; pagina <= 50; pagina++) {
+  const { data, error } = await admin.auth.admin.listUsers({ page: pagina, perPage: 200 })
+  if (error) recusar(`listUsers falhou (${error.status ?? '?'}).`)
+  for (const u of data!.users) {
+    const ate = u.banned_until ? Date.parse(u.banned_until) : NaN
+    const ms = u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : NaN
+    contas.set(u.id, { email: u.email ?? null, banido: Number.isFinite(ate) && ate > agora, ultimoMs: Number.isFinite(ms) ? ms : null })
+  }
+  if (data!.users.length < 200) break
+}
+
+const membro = new Map((membrosRes.data ?? []).map((m) => [m.profile_id as string, m]))
+const vinculos = new Map<string, number[]>()
+for (const v of vinculosRes.data ?? []) {
+  const l = vinculos.get(v.usuario_id as string) ?? []
+  l.push(v.filial_id as number)
+  vinculos.set(v.usuario_id as string, l)
+}
+const md5 = (s: string) => createHash('md5').update(s).digest('hex')
+const linhas: { id: string; base: string; comVinculos: string }[] = []
+for (const p of perfisRes.data ?? []) {
+  const m = membro.get(p.id as string)
+  if (!m) continue
+  const c = contas.get(p.id as string)
+  const base = [
+    p.id,
+    m.papel,
+    m.ativo ? 'true' : 'false',
+    (c?.banido ?? false) ? 'true' : 'false',
+    c?.ultimoMs == null ? '' : String(c.ultimoMs),
+    c?.email == null ? '' : md5(c.email),
+  ].join('|')
+  const vs = (vinculos.get(p.id as string) ?? []).sort((a, b) => a - b).join(',')
+  linhas.push({ id: p.id as string, base, comVinculos: `${base}|${vs}` })
+}
+// a mesma ordem do SQL (`order by id` sobre uuid): o texto canônico minúsculo ordena igual ao uuid
+linhas.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+console.log(JSON.stringify({
+  alvo: 'ensaio',
+  ref: refDe(url),
+  caminho: 'velho (listUsers + profiles/membros/operador_filiais da legada)',
+  n: linhas.length,
+  regua: md5(linhas.map((l) => l.base).join('\n')),
+  regua_com_vinculos: md5(linhas.map((l) => l.comVinculos).join('\n')),
+  medido_em: new Date().toISOString(),
+}))

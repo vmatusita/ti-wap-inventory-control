@@ -1,0 +1,12 @@
+F69 · Frente E — as 8 mutações da fase na mesa PGlite (PG 17.5 WASM, a cadeia 0001–0223 + bootstrap do CI), 01/12/2026 09:59 -03.
+Um banco novo do dump por mutação: aplica o SQL da mutação, confere a prova (a marca no corpo), roda _asserts.sql + o roteiro, e exige o rótulo 'derruba' VERMELHO. O CI (run-mutation-tests.mjs) é a autoridade.
+
+✓ f69-contracao-desfeita — DETECTADA (I24 vermelho)
+✓ f69-vinculo-pela-uniao-dos-dominios — DETECTADA (I9 vermelho)
+✓ f69-casamento-por-like — DETECTADA (D3 vermelho)
+✓ f69-busca-sem-guarda-de-empresa — DETECTADA (I6 vermelho)
+✓ f69-busca-devolve-cargo-de-outra-empresa — DETECTADA (I4 vermelho)
+✓ f69-tem-vinculo-ignora-situacao — DETECTADA (I17 vermelho)
+✓ f69-perfis-sem-recorte — DETECTADA (I23 vermelho)
+✓ f69-lista-de-contas-sem-empresa — DETECTADA (I2 vermelho)
+8 mutação(ões); 0 problema(s)

@@ -82,6 +82,10 @@ begin
     ('00000000-f62d-4000-8000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f62.rb.promovido@wap.ind.br', '', now(), now(), now()),
     ('00000000-f62d-4000-8000-0000000000b2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f62.rb.desligado@wap.ind.br', '', now(), now(), now()),
     ('00000000-f62d-4000-8000-0000000000c3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f62.rb.dev@wap.ind.br',       '', now(), now(), now());
+  -- F69: depois da contração o gatilho cria SÓ o perfil; a membership que ele criava vem do helper
+  perform pg_temp.vinculo_de_fixture('00000000-f62d-4000-8000-0000000000a1');
+  perform pg_temp.vinculo_de_fixture('00000000-f62d-4000-8000-0000000000b2');
+  perform pg_temp.vinculo_de_fixture('00000000-f62d-4000-8000-0000000000c3');
   perform pg_temp.plantar_cargo('00000000-f62d-4000-8000-0000000000a1', 'admin');
   perform pg_temp.plantar_status('00000000-f62d-4000-8000-0000000000b2', false);
   perform pg_temp.plantar_cargo('00000000-f62d-4000-8000-0000000000c3', 'dev');
@@ -116,6 +120,7 @@ savepoint s_rollback;
 -- F67C (16/11/2026): e a F67C antes da F67B — a cadeia inteira tem a F67C por cima (17 funções recriadas, a ferramenta de
 -- órfão nova e os defaults tirados das 20); ela sai PRIMEIRO, e o que este roteiro prova não muda.
 -- F68 (19/11/2026): a cadeia inteira tem a F68 por cima — ela sai ANTES da F67C (rollback-f68.test.ts).
+\ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 \ir ../rollback/F68-desfaz.sql
 \ir ../rollback/F67C-desfaz.sql
@@ -146,6 +151,7 @@ rollback to savepoint s_rollback;
 -- F67B (16/11/2026): e a F67B antes da F67 — as policies do Storage da F67B citam e_admin_na() e empresas_de_admin(),
 -- que o rollback da F67 derruba (sem esta linha ele nem roda). O que este roteiro prova não muda.
 -- F68 (19/11/2026): o segundo caminho também roda sobre a cadeia inteira — a F68 sai primeiro.
+\ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 \ir ../rollback/F68-desfaz.sql
 \ir ../rollback/F67B-desfaz.sql

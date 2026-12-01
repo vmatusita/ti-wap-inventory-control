@@ -326,6 +326,16 @@ const DA_F38 = [
   // F68B — a CONTRAÇÃO da porta antiga: derruba registrar_tentativa_senha e senha_tentativas (0025), depois da janela.
   // Não toca intocável nem acervo (a tabela é infra — k_infra até a F68B).
   '0217',
+  // F69 (01/12/2026) — identidade e governança de contas por empresa: os domínios de login como dado (a tabela deny-all e
+  // o casamento, invoker), as leituras e o vínculo de conta por empresa (definer, com a guarda da empresa informada), a
+  // leitura de perfis por colega (a única policy da fase) e o handle_new_user recriado em duas etapas (0222 expansão, 0223
+  // contração). Nenhuma toca intocável (handle_new_user não está em INTOCAVEIS) nem escreve no acervo.
+  '0218',
+  '0219',
+  '0220',
+  '0221',
+  '0222',
+  '0223',
 ]
 
 /**
@@ -806,6 +816,14 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // (`if p_pedido = any (k_leituras)`); a equivalência dos pedidos de antes é a do isolamento_viewer.sql (V1–V12) e a
     // dos novos, a de f68b_equivalencia.sql. Não é intocável — está aqui para a exceção ser EXAUSTIVA, como a da 0134.
     '0216': ['relatorio_publico_dados'],
+    // F69 (docs/PLAN-F69.md §5) — a 0222 RECRIA handle_new_user (o corpo da 0153) para ler o domínio de
+    // `empresa_dominios` ("alguma empresa aceita") em vez dos três literais, com `search_path = ''` — e AINDA cria a
+    // membership legada (a expansão: o app velho grava o cargo por cima). A 0223, a contração, recria a mesma função sem
+    // a membership (o vínculo nasce do convite, em `vincular_conta`). Não é intocável — está aqui para a exceção ser
+    // EXAUSTIVA: as duas migrations recriam SÓ o gatilho; a prova do corpo é `dominios_login.sql` (D0–D5) e o E1–E3 de
+    // `identidade_por_empresa.sql`.
+    '0222': ['handle_new_user'],
+    '0223': ['handle_new_user'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`
@@ -1161,6 +1179,9 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       'relatorio_publico_ler_ativos',
       'relatorio_publico_ler_movimentacoes',
       'relatorio_publico_ler_itens',
+      // F69 (0218) — o casamento de e-mail com domínio: `security invoker` DE PROPÓSITO, sem EXECUTE para ninguém (só as
+      // funções do dono a chamam; a chamada por um papel da API não leria a tabela deny-all de qualquer forma).
+      'email_casa_dominio',
     ]
     const tudo = arquivosDaFase()
       .map((a) => a.sql)

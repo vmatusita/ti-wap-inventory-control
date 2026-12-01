@@ -323,8 +323,13 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     //
     // F68B — a CONTRAÇÃO (0217): relações 40 -> 39 (senha_tentativas), funções 114 -> 113 (registrar_tentativa_senha).
     // HAND-FIX datado no `database.ts` (os dois blocos saíram); a geração do MCP de produção depois do apply o substitui.
-    expect(real.relacoes.size).toBe(39)
-    expect(real.funcoes.size).toBe(113)
+    //
+    // F69 (01/12/2026): relações 39 -> 40 (empresa_dominios, 0218), funções 113 -> 121 (+8). A 0218–0221 criam as sete `security
+    // definer` da identidade por empresa (conta_por_email, contas_da_empresa, senhas_acesso_da_empresa, vincular_conta,
+    // definir_situacao_na_empresa, conferir_troca_de_email, perfis_de_colegas) e o casamento `email_casa_dominio`; a 0222/0223
+    // recriam handle_new_user (nome mantido). `database.ts` atualizado pelo dono da fase; a geração do MCP depois do apply o substitui.
+    expect(real.relacoes.size).toBe(40)
+    expect(real.funcoes.size).toBe(121)
     expect(real.colunas.size).toBeGreaterThanOrEqual(314)
   })
 

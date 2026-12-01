@@ -34,7 +34,7 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   <não-volátil>`, sem `update`, com `lock_timeout` por `set`/`reset`.
 - **`supabase/rollback/`** guarda os rollbacks de fase (fora do ledger e da trava de hash), cada um ensaiado no CI por um
   roteiro `f<N>_rollback.sql`. O de uma fase pressupõe o das fases posteriores (o da F62 roda o da F64 e o da F63
-  antes; o da F63, o da F64). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
+  antes; o da F63, o da F64). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
   gestão das senhas por empresa saem primeiro; o ensaio é `tests/f68_rollback.sql`). Desde a F67C, o `F67C-desfaz.sql` roda antes do primeiro `F67B-desfaz.sql` de cada roteiro
   de rollback (o `set default` das 20 primeiro). Desde a F67B, o `F67B-desfaz.sql` roda IMEDIATAMENTE antes de todo `F67-desfaz.sql` dos roteiros (as policies do Storage
   da F67B citam `e_admin_na()`/`empresas_de_admin()`, que o da F67 derruba). Desde a F67, o `F67-desfaz.sql` roda antes dos da F66 para trás, e é idempotente nos DOIS
@@ -86,6 +86,41 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
 - Roteiros: `tests/f68b_equivalencia.sql` (E1–E10d: a saída da porta, como `anon`, = a consulta do operador sob RLS, sem as
   colunas de pessoa), `tests/isolamento_viewer.sql` estendido (V13–V18: filial e ids de outra empresa, sessão vencida ou
   revogada, nenhuma pessoa, argumento fora da faixa, o Consolidado sem linha de outra empresa) e `tests/f68b_rollback.sql`.
+
+## A identidade por empresa (F69, `0218`–`0223`)
+
+- **`empresa_dominios`** (`0218`) é uma tabela deny-all de infraestrutura (RLS ligada, sem policy, sem `guarda_empresa` —
+  como `membros`/`sessoes_visualizador`): PK `(empresa_id, dominio)`, CHECK de forma e teto de 100 caracteres, seed da WAP com os
+  três domínios de hoje. A leitura pela API é decisão da F70. **O casamento é UMA função**, `email_casa_dominio(email, dominio)`
+  (`immutable`, INVOKER, sufixo exato com o `@`, sem `like`/`ilike`); o conjunto de domínios é sempre escolhido pelo chamador
+  (gatilho: alguma empresa; vínculo, busca e troca de e-mail: esta empresa). Nenhum domínio literal no corpo de função.
+- **As leituras por empresa** (`0219`: `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa`), todas `security
+  definer`, `search_path = ''`, `e_admin_na(p_empresa)` ANTES de qualquer leitura e **42501** (nunca "vazio") para quem não é
+  admin da empresa. De outra empresa, a busca devolve só o booleano `tem_outra_empresa` — nunca qual, nunca o cargo lá (ADR-002 §22).
+- **O vínculo e a situação** (`0220`): `vincular_conta` cria a membership NA EMPRESA DO CONVITE (domínio DESTA empresa, 22023;
+  filiais da empresa, 42501; a conta da PLATAFORMA só pela plataforma, 42501; só a "membership do gatilho" da janela da expansão
+  — nascida NA MESMA TRANSAÇÃO do perfil, `membros.created_at = profiles.created_at`, de conta nova que nunca entrou — é aceita se
+  já existir, o resto é 23505; depois da contração nenhuma nasce assim e o caso morre sozinho) e `definir_situacao_na_empresa`
+  desativa/reativa pela regra de `definir_status_usuario`; as duas devolvem `(tinha_vinculo_ativo, tem_vinculo_ativo)` — o vínculo
+  também `tem_outra_empresa` — na mesma transação e **sob a trava por conta** (`pg_advisory_xact_lock(hashtext('conta_vinculos'),
+  …)`) — o app só bane no Auth quando `tem = false`, só desbane quando `tinha = false` e não gera link quando `tem_outra_empresa`.
+  A trava ordena as LEITURAS; a ordem das chamadas ao Auth (depois do commit) não — risco residual registrado para a F70 (ADR-002 §22). `conferir_troca_de_email` só confere. Nenhuma
+  escreve na trilha: a trilha é do app, com a empresa ALVO.
+- **A leitura de perfis por colega** (`0221`): `perfis_de_colegas()` (definer, `stable`) e `alter policy "leitura operador" on
+  profiles using (id = any (array (select public.perfis_de_colegas())))` — a ÚNICA policy que a F69 toca. `profiles` saiu de
+  `k_piso_legada` para `k_piso_colegas` (6a-ter de `catalogo_policies.sql`): sem piso e sem legada.
+- **O gatilho em DUAS etapas** (`0222` expansão, `0223` contração): `handle_new_user` lê `empresa_dominios` ("alguma empresa
+  aceita"), `search_path = ''`; a `0222` AINDA cria a membership legada (o app velho grava o cargo por cima); a `0223` — SÓ
+  depois do deploy, da Skew Protection esgotada e sem convite em voo (RUNBOOK, Anexo F69) — cria só o perfil. A âncora da trava
+  TS↔SQL é `create or replace function public.handle_new_user` (os `revoke` da `0038`/`0041`/`0057` casariam com a ingênua).
+  Roteiro novo que cria conta por `insert into auth.users` e precisa da membership planta a sua (`pg_temp.vinculo_de_fixture`
+  onde a suíte acusar) — o gatilho não a cria mais.
+- Roteiros: `tests/identidade_por_empresa.sql` (duas empresas fictícias: I1–I25, I2b, I11b, I13b, I22b, I23b; E1–E6 o estado da
+  expansão e os limites da janela; I25 o autor legível — o critério 9), `tests/dominios_login.sql` (D0–D5: o corpo vivo com uma
+  LISTA FECHADA de literais — o domínio não volta nem partido por `||` nem como regex —, a lista da legada, o CHECK, o
+  casamento, o domínio de outra empresa, a contração), `tests/isolamento_tenant.sql` estendido e `tests/f69_rollback.sql` (o `F69-desfaz.sql`, idempotente nos dois
+  estados de produção; RECUSA se `empresa_dominios` tiver linha além do seed da WAP — backup primeiro; devolve o EXECUTE de
+  `service_role` do gatilho quando o privilégio padrão do esquema o dá, como produção e ensaio tinham antes da 0222). O CI ganhou `banned_until` e `last_sign_in_at` em `auth.users` (`ci/bootstrap-auth.sql`).
 
 ## `ci/` — o bootstrap do job `banco-sem-docker`
 

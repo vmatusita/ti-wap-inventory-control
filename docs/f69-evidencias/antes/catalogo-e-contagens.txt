@@ -1,0 +1,106 @@
+F69 — o "antes" dos dois bancos (01/12/2026, 09:05–09:35 -03), pelo MCP da Supabase, SÓ LEITURA, antes de qualquer apply.
+Só contagens, nomes e textos de esquema, configurações e hashes. Instrumentos: docs/f69-evidencias/instrumentos.sql (1)–(4)
+e scripts/perf/conta-a-conta.mjs (fase f69-antes).
+
+                                          PRODUÇÃO (pbtjcalbmepmrqzprusb)          ENSAIO (sgmvldiizsrjbxzzpmhh)
+status                                    ACTIVE_HEALTHY (PG 17.6)                 ACTIVE_HEALTHY (PG 17.11)
+rotulo_de_ambiente()                      NULL                                     desenvolvimento
+ledger (linhas · última versão · nome)    201 · 20261130165104 · contracao_tentativas_senha
+                                                                                   214 · 20261130165036 · contracao_tentativas_senha
+funções de public (n · secdef)            125 · 74                                 125 · 74
+md5 do TSV das funções (instr. 1)         9500b2f51b9497bd8a88c73509fe5eea         9500b2f51b9497bd8a88c73509fe5eea
+md5 do TSV sem o handle_new_user          202bea959a1f2f6b331e037f0dbcef8f         202bea959a1f2f6b331e037f0dbcef8f
+executáveis por anon                      relatorio_publico_abrir(p_slug text, p_senha text, p_origem text);
+                                          relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb)  (os mesmos 2)
+policies public+storage (n · md5)         62 · cee318f577345f75dc06b99874b8a867    62 · cee318f577345f75dc06b99874b8a867
+md5 das policies FORA de profiles/leitura d8fb09cdc2bd3ff8c6bb041b4ddaa5cb         d8fb09cdc2bd3ff8c6bb041b4ddaa5cb
+handle_new_user md5(prosrc) · proconfig   6d766504686456ce57926bcbd165dc7c · search_path=public   (iguais — o corpo da 0153)
+profiles "leitura operador" md5(qual)     8c3b2187de6e72e4b10532f27f0b3d1b         (igual)
+  qual                                    (( SELECT papel_na_empresa(empresa_legada()) AS papel_na_empresa) IS NOT NULL)
+policies de profiles                      atualiza proprio perfil/UPDATE; leitura operador/SELECT
+gatilhos em auth.users                    trg_on_auth_user_created (enabled O)     (igual)
+índices de auth.users com e-mail          email_change_token_current_idx, email_change_token_new_idx, idx_users_email,
+                                          users_email_partial_key, users_instance_id_email_idx   (iguais)
+
+AS IDENTIDADES (fatos 3 e 4 — a linha de comparação do fim)
+                                          PRODUÇÃO                                 ENSAIO
+empresas                                  1                                        1
+perfis · arquivados                       17 · 3                                   5 · 0
+contas no Auth                            14                                       5
+contas sem perfil · perfis sem conta      0 · 3 (os 3 arquivados)                  0 · 0
+contas banidas agora · com banned_until   0 · 0                                    1 · 1   ← o fato 4 não contava
+contas que nunca entraram                 1                                        1
+memberships · contas em 2+ empresas       17 · 0                                   5 · 0
+perfis sem membership                     0                                        0
+por cargo (ativo/inativo)                 dev 2 · admin 2 (+1) · operador 5 (+2)   admin 1 (+2) · operador 1 · consulta 1
+                                          · consulta 5
+inativos que são os arquivados            3                                        0
+plataforma_admins · delas dev             2 · 2                                    0 · 0
+vínculos de filial · das contas dev       25 · 6                                   5 · 0
+e-mails por domínio (só contagem)         @wap.ind.br 10 · @stefanini.com 4        @wap.ind.br 5
+
+AS 13 CHECAGENS (checagens_integridade_nucleo(); SÓ chave, total — a LINHA TRAVADA desta fase)
+  chave                          PRODUÇÃO   ENSAIO
+  arquivo_termo_orfao                3         0
+  ativo_filial_inativa               0         0
+  backup_orfao                      12         0
+  conflito_entre_filiais            57         0
+  conta_sem_perfil                   0         0
+  detentor_em_estado_sem_dono        1         0
+  kit_motivo_orfao                   0         0
+  operador_sem_filial                0         1
+  patrimonio_duplicado               0         0
+  pendencia_de_estornada             0         0
+  perfil_sem_conta                   0         0
+  reserva_aberta                     0         0
+  termo_sem_arquivo                  0         0
+  (= os números do fim da F68B: o #84 travado em backup_orfao 12 e detentor_em_estado_sem_dono 1; conflito 57)
+
+AS SENHAS (por formato e situação — nunca rótulo nem hash)
+                                          PRODUÇÃO                                 ENSAIO
+scrypt · bcrypt · outro formato           5 · 1 · 0                                1 · 1 · 0
+ativas · revogadas                        5 · 1                                    0 · 2
+scrypt ativas · bcrypt ativas             5 · 0                                    0 · 0
+empresas com senha                        1                                        1
+
+A TRILHA (a janela da contração, decisão 4)
+eventos_admin total · convite_gerado      128 · 6                                  11 · 0
+
+A LEITURA DE PERFIS, CONTA A CONTA (scripts/perf/conta-a-conta.mjs, fase f69-antes; a policy da 0187 no ar)
+  PRODUÇÃO  14 contas · 17 perfis · histograma {"17":14} · divergência leitura 0 · oráculos 0
+            (conta-a-conta/producao-f69-antes.json)
+  ENSAIO    5 contas · 5 perfis · histograma {"0":2,"5":3} · divergência 0 · oráculos 0 (as 2 inativas veem 0, hoje e
+            depois) (conta-a-conta/ensaio-f69-antes.json)
+  ENSAIO, sabotada (o visto da 1ª conta +1): divergência 1 — o bloco sabe achar diferença
+            (conta-a-conta/ensaio-f69-antes-sabotada.json)
+
+A RÉGUA DA LISTA DE USUÁRIOS (instrumentos.sql (4): o caminho velho em SQL — profiles vivos × membership na legada ×
+auth.users; a tupla id|cargo|situação|banido|último acesso em ms|md5(e-mail), ordenada por id)
+  PRODUÇÃO  n 14 · regua a84105d620b15bb029017c86eb0c8204 · com vínculos 1e8d11a9686f6a14bb213f5c8770c87d  (09:08:09 -03)
+  ENSAIO    n 5  · regua d9ed78f0af7e0fa6ca3057b98933aa90 · com vínculos 04c015684082605b03d80457a9fca26c  (09:08:13 -03)
+  O caminho velho em TS (listUsers, o client administrativo do ENSAIO — a mesa não tem a chave administrativa de
+  produção): RECUSADO no ensaio com "listUsers falhou (500)" — a conta de fixture do ensaio com os tokens NULL (memória
+  de 14/09) derruba a enumeração do projeto inteiro; a tela Administração › Usuários DO ENSAIO mostra hoje o aviso "Não
+  foi possível consultar o Supabase Auth". O instrumento TS fica em antes/regua-usuarios-velho.mts.txt. A régua dos dois
+  bancos é a SQL — que lê as mesmas colunas de auth.users que o listUsers devolve (email, banned_until, last_sign_in_at).
+
+O AUTO-CADASTRO (signup público), lido do endpoint PÚBLICO GET /auth/v1/settings (o mesmo que o SDK do navegador lê),
+com a chave pública de cada projeto entregue ao processo por --env-file (nenhum valor de credencial impresso):
+  PRODUÇÃO  disable_signup FALSE · mailer_autoconfirm false · provedores ligados: email
+  ENSAIO    disable_signup FALSE · mailer_autoconfirm false · provedores ligados: email
+  → o cadastro público está LIGADO nos dois. Hoje, um cadastro com e-mail de domínio aceito nasce (depois de confirmar o
+    e-mail) OPERADOR ATIVO da WAP pelo gatilho — e todo logado ativo lê o acervo inteiro. Depois da contração, nasce só o
+    perfil, sem vínculo nenhum: não lê nada. Desligar é configuração do Auth (painel), do Johnny (pendência no relatório).
+
+OS ADVISORS (por nível e nome)
+  SEGURANÇA, PRODUÇÃO e ENSAIO iguais:
+    INFO  rls_enabled_no_policy 7 (ambiente, backups_migration, empresas, plataforma_admins, porta_tentativas,
+          senhas_acesso, sessoes_visualizador)
+    WARN  anon_security_definer_function_executable 2 (as duas portas — declaradas)
+    WARN  authenticated_security_definer_function_executable 42
+    WARN  auth_leaked_password_protection 1
+    ERROR 0
+  DESEMPENHO, PRODUÇÃO: INFO unindexed_foreign_keys 38 · INFO no_primary_key 1 · INFO unused_index 7 ·
+                        WARN multiple_permissive_policies 1 (pendencias_item, UPDATE)
+  DESEMPENHO, ENSAIO:   INFO unindexed_foreign_keys 38 · INFO no_primary_key 1 · INFO unused_index 35 ·
+                        WARN multiple_permissive_policies 1 (pendencias_item, UPDATE)

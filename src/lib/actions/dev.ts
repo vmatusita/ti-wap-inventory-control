@@ -12,6 +12,7 @@ import { casa, FRASES_DO_AUTH } from '@/lib/supabase/erros-do-banco'
 import { emailDoUsuario, getEstadoUsuario, idsDeAdminsAtivos } from '@/lib/queries/admin'
 import { rodarChecagens, type Checagem } from '@/lib/queries/dev'
 import { chamarRpc } from '@/lib/supabase/rpc'
+import { BAN_INDEFINIDO } from '@/lib/auth/conta-compartilhada'
 import {
   alterarEmailUsuarioSchema,
   apagarUsuarioSchema,
@@ -47,9 +48,12 @@ type DevResult = { ok: true; aviso?: string } | { ok: false; erro: string }
 // agindo sobre uma conta corporativa, e a mudança fica na trilha com o valor de antes e o de
 // depois — reverter é trocar de novo.
 //
-// O DOMÍNIO é validado aqui, no schema, e este é o ÚNICO lugar onde ele pode ser validado
-// neste caminho: o trigger `handle_new_user` (0041) só cobre INSERT em auth.users, e trocar
-// o e-mail de uma conta existente é UPDATE — ele não dispara.
+// O DOMÍNIO: o schema confere a lista do TS (a conveniência), e o BANCO confere a lista DESTA empresa
+// (`conferir_troca_de_email`, F69 — 0220): o gatilho `handle_new_user` só cobre INSERT em auth.users, e trocar o
+// e-mail de uma conta existente é UPDATE — ele não dispara (e a F69 decidiu não pôr gatilho de UPDATE em auth.users:
+// ele só saberia "alguma empresa aceita", e a recusa dele chegaria como um 500 genérico do Auth, sem a frase).
+// F69 — A CONTA COMPARTILHADA: a conta que também é de OUTRA empresa só a plataforma troca (a mesma regra que apagar e
+// encerrar sessões já seguem, 0189). O banco decide ANTES; o Auth só é chamado depois do "pode".
 export async function alterarEmailUsuario(input: {
   usuarioId: string
   email: string
@@ -64,9 +68,21 @@ export async function alterarEmailUsuario(input: {
   }
   const { usuarioId, email } = parsed.data
 
-  const antes = await emailDoUsuario(usuarioId)
+  const antes = await emailDoUsuario(empresaDaOperacao(), usuarioId)
   if (antes && antes.toLowerCase() === email) {
     return { ok: true }   // já é esse e-mail; não é erro nem evento
+  }
+
+  const { error: recusa } = await chamarRpc(supabase, 'conferir_troca_de_email', {
+    p_empresa: empresaDaOperacao(),
+    p_alvo: usuarioId,
+    p_email: email,
+  })
+  if (recusa) {
+    // as recusas do banco já são frases pt-BR (42501 cargo/outra empresa, 22023 domínio, 23505 e-mail em uso)
+    if (['42501', '22023', '23505', 'P0002'].includes(recusa.code ?? '')) return { ok: false, erro: recusa.message }
+    registrarFalha({ escopo: 'dev.alterar-email-conferir', erro: recusa, operador: aut.uid })
+    return { ok: false, erro: 'Não foi possível conferir a troca de e-mail agora. Tente de novo em instantes.' }
   }
 
   const admin = createAdminClient()
@@ -125,9 +141,9 @@ export async function apagarUsuario(input: {
   let estado, adminsAtivosIds, email
   try {
     ;[estado, adminsAtivosIds, email] = await Promise.all([
-      getEstadoUsuario(usuarioId),
+      getEstadoUsuario(empresaDaOperacao(), usuarioId),
       idsDeAdminsAtivos(empresaDaOperacao()),
-      emailDoUsuario(usuarioId),
+      emailDoUsuario(empresaDaOperacao(), usuarioId),
     ])
   } catch (err) {
     // FALHA FECHADA, como em `carregarAlvo` de actions/admin.ts: sem saber quantas contas de
@@ -196,7 +212,7 @@ export async function apagarUsuario(input: {
     // depende do perfil. Assim o estado degradado ainda NEGA acesso por completo, e o que
     // sobra pendente é só a liberação do e-mail — que a checagem "perfil sem conta" da /dev
     // não pega (o caso é o inverso), então o aviso precisa dizer o que fazer à mão.
-    const ban = await admin.auth.admin.updateUserById(usuarioId, { ban_duration: '876000h' })
+    const ban = await admin.auth.admin.updateUserById(usuarioId, { ban_duration: BAN_INDEFINIDO })
     if (ban.error) {
       registrarFalha({
         escopo: 'dev.apagar-usuario-ban-emergencia',
@@ -248,7 +264,7 @@ export async function encerrarSessoes(input: { usuarioId: string }): Promise<Dev
     empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
     acao: 'sessoes_encerradas',
     autor: aut.uid,
-    alvo: (await emailDoUsuario(usuarioId)) ?? usuarioId,
+    alvo: (await emailDoUsuario(empresaDaOperacao(), usuarioId)) ?? usuarioId,
     detalhe: { sessoes: quantas },
   })
   revalidatePath('/admin/usuarios')

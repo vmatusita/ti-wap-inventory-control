@@ -20,6 +20,7 @@ import type { Json } from '@/lib/types/database'
 import { registrarFalha } from '@/lib/observabilidade'
 import { linhasDe } from '@/lib/supabase/linhas'
 import { LEITURA_EVENTOS_ADMIN } from '@/lib/queries/formas/eventos-admin'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // Export CSV da TRILHA DE AUDITORIA — só do cargo Desenvolvedor (F22).
 //
@@ -165,7 +166,7 @@ export async function exportarAuditoriaCSV(filtros: string): Promise<ResultadoEx
 
     const [{ linhas, total }, filiais] = await Promise.all([
       lerTrilha(supabase, recorte),
-      listarFiliaisParaVinculo(),
+      listarFiliaisParaVinculo(empresaDaOperacao()),
     ])
     const nomeFilial = (id: number) =>
       filiais.find((f) => f.id === id)?.nome ?? `filial ${id}`

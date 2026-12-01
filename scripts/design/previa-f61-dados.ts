@@ -170,6 +170,7 @@ export const USUARIOS_ADMIN_PREVIA: UsuarioAdmin[] = [
     vinculos: [],
     banido: false,
     ultimoAcesso: '2026-09-15T09:00:00.000Z',
+    ativoEmOutraEmpresa: false,
   },
   {
     id: 'b0000000-0000-4000-8000-000000000002',
@@ -181,6 +182,7 @@ export const USUARIOS_ADMIN_PREVIA: UsuarioAdmin[] = [
     vinculos: [FILIAL_CERRADO_ALTO.id, FILIAL_AURORA.id],
     banido: false,
     ultimoAcesso: '2026-09-14T08:30:00.000Z',
+    ativoEmOutraEmpresa: false,
   },
   {
     id: 'b0000000-0000-4000-8000-000000000003',
@@ -192,6 +194,7 @@ export const USUARIOS_ADMIN_PREVIA: UsuarioAdmin[] = [
     vinculos: [],
     banido: true,
     ultimoAcesso: '2026-08-20T15:00:00.000Z',
+    ativoEmOutraEmpresa: false,
   },
   {
     id: 'b0000000-0000-4000-8000-000000000004',
@@ -201,6 +204,7 @@ export const USUARIOS_ADMIN_PREVIA: UsuarioAdmin[] = [
     papel: 'consulta',
     ativo: true,
     ultimoAcesso: null,
+    ativoEmOutraEmpresa: null,
     vinculos: [],
     banido: null,
   },

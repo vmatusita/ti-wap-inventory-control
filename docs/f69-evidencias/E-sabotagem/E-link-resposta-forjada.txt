@@ -1,0 +1,15 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/auth/convite.test.ts (35 tests | 1 failed) 436ms
+     × o 1º argumento de decidirConvite( e de decidirLinkDeAcesso( é um identificador tirado de await contaPorEmail( na mesma função 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/convite.test.ts > a fonte das actions: o link de recuperação só sai com a decisão do módulo > o 1º argumento de decidirConvite( e de decidirLinkDeAcesso( é um identificador tirado de await contaPorEmail( na mesma função
+AssertionError: convidarUsuario: 1º argumento de decidirConvite: expected 'resposta && { ...resposta' to match /^[A-Za-z_]\w*$/
+
+- Expected:
+/^[A-Za-z_]\w*$/
+
++ Received:

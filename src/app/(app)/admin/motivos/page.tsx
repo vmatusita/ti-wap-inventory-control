@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { MotivoDialog } from '@/components/admin/motivo-dialog'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -28,7 +29,7 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminMotivosPage() {
-  const motivos = await listarMotivosAdmin()
+  const motivos = await listarMotivosAdmin(empresaDaOperacao())
 
   return (
     <div className="space-y-4">

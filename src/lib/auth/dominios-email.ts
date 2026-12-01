@@ -10,8 +10,14 @@
 // domínio decide apenas se a conta PODE existir, não o que ela pode fazer. Ver
 // docs/ADR-002-papeis-e-permissoes.md.
 //
-// Esta lista é a SEGUNDA linha de defesa. A trava real é o trigger
-// `handle_new_user` no banco (migrations 0001 → 0041): mexeu aqui, mexa lá também.
+// F69 — A FONTE É O BANCO. Os domínios aceitos por empresa vivem na tabela `empresa_dominios` (migration 0218) e o
+// trigger `handle_new_user` a lê desde a 0222 (sem domínio literal no corpo). Esta lista é o ESPELHO das linhas da
+// empresa legada (a WAP) até a F70, quando o formulário de convite passa a ler a lista da empresa da sessão. A trava que
+// os mantém iguais é `src/lib/validators/dominios-sql.test.ts` (e, no CI, `supabase/tests/dominios_login.sql`).
+//
+// ⚠ O cadastro público do Supabase está LIGADO nos dois projetos (medido na F69): o convite NÃO é o único caminho de
+// criar conta — quem barra o domínio é o trigger, no banco. Acrescentar um domínio até a F70 é uma MIGRATION NOVA que
+// insere em `empresa_dominios` para a empresa (e depois este array, para o espelho voltar a bater); nunca só aqui.
 export const DOMINIOS_OPERADOR = [
   '@wap.ind.br',
   '@stefanini.com',
@@ -20,7 +26,7 @@ export const DOMINIOS_OPERADOR = [
 
 // Casamento por sufixo exato COM o '@': `@stefanini.com` NÃO aceita
 // `alguem@fake-stefanini.com`, e `@latam.stefanini.com` é um domínio à parte —
-// não entra pelo padrão do outro. Espelha o `ilike '%@dominio'` do trigger.
+// não entra pelo padrão do outro. O banco confere o mesmo casamento em `email_casa_dominio` (0218).
 export function emailDeOperador(email: string): boolean {
   const e = email.trim().toLowerCase()
   return DOMINIOS_OPERADOR.some((dominio) => e.endsWith(dominio))

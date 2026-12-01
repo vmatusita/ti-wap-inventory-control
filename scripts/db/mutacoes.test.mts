@@ -370,7 +370,20 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // auxiliar (V14), uma coluna de pessoa numa auxiliar (V16), a conferência da filial tirada (V13), a validação do
     // período tirada (V17), a senha revogada aceita só nas leituras (V15), a ordem de uma leitura trocada (E4 de
     // f68b_equivalencia.sql), uma auxiliar executável por anon (4c) e a contração desfeita (5c). 197 + 8 = 205, sem folga.
-    expect(MUTACOES.length).toBeLessThanOrEqual(205)
+    // ⚠ O TETO SUBIU DE 205 PARA 212 NA F69 (01/12/2026; PLAN-F69, decisão 16), no número EXATO. Saiu UMA: a
+    // `f62-handle-new-user-sem-membership` (tirar do gatilho o insert da membership) — a contração da F69 (0223) fez desse
+    // o estado CERTO: o vínculo nasce do convite. Entraram OITO, uma por classe de trava da fase que nenhum teste de mesa
+    // derruba, cada uma medida DETECTADA na mesa PGlite antes do push (docs/f69-evidencias/E-mutacoes/): a contração
+    // desfeita (I24), o vínculo pela união dos domínios (I9), o casamento por like (D3), a busca sem a guarda de empresa
+    // (I6), a busca devolvendo o cargo de outra empresa (I4), o "tem vínculo ativo" ignorando a situação (I17), a leitura
+    // de perfis sem o recorte (I23) e a lista de contas sem a empresa (I2). 205 − 1 + 8 = 212, sem folga.
+    // ⚠ E DE 212 PARA 217 NA REVISÃO ADVERSARIAL DA F69 (01/12/2026), no número EXATO: cinco asserções nasceram da revisão
+    // e cada uma ganhou a mutação que a acorda, medida DETECTADA na mesa PGlite (a do cargo dev sem a guarda do vínculo NÃO
+    // acorda o I12 — a segunda linha, exigir_gestao_de, recusa —, e ficou de fora): a conta da plataforma vinculada por um
+    // administrador comum (I13b), o "tinha" do vínculo ignorando a situação
+    // (I11b), o "é também de outra empresa" forjado na busca (I4), a "membership do gatilho" sem a regra do nascimento
+    // (E4) e a leitura de perfis só de colegas ativos (I25). 212 + 5 = 217, sem folga.
+    expect(MUTACOES.length).toBeLessThanOrEqual(217)
   })
 
   it('os `id` são únicos', () => {

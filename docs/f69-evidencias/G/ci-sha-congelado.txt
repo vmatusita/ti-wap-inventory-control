@@ -1,0 +1,13 @@
+F69 — o CI do PR #108 sobre o SHA de código congelado 2b5d658f (run 46663913433), lido pelo gh (só os totais)
+
+verificar          success   14:08:08–14:12:33 UTC
+banco-sem-docker   success   14:08:07–14:14:56 UTC
+banco ....... 40 relações · 370 colunas · 121 funções
+database.ts . 40 relações · 370 colunas · 121 funções
+VERDE: o database.ts conhece tudo o que o banco tem.
+psql:supabase/tests/dominios_login.sql:219: NOTICE:  FIM dominios_login: 43 asserções, 0 falhas
+psql:supabase/tests/f69_rollback.sql:267: NOTICE:  FIM f69_rollback: 10 asserções, 0 falhas
+psql:supabase/tests/identidade_por_empresa.sql:552: NOTICE:  FIM identidade_por_empresa: 36 asserções, 0 falhas
+  71 roteiro(s), 1509 asserções no total
+em quarentena ....... 2 (declaradas, NÃO executadas)
+217/217 detectadas pelo cenário nomeado · 230667 ms no total

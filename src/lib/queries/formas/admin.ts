@@ -1,9 +1,9 @@
 import 'server-only'
 import { z } from 'zod'
 import { ENUM } from '@/lib/supabase/enums'
-import { leituraDeRelacao } from '@/lib/supabase/leitura'
+import { leituraDeRelacao, leituraDeRpc } from '@/lib/supabase/leitura'
 
-// As formas das leituras de `queries/admin.ts` (F58 · Frente C · lote 2).
+// As formas das leituras de `queries/admin.ts` (F58 · Frente C · lote 2; F69: as leituras de conta por empresa).
 
 export const LEITURA_MOTIVOS_ADMIN = leituraDeRelacao({
   rotulo: 'admin.motivos',
@@ -18,18 +18,58 @@ export const LEITURA_MOTIVOS_ADMIN = leituraDeRelacao({
   ordem: ['codigo'],
 })
 
-// NUNCA seleciona `hash` (OS-F3 3.10) — o select já declara isso, e a forma confere
-// exatamente essas cinco colunas.
-export const LEITURA_SENHAS_ACESSO = leituraDeRelacao({
+// F69 (0219) — as senhas DA EMPRESA pela função do banco (`senhas_acesso_da_empresa`), com a sessão de quem pede. NUNCA o
+// `hash` (OS-F3 3.10): a função não o devolve; devolve o FORMATO derivado dele por dentro — 'atual' (bcrypt, o que a
+// porta confere) ou 'antigo' (as scrypt de antes da F68, que não abrem mais). Até a F69 esta leitura era a relação
+// `senhas_acesso` pelo client ADMINISTRATIVO, sem empresa.
+export const LEITURA_SENHAS_ACESSO = leituraDeRpc({
   rotulo: 'admin.senhas-acesso',
-  origem: 'senhas_acesso',
-  select: 'id, rotulo, ativa, created_at, ultimo_uso',
+  rpc: 'senhas_acesso_da_empresa',
   forma: z.strictObject({
     id: z.string(),
     rotulo: z.string(),
     ativa: z.boolean(),
     created_at: z.string(),
     ultimo_uso: z.string().nullable(),
+    // o tipo gerado é `string`; a função só devolve 'atual' ou 'antigo' (a tela lê qualquer outro como antigo)
+    formato: z.string(),
   }),
+  retorno: 'linhas',
+  matriz: { tipo: 'empresa-legada', empresa: 'p_empresa' },
   ordem: ['id'],
+})
+
+// F69 (0219) — e-mail, último acesso e bloqueio de login SÓ dos membros da empresa (`contas_da_empresa`), no lugar da
+// enumeração do projeto Auth (`auth.admin`, até 10 mil contas). O e-mail sai NULL para o membro sem conta no Auth.
+export const LEITURA_CONTAS_DA_EMPRESA = leituraDeRpc({
+  rotulo: 'admin.contas-da-empresa',
+  rpc: 'contas_da_empresa',
+  forma: z.strictObject({
+    id: z.string(),
+    email: z.string().nullable(),
+    ultimo_acesso: z.string().nullable(),
+    banido: z.boolean(),
+    // a conta tem vínculo ATIVO em outra empresa (só o booleano — nunca qual)
+    ativo_em_outra_empresa: z.boolean(),
+  }),
+  retorno: 'linhas',
+  matriz: { tipo: 'empresa-legada', empresa: 'p_empresa' },
+  ordem: ['id'],
+})
+
+// F69 (0219) — a linha ÚNICA da busca por e-mail (`conta_por_email`). Não é leitura de tela (o conferidor não a chama: ela
+// pede um e-mail), é a resposta que o convite e o link de acesso decidem (`src/lib/auth/convite.ts`).
+export const FORMA_CONTA_POR_EMAIL = z.strictObject({
+  existe: z.boolean(),
+  conta_id: z.string().nullable(),
+  membro_aqui: z.boolean(),
+  papel_aqui: ENUM.papelUsuario.nullable(),
+  ativo_aqui: z.boolean().nullable(),
+  perfil_arquivado: z.boolean(),
+  tem_outra_empresa: z.boolean(),
+  alvo_plataforma: z.boolean(),
+  nunca_entrou: z.boolean().nullable(),
+  dominio_aceito_aqui: z.boolean(),
+  sou_dev_aqui: z.boolean(),
+  sou_plataforma: z.boolean(),
 })

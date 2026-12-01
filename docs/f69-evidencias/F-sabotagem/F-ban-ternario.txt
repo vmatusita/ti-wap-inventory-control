@@ -1,0 +1,15 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/auth/conta-compartilhada.test.ts (16 tests | 1 failed) 170ms
+     × aplicarLoginNoAuth mapeia a decisão assim: banir → BAN_INDEFINIDO, qualquer outra → none (o ternário não se inverte) 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/conta-compartilhada.test.ts > a fonte das actions: o ban só sai com a decisão do módulo > aplicarLoginNoAuth mapeia a decisão assim: banir → BAN_INDEFINIDO, qualquer outra → none (o ternário não se inverte)
+AssertionError: expected 'async function aplicarLoginNoAuth(\n …' to match /ban_duration:\s*decisao\.acao\s*===\s…/
+
+- Expected:
+/ban_duration:\s*decisao\.acao\s*===\s*'banir'\s*\?\s*BAN_INDEFINIDO\s*:\s*'none'/
+
++ Received:

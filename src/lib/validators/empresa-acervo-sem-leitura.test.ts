@@ -121,6 +121,21 @@ const EXCECOES_TS_F65: readonly ExcecaoTs[] = [
     usos,
     motivo: `F67C (fato 25, leitor (${letra})): ${quem} — recorte pela empresa de quem escreve; a chave natural é única POR EMPRESA desde a F65`,
   })),
+  // F69 (01/12/2026, PLAN-F69 §2) — `queries/admin.ts` passa a receber `empresaId` (1º parâmetro, sem default) e as telas de
+  // Administração leem só a empresa de quem opera: o recorte explícito `.eq('empresa_id', empresaId)` onde a RLS já cortava.
+  // As de `filiais` (fora das dezenove) só entram na catraca do literal, abaixo. Exceção NOMINAL, com o número exato de usos.
+  {
+    arquivo: 'src/lib/queries/admin.ts',
+    tabela: 'unidades_apelidos',
+    usos: 2,
+    motivo: 'F69 (PLAN-F69 §2): listarFiliaisAdmin e listarVocabularioDeUnidades leem os apelidos SÓ da empresa de quem opera',
+  },
+  {
+    arquivo: 'src/lib/queries/admin.ts',
+    tabela: 'motivos',
+    usos: 1,
+    motivo: 'F69 (PLAN-F69 §2): listarMotivosAdmin lê os motivos SÓ da empresa de quem opera',
+  },
 ]
 const ehExcecaoTsF65 = (l: Leitura) =>
   EXCECOES_TS_F65.some((e) => l.onde.startsWith(`${e.arquivo}:`) && l.tabela === e.tabela)
@@ -265,7 +280,11 @@ describe('ninguém lê empresa_id do acervo antes da F66 — TS (decisão 7)', (
 
   it('o universo NÃO é vazio: há consultas às dezenove tabelas, e cada uma é consultada', () => {
     expect(leituras.length, 'a varredura não achou consulta nenhuma às dezenove — ela olhou alguma coisa?').toBeGreaterThan(140)
-    for (const t of oito) expect(leituras.some((l) => l.tabela === t), `nenhuma consulta a ${t}`).toBe(true)
+    // F69 (01/12/2026): `senhas_acesso` SAIU do TS — a lista de senhas passou à RPC `senhas_acesso_da_empresa` (0219, o banco decide a
+    // empresa e devolve o formato), e as demais escritas passam pelas RPCs da F68. Nenhuma `.from('senhas_acesso')` sobra no app.
+    const SEM_CONSULTA_NO_TS = ['senhas_acesso']
+    for (const t of oito.filter((x) => !SEM_CONSULTA_NO_TS.includes(x))) expect(leituras.some((l) => l.tabela === t), `nenhuma consulta a ${t}`).toBe(true)
+    for (const t of SEM_CONSULTA_NO_TS) expect(leituras.some((l) => l.tabela === t), `${t} voltou a ser consultada pelo TS (use a RPC)`).toBe(false)
   })
 
   it('nenhuma consulta às oito (`.from` ou descritor de forma) cita empresa_id — fora das duas exceções nominais da F65', () => {
@@ -364,11 +383,17 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
       ".from('membros').select('profile_id, papel, ativo').eq('empresa_id",
       ".from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id",
       ".from('membros') .select('profile_id') .eq('empresa_id",
-      ".from('membros') .select('papel, ativo') .eq('profile_id', id) .eq('empresa_id",
-      ".from('membros') .select('papel, ativo') .eq('profile_id', id) .eq('empresa_id",
-      ".from('operador_filiais') .select('filial_id') .eq('usuario_id', id) .eq('empresa_id",
+      ".from('membros').select('papel, ativo').eq('profile_id', id).eq('empresa_id",
+      ".from('operador_filiais').select('filial_id').eq('usuario_id', id).eq('empresa_id",
+      // F69 (PLAN-F69 §2): as demais leituras de Administração, todas pela empresa de quem opera (`empresaId`, 1º parâmetro)
+      ".from('filiais') .select('id, nome, ativo') .eq('empresa_id",
+      ".from('filiais').select('id, slug, nome, ativo, cidade').eq('empresa_id",
+      ".from('unidades_apelidos').select('id, filial_id, apelido').eq('empresa_id",
+      ".from('filiais').select('id, nome').eq('empresa_id",
+      ".from('unidades_apelidos').select('filial_id, apelido').eq('empresa_id",
+      ".from('motivos') .select(LEITURA_MOTIVOS_ADMIN.select) .eq('empresa_id",
     ],
-    motivo: 'F62: a lista de usuários e os vínculos (membros, operador_filiais) na empresa legada',
+    motivo: 'F62: a lista de usuários e os vínculos (membros, operador_filiais); F69: toda leitura de Administração pela empresa informada (empresaId)',
   },
   // F67B (16/11/2026) — o FILTRO de empresa das assinaturas de tempo real: não lê a coluna (não é consulta), compõe o
   // `filter` do postgres_changes com a empresa vinda do servidor; quem decide é a RLS de SELECT de cada tabela.
@@ -713,6 +738,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       'senha_acesso_conferir',
       'senha_acesso_criar',
       'senha_acesso_definir_status',
+      // F69 (01/12/2026): as senhas de acesso DA EMPRESA informada (0219, catalogo_policies.sql, k_leitura_tenant)
+      'senhas_acesso_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
       'vocabulario_unidades_guarda',

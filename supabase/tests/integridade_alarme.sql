@@ -195,6 +195,11 @@ begin
     (k_desativado, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
      'f55.desativado@wap.ind.br', '', now(), now(), now());
   -- O trigger `handle_new_user` já criou os quatro perfis (papel default 'operador').
+  -- F69: depois da contração o gatilho cria SÓ o perfil; a membership que ele criava vem do helper
+  perform pg_temp.vinculo_de_fixture(k_autor);
+  perform pg_temp.vinculo_de_fixture(k_dev);
+  perform pg_temp.vinculo_de_fixture(k_consulta);
+  perform pg_temp.vinculo_de_fixture(k_desativado);
 
   -- Plantar um DEV exige o caminho oficial: `profiles_guarda_dev` (0073) recusa a
   -- concessão do cargo até para o postgres. Mesmo idioma de `f36_detentor.sql`.
@@ -513,6 +518,9 @@ begin
                             encrypted_password, email_confirmed_at, created_at, updated_at)
       values (k_operador7, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
               'f55.operador@wap.ind.br', '', now(), now(), now());
+    -- F69: depois da contração o gatilho cria SÓ o perfil; a membership (operador, ativa) que ele criava vem do helper —
+    -- é ela que faz deste operador "ativo sem nenhum vínculo de filial" (o estado que a checagem acusa)
+    perform pg_temp.vinculo_de_fixture(k_operador7);
     -- `handle_new_user` cria o perfil com `papel = 'operador'` (default) e
     -- `ativo = true` (default): o estado JÁ é o impossível, sem NENHUMA ação
     -- extra — é o estado natural de quem acabou de ser convidado e ainda não

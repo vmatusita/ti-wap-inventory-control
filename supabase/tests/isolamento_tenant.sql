@@ -601,16 +601,17 @@ begin
     (k_novo,       '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f62.novo@wap.ind.br',      '', now(), now(), now());
 
   -- ---------------------------------------------------------------
-  -- 9l — (Sabotagem J) A CONTA NOVA NASCE COM A MEMBERSHIP: o handle_new_user (0153) cria,
-  --      para cada uma das seis, a membership 'operador' ATIVA na empresa legada. Medido
-  --      ANTES de qualquer plantio, como postgres.
+  -- 9l — (Sabotagem J) A CONTA NOVA NASCE SEM MEMBERSHIP (F69, 01/12/2026 — a contração, 0223): o
+  --      handle_new_user cria SÓ o perfil; o vínculo com a empresa nasce do convite (vincular_conta), na
+  --      empresa do convite. Até a 0153–0222 ele criava a membership 'operador' ATIVA na empresa legada —
+  --      e, sem a contração, um convite da empresa B criaria a conta como operador da WAP. Medido ANTES de
+  --      qualquer plantio, como postgres: as seis contas têm o perfil e NENHUMA membership.
   -- ---------------------------------------------------------------
   select count(*) into v_cnt
     from unnest(array[k_admin_a, k_oper_b, k_consultor, k_inativo, k_plataforma, k_novo]) as x(id)
-   where not exists (select 1 from public.membros m
-                      where m.profile_id = x.id and m.empresa_id = v_emp_a
-                        and m.papel = 'operador' and m.ativo);
-  if pg_temp.assert_zero_de('9l toda conta nova nasce com a membership operador ATIVA na empresa legada (handle_new_user)',
+   where exists (select 1 from public.membros m where m.profile_id = x.id)
+      or not exists (select 1 from public.profiles pf where pf.id = x.id);
+  if pg_temp.assert_zero_de('9l toda conta nova nasce SEM membership nenhuma, só com o perfil (handle_new_user contraído: o vínculo nasce do convite)',
        v_cnt, 6) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
@@ -1764,6 +1765,97 @@ begin
        case when v_ruins > 0 then ' — divergem:' || v_rotulos else '' end, v_ruins, v_cnt) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   -- [bateria-f66:fim]
+
+  -- =========================================================================
+  -- F69 (01/12/2026) — A IDENTIDADE POR EMPRESA (PLAN-F69 §8, decisões 7, 8, 13)
+  -- A leitura de perfis é pelos COLEGAS DE EMPRESA (perfis_de_colegas, 0221) e as leituras de conta (0219) recusam
+  -- (42501) quem não administra a empresa informada. As personas são as da bateria: k_admin_a (admin SÓ em A),
+  -- k_consultor (admin em A e consulta em B), k_operador (operador em A), k_oper_b e k_admin_b (SÓ em B).
+  --   F69-a — quem é só da A não lê o perfil de quem é só da B (count 0), e lê o dos colegas da A (a leitura que a 0221 abriu
+  --           e a 0187 fechava só pela legada);
+  --   F69-b — contas_da_empresa(B), conta_por_email(B, …) e senhas_acesso_da_empresa(B), chamadas por quem é só da A, dão
+  --           42501 (a recusa explícita: "vazio" seria indistinguível de "não há dado"); o par legítimo, na A, responde;
+  --   F69-c — o admin da B pergunta por quem é só da A: de outra empresa só sai o booleano (membro_aqui false, papel_aqui e
+  --           ativo_aqui nulos, tem_outra_empresa true) — nunca o cargo nem a situação na A.
+  -- =========================================================================
+  declare
+    v_viu_b69 bigint;
+    v_viu_a69 bigint;
+    v_est69   text;
+    v_ruins69 int;
+    v_rot69   text;
+    v_r69     record;
+  begin
+    -- F69-a
+    perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select count(*) filter (where id in (k_oper_b, k_admin_b)),
+           count(*) filter (where id in (k_admin_a, k_consultor, k_operador))
+      into v_viu_b69, v_viu_a69
+      from public.profiles;
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    if pg_temp.assert_zero_de('F69-a quem é só da A não lê o perfil de quem é só da B (0 de 2) e lê o dos colegas da A (3 de 3)' ||
+         case when v_viu_b69 > 0 or v_viu_a69 < 3 then ' — viu ' || v_viu_b69 || ' da B e ' || v_viu_a69 || ' da A' else '' end,
+         v_viu_b69::int + (3 - v_viu_a69)::int, 5) then
+      v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+
+    -- F69-b — as três leituras de conta da B, por quem é só da A: 42501; e o par legítimo (a própria A) responde
+    v_ruins69 := 0; v_rot69 := '';
+    perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    begin
+      perform count(*) from public.contas_da_empresa(v_emp_b);
+      v_est69 := 'aceito';
+    exception when insufficient_privilege then v_est69 := 'recusado';
+              when others then v_est69 := 'outro ' || sqlstate;
+    end;
+    if v_est69 <> 'recusado' then v_ruins69 := v_ruins69 + 1; v_rot69 := v_rot69 || ' contas_da_empresa(B)=' || v_est69; end if;
+    begin
+      perform count(*) from public.conta_por_email(v_emp_b, 'f62.admin.a@wap.ind.br');
+      v_est69 := 'aceito';
+    exception when insufficient_privilege then v_est69 := 'recusado';
+              when others then v_est69 := 'outro ' || sqlstate;
+    end;
+    if v_est69 <> 'recusado' then v_ruins69 := v_ruins69 + 1; v_rot69 := v_rot69 || ' conta_por_email(B)=' || v_est69; end if;
+    begin
+      perform count(*) from public.senhas_acesso_da_empresa(v_emp_b);
+      v_est69 := 'aceito';
+    exception when insufficient_privilege then v_est69 := 'recusado';
+              when others then v_est69 := 'outro ' || sqlstate;
+    end;
+    if v_est69 <> 'recusado' then v_ruins69 := v_ruins69 + 1; v_rot69 := v_rot69 || ' senhas_acesso_da_empresa(B)=' || v_est69; end if;
+    -- o par legítimo: a própria A responde (a lista traz ao menos os três membros da A que a bateria plantou)
+    begin
+      select count(*) into v_viu_a69 from public.contas_da_empresa(v_emp_a);
+      v_est69 := case when v_viu_a69 >= 3 then 'ok' else 'curto ' || v_viu_a69 end;
+    exception when others then v_est69 := 'erro ' || sqlstate;
+    end;
+    if v_est69 <> 'ok' then v_ruins69 := v_ruins69 + 1; v_rot69 := v_rot69 || ' contas_da_empresa(A)=' || v_est69; end if;
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    if pg_temp.assert_zero_de('F69-b contas_da_empresa(B), conta_por_email(B, …) e senhas_acesso_da_empresa(B) chamadas por quem é só da A dão 42501, e o par legítimo (a A) responde' ||
+         case when v_ruins69 > 0 then ' —' || v_rot69 else '' end, v_ruins69, 4) then
+      v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+
+    -- F69-c — o admin da B pergunta por quem é só da A
+    perform set_config('request.jwt.claims', json_build_object('sub', k_admin_b, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select * into v_r69 from public.conta_por_email(v_emp_b, 'f62.admin.a@wap.ind.br');
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    if pg_temp.assert_zero_de('F69-c conta_por_email(B, quem é só da A) pelo admin da B devolve membro_aqui false, papel_aqui nulo, ativo_aqui nulo e tem_outra_empresa true (nunca o cargo nem a situação na A)' ||
+         case when v_r69.existe is distinct from true or v_r69.membro_aqui is distinct from false or v_r69.papel_aqui is not null
+                   or v_r69.ativo_aqui is not null or v_r69.tem_outra_empresa is distinct from true
+              then ' — veio existe=' || coalesce(v_r69.existe::text, '∅') || ' membro_aqui=' || coalesce(v_r69.membro_aqui::text, '∅')
+                   || ' papel_aqui=' || coalesce(v_r69.papel_aqui::text, '∅') || ' ativo_aqui=' || coalesce(v_r69.ativo_aqui::text, '∅')
+                   || ' tem_outra_empresa=' || coalesce(v_r69.tem_outra_empresa::text, '∅')
+              else '' end,
+         (v_r69.existe is distinct from true)::int + (v_r69.membro_aqui is distinct from false)::int
+         + (v_r69.papel_aqui is not null)::int + (v_r69.ativo_aqui is not null)::int
+         + (v_r69.tem_outra_empresa is distinct from true)::int, 5) then
+      v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  end;
 
   raise notice 'FIM isolamento_tenant: % asserções, % falhas', v_ok + v_falhas, v_falhas;
 end $$;

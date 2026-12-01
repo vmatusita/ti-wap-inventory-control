@@ -131,6 +131,8 @@ export const COMPRIMENTO_TRADUZIDO: Readonly<Record<string, { readonly tabela: s
   unidades_apelidos_apelido_tamanho: { tabela: 'unidades_apelidos', frase: 'O apelido precisa ter entre 2 e 80 caracteres.' },
   empresas_nome_tamanho: { tabela: 'empresas', frase: 'O nome da empresa precisa ter entre 1 e 80 caracteres.' },
   empresas_razao_social_tamanho: { tabela: 'empresas', frase: 'A razão social precisa ter entre 1 e 200 caracteres.' },
+  // F69 (0218) — os domínios de login por empresa (escrita só por migration/plataforma; a tela é a F70)
+  empresa_dominios_dominio_tamanho: { tabela: 'empresa_dominios', frase: 'O domínio de e-mail pode ter no máximo 100 caracteres.' },
 }
 
 /**

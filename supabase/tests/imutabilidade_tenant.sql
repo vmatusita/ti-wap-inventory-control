@@ -130,7 +130,11 @@ declare
   --   · sessoes_visualizador — F68 (0209): a sessão do visualizador por senha. A FK composta
   --                        `sessoes_visualizador_senha_da_empresa_fk` (empresa_id, senha_id) → senhas_acesso já a prende à
   --                        empresa DA SENHA; só as duas portas (definer) a escrevem, e nenhuma muda a empresa de uma linha.
-  k_empresa_id_sem_guarda text[] := array['membros', 'operador_filiais', 'sessoes_visualizador'];
+  --   · empresa_dominios — F69 (0218): os domínios de e-mail aceitos por EMPRESA. Infraestrutura de identidade como `sessoes_visualizador`:
+  --                        deny-all (RLS ligada, sem policy, nenhuma escrita pela API), escrita só por migration ou SQL da plataforma, e
+  --                        a PK composta (empresa_id, dominio) mais a FK para `empresas` a prendem à empresa; nenhuma função muda o
+  --                        `empresa_id` de uma linha.
+  k_empresa_id_sem_guarda text[] := array['membros', 'operador_filiais', 'sessoes_visualizador', 'empresa_dominios'];
 begin
   -- ==========================================================================
   -- I1 — toda tabela com empresa_id (fora da infra nominal) tem a guarda; e as 20 de negócio estão no conjunto

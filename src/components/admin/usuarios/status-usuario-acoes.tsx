@@ -131,9 +131,11 @@ export function StatusUsuarioAcoes({
           <DialogDescription>
             Esta pessoa perde a permissão de registrar qualquer coisa no{' '}
             <strong>próximo carregamento de página</strong>, mesmo com a tela já aberta, e
-            não consegue mais entrar no sistema. O histórico dela (movimentações, termos,
-            lançamentos) <strong>permanece intacto</strong> — desativar não apaga nada. Você
-            pode reativar depois, nesta mesma lista.
+            perde o acesso a <strong>esta empresa</strong>. O login só é bloqueado se a conta
+            não tiver acesso ativo em outra empresa; se tiver, ela continua entrando lá. O
+            histórico dela (movimentações, termos, lançamentos){' '}
+            <strong>permanece intacto</strong> — desativar não apaga nada. Você pode
+            reativar depois, nesta mesma lista.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

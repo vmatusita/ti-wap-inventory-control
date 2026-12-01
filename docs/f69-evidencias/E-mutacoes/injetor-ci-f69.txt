@@ -1,0 +1,30 @@
+O INJETOR NO CI do SHA congelado 2b5d658f (run 46663913433): as 13 mutações da F69 (sabotagens B, C, D, E-banco, H, I e as 5 da revisão), como o CI as imprimiu, e o total
+
+[205/217] f69-contracao-desfeita  →  identidade_por_empresa.sql  (espera ✗ I24)
+[206/217] f69-vinculo-pela-uniao-dos-dominios  →  identidade_por_empresa.sql  (espera ✗ I9)
+[207/217] f69-casamento-por-like  →  dominios_login.sql  (espera ✗ D3)
+[208/217] f69-busca-sem-guarda-de-empresa  →  identidade_por_empresa.sql  (espera ✗ I6)
+[209/217] f69-busca-devolve-cargo-de-outra-empresa  →  identidade_por_empresa.sql  (espera ✗ I4)
+[210/217] f69-tem-vinculo-ignora-situacao  →  identidade_por_empresa.sql  (espera ✗ I17)
+[211/217] f69-perfis-sem-recorte  →  identidade_por_empresa.sql  (espera ✗ I23)
+[212/217] f69-lista-de-contas-sem-empresa  →  identidade_por_empresa.sql  (espera ✗ I2)
+[213/217] f69-vinculo-aceita-conta-da-plataforma  →  identidade_por_empresa.sql  (espera ✗ I13b)
+[214/217] f69-tinha-do-vinculo-ignora-situacao  →  identidade_por_empresa.sql  (espera ✗ I11b)
+[215/217] f69-tem-outra-empresa-forjado  →  identidade_por_empresa.sql  (espera ✗ I4)
+[216/217] f69-janela-sem-nascimento  →  identidade_por_empresa.sql  (espera ✗ E4)
+[217/217] f69-perfis-so-de-ativos  →  identidade_por_empresa.sql  (espera ✗ I25)
+f69-contracao-desfeita                                     identidade_por_empresa.sql           I24                               detectada            570 ms
+f69-vinculo-pela-uniao-dos-dominios                        identidade_por_empresa.sql           I9                                detectada            472 ms
+f69-casamento-por-like                                     dominios_login.sql                   D3                                detectada            544 ms
+f69-busca-sem-guarda-de-empresa                            identidade_por_empresa.sql           I6                                detectada            376 ms
+f69-busca-devolve-cargo-de-outra-empresa                   identidade_por_empresa.sql           I4                                detectada            372 ms
+f69-tem-vinculo-ignora-situacao                            identidade_por_empresa.sql           I17                               detectada            397 ms
+f69-perfis-sem-recorte                                     identidade_por_empresa.sql           I23                               detectada            462 ms
+f69-lista-de-contas-sem-empresa                            identidade_por_empresa.sql           I2                                detectada            524 ms
+f69-vinculo-aceita-conta-da-plataforma                     identidade_por_empresa.sql           I13b                              detectada            394 ms
+f69-tinha-do-vinculo-ignora-situacao                       identidade_por_empresa.sql           I11b                              detectada            435 ms
+f69-tem-outra-empresa-forjado                              identidade_por_empresa.sql           I4                                detectada            372 ms
+f69-janela-sem-nascimento                                  identidade_por_empresa.sql           E4                                detectada            530 ms
+f69-perfis-so-de-ativos                                    identidade_por_empresa.sql           I25                               detectada            415 ms
+em quarentena ....... 2 (declaradas, NÃO executadas)
+217/217 detectadas pelo cenário nomeado · 230667 ms no total

@@ -131,7 +131,12 @@ declare
   -- do CI EMULADA, `regexp_replace(x,'[^A-Za-z0-9]','','g'), x`), que reproduz `1b1de60c…` na cadeia até a 0212:
   -- `18b536e3…`, IGUAL na cadeia até a 0212 com a exclusão nova e na cadeia com a F68B inteira (a F68B não tocou nenhuma
   -- das 46) — docs/f68b-evidencias/. O CI confirma.
-  k_funcoes_pre_0165 constant text := '18b536e3293b94f293b6cd376ffba4c1';
+  -- F69 (01/12/2026): o conjunto encolhe em UMA — `handle_new_user` (0153), que a F69 recria (0222 e 0223) — e não ganha
+  -- nada (as oito funções novas da 0218–0221 nunca estiveram nele). A constante de antes, `18b536e3…` (46), dá lugar à do
+  -- conjunto sem ela (45), MEDIDA NO CI na cadeia inteira (run 46654212519, o primeiro push da F69, job banco-sem-docker:
+  -- `04ec3c22…`). Mesmo fato das fases anteriores: um subconjunto de um conjunto igual é igual — e a mesa PGlite dá o MESMO
+  -- md5 com e sem a F69 para as 45 (ead421b8…, a ordem da mesa), a prova de que a F69 não tocou nenhuma delas.
+  k_funcoes_pre_0165 constant text := '04ec3c22f3efdfd289a9f2711f74d700';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
 begin
@@ -559,6 +564,8 @@ begin
   -- REMOCOES_AUTORIZADAS de migrations-f38.test.ts) — os montadores de caminho, as duas primitivas da forma, o núcleo da
   -- 12ª, a validação do import, a escrita do .docx e a ferramenta de órfão. O conjunto encolhe e a constante é a dele,
   -- medida no CI (o 1º push com as migrations — docs/f67b-evidencias/B-travas/): o mesmo fato, "o resto byte a byte".
+  -- F69 (01/12/2026): e as OITO que a F69 cria e a UMA que ela recria, nominalmente (0218–0223): o conjunto encolhe e a constante
+  -- é a dele, medida no CI — o mesmo fato, "o resto ficou byte a byte".
   select md5(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), E'\n' order by p.oid::regprocedure::text))
     into v_m0
     from pg_proc p
@@ -595,7 +602,13 @@ begin
                            'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar',
                           -- F68B (0213–0215): as três auxiliares de leitura da porta; (0217) o contador antigo, derrubado
                           'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes', 'relatorio_publico_ler_itens',
-                          'registrar_tentativa_senha');
+                          'registrar_tentativa_senha',
+                          -- F69 (0218–0223): as oito NOVAS (o casamento de domínio, as leituras e o vínculo de conta por empresa, a
+                          -- leitura de perfis por colega) e a que a F69 RECRIA nominalmente — handle_new_user (0222/0223: o domínio
+                          -- pela tabela e, na contração, só o perfil; RECRIACOES_AUTORIZADAS de migrations-f38.test.ts)
+                          'email_casa_dominio', 'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa',
+                          'vincular_conta', 'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas',
+                          'handle_new_user');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -630,7 +643,13 @@ begin
                            'relatorio_publico_abrir', 'relatorio_publico_dados', 'relatorio_publico_projetar',
                           -- F68B (0213–0215): as três auxiliares de leitura da porta; (0217) o contador antigo, derrubado
                           'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes', 'relatorio_publico_ler_itens',
-                          'registrar_tentativa_senha'));
+                          'registrar_tentativa_senha',
+                          -- F69 (0218–0223): as oito NOVAS (o casamento de domínio, as leituras e o vínculo de conta por empresa, a
+                          -- leitura de perfis por colega) e a que a F69 RECRIA nominalmente — handle_new_user (0222/0223: o domínio
+                          -- pela tabela e, na contração, só o perfil; RECRIACOES_AUTORIZADAS de migrations-f38.test.ts)
+                          'email_casa_dominio', 'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa',
+                          'vincular_conta', 'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas',
+                          'handle_new_user'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

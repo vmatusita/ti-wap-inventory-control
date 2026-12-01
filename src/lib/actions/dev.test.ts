@@ -11,8 +11,9 @@ import { describe, expect, it } from 'vitest'
 // revalidar cache —, exatamente o que o cargo Administrador NÃO tem. Uma action nova aqui sem
 // `exigirDev`, ou uma guarda rebaixada para `exigirAdmin`, entregaria essas ferramentas a todo
 // administrador em silêncio: o banco continuaria recusando as duas RPCs que exigem `e_dev()`
-// por dentro (0074), mas `alterarEmailUsuario` e `revalidarGrupo` NÃO passam por RPC nenhuma —
-// elas rodam no service role e no cache do Next, onde não há segunda linha de defesa.
+// por dentro (0074), mas `revalidarGrupo` NÃO passa por RPC nenhuma (roda no cache do Next, sem segunda linha de defesa) e
+// `alterarEmailUsuario` só chama `conferir_troca_de_email` (a conferência de empresa/domínio — F69) antes do service
+// role: a decisão de QUEM pode trocar e-mail continua sendo desta guarda.
 
 const FONTE = readFileSync(fileURLToPath(new URL('./dev.ts', import.meta.url)), 'utf8')
 
@@ -143,5 +144,27 @@ describe('revalidarGrupo — a lista de rotas é FECHADA', () => {
     for (const arg of chamadas) {
       expect(arg === 'rota' || /^'\/[^']*'$/.test(arg), `revalidatePath(${arg})`).toBe(true)
     }
+  })
+})
+
+// F69 (01/12/2026) — A TROCA DE E-MAIL CONFERE NO BANCO ANTES DO AUTH (decisão 10 do PLAN-F69). `conferir_troca_de_email`
+// recusa a conta que também é de outra empresa (só a plataforma troca — a regra de apagar e encerrar), o domínio que ESTA
+// empresa não aceita e o e-mail em uso. Sem esta trava, apagar a chamada deixaria lint, test e CI verdes — e um dev de A
+// trocaria o login de uma conta que também entra em B.
+describe('trocar e-mail — o banco confere antes do Auth (F69)', () => {
+  it('alterarEmailUsuario chama conferir_troca_de_email, pela porta e com o client de sessão, ANTES de updateUserById', () => {
+    const corpo = corpoDe('alterarEmailUsuario').replace(/\s+/g, '')
+    const confere = corpo.indexOf("chamarRpc(supabase,'conferir_troca_de_email'")
+    const auth = corpo.indexOf('updateUserById(')
+    expect(confere, 'sem a conferência do banco').toBeGreaterThan(-1)
+    expect(auth, 'sem a troca no Auth').toBeGreaterThan(-1)
+    expect(confere, 'o Auth vem antes da conferência do banco').toBeLessThan(auth)
+  })
+
+  it('a recusa do banco devolve antes de chegar ao Auth', () => {
+    const corpo = corpoDe('alterarEmailUsuario').replace(/\s+/g, '')
+    const confere = corpo.indexOf("'conferir_troca_de_email'")
+    const trecho = corpo.slice(confere, corpo.indexOf('updateUserById('))
+    expect(trecho).toMatch(/if\(recusa\)\{[\s\S]*return\{ok:false/)
   })
 })

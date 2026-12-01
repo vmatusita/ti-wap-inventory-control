@@ -796,6 +796,165 @@ export function vereditoF67B(p) {
 }
 
 // ---------------------------------------------------------------------------
+// F69 (01/12/2026) — a LEITURA DE PERFIS, conta a conta (PLAN-F69, decisões 13 e 17)
+// ---------------------------------------------------------------------------
+// A F69 troca a policy "leitura operador" de `profiles` — de "membro ativo da legada lê TODOS os perfis"
+// (`papel_na_empresa(empresa_legada()) is not null`, a 0187) para "membro ativo lê os COLEGAS" (os perfis com membership,
+// de qualquer situação, numa empresa em que quem lê é membro ativo). Com uma empresa só, nada pode mudar, conta a conta.
+// Para CADA conta (todo perfil com conta no Auth — a identidade escolhida DENTRO do banco; nenhum id sai), o bloco:
+//   1. como o DONO, calcula os dois ORÁCULOS a partir das tabelas-base (nunca pelas funções que a fase cria):
+//        velho = (a conta tem membership ATIVA na legada e o perfil vivo) ? total de perfis : 0   — o corpo da 0187;
+//        novo  = quantos perfis têm membership numa empresa em que a conta é membro ativo (com o perfil vivo);
+//   2. como `authenticated`, com as claims da conta, conta os perfis que a POLICY VIVA deixa ver;
+//   3. compara: fase `f69-antes` (a policy de antes no ar) → o visto × o oráculo NOVO (prova que a regra nova = a de
+//      hoje, conta a conta); fase `f69-depois` (a policy nova no ar) → o visto × o oráculo VELHO. Nas duas fases, os
+//      dois oráculos entre si (a transitividade). Sai só contagem e o histograma "visto → quantas contas".
+// A SABOTAGEM (só no ensaio): o visto da 1ª conta ganha +1 — a leitura TEM de divergir.
+// O bloco não tem `execute`; troca de papel exatamente duas vezes (para authenticated e de volta ao dono).
+
+export const FASES_F69 = ['f69-antes', 'f69-depois']
+
+/** O bloco da prova conta a conta da F69 (a leitura de perfis). `sabotar` só no ensaio. */
+export function comandoContaF69({ alvo, fase, sabotar = false }) {
+  if (!['ensaio', 'producao'].includes(alvo)) recusar(`alvo ${alvo}`)
+  if (!FASES_F69.includes(fase)) recusar(`--fase "${fase}" não existe — só ${FASES_F69.join('|')}.`)
+  if (typeof sabotar !== 'boolean') recusar('sabotar tem de ser booleano.')
+  if (sabotar && alvo !== 'ensaio') recusar('a sabotagem roda só no ensaio.')
+  return `do $f69$
+declare
+  v_alvo     constant text    := '${alvo}';
+  v_fase     constant text    := '${fase}';
+  v_sabotar  constant boolean := ${sabotar};
+  v_rotulo   text;
+  v_emp      uuid;
+  v_uid      uuid;
+  v_uids     uuid[];
+  v_velho    bigint[] := '{}';
+  v_novo     bigint[] := '{}';
+  v_total    bigint;
+  v_visto    bigint;
+  v_esperado bigint;
+  v_k        int := 0;
+  v_div_lei  int := 0;
+  v_div_ora  int := 0;
+  v_hist     jsonb := '{}';
+-- nada nesta transação grava; e ela nunca se confirma (termina em raise exception)
+begin
+  perform set_config('transaction_read_only', 'on', true);
+
+  -- o BANCO confirma o alvo, antes de qualquer leitura
+  v_rotulo := public.rotulo_de_ambiente();
+  if (v_alvo = 'ensaio' and v_rotulo is distinct from 'desenvolvimento')
+     or (v_alvo = 'producao' and v_rotulo is not null) then
+    raise exception 'F69_ALVO_RECUSADO alvo=% rotulo=%', v_alvo, coalesce(v_rotulo, '(null)');
+  end if;
+  if v_sabotar and v_alvo <> 'ensaio' then
+    raise exception 'F69_SABOTAGEM_FORA_DO_ENSAIO alvo=%', v_alvo;
+  end if;
+  v_emp := public.empresa_legada();
+
+  -- 1. como o DONO: as contas (todo perfil com conta no Auth), o total e os dois ORÁCULOS de cada uma
+  v_total := (select count(*) from public.profiles);
+  v_uids := array(select p.id from public.profiles p join auth.users u on u.id = p.id order by p.id);
+  foreach v_uid in array v_uids loop
+    v_velho := v_velho || (case when exists (select 1 from public.membros m join public.profiles p on p.id = m.profile_id
+                                               where m.profile_id = v_uid and m.empresa_id = v_emp and m.ativo
+                                                 and p.excluido_em is null)
+                                then v_total else 0 end);
+    v_novo := v_novo || (select count(distinct c.profile_id) from public.membros c
+                          where c.empresa_id in (select m.empresa_id from public.membros m
+                                                   join public.profiles p on p.id = m.profile_id
+                                                  where m.profile_id = v_uid and m.ativo and p.excluido_em is null));
+  end loop;
+
+  -- 2. como authenticated, com as claims de cada conta: o que a POLICY VIVA deixa ver
+  perform set_config('role', 'authenticated', true);
+  foreach v_uid in array v_uids loop
+    v_k := v_k + 1;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+    v_visto := (select count(*) from public.profiles);
+    if v_sabotar and v_k = 1 then
+      v_visto := v_visto + 1;
+    end if;
+    v_esperado := case when v_fase = 'f69-antes' then v_novo[v_k] else v_velho[v_k] end;
+    if v_visto is distinct from v_esperado then
+      v_div_lei := v_div_lei + 1;
+    end if;
+    if v_novo[v_k] is distinct from v_velho[v_k] then
+      v_div_ora := v_div_ora + 1;
+    end if;
+    v_hist := jsonb_set(v_hist, array[v_visto::text], to_jsonb(coalesce((v_hist ->> v_visto::text)::int, 0) + 1));
+  end loop;
+  perform set_config('role', 'none', true);
+
+  raise exception 'F69_CONTA %', jsonb_build_object(
+    '_canal', repeat('.', 120000),
+    'alvo', v_alvo, 'fase', v_fase, 'sabotar', v_sabotar,
+    'postgres', current_setting('server_version'),
+    'contas', coalesce(array_length(v_uids, 1), 0), 'perfis', v_total,
+    'histograma_visto', v_hist,
+    'divergencias', jsonb_build_object('leitura', v_div_lei, 'oraculos', v_div_ora));
+end $f69$;`
+}
+
+/** As ÚNICAS funções que o bloco da F69 chama, pelo nome (o último, sem schema). */
+const FUNCOES_PERMITIDAS_F69 = new Set([
+  'set_config', 'current_setting', 'rotulo_de_ambiente', 'empresa_legada', 'json_build_object', 'jsonb_build_object',
+  'jsonb_set', 'to_jsonb', 'coalesce', 'repeat', 'count', 'array_length',
+])
+
+/** Recusa o comando que não seja o bloco da prova da F69, só leitura. Devolve o comando se passar. */
+export function validarComandoF69(sql) {
+  if (typeof sql !== 'string' || sql.length === 0) recusar('comando vazio.')
+  const t = sql.trim()
+  if (!t.startsWith('do $f69$') || !t.endsWith('end $f69$;')) recusar('comando fora do modelo (do $f69$ … end $f69$;).')
+  if (t.split('$f69$').length !== 3) recusar('delimitador $f69$ repetido — um segundo bloco escondido.')
+  const corpo = t.slice('do $f69$'.length, t.length - '$f69$;'.length)
+  const { palavras, chamadas, comentarios } = palavrasDeCodigo(corpo)
+  const codigo = corpo.split('')
+  for (const [a, b] of comentarios) for (let k = a; k < b; k++) codigo[k] = ' '
+  const semComentario = codigo.join('')
+
+  if (!/\bbegin\s+perform set_config\('transaction_read_only', 'on', true\);/.test(semComentario)) {
+    recusar('o bloco não liga transaction_read_only antes de tudo.')
+  }
+  if (!/raise exception 'F69_CONTA %', jsonb_build_object\([\s\S]*\);\s*end\s*$/.test(semComentario)) {
+    recusar('o bloco não termina em raise exception — ele poderia se confirmar.')
+  }
+  for (const p of [...PROIBIDAS, 'execute']) {
+    if (palavras.includes(p)) recusar(`palavra proibida no comando: "${p}".`)
+  }
+  for (const f of chamadas) {
+    if (!FUNCOES_PERMITIDAS_F69.has(f)) recusar(`chamada a função fora do modelo: "${f}(…)".`)
+  }
+  const porGuc = new Map()
+  for (const m of semComentario.matchAll(/set_config\(\s*'([^']+)'\s*,\s*([^,]+),/g)) {
+    if (!GUCS_PERMITIDOS.includes(m[1])) recusar(`set_config de "${m[1]}" fora da lista permitida.`)
+    if (m[1] === 'role' && !["'authenticated'", "'none'"].includes(m[2].trim())) {
+      recusar('troca de papel para outro que não authenticated (ou a volta ao dono).')
+    }
+    if (m[1] === 'transaction_read_only' && m[2].trim() !== "'on'") recusar('transaction_read_only com valor que não é on.')
+    porGuc.set(m[1], (porGuc.get(m[1]) ?? 0) + 1)
+  }
+  if (porGuc.get('transaction_read_only') !== 1) recusar('transaction_read_only ligado mais de uma vez — ou nenhuma.')
+  if ((porGuc.get('role') ?? 0) !== 2) recusar('o papel troca exatamente duas vezes (para authenticated e de volta).')
+  if (palavras.filter((p) => p === 'set_config').length !== [...semComentario.matchAll(/set_config\(\s*'[^']+'\s*,/g)].length) {
+    recusar('set_config com nome de parâmetro que não é literal.')
+  }
+  // O FECHO: byte a byte o que este script gera para os parâmetros que o próprio comando declara.
+  try {
+    const alvo = /v_alvo\s+constant text\s+:= '([a-z]+)';/.exec(t)?.[1]
+    const fase = /v_fase\s+constant text\s+:= '([a-z0-9-]+)';/.exec(t)?.[1]
+    const sabotar = /v_sabotar\s+constant boolean := (true|false);/.exec(t)?.[1] === 'true'
+    if (t !== comandoContaF69({ alvo, fase, sabotar }).trim()) recusar('o comando não é, byte a byte, um comando que este script gera.')
+  } catch (err) {
+    if (err instanceof Recusa) throw err
+    recusar('o comando não é, byte a byte, um comando que este script gera.')
+  }
+  return sql
+}
+
+// ---------------------------------------------------------------------------
 // A guarda — roda sobre TODO comando antes de ele sair do processo
 // ---------------------------------------------------------------------------
 
@@ -950,13 +1109,13 @@ export function lerPayload(texto) {
       break
     }
   }
-  const recusa = /F6(?:6|7|7B)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
+  const recusa = /F6(?:6|7|7B|9)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
   if (recusa) return { recusa: recusa[0] }
   // F67: o bloco da F67 fala `F67_CONTA {…}`; o da F66, `F66_CONTA {…}`; o da F67B, `F67B_CONTA {…}` — o mesmo canal, o
   // mesmo leitor. ⚠ F67B: o início do JSON sai do comprimento do MARCADOR ACHADO — o `'F66_CONTA '.length` fixo de antes
   // cortaria um caractere a mais do `F67B_CONTA ` (11) e o JSON.parse falharia.
-  const marcador = /F6(?:6|7|7B)_CONTA \{/.exec(msg)
-  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA — o bloco não chegou ao fim.')
+  const marcador = /F6(?:6|7|7B|9)_CONTA \{/.exec(msg)
+  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA/F69_CONTA — o bloco não chegou ao fim.')
   const inicio = marcador.index + marcador[0].length - 1
   let prof = 0
   for (let k = inicio; k < msg.length; k++) {
@@ -1043,10 +1202,12 @@ async function main() {
             ? validarComandoF67
             : o.instrumento === 'conta-f67b'
               ? validarComandoF67B
+              : o.instrumento === 'conta-f69'
+                ? validarComandoF69
               : o.instrumento === 'equivalencia'
                 ? validarEquivalencia
                 : null
-    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|equivalencia.')
+    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|conta-f69|equivalencia.')
     const destino = o.arquivo.replace(/.sql$/, '.canal.sql')
     writeFileSync(destino, involucroDoCanal(readFileSync(o.arquivo, 'utf8'), validar))
     console.log(`gravado ${destino}`)
@@ -1061,8 +1222,10 @@ async function main() {
   // F67B: as fases f67b-* usam o bloco dos OBJETOS, com o validador e o veredito dele (as três classes declaradas).
   const daF67 = FASES_F67.includes(fase)
   const daF67B = FASES_F67B.includes(fase)
-  const gerarBloco = daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
-  const validarBloco = daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
+  // F69: as fases f69-antes|f69-depois usam o bloco da LEITURA DE PERFIS (os dois oráculos), com o validador dele.
+  const daF69 = FASES_F69.includes(fase)
+  const gerarBloco = daF69 ? comandoContaF69 : daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
+  const validarBloco = daF69 ? validarComandoF69 : daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
   if (o.modo === 'gerar') {
     const sql = validarBloco(gerarBloco({ alvo, fase, sabotar }))
     mkdirSync(o.dir, { recursive: true })
@@ -1079,11 +1242,17 @@ async function main() {
   if (p.alvo !== alvo || p.fase !== fase || p.sabotar !== sabotar) recusar('a resposta não corresponde ao comando.')
   const v = daF67B ? vereditoF67B(p) : veredito(p)
   const saida = {
-    rotulo: `${daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
+    rotulo: `${daF69 ? 'f69' : daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
     canal: 'MCP da Supabase (execute_sql), bloco do … raise exception',
     sha_codigo: shaDoCodigo(),
     gerado_em: new Date().toISOString(),
-    metodo: daF67B
+    metodo: daF69
+      ? 'para cada conta (todo perfil com conta no Auth; identidade escolhida DENTRO do banco; nenhum id sai): como o dono, ' +
+        'os dois ORÁCULOS das tabelas-base — velho (a 0187: membership ativa na legada com perfil vivo → todos os perfis; ' +
+        'senão 0) e novo (os perfis com membership numa empresa em que a conta é membro ativo); como authenticated, com as ' +
+        'claims dela, o count de profiles pela policy VIVA. f69-antes: visto × oráculo novo; f69-depois: visto × oráculo ' +
+        'velho; e os dois oráculos entre si. transaction_read_only = on; o bloco termina em raise exception.'
+      : daF67B
       ? 'para cada membership ativa (identidade escolhida DENTRO do banco; nenhum id nem nome de objeto sai), a RLS de ' +
         'verdade × o ORÁCULO da regra de antes da F67B (o estado da 0193, escrito no bloco a partir das tabelas-base): a ' +
         'leitura de cada objeto dos dois buckets como authenticated; a escrita (INSERT/UPDATE/DELETE) pelo predicado VIVO ' +
@@ -1106,7 +1275,9 @@ async function main() {
   }
   writeFileSync(join(RAIZ, o.saida), JSON.stringify(saida, null, 2) + '\n')
   console.log(
-    daF67B
+    daF69
+      ? `gravado ${o.saida}: divergências ${v.total} · contas ${p.contas} · perfis ${p.perfis} · histograma ${JSON.stringify(p.histograma_visto)}`
+      : daF67B
       ? `gravado ${o.saida}: divergências não declaradas ${v.total} · memberships ${p.memberships} · avaliações ${p.avaliacoes} · objetos ${JSON.stringify(p.objetos)}`
       : `gravado ${o.saida}: divergências ${v.total} · corrida ${v.corrida} · memberships ${p.memberships} · tabelas ${p.tabelas} · pares ${p.pares}`,
   )

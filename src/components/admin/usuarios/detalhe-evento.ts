@@ -235,6 +235,13 @@ export function descreverDetalhe(
   if (o.cargo_gravado === false) partes.push('cargo NÃO gravado')
   if (o.vinculos_gravados === false) partes.push('filiais NÃO gravadas')
   if (o.login_no_auth === 'falhou') partes.push('bloqueio de login no Auth falhou')
+  // F69 — a conta compartilhada: o bloqueio de login é da CONTA e só muda quando ela fica sem (ou volta a ter) acesso a
+  // empresa nenhuma; e a resposta do banco que decide isso pode faltar.
+  if (o.login_no_auth === 'mantido') partes.push('login da conta mantido (ela tem acesso a outra empresa)')
+  if (o.login_no_auth === 'sem-resposta') partes.push('bloqueio de login NÃO alterado (o banco não respondeu)')
+  // F69 — o convite de quem já tinha conta: o acesso liberado SEM link (01/12-1), ou a conta sem vínculo vinculada agora.
+  if (o.sem_link === true) partes.push('acesso liberado sem link (a pessoa já tinha conta)')
+  if (o.vinculada_agora === true) partes.push('acesso liberado agora')
   // Reenvio de link para conta DESLIGADA (`convidarUsuario`): sem isto o único detalhe do
   // evento virava `{"conta_desativada":true}` cru na célula.
   if (o.conta_desativada === true) partes.push('a conta estava DESATIVADA')

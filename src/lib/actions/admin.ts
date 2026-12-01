@@ -14,15 +14,32 @@ import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { casa, casaConstraint, FRASES_DO_AUTH, FRASES_DO_MOTOR, MSG_SQL } from '@/lib/supabase/erros-do-banco'
 import { chamarRpc } from '@/lib/supabase/rpc'
-import { DOMINIOS_OPERADOR, DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import { getSaldosItens } from '@/lib/queries/itens'
 import {
+  contaPorEmail,
+  emailDoUsuario,
   getEstadoUsuario,
   idsDeAdminsAtivos,
   listarVocabularioDeUnidades,
-  perfilPorEmail,
 } from '@/lib/queries/admin'
 import type { EstadoUsuario } from '@/lib/queries/admin'
+import {
+  decidirConvite,
+  decidirLinkDeAcesso,
+  msgDominioNaoAceito,
+  MSG_VINCULADO_SEM_LINK,
+  MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU,
+  ErroDeBuscaDeConta,
+  type DecisaoComLink,
+  type RespostaConta,
+} from '@/lib/auth/convite'
+import {
+  BAN_INDEFINIDO,
+  decidirLoginNoAuth,
+  respostaDeVinculos,
+  type DecisaoLogin,
+  type RespostaVinculos,
+} from '@/lib/auth/conta-compartilhada'
 import { encontrarDonoDoTermo, mensagemColisaoNomeFilial } from '@/lib/unidades/dono-do-termo'
 import {
   conviteSchema,
@@ -76,22 +93,34 @@ function linkConfirmacao(
   return url.toString()
 }
 
-// ---- Convite de operador (domínios da spec §3 — validação client E server) ----
-// Gera um LINK em vez de mandar e-mail pelo Supabase. O e-mail embutido do
-// Supabase é limitado a ~2/hora e "só para testes"; subir esse teto exigiria
-// SMTP próprio (⇒ domínio verificado, que não temos). `generateLink` cria o
-// usuário e devolve o token SEM disparar e-mail — o admin copia o link e envia
-// por WhatsApp/Teams/e-mail. Sem limite, sem domínio, sem serviço novo (custo R$ 0).
+// ---- Convite (F69: o VÍNCULO nasce do convite, na empresa da operação) ----
+// Gera um LINK em vez de mandar e-mail pelo Supabase. O e-mail embutido do Supabase é limitado a ~2/hora e "só para
+// testes"; subir esse teto exigiria SMTP próprio (⇒ domínio verificado, que não temos). `generateLink` cria o usuário e
+// devolve o token SEM disparar e-mail — o admin copia o link e envia por WhatsApp/Teams/e-mail (custo R$ 0).
 //
-// `type` NÃO exportado de propósito: arquivo 'use server' só pode EXPORTAR funções
-// async (regra do Next). O dialog infere o retorno via ReturnType — não importa o tipo.
+// F69 (01/12/2026) — QUEM DECIDE O CAMINHO É O BANCO. Antes de qualquer chamada ao Auth, a busca por empresa
+// (`contaPorEmail` → `conta_por_email`, migration 0219) responde de quem é o e-mail; o módulo puro
+// `src/lib/auth/convite.ts` decide (a tabela-verdade do PLAN-F69 §4):
+//   · conta nova, domínio aceito AQUI → o link de CONVITE (cria a conta) e o vínculo nesta empresa (`vincular_conta`);
+//   · conta só de OUTRA empresa → o vínculo nesta empresa e NENHUM link — a pessoa entra com a senha que já usa
+//     (decisão 01/12-1 do Johnny: o link de recuperação define a senha da conta INTEIRA, de todas as empresas);
+//   · conta sem vínculo nenhum (convite que falhou no meio) → o vínculo e o link de recuperação;
+//   · conta desta empresa → o link de recuperação (o reenvio de sempre, cargo intocado) — RECUSADO se a conta também é
+//     de outra empresa, salvo a plataforma (01/12-1), e para alvo dev, salvo dev desta empresa (F22);
+//   · a busca falhou → RECUSA (falha fechada).
 //
-// `aviso` (F21): o convite deu certo mas algo secundário não — a conta existe e o link vale,
-// só o cargo/os vínculos não foram gravados. Devolver `ok: false` aqui seria mentir (a conta
-// FOI criada e o admin precisa do link); esconder seria pior (usuário sem escrita nenhuma).
+// `type` NÃO exportado de propósito: arquivo 'use server' só pode EXPORTAR funções async (regra do Next). O dialog
+// infere o retorno via ReturnType — não importa o tipo.
+//
+// `aviso`: o convite deu certo mas algo secundário não — a conta existe e o link vale, só o vínculo não foi gravado.
+// `semLink` (F69): o acesso foi liberado SEM link — a pessoa já tinha conta (em outra empresa); `linkPendente`: o acesso foi
+// gravado, mas o Auth não produziu o link (use "Gerar novo link de acesso").
+// `vinculado` (F69): a conta já existia e o cargo e as filiais pedidos foram gravados AGORA neste convite.
 type ConviteResult =
-  | { ok: true; link: string; reenvio: boolean; aviso?: string }
+  | { ok: true; link: string; reenvio: boolean; aviso?: string; vinculado?: boolean }
+  | { ok: true; semLink: true; mensagem: string; aviso?: string; linkPendente?: boolean }
   | { ok: false; erro: string }
+type LinkResult = { ok: true; link: string; reenvio: boolean; aviso?: string } | { ok: false; erro: string }
 
 export async function convidarUsuario(input: {
   email: string
@@ -102,142 +131,219 @@ export async function convidarUsuario(input: {
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
 
-  // Mesmo schema do formulário (mínimo 1 filial para Operador vem de
-  // `validarVinculosDoPapel`): a validação do cliente é conveniência, esta é a que vale.
+  // Mesmo schema do formulário (mínimo 1 filial para Operador vem de `validarVinculosDoPapel`): a validação do
+  // cliente é conveniência, esta é a que vale.
   const parsed = convidarUsuarioSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
   const { email, papel, filiais } = parsed.data
 
-  // F22 — o convite é o OUTRO caminho de concessão de cargo, e sem esta linha ele seria o
-  // furo: `editarUsuario` recusa promover a dev, mas convidar alguém JÁ como dev entraria
-  // por aqui. A RPC `definir_papel_usuario` também recusa (a guarda `exigir_gestao_de` da
-  // 0074 exige `e_dev()` quando o cargo pedido é dev) — mas aí a conta já teria sido criada
-  // no Auth e o admin receberia um link válido com um aviso confuso. Recusar ANTES é o certo.
+  // F22 — o convite é o OUTRO caminho de concessão de cargo: convidar alguém JÁ como dev entraria por aqui. O banco
+  // também recusa (o vínculo exige e_dev_na), mas recusar ANTES dá a frase certa.
   if (eDev(papel) && !eDev(aut.papel)) {
     return { ok: false, erro: MSG_SO_DEV_GERE_DEV }
   }
 
-  // ⚠ O OUTRO LADO DO MESMO FURO, e o mais perigoso — achado da revisão adversarial (30/07).
-  // Quando o e-mail JÁ TEM CONTA, esta action gera um link de RECUPERAÇÃO (ramo 2, abaixo), e
-  // quem abre esse link DEFINE A SENHA daquela conta. Um administrador que digitasse o e-mail
-  // de um desenvolvedor — endereço que ele lê na própria coluna "E-mail" da lista — receberia
-  // um link válido e assumiria a conta: cargo dev, área /dev, apagar usuários, tudo. A
-  // proteção inteira da fase seria contornada SEM NUNCA TOCAR EM `profiles`, que é onde o
-  // trigger e as RPCs vigiam.
-  //
-  // Por isso a checagem vem AQUI, antes de qualquer `generateLink`: gerar o link primeiro e
-  // recusar depois já teria emitido um token de recuperação válido para a conta alheia.
-  //
-  // Falha FECHADA: se não der para saber de quem é o e-mail, recusa. Supor que é de um
-  // desconhecido é exatamente o caso que se quer impedir.
-  if (!eDev(aut.papel)) {
-    let alvo
-    try {
-      alvo = await perfilPorEmail(email)
-    } catch (err) {
-      registrarFalha({ escopo: 'admin.usuarios-email-convite', erro: err, operador: aut.uid })
-      return {
-        ok: false,
-        erro: 'Não foi possível conferir esse e-mail agora. Tente de novo em instantes.',
-      }
-    }
-    if (alvo && eDev(alvo.papel)) {
-      return { ok: false, erro: MSG_SO_DEV_GERE_DEV }
-    }
-  }
+  const empresa = empresaDaOperacao() // F67: a da operação até a F70 (a empresa da sessão)
 
+  // A busca NO BANCO, antes de qualquer link. Falha FECHADA: sem resposta, a decisão recusa.
+  let resposta: RespostaConta | null
+  try {
+    resposta = await contaPorEmail(empresa, email)
+  } catch (err) {
+    // a frase do próprio banco (duas contas com o e-mail; e-mail inválido) chega ao admin
+    if (err instanceof ErroDeBuscaDeConta) return { ok: false, erro: err.message }
+    registrarFalha({ escopo: 'admin.usuarios-email-convite', erro: err, operador: aut.uid })
+    resposta = null
+  }
+  const decisao = decidirConvite(resposta, papel)
+  if (decisao.caminho === 'recusar') return { ok: false, erro: decisao.mensagem }
+
+  // A origem do link ANTES de qualquer efeito (vínculo, Auth): sem ela nada seria entregável, e o vínculo não deve
+  // ficar gravado por uma chamada que vai falhar por isso. O vínculo sem link não precisa dela.
   const origem = origemDaRequisicao(await headers())
-  if (!origem) {
+  if (!origem && decisao.caminho !== 'vincular-sem-link') {
     return { ok: false, erro: 'Não foi possível montar o link (endereço do site ausente).' }
   }
 
   const admin = createAdminClient()
 
-  // 1) Novo operador → convite. Cria a conta em auth.users; o trigger
-  //    handle_new_user (migrations 0001 → 0041) barra e-mail fora dos domínios
-  //    permitidos no banco.
+  // Conta que já existe e ainda não é DESTA empresa: o vínculo primeiro (cargo + filiais pedidos) e, se a conta não
+  // tinha vínculo ativo em empresa nenhuma, o bloqueio de login sai (decisão 01/12-2).
+  if (decisao.caminho === 'vincular-sem-link' || decisao.caminho === 'vincular-e-link') {
+    const v = await vincularNaEmpresa(supabase, empresa, decisao.contaId, papel, filiais)
+    if (!v.ok) return { ok: false, erro: v.erro }
+    const decisaoLogin = decidirLoginNoAuth('vinculou', v.resposta)
+    const login = await aplicarLoginNoAuth(admin, decisao.contaId, decisaoLogin, aut.uid)
+    const avisoLogin = login === 'falhou' || login === 'sem-resposta' ? MSG_DESBLOQUEIO_PENDENTE : undefined
+
+    // O link de recuperação define a senha da conta INTEIRA: só sai se o banco, SOB A TRAVA da conta, disse que ela NÃO
+    // tem vínculo ativo em outra empresa (a leitura da busca pode ter envelhecido). Sem a resposta, não sai.
+    const semLinkPorOutraEmpresa = decisao.caminho === 'vincular-e-link' && v.resposta?.temOutraEmpresa !== false
+    if (decisao.caminho === 'vincular-sem-link' || semLinkPorOutraEmpresa) {
+      await registrarEventoAdmin({
+        empresa, // F67C: a empresa ALVO (a da operação, destino F70)
+        acao: 'convite_gerado',
+        autor: aut.uid,
+        alvo: email,
+        detalhe: { papel, filiais, sem_link: true, conta_existente: true, login_no_auth: login, link_gerado: false },
+      })
+      revalidatePath('/admin/usuarios')
+      return {
+        ok: true,
+        semLink: true,
+        mensagem: decisao.nuncaEntrou ? MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU : MSG_VINCULADO_SEM_LINK,
+        ...(avisoLogin ? { aviso: avisoLogin } : {}),
+      }
+    }
+
+    // vincular-e-link: o acesso JÁ foi gravado. O link é o que falta — e a trilha sai de qualquer jeito.
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    await registrarEventoAdmin({
+      empresa,
+      acao: 'convite_gerado',
+      autor: aut.uid,
+      alvo: email,
+      detalhe: { papel, filiais, conta_existente: true, vinculada_agora: true, login_no_auth: login, link_gerado: r !== null },
+    })
+    revalidatePath('/admin/usuarios')
+    if (r) {
+      return { ...r, vinculado: true, ...(avisoLogin || r.aviso ? { aviso: [r.aviso, avisoLogin].filter(Boolean).join(' ') } : {}) }
+    }
+    return {
+      ok: true,
+      semLink: true,
+      linkPendente: true,
+      mensagem:
+        'O acesso a esta empresa foi liberado com o cargo e as filiais escolhidos, mas não foi possível gerar o link agora. Use "Gerar novo link de acesso" na lista de usuários.',
+      ...(avisoLogin ? { aviso: avisoLogin } : {}),
+    }
+  }
+
+  // Conta desta empresa: o link de RECUPERAÇÃO (reenvio, cargo intocado).
+  if (decisao.caminho === 'link') {
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    if (r) return r
+    return { ok: false, erro: 'Não foi possível gerar o link de acesso agora. Tente de novo em instantes.' }
+  }
+
+  // Conta NOVA: o convite cria a conta em auth.users (o gatilho handle_new_user cria o perfil e barra, no banco, o
+  // e-mail de domínio que nenhuma empresa aceita); o VÍNCULO nesta empresa vem logo depois, pela RPC.
   const convite = await admin.auth.admin.generateLink({
     type: 'invite',
     email,
     options: { redirectTo: `${origem}/auth/confirm` },
   })
-
-  if (!convite.error && convite.data.properties) {
-    // O cargo é gravado AQUI, pelo service role, e NUNCA vem de `raw_user_meta_data`: o
-    // próprio usuário edita o metadata dele por `auth.updateUser`, então metadata não é
-    // canal confiável para autorização (ADR-002 §5).
-    //
-    // O perfil já existe neste ponto — o trigger `handle_new_user` roda na mesma transação
-    // do insert em auth.users. Se ainda assim a gravação falhar, a conta nasce
-    // `operador` + zero vínculo (default da 0061), que NÃO escreve em lugar nenhum: falha
-    // segura, e o aviso manda o admin ajustar em Editar.
-    const r = await aplicarCargoEVinculos(supabase, convite.data.user.id, papel, filiais)
-    await registrarEventoAdmin({
-      empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
-      acao: 'convite_gerado',
-      autor: aut.uid,
-      alvo: email,
-      // A trilha guarda o que foi PEDIDO e se a gravação pegou — assim um usuário que
-      // aparecer depois com cargo diferente do convite tem explicação na própria trilha.
-      detalhe: {
-        papel,
-        filiais,
-        cargo_gravado: r.papelGravado,
-        vinculos_gravados: r.vinculosGravados,
-      },
-    })
-    revalidatePath('/admin/usuarios')
-    return {
-      ok: true,
-      reenvio: false,
-      link: linkConfirmacao(origem, convite.data.properties.hashed_token, 'invite'),
-      ...(r.erro
-        ? {
-            aviso: `A conta foi criada e o link abaixo vale, mas o cargo/as filiais não foram gravados: ${r.erro} Ajuste em "Editar", na lista de usuários — até lá esta pessoa não escreve em nenhuma filial.`,
-          }
-        : {}),
+  if (convite.error || !convite.data.properties) {
+    const msg = (convite.error?.message ?? '').toLowerCase()
+    if (casa(msg, MSG_SQL.dominioRestrito)) return { ok: false, erro: msgDominioNaoAceito() }
+    // a conta nasceu entre a busca e o convite (outra aba, outro admin): de novo, a busca cai no caminho certo
+    if (casa(msg, FRASES_DO_AUTH.contaJaExiste)) {
+      return { ok: false, erro: 'Esta conta acabou de ser criada no sistema. Convide de novo para liberar o acesso.' }
     }
+    return { ok: false, erro: 'Não foi possível gerar o link de convite. Tente de novo.' }
   }
 
-  // 2) Já existe conta → link de RECUPERAÇÃO (mesma tela de definir senha).
-  //    Cobre "já convidei mas a pessoa não terminou" e "quero reenviar o acesso".
-  const jaExiste =
-    !!convite.error && casa(convite.error.message, FRASES_DO_AUTH.contaJaExiste)
-
-  if (jaExiste) {
-    const r = await gerarLinkDeRecuperacao(admin, origem, email, aut.uid)
-    if (r) return r
+  // O cargo NUNCA vem de `raw_user_meta_data` (o próprio usuário edita o metadata dele — ADR-002 §5): o vínculo grava
+  // o cargo e as filiais pela RPC, com a sessão de quem convida.
+  const v = await vincularNaEmpresa(supabase, empresa, convite.data.user.id, papel, filiais)
+  await registrarEventoAdmin({
+    empresa, // F67C: a empresa ALVO (a da operação, destino F70)
+    acao: 'convite_gerado',
+    autor: aut.uid,
+    alvo: email,
+    // A trilha guarda o que foi PEDIDO e se a gravação pegou — assim um usuário que aparecer depois com cargo diferente
+    // do convite tem explicação na própria trilha.
+    detalhe: { papel, filiais, cargo_gravado: v.ok, vinculos_gravados: v.ok },
+  })
+  revalidatePath('/admin/usuarios')
+  return {
+    ok: true,
+    reenvio: false,
+    link: linkConfirmacao(origem!, convite.data.properties.hashed_token, 'invite'),
+    ...(v.ok
+      ? {}
+      : {
+          // Verdadeiro nos dois estados do banco (o gatilho pode já ter criado um vínculo padrão, ou nenhum): o que se
+          // pediu NÃO foi gravado, e o que a pessoa tem até lá é o padrão ou nada.
+          aviso: `A conta foi criada e o link abaixo vale, mas o cargo e as filiais pedidos NÃO foram gravados: ${v.erro} Abra "Editar" na lista de usuários para definir (se a pessoa aparecer lá) ou convide de novo o mesmo e-mail. Até lá ela pode ter só o acesso padrão ou nenhum.`,
+        }),
   }
-
-  // 3) Erro real. O trigger do banco barra e-mail fora do domínio (defesa final).
-  const msg = (convite.error?.message ?? '').toLowerCase()
-  const citaDominio = DOMINIOS_OPERADOR.some((d) => msg.includes(d.slice(1)))
-  if (citaDominio || casa(msg, MSG_SQL.dominioRestrito)) {
-    return { ok: false, erro: `Só e-mails ${DOMINIOS_TEXTO} podem ser convidados.` }
-  }
-  return { ok: false, erro: 'Não foi possível gerar o link de convite. Tente de novo.' }
 }
 
-// Link de RECUPERAÇÃO para uma conta que já existe (mesma tela de definir senha).
-// Extraído na F29 porque passou a ter DOIS chamadores: o ramo 2 de `convidarUsuario`
-// (o admin redigitou um e-mail já cadastrado) e a ação por linha `gerarLinkDeAcesso`.
-// Devolve `null` quando o Auth não produziu o link — quem chama decide a mensagem.
+const MSG_DESBLOQUEIO_PENDENTE =
+  'O acesso foi liberado, mas o bloqueio de login da conta pode não ter sido removido. Se a pessoa não conseguir entrar, desative e reative o acesso dela na lista de usuários para refazer o desbloqueio.'
+
+// O VÍNCULO nesta empresa (F69, `vincular_conta` — 0220), com a SESSÃO de quem convida: o banco confere a empresa, o
+// cargo de quem pede, o domínio DESTA empresa, as filiais e se a pessoa já é membro; e responde, sob a trava por conta,
+// se ela tinha vínculo ativo em alguma empresa (o insumo do desbloqueio de login).
+async function vincularNaEmpresa(
+  supabase: DbClient,
+  empresa: string,
+  contaId: string,
+  papel: PapelUsuario,
+  filiais: readonly number[],
+): Promise<{ ok: true; resposta: RespostaVinculos | null } | { ok: false; erro: string }> {
+  const { data, error } = await chamarRpc(supabase, 'vincular_conta', {
+    p_empresa: empresa,
+    p_alvo: contaId,
+    p_papel: papel,
+    p_filiais: [...filiais],
+  })
+  if (error) {
+    // 22023 (domínio que esta empresa não aceita) e 23505 (já é membro) trazem a frase pt-BR do banco
+    if (error.code === '22023' && casa(error.message, ['domínio', 'dominio'])) return { ok: false, erro: msgDominioNaoAceito() }
+    if (error.code === '23505') return { ok: false, erro: error.message }
+    return { ok: false, erro: traduzErroDeGestao(error.message, error.code) }
+  }
+  // estrito: campo ausente/não booleano → null (a decisão falha fechada); nunca um undefined lido como "sem vínculo"
+  return { ok: true, resposta: respostaDeVinculos(Array.isArray(data) ? data[0] : null) }
+}
+
+// O BLOQUEIO DE LOGIN no Supabase Auth — o ÚNICO lugar deste arquivo que o altera, e só com a decisão do módulo
+// `conta-compartilhada.ts` (tirada da resposta do banco). O ban é da CONTA (todas as empresas): entra só quando ela fica
+// sem vínculo ativo em empresa nenhuma, e sai só quando ela não tinha nenhum (01/12-2). Sem resposta, nada.
+type ResultadoLogin = 'ok' | 'falhou' | 'mantido' | 'sem-resposta'
+
+async function aplicarLoginNoAuth(
+  admin: ReturnType<typeof createAdminClient>,
+  usuarioId: string,
+  decisao: DecisaoLogin,
+  autorUid: string,
+): Promise<ResultadoLogin> {
+  if (decisao.falha) {
+    registrarFalha({
+      escopo: 'admin.usuarios-vinculos-sem-resposta',
+      erro: new Error('o banco não respondeu se a conta ainda tem vínculo ativo — o bloqueio de login não foi alterado'),
+      operador: autorUid,
+    })
+    return 'sem-resposta'
+  }
+  if (decisao.acao === 'nada') return 'mantido'
+  const r = await admin.auth.admin.updateUserById(usuarioId, {
+    ban_duration: decisao.acao === 'banir' ? BAN_INDEFINIDO : 'none',
+  })
+  if (r.error) {
+    registrarFalha({ escopo: 'admin.usuarios-ban', erro: r.error, operador: autorUid })
+    return 'falhou'
+  }
+  return 'ok'
+}
+
+// Link de RECUPERAÇÃO para uma conta que já existe (a mesma tela de definir senha). Dois chamadores: o convite (conta
+// desta empresa, ou sem vínculo nenhum) e o "Gerar novo link de acesso" da linha. Só aceita uma DECISÃO do módulo
+// `convite.ts` que leve a link (o tipo `DecisaoComLink`): ninguém chega aqui sem a resposta do banco. Devolve `null`
+// quando o Auth não produziu o link — quem chama decide a mensagem.
 //
-// REENVIO NÃO MEXE EM CARGO. Deliberado: a ação é "gerar outro link de acesso para uma
-// conta que já existe", e sobrescrever o cargo por esse caminho burlaria as travas de
-// autoproteção (bastaria "reconvidar" o último admin como consulta para trancar o
-// sistema). Trocar cargo é `editarUsuario`, que confere as travas.
-//
-// Conta DESATIVADA é a armadilha: o link é gerado e a pessoa até define a senha, mas o
-// login segue barrado (ban do Auth) e ela não escreve nada (`ativo = false`). Sem este
-// aviso o admin entregaria o link achando que devolveu o acesso.
+// REENVIO NÃO MEXE EM CARGO. Deliberado: sobrescrever o cargo por esse caminho burlaria as travas de autoproteção
+// (bastaria "reconvidar" o último admin como consulta). Trocar cargo é `editarUsuario`, que confere as travas.
 async function gerarLinkDeRecuperacao(
   admin: ReturnType<typeof createAdminClient>,
   origem: string,
   email: string,
   autorUid: string,
+  decisao: DecisaoComLink,
 ): Promise<{ ok: true; link: string; reenvio: true; aviso?: string } | null> {
   const recovery = await admin.auth.admin.generateLink({
     type: 'recovery',
@@ -245,43 +351,29 @@ async function gerarLinkDeRecuperacao(
     options: { redirectTo: `${origem}/auth/confirm` },
   })
   if (recovery.error || !recovery.data.properties) return null
-
-  const estado = await getEstadoUsuario(recovery.data.user.id).catch(() => null)
-  const desativado = estado ? !estado.ativo : false
+  // a conta DESATIVADA é a armadilha: o link é gerado e a pessoa até define a senha, mas não entra nesta empresa
+  const aviso = decisao.caminho === 'link' ? decisao.aviso : undefined
   await registrarEventoAdmin({
     empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
     acao: 'convite_reenviado',
     autor: autorUid,
     alvo: email,
-    detalhe: desativado ? { conta_desativada: true } : null,
+    detalhe: aviso ? { conta_desativada: true } : decisao.caminho === 'vincular-e-link' ? { vinculada_agora: true } : null,
   })
   revalidatePath('/admin/usuarios')
   return {
     ok: true,
     reenvio: true,
     link: linkConfirmacao(origem, recovery.data.properties.hashed_token, 'recovery'),
-    ...(desativado
-      ? {
-          aviso:
-            'Atenção: o acesso desta pessoa está DESATIVADO. O link abaixo deixa ela definir uma senha, mas ela só volta a entrar depois que você clicar em "Reativar" na lista de usuários.',
-        }
-      : {}),
+    ...(aviso ? { aviso } : {}),
   }
 }
 
-// F29/ADM-02b — "Gerar novo link de acesso" na PRÓPRIA LINHA do usuário.
-//
-// Antes, reobter o acesso de alguém exigia deduzir que se devia reabrir "Convidar
-// usuário" e REDIGITAR o e-mail — que está ali na coluna ao lado. O caminho é o mesmo
-// do reenvio (link de recuperação, cargo intocado), só que com o e-mail da linha.
-//
-// ⚠ As DUAS travas do convite valem aqui, e a segunda é a que importa: quem abre um
-// link de recuperação DEFINE A SENHA daquela conta. Sem a checagem, um administrador
-// pegaria o e-mail de um desenvolvedor — que ele lê na própria tabela — e assumiria a
-// conta: cargo dev, área /dev, apagar usuários. É o furo que a F22 fechou no convite;
-// abrir uma segunda porta para o mesmo link sem repeti-la o reabriria inteiro.
-// Falha FECHADA: não deu para saber de quem é o e-mail, recusa.
-export async function gerarLinkDeAcesso(input: { email: string }): Promise<ConviteResult> {
+// F29/ADM-02b — "Gerar novo link de acesso" na PRÓPRIA LINHA do usuário. O caminho é o mesmo do reenvio (link de
+// recuperação, cargo intocado), com o e-mail da linha — e a MESMA decisão por banco: quem abre um link de recuperação
+// DEFINE A SENHA daquela conta, então a conta de outra empresa só a plataforma, e a dev só um dev desta empresa
+// (`decidirLinkDeAcesso`). Falha FECHADA: sem a resposta do banco, recusa.
+export async function gerarLinkDeAcesso(input: { email: string }): Promise<LinkResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
@@ -292,28 +384,23 @@ export async function gerarLinkDeAcesso(input: { email: string }): Promise<Convi
   }
   const { email } = parsed.data
 
-  if (!eDev(aut.papel)) {
-    let alvo
-    try {
-      alvo = await perfilPorEmail(email)
-    } catch (err) {
-      registrarFalha({ escopo: 'admin.usuarios-email-acesso', erro: err, operador: aut.uid })
-      return {
-        ok: false,
-        erro: 'Não foi possível conferir esse e-mail agora. Tente de novo em instantes.',
-      }
-    }
-    if (alvo && eDev(alvo.papel)) {
-      return { ok: false, erro: MSG_SO_DEV_GERE_DEV }
-    }
+  let resposta: RespostaConta | null
+  try {
+    resposta = await contaPorEmail(empresaDaOperacao(), email)
+  } catch (err) {
+    if (err instanceof ErroDeBuscaDeConta) return { ok: false, erro: err.message }
+    registrarFalha({ escopo: 'admin.usuarios-email-acesso', erro: err, operador: aut.uid })
+    resposta = null
   }
+  const decisao = decidirLinkDeAcesso(resposta)
+  if (decisao.caminho === 'recusar') return { ok: false, erro: decisao.mensagem }
 
   const origem = origemDaRequisicao(await headers())
   if (!origem) {
     return { ok: false, erro: 'Não foi possível montar o link (endereço do site ausente).' }
   }
 
-  const r = await gerarLinkDeRecuperacao(createAdminClient(), origem, email, aut.uid)
+  const r = await gerarLinkDeRecuperacao(createAdminClient(), origem, email, aut.uid, decisao)
   if (!r) {
     return {
       ok: false,
@@ -407,7 +494,7 @@ async function carregarAlvo(
 ): Promise<{ estado: EstadoUsuario; adminsAtivosIds: string[] } | { erro: string }> {
   try {
     const [estado, adminsAtivosIds] = await Promise.all([
-      getEstadoUsuario(usuarioId),
+      getEstadoUsuario(empresaDaOperacao(), usuarioId),
       idsDeAdminsAtivos(empresaDaOperacao()),
     ])
     if (!estado) return { erro: 'Usuário não encontrado. Atualize a página e tente de novo.' }
@@ -422,13 +509,11 @@ async function carregarAlvo(
   }
 }
 
-// Nome do alvo para a trilha de auditoria: e-mail quando o Auth responde, senão o nome do
-// perfil, senão o id. `alvo` é texto LEGÍVEL (comment da coluna, migration 0065) — quem for
-// ler a trilha seis meses depois precisa reconhecer a pessoa.
+// Nome do alvo para a trilha de auditoria: o e-mail (do membro DESTA empresa, pela função do banco — F69, sem o Auth
+// administrativo), senão o nome do perfil, senão o id. `alvo` é texto LEGÍVEL (comment da coluna, migration 0065) —
+// quem for ler a trilha seis meses depois precisa reconhecer a pessoa.
 async function alvoLegivel(estado: EstadoUsuario): Promise<string> {
-  const admin = createAdminClient()
-  const r = await admin.auth.admin.getUserById(estado.id).catch(() => null)
-  const email = r && !r.error ? (r.data.user?.email ?? null) : null
+  const email = await emailDoUsuario(empresaDaOperacao(), estado.id).catch(() => null)
   return email ?? estado.nome?.trim() ?? estado.id
 }
 
@@ -509,10 +594,10 @@ export async function editarUsuario(input: {
 }
 
 // ---- Desativar / reativar acesso ----
-// Ban "para sempre" — o formato aceita só ns/us/ms/s/m/h, então 876000h = 100 anos é o
-// idioma da própria documentação do Supabase ("Ban a user for 100 years"). `'none'` levanta.
-const BAN_INDEFINIDO = '876000h'
-
+// F69 (01/12/2026) — desativar vale NESTA empresa (a membership); o bloqueio de login no Supabase Auth é da CONTA e
+// entra só quando ela fica sem vínculo ativo em empresa nenhuma, e sai só quando ela não tinha nenhum (decisão 01/12-2
+// do Johnny). Quem responde "tinha/tem" é o banco (`definir_situacao_na_empresa`, 0220), na mesma transação da troca e
+// sob a trava por conta; o app só executa (`aplicarLoginNoAuth`, com a decisão de `conta-compartilhada.ts`).
 export async function definirStatusUsuario(input: {
   usuarioId: string
   ativo: boolean
@@ -541,47 +626,57 @@ export async function definirStatusUsuario(input: {
   if (recusa) return { ok: false, erro: recusa }
   if (ativo === estado.ativo) return { ok: true }
 
-  const admin = createAdminClient()
-
-  // `profiles.ativo` PRIMEIRO, nos dois sentidos: é o lado que tem efeito no REQUEST
-  // SEGUINTE (papel_atual() devolve NULL e toda policy fecha, leitura inclusa desde a 0070).
-  // O ban do Auth impede login NOVO, o que só importa depois que a sessão atual expira.
-  //
-  // F22: pela RPC (client de SESSÃO), não mais pelo service role — ver o comentário longo em
-  // `aplicarCargoEVinculos`. É o que faz a proteção do dev valer também aqui, no banco.
-  const { error: erroStatus } = await chamarRpc(supabase, 'definir_status_usuario', {
-    p_empresa: empresaDaOperacao(),
+  // A membership PRIMEIRO, nos dois sentidos: é o lado que tem efeito no REQUEST SEGUINTE (o cargo nesta empresa
+  // some e toda policy fecha). F22: pela RPC (client de SESSÃO) — a proteção do dev vale no banco. F69: a RPC devolve,
+  // na mesma transação, se a conta tinha e se ainda tem vínculo ativo em ALGUMA empresa.
+  const empresa = empresaDaOperacao() // F67: a da operação até a F70
+  const { data: situacao, error: erroStatus } = await chamarRpc(supabase, 'definir_situacao_na_empresa', {
+    p_empresa: empresa,
     p_alvo: usuarioId,
     p_ativo: ativo,
   })
   if (erroStatus) {
     return { ok: false, erro: traduzErroDeGestao(erroStatus.message, erroStatus.code) }
   }
+  const resposta: RespostaVinculos | null = respostaDeVinculos(Array.isArray(situacao) ? situacao[0] : null)
 
-  const ban = await admin.auth.admin.updateUserById(usuarioId, {
-    ban_duration: ativo ? 'none' : BAN_INDEFINIDO,
-  })
-  const loginBloqueado = !ban.error
+  // O bloqueio de login da CONTA, só com a resposta do banco (01/12-2).
+  const decisaoLogin = decidirLoginNoAuth(ativo ? 'reativou' : 'desativou', resposta)
+  const login = await aplicarLoginNoAuth(createAdminClient(), usuarioId, decisaoLogin, aut.uid)
 
   await registrarEventoAdmin({
-    empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+    empresa, // F67C: a empresa ALVO (a MESMA da RPC de conta; destino F70)
     acao: ativo ? 'usuario_reativado' : 'usuario_desativado',
     autor: aut.uid,
     alvo: await alvoLegivel(estado),
-    detalhe: { papel: estado.papel, login_no_auth: loginBloqueado ? 'ok' : 'falhou' },
+    detalhe: { papel: estado.papel, login_no_auth: login },
   })
 
   revalidatePath('/admin/usuarios')
 
-  if (!loginBloqueado) {
-    registrarFalha({ escopo: 'admin.usuarios-ban', erro: ban.error, operador: aut.uid })
-    // A metade que importa já valeu; devolver `ok: false` faria o admin repetir a ação
-    // achando que nada aconteceu. O texto diz exatamente o que ficou pendente.
+  // A metade que importa (a membership) já valeu; devolver `ok: false` faria o admin repetir a ação achando que nada
+  // aconteceu. O texto diz exatamente o que ficou pendente.
+  if (login === 'falhou') {
     return {
       ok: true,
       aviso: ativo
-        ? 'O acesso foi reativado no sistema, mas o bloqueio de login no Supabase Auth pode não ter sido removido — se a pessoa não conseguir entrar, tente reativar de novo.'
-        : 'O acesso foi desativado no sistema (efeito imediato: esta pessoa não escreve mais nada), mas não foi possível bloquear o login no Supabase Auth. Tente desativar de novo.',
+        ? 'O acesso foi reativado nesta empresa, mas o bloqueio de login da conta pode não ter sido removido — se a pessoa não conseguir entrar, desative e reative de novo para refazer o desbloqueio.'
+        : 'O acesso foi desativado nesta empresa (efeito imediato: esta pessoa não lê nem escreve mais nada aqui), mas não foi possível bloquear o login da conta. Reative e desative de novo para reaplicar o bloqueio.',
+    }
+  }
+  if (login === 'sem-resposta') {
+    return {
+      ok: true,
+      aviso: ativo
+        ? 'O acesso foi reativado nesta empresa, mas não foi possível confirmar o bloqueio de login da conta. Se a pessoa não conseguir entrar, desative e reative de novo para refazer o desbloqueio.'
+        : 'O acesso foi desativado nesta empresa (efeito imediato), mas não foi possível confirmar se a conta ainda entra em outra empresa: o login dela não foi bloqueado. Reative e desative de novo para reaplicar o bloqueio.',
+    }
+  }
+  if (!ativo && login === 'mantido') {
+    return {
+      ok: true,
+      aviso:
+        'O acesso a esta empresa foi desativado: aqui esta pessoa não lê nem escreve mais nada. Ela ainda tem acesso a outra empresa do sistema, então o login da conta continua liberado.',
     }
   }
   return { ok: true }
@@ -607,7 +702,7 @@ export async function criarFilial(input: {
   // migration 0139) é a garantia real; esta pré-checagem só nomeia a filial dona
   // sem esperar o SQLSTATE. `filialAlvoId: null` — filial em criação nunca
   // colide "consigo mesma".
-  const vocabularioUnidades = await listarVocabularioDeUnidades()
+  const vocabularioUnidades = await listarVocabularioDeUnidades(empresaDaOperacao())
   const donoDoNome = encontrarDonoDoTermo(
     parsed.data.nome,
     vocabularioUnidades.filiais,
@@ -649,7 +744,7 @@ export async function atualizarFilial(input: {
   // mudou, ou nem isso) não é colisão; renomear para um apelido dela mesma É
   // ("remova o apelido antes") — `mensagemColisaoNomeFilial` trata as duas
   // diferenças a partir do `filialAlvoId`.
-  const vocabularioUnidades = await listarVocabularioDeUnidades()
+  const vocabularioUnidades = await listarVocabularioDeUnidades(empresaDaOperacao())
   const donoDoNome = encontrarDonoDoTermo(nome, vocabularioUnidades.filiais, vocabularioUnidades.apelidos)
   const colisaoDeNome = mensagemColisaoNomeFilial(nome, id, donoDoNome)
   if (colisaoDeNome) return { ok: false, erro: colisaoDeNome }

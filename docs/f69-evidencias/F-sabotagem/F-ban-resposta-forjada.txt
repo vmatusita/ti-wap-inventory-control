@@ -1,0 +1,15 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/auth/conta-compartilhada.test.ts (16 tests | 1 failed) 121ms
+     × todo decidirLoginNoAuth(evento, X) recebe como X um identificador tirado de respostaDeVinculos — nunca um literal 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/conta-compartilhada.test.ts > a fonte das actions: o ban só sai com a decisão do módulo > todo decidirLoginNoAuth(evento, X) recebe como X um identificador tirado de respostaDeVinculos — nunca um literal
+AssertionError: 2º argumento de decidirLoginNoAuth: { tinhaVinculoAtivo: false, temVinculoAtivo: false }: expected '{ tinhaVinculoAtivo: false, temVincul…' to match /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$/
+
+- Expected:
+/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$/
+
++ Received:

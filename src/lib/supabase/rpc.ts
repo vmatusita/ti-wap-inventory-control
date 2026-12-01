@@ -144,6 +144,42 @@ export const COLUNAS_DE_RETORNO_ANULAVEIS = {
       evidencia: "if p_substituto is not null and jsonb_typeof(p_substituto) = 'object' then",
     },
   },
+  // F69 (0219) — as leituras de conta por empresa. O gerador tipa toda coluna de `returns table` como não-nula; estas
+  // saem NULL em casos normais.
+  conta_por_email: {
+    conta_id: {
+      motivo: 'sem conta com o e-mail, a linha única sai com conta_id NULL (existe = false)',
+      evidencia: 'return query select false, null::uuid, false, null::public.papel_usuario, null::boolean',
+    },
+    papel_aqui: {
+      motivo: 'quem não é membro DESTA empresa (ou não tem conta) sai sem cargo daqui — o de outra empresa nunca sai',
+      evidencia: 'null::public.papel_usuario',
+    },
+    ativo_aqui: {
+      motivo: 'mesma regra do papel_aqui: a situação é só a desta empresa',
+      evidencia: 'null::public.papel_usuario, null::boolean',
+    },
+    nunca_entrou: {
+      motivo: 'sem conta não há último acesso para perguntar',
+      evidencia: 'false, false, false, null::boolean, v_dominio',
+    },
+  },
+  contas_da_empresa: {
+    email: {
+      motivo: 'o membro cujo perfil não tem linha em auth.users (conta fora do Auth) sai sem e-mail pelo left join',
+      evidencia: 'left join auth.users u on u.id = p.id',
+    },
+    ultimo_acesso: {
+      motivo: 'quem nunca entrou (convite gerado e não usado) tem last_sign_in_at NULL',
+      evidencia: 'u.last_sign_in_at',
+    },
+  },
+  senhas_acesso_da_empresa: {
+    ultimo_uso: {
+      motivo: '`senhas_acesso.ultimo_uso` é NULL até o primeiro uso da senha',
+      evidencia: 's.ultimo_uso',
+    },
+  },
 } as const satisfies MapaDeColunas
 
 /** RPCs cujo retorno ESCALAR pode ser NULL. */

@@ -160,6 +160,17 @@ export async function prepararPersona(db: Db, acesso: AcessoAuthAdmin): Promise<
     if (error) throw new Error(`Não consegui trocar a senha da persona: ${error.message}`)
   }
 
+  // F69 (01/12/2026): o gatilho handle_new_user (0223) cria SÓ o perfil — a conta nova não tem membership.
+  // Garante a da empresa legada (os defaults: operador, ativa) SEM tocar a que já existe (ignoreDuplicates =
+  // on conflict do nothing); o estado LIDO logo abaixo continua sendo o "antes" que decide a trilha.
+  const { error: vinculoErr } = await db
+    .from('membros')
+    .upsert(
+      { empresa_id: EMPRESA_LEGADA_ID, profile_id: id as string },
+      { onConflict: 'empresa_id,profile_id', ignoreDuplicates: true },
+    )
+  if (vinculoErr) throw new Error(`Falha ao garantir a membership da persona: ${vinculoErr.message}`)
+
   // F62: o cargo e a situação moram na membership da empresa legada (membros) —
   // profiles.papel/profiles.ativo congelaram (decisão iii).
   const { data: membroAntes, error: leErr } = await db
@@ -172,7 +183,7 @@ export async function prepararPersona(db: Db, acesso: AcessoAuthAdmin): Promise<
   if (!membroAntes) {
     throw new Error(
       `A conta ${EMAIL_PERSONA} existe no Auth mas não tem membership em membros — o trigger ` +
-        'handle_new_user não rodou? Confira se o e-mail é @wap.ind.br no banco de ensaio.',
+        'o upsert acima não gravou? Confira se o e-mail é de um domínio aceito no banco de ensaio.',
     )
   }
   const eraInativa = membroAntes.ativo === false
