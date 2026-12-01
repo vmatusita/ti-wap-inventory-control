@@ -269,7 +269,7 @@ describe('COMPRIMENTO_TRADUZIDO — a frase de cada teto de comprimento, contra 
     expect(semFrase, `CHECK de comprimento sem frase pt-BR: ${semFrase.join(', ')}`).toEqual([])
   })
 
-  it('são as 65 da F66B mais as quatro anteriores', () => {
-    expect(Object.keys(COMPRIMENTO_TRADUZIDO)).toHaveLength(69)
+  it('são as 65 da F66B mais as quatro anteriores, mais a do domínio de login da F69 (empresa_dominios, 0218)', () => {
+    expect(Object.keys(COMPRIMENTO_TRADUZIDO)).toHaveLength(70)
   })
 })

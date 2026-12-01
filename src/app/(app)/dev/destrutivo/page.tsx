@@ -16,6 +16,7 @@ import { PainelAtivo } from '@/components/dev/destrutivo/painel-ativo'
 import { PainelItens } from '@/components/dev/destrutivo/painel-itens'
 import { PainelReset } from '@/components/dev/destrutivo/painel-reset'
 import { PainelTermosSemLinha } from '@/components/dev/destrutivo/painel-termos-sem-linha'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 //
@@ -70,7 +71,7 @@ export default async function DevDestrutivoPage() {
   if (!eDev(operador.papel)) redirect('/')
 
   const [filiais, itens, checagens] = await Promise.all([
-    listarFiliaisParaVinculo(),
+    listarFiliaisParaVinculo(empresaDaOperacao()),
     listarItensDestrutivo(),
     rodarChecagens(),
   ])

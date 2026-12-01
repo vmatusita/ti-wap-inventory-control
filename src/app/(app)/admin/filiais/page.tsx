@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { FilialDialog } from '@/components/admin/filial-dialog'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -27,7 +28,7 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminFiliaisPage() {
-  const filiais = await listarFiliaisAdmin()
+  const filiais = await listarFiliaisAdmin(empresaDaOperacao())
 
   return (
     <div className="space-y-4">

@@ -11,6 +11,7 @@ import { AbasUsuarios, ABA_AUDITORIA } from '@/components/admin/usuarios/abas-us
 import { UsuariosTabela } from '@/components/admin/usuarios/usuarios-tabela'
 import { AuditoriaFiltro } from '@/components/admin/usuarios/auditoria-filtro'
 import { AuditoriaTabela } from '@/components/admin/usuarios/auditoria-tabela'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -85,8 +86,8 @@ export default async function AdminUsuariosPage({
 // mais — ele já foi lido ali em cima.
 async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUsuario }) {
   const [{ usuarios, avisoAuth }, filiais] = await Promise.all([
-    listarUsuarios(),
-    listarFiliaisParaVinculo(),
+    listarUsuarios(empresaDaOperacao()),
+    listarFiliaisParaVinculo(empresaDaOperacao()),
   ])
   const ativos = usuarios.filter((u) => u.ativo).length
 
@@ -129,7 +130,7 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
 async function SecaoAuditoria({ acao, page }: { acao: string | null; page: number }) {
   const [eventos, filiais] = await Promise.all([
     listarEventosAdmin({ acao, page, pageSize: EVENTOS_PAGE_SIZE }),
-    listarFiliaisParaVinculo(),
+    listarFiliaisParaVinculo(empresaDaOperacao()),
   ])
 
   return (

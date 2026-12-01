@@ -12,6 +12,7 @@ import {
 import { CriarSenhaDialog } from '@/components/admin/criar-senha-dialog'
 import { SenhaAcoes } from '@/components/admin/senha-acoes'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -31,7 +32,7 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminSenhasPage() {
-  const senhas = await listarSenhasAcesso()
+  const senhas = await listarSenhasAcesso(empresaDaOperacao())
 
   return (
     <div className="space-y-4">
@@ -57,6 +58,7 @@ export default async function AdminSenhasPage() {
                 <TableHead>Rótulo</TableHead>
                 <TableHead className="hidden md:table-cell">Criada em</TableHead>
                 <TableHead className="hidden md:table-cell">Último uso</TableHead>
+                <TableHead>Formato</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -70,6 +72,17 @@ export default async function AdminSenhasPage() {
                   </TableCell>
                   <TableCell className="hidden tabular-nums text-muted-foreground md:table-cell">
                     {s.ultimo_uso ? formatDateTime(s.ultimo_uso) : 'nunca'}
+                  </TableCell>
+                  {/* F69: o formato da senha. As de antes da F68 (scrypt) não abrem mais os relatórios — a porta só
+                      confere o formato atual; a antiga fica na lista até ser revogada. */}
+                  <TableCell>
+                    {s.formato === 'atual' ? (
+                      <Badge variant="outline">Atual</Badge>
+                    ) : (
+                      <Badge variant="outline" title="Senha do formato antigo: não abre mais os relatórios. Crie uma nova e revogue esta.">
+                        Antigo — não abre mais
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell>
                     {s.ativa ? (

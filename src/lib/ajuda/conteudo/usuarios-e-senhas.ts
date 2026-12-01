@@ -158,7 +158,7 @@ export const usuariosESenhas: PaginaAjuda = {
       itens: [
         'Em Administração › Usuários, use "Desativar" na linha da pessoa. É o caminho para quem saiu da equipe, trocou de função ou está afastado — não apague a conta.',
         'Como a ação corta o acesso de alguém, ela pede confirmação: o diálogo "Desativar o acesso de" nomeia a pessoa e explica o efeito. O foco começa em "Cancelar", então um Enter distraído não desativa ninguém.',
-        'O efeito é imediato: no próximo carregamento de tela ela cai no login, mesmo que estivesse com o sistema aberto, e uma tentativa de gravar antes disso é recusada com "Seu acesso foi desativado. Fale com um administrador.". O login também deixa de aceitar a senha dela.',
+        'O efeito é imediato: no próximo carregamento de tela ela cai no login, mesmo que estivesse com o sistema aberto, e uma tentativa de gravar antes disso é recusada com "Seu acesso foi desativado. Fale com um administrador.". O login também deixa de aceitar a senha dela — a não ser que a mesma conta ainda tenha acesso a outra empresa do sistema: aí ela continua entrando, mas aqui não lê nem escreve nada.',
         'A linha continua na tabela, com a situação "Desativado" — é assim que se sabe que aquela conta existiu e quem ela foi na linha do tempo dos registros antigos. Desativar não apaga nada do histórico dela.',
         '"Reativar" é o mesmo caminho, na direção contrária, e é um clique só: o acesso volta no carregamento seguinte, com o cargo e as filiais que estavam gravados.',
         'Você não desativa a si mesmo (o botão fica desligado na sua própria linha), e o último administrador ativo não pode ser desativado. A tela recusa e diz por quê.',
@@ -267,7 +267,8 @@ export const usuariosESenhas: PaginaAjuda = {
       tipo: 'passos',
       titulo: 'Criar uma senha de acesso aos relatórios',
       itens: [
-        'Vá a Administração › Senhas de acesso. A tabela traz "Rótulo", "Criada em", "Último uso", "Status" e "Ações"; sem nenhuma criada, a tela diz "Nenhuma senha de acesso criada ainda."',
+        'Vá a Administração › Senhas de acesso. A tabela traz "Rótulo", "Criada em", "Último uso", "Formato", "Status" e "Ações"; sem nenhuma criada, a tela diz "Nenhuma senha de acesso criada ainda."',
+        'A coluna "Formato" diz se a senha é do formato "Atual" (abre os relatórios) ou "Antigo — não abre mais": as senhas criadas antes da versão 1.76.0 ficam na lista até serem revogadas, mas não abrem nada. Crie uma nova para quem ainda usa a antiga e revogue a antiga.',
         'Use "Nova senha". No diálogo "Nova senha de acesso", preencha o "Rótulo" — é o nome que identifica quem vai usar aquela senha. O campo mostra um exemplo em cinza, só como sugestão de formato: escreva ali o nome da filial ou do parceiro que vai usar a senha, porque é por esse rótulo que você a revoga depois.',
         'Digite a "Senha" (mínimo 8 caracteres) ou use o botão "Gerar", que monta uma senha forte sem caracteres ambíguos.',
         'Use "Criar senha". A tela vira "Senha criada — copie agora": esta é a ÚNICA vez que a senha aparece. Ela mostra o "Endereço de entrada" (a página pública de acesso por senha) e a senha, cada um com o seu botão.',

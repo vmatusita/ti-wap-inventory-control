@@ -53,7 +53,7 @@ import {
   LEITURA_SUGESTAO_SETOR_MOV,
   LEITURA_ULTIMA_MOV_DO_USUARIO,
 } from '@/lib/queries/formas/movimentacoes'
-import { LEITURA_MOTIVOS_ADMIN, LEITURA_SENHAS_ACESSO } from '@/lib/queries/formas/admin'
+import { LEITURA_CONTAS_DA_EMPRESA, LEITURA_MOTIVOS_ADMIN, LEITURA_SENHAS_ACESSO } from '@/lib/queries/formas/admin'
 import {
   LEITURA_ANOTACOES_ATIVO,
   LEITURA_EXPORT_ATIVOS,
@@ -167,6 +167,7 @@ export const CATALOGO: readonly Descritor[] = [
   // lote 2 — admin.ts
   LEITURA_MOTIVOS_ADMIN,
   LEITURA_SENHAS_ACESSO,
+  LEITURA_CONTAS_DA_EMPRESA,
   // lote 2 — ativos.ts
   LEITURA_LISTA_ATIVOS,
   LEITURA_FICHA_ATIVO,

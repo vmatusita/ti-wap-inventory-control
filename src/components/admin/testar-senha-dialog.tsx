@@ -20,10 +20,10 @@ import { testarSenhaAcesso } from '@/lib/actions/senhas'
 
 // F29/ADM-05b — "essa senha ainda é a que eu passei?".
 //
-// Não havia como conferir: o hash é scrypt salgado e a senha em claro nunca é
-// guardada, então a única saída era revogar e recriar — cortando o acesso de quem já
-// usava a senha certa. Aqui o admin digita o que acha que é a senha e recebe SÓ
-// confere / não confere.
+// A senha em claro nunca é guardada (só o hash, bcrypt desde a F68, conferido DENTRO do banco por
+// `senha_acesso_conferir`), então antes a única saída era revogar e recriar — cortando o acesso de quem já usava a
+// senha certa. Aqui o admin digita o que acha que é a senha e recebe SÓ confere / não confere (ou "formato antigo":
+// as senhas de antes da F68 não abrem mais os relatórios e não se conferem).
 //
 // O texto digitado vive apenas no estado deste componente enquanto o diálogo está
 // aberto: some ao fechar, não aparece em toast, não volta no retorno da action e não

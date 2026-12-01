@@ -17,6 +17,7 @@ import { IntegridadePainel } from '@/components/dev/integridade-painel'
 import { AuditoriaPainel } from '@/components/dev/auditoria-painel'
 import { ManutencaoPainel } from '@/components/dev/manutencao-painel'
 import { exportarAuditoriaCSV } from './acoes-export'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -96,7 +97,7 @@ export default async function DevPage({
   const [diagnostico, eventos, filiais, autores] = await Promise.all([
     getDiagnostico(ultimaMigrationDoRepo()),
     listarEventosAdmin({ acao, autor, de, ate, alvo, page, pageSize: DEV_PAGE_SIZE }),
-    listarFiliaisParaVinculo(),
+    listarFiliaisParaVinculo(empresaDaOperacao()),
     listarAutoresDaAuditoria(),
   ])
 

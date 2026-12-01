@@ -4,226 +4,83 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { registrarFalha } from '@/lib/observabilidade'
 import type { TipoMovimentacao } from '@/lib/dominio'
 import type { PapelUsuario } from '@/lib/auth/papeis'
-import { EMPRESA_LEGADA_ID } from '@/lib/auth/empresa-legada'
-import { linhasOuFalha } from '@/lib/supabase/linhas'
-import { LEITURA_MOTIVOS_ADMIN, LEITURA_SENHAS_ACESSO } from '@/lib/queries/formas/admin'
+import { chamarRpc } from '@/lib/supabase/rpc'
+import { linhaOuFalha, linhasOuFalha } from '@/lib/supabase/linhas'
+import type { RespostaConta } from '@/lib/auth/convite'
+import { montarListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
+import {
+  FORMA_CONTA_POR_EMAIL,
+  LEITURA_CONTAS_DA_EMPRESA,
+  LEITURA_MOTIVOS_ADMIN,
+  LEITURA_SENHAS_ACESSO,
+} from '@/lib/queries/formas/admin'
 
-// Leituras das telas de administração (só ADMIN a partir da F21 — o gate está em
-// admin/layout.tsx e, para cada escrita, na guarda `exigirAdmin()` da action).
+// Leituras das telas de administração (só ADMIN — o gate está em admin/layout.tsx e, para cada escrita, na guarda
+// `exigirAdmin()` da action).
 //
-// ⚠ ESTE É O SEGUNDO MÓDULO SEM RLS DO SISTEMA (F49, 07/09/2026)
-// ---------------------------------------------------------------
-// O primeiro é `queries/relatorios/**`, que o VISUALIZADOR POR SENHA alcança com
-// service role — e que tem um tripwire próprio, `relatorios/fronteira-viewer.test.ts`,
-// justamente porque ali o RLS não é a segunda linha. Este arquivo é o outro caso, e
-// até agora ele não estava escrito em lugar nenhum.
+// ⚠ O SEGUNDO MÓDULO DO SISTEMA QUE LÊ PESSOAS POR FORA DA RLS (F49, 07/09/2026; escopado na F69, 01/12/2026)
+// ---------------------------------------------------------------------------------------------------------
+// O primeiro é a porta do visualizador. Este lê PESSOAS: cargo, situação, e-mail, último acesso. Desde a F69:
+//   · TODA função exportada recebe `empresaId` OBRIGATÓRIO, sem default — a empresa vem do chamador
+//     (`empresaDaOperacao()` até a F70, contado na catraca `empresa-legada-catraca.test.ts`); nada aqui sabe da legada;
+//   · NADA enumera o projeto Auth: e-mail, último acesso e bloqueio de login vêm das funções do banco por empresa
+//     (`contas_da_empresa`, `conta_por_email` — migration 0219), chamadas com a SESSÃO de quem pede, que recusam (42501)
+//     quem não é administrador da empresa. Até a F69, a enumeração do Auth administrativo percorria até 10 mil contas de TODAS as
+//     empresas para achar um e-mail;
+//   · as leituras pelo client de SESSÃO filtram a empresa EXPLICITAMENTE (`.eq('empresa_id', empresaId)`) mesmo onde a
+//     RLS já corta — a fronteira não depende de policy;
+//   · o client ADMINISTRATIVO fica só onde a decisão não pode depender de policy: o conjunto real de administradores da
+//     empresa (a trava "não fique sem administrador") e o estado do alvo (o "antes" das travas de autoproteção).
+// A fronteira é ALLOW-LIST: `src/lib/queries/fronteira-admin.test.ts` reprova `.from` fora da lista de cada client,
+// RPC fora da lista, função exportada sem `empresaId`, e a enumeração do Auth em qualquer lugar de `src/`. O censo de
+// quem usa o client administrativo, com o motivo e a guarda, é `src/lib/supabase/superficie-admin.test.ts`.
+
+export type { UsuarioAdmin, ListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
+import type { ListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
+
+// Os membros DA EMPRESA (qualquer situação; conta não arquivada), com o cargo, os vínculos e a conta.
 //
-// Das 9 funções exportadas aqui, SEIS chegam ao service role — `createAdminClient()`,
-// que tem `rolbypassrls` e passa por fora de toda policy. Cinco o chamam DIRETAMENTE
-// (`idsDeAdminsAtivos`, `perfilPorEmail`, `emailDoUsuario`, `getEstadoUsuario`,
-// `listarSenhasAcesso`) e a sexta, `listarUsuarios`, chega por `lerContasAuth` — o
-// helper NÃO exportado da linha 102. São 6 invocações num total de 22 no repositório
-// inteiro: a maior concentração num só arquivo.
-//
-// E o que ele lê são PESSOAS, não inventário. Essa é a diferença que importa:
-//   · `auth.admin.listUsers` (linha ~69, em `lerContasAuth`) ENUMERA O PROJETO AUTH
-//     INTEIRO, página a página até o teto de `AUTH_PAGINAS_MAX` × `AUTH_POR_PAGINA`
-//     = 50 × 200 = 10 mil contas. De cada uma vêm e-mail, último login e situação de
-//     banimento. Não há filtro de filial, de cargo ou de qualquer outra coisa: o teto
-//     existe só para o laço não ser infinito.
-//   · `perfilPorEmail` faz a mesma varredura para achar o dono de um e-mail antes de
-//     emitir um link de recuperação.
-//   · `idsDeAdminsAtivos` e `getEstadoUsuario` precisam enxergar o conjunto REAL de
-//     administradores — é isso que sustenta a trava de "não fique sem administrador",
-//     que seria burlável se a RLS escondesse o alvo de quem pergunta.
-//
-// O que separa tudo isso de qualquer sessão logada é APENAS o código à volta: o
-// `exigirAdmin`/`exigirDev` das actions que chamam estas funções, e o
-// `getOperador` + `eAdmin` de `admin/layout.tsx` para as duas listagens que só as
-// páginas alcançam. Nenhuma policy participa. Se uma dessas funções passar a ser
-// chamada de um caminho sem guarda, não há segunda linha para segurar.
-//
-// O censo de TODOS os arquivos que invocam `createAdminClient()` — cada um com o
-// motivo pelo qual a RLS não serve e o nome da guarda que o protege — está em
-// `src/lib/supabase/superficie-admin.test.ts`, que reprova quando nasce um arquivo
-// novo fora da lista. Na virada multiempresa essa lista é a agenda do recorte por
-// tenant: aqui não haverá policy para fazer o recorte, e ele terá de ser escrito.
-
-export type UsuarioAdmin = {
-  id: string
-  nome: string | null
-  email: string | null
-  created_at: string
-  /** F21 — cargo vigente (`profiles.papel`). */
-  papel: PapelUsuario
-  /** F21 — `profiles.ativo`: false = desativado (não escreve nada, no request seguinte). */
-  ativo: boolean
-  /** F21 — vínculos CRUS de `operador_filiais` (ids). Só o cargo Operador usa. */
-  vinculos: number[]
-  /**
-   * F21 — o usuário está banido no Supabase Auth (não consegue LOGAR de novo).
-   * `null` = não foi possível saber (o Auth não respondeu; ver `avisoAuth`).
-   * Normalmente espelha `!ativo`; divergência denuncia uma gravação que ficou pela metade.
-   */
-  banido: boolean | null
-  /**
-   * F29/ADM-02 — `auth.users.last_sign_in_at`: quando a pessoa entrou pela última
-   * vez. `null` = NUNCA entrou (convite gerado e não usado) OU o Auth não respondeu
-   * (`avisoAuth`). A tela distingue os dois casos pelo aviso; sem esta coluna, um
-   * convidado que nunca ativou era indistinguível de um usuário ativo.
-   */
-  ultimoAcesso: string | null
-}
-
-export type ListaUsuarios = {
-  usuarios: UsuarioAdmin[]
-  /**
-   * Aviso quando `auth.admin.listUsers` falhou: e-mail e situação de login ficam
-   * INDETERMINADOS na tela. Antes da F21 isso era um `catch {}` vazio e a tela mostrava
-   * e-mail em branco como se o usuário não tivesse e-mail — falha silenciosa que, com o
-   * cargo e o banimento vindo da mesma chamada, passaria a esconder coisa pior.
-   */
-  avisoAuth: string | null
-}
-
-// Teto de páginas de `listUsers` (200 por página, como scripts/import/guard.ts). Existe só
-// para o laço não ficar infinito se a API mudar de contrato: 50 × 200 = 10 mil contas, três
-// ordens de grandeza acima da equipe.
-const AUTH_PAGINAS_MAX = 50
-const AUTH_POR_PAGINA = 200
-
-type ContaAuth = {
-  email: string | null
-  banido: boolean
-  ultimoAcesso: string | null
-}
-
-// Percorre TODAS as páginas de auth.users. O `perPage: 1000` anterior era um teto fixo sem
-// paginação — silenciosamente correto hoje e silenciosamente errado no dia em que passar.
-async function lerContasAuth(): Promise<{
-  porId: Map<string, ContaAuth>
-  aviso: string | null
-}> {
-  const admin = createAdminClient()
-  const porId = new Map<string, ContaAuth>()
-  const agora = Date.now()
-  try {
-    for (let pagina = 1; pagina <= AUTH_PAGINAS_MAX; pagina++) {
-      const { data, error } = await admin.auth.admin.listUsers({
-        page: pagina,
-        perPage: AUTH_POR_PAGINA,
-      })
-      if (error) throw new Error(error.message)
-      for (const u of data.users) {
-        // `banned_until` é uma data: banimento vencido não é banimento.
-        const ate = u.banned_until ? Date.parse(u.banned_until) : NaN
-        porId.set(u.id, {
-          email: u.email ?? null,
-          banido: Number.isFinite(ate) && ate > agora,
-          ultimoAcesso: u.last_sign_in_at ?? null,
-        })
-      }
-      if (data.users.length < AUTH_POR_PAGINA) break
-    }
-    return { porId, aviso: null }
-  } catch (err) {
-    registrarFalha({ escopo: 'admin.usuarios-contas-auth', erro: err })
-    return {
-      porId,
-      aviso:
-        'Não foi possível consultar o Supabase Auth agora: as colunas E-mail e o aviso de login bloqueado podem estar incompletos. Cargo, filiais e situação vêm do banco e estão corretos.',
-    }
-  }
-}
-
-// Perfis (cargo, situação, vínculos) + e-mail e banimento (que vivem em auth.users, lidos
-// pelo client administrativo — server-side apenas).
-//
-// A lista de PERFIS segue sem paginação, de propósito: a tela é de gestão de uma equipe de
-// dezenas de pessoas e o admin quer ver todo mundo de uma vez para comparar cargos. Se um dia
-// passar do teto de linhas do PostgREST (1000 por padrão no Supabase), aqui é o lugar de
-// paginar — e o sintoma seria a contagem do topo parar de crescer.
-export async function listarUsuarios(): Promise<ListaUsuarios> {
+// A lista segue sem paginação, de propósito: a tela é de gestão de uma equipe de dezenas de pessoas e o admin quer ver
+// todo mundo de uma vez. Se um dia passar do teto de linhas do PostgREST (1000), aqui é o lugar de paginar.
+export async function listarUsuarios(empresaId: string): Promise<ListaUsuarios> {
   const client = await createClient()
-  const [perfisRes, membrosRes, vinculosRes, contas] = await Promise.all([
-    // F22: contas APAGADAS somem da tela. O perfil continua na tabela de propósito (é dele
-    // que sai a autoria de toda movimentação antiga — ver 0073), mas ele não é mais um
-    // usuário do sistema: não loga, não escreve, e listá-lo faria o admin tentar "reativar"
-    // alguém cuja conta não existe mais no Auth.
-    client
-      .from('profiles')
-      .select('id, nome, created_at')
-      .is('excluido_em', null)
-      // F29/ADM-03b — do mais RECENTE para o mais antigo. Era `ascending: true`, e
-      // quem o admin procura logo depois de convidar é justamente o recém-criado —
-      // que ficava no fundo de uma lista sem busca. Ata em docs/DECISOES.md.
-      .order('created_at', { ascending: false }),
-    // F62: o CARGO e a SITUAÇÃO moram na membership da empresa legada — profiles.papel/ativo
-    // congelaram. Uma linha por pessoa (unique (empresa_id, profile_id)).
-    client.from('membros').select('profile_id, papel, ativo').eq('empresa_id', EMPRESA_LEGADA_ID),
-    client.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', EMPRESA_LEGADA_ID),
-    lerContasAuth(),
+  const [membrosRes, vinculosRes, contasRes] = await Promise.all([
+    client.from('membros').select('profile_id, papel, ativo').eq('empresa_id', empresaId),
+    client.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', empresaId),
+    chamarRpc(client, 'contas_da_empresa', { p_empresa: empresaId }),
   ])
+  // Estes erros NÃO podem degradar em silêncio: sem cargos a tela mostraria cargo nenhum; sem vínculos, um operador
+  // apareceria como se não escrevesse em filial nenhuma e o admin "corrigiria" gravando por cima.
+  if (membrosRes.error) throw new Error(`Falha ao listar os cargos: ${membrosRes.error.message}`)
+  if (vinculosRes.error) throw new Error(`Falha ao listar as filiais de escrita: ${vinculosRes.error.message}`)
 
-  // Estes erros NÃO podem degradar em silêncio: sem perfis a tela mentiria "nenhum
-  // usuário"; sem cargos, mostraria cargo nenhum; sem vínculos, um operador apareceria como
-  // se não escrevesse em filial nenhuma e o admin "corrigiria" gravando por cima.
-  if (perfisRes.error) {
-    throw new Error(`Falha ao listar usuários: ${perfisRes.error.message}`)
-  }
-  if (membrosRes.error) {
-    throw new Error(`Falha ao listar os cargos: ${membrosRes.error.message}`)
-  }
-  if (vinculosRes.error) {
-    throw new Error(`Falha ao listar as filiais de escrita: ${vinculosRes.error.message}`)
-  }
+  const ids = (membrosRes.data ?? []).map((m) => m.profile_id)
+  // F22: contas APAGADAS somem da tela (o perfil continua na tabela — é dele a autoria de toda movimentação antiga).
+  const perfisRes = ids.length
+    ? await client.from('profiles').select('id, nome, created_at').in('id', ids).is('excluido_em', null)
+    : { data: [], error: null }
+  if (perfisRes.error) throw new Error(`Falha ao listar usuários: ${perfisRes.error.message}`)
 
-  const membroPorPerfil = new Map((membrosRes.data ?? []).map((m) => [m.profile_id, m]))
-
-  const vinculosPorUsuario = new Map<string, number[]>()
-  for (const v of vinculosRes.data ?? []) {
-    const lista = vinculosPorUsuario.get(v.usuario_id)
-    if (lista) lista.push(v.filial_id)
-    else vinculosPorUsuario.set(v.usuario_id, [v.filial_id])
+  let contas: { id: string; email: string | null; ultimo_acesso: string | null; banido: boolean }[] | null = null
+  if (contasRes.error) {
+    registrarFalha({ escopo: 'admin.usuarios-contas', erro: contasRes.error })
+  } else {
+    const r = linhasOuFalha(contasRes.data, LEITURA_CONTAS_DA_EMPRESA.forma, LEITURA_CONTAS_DA_EMPRESA.rotulo)
+    if (r.ok) contas = r.linhas
   }
-
-  // Perfil sem membership na empresa legada não é usuário DESTA empresa (e não loga:
-  // papel_atual() devolve NULL). Não acontece hoje — a F62 copiou todo perfil e o
-  // handle_new_user cria a membership —, e a lista não inventa cargo para ele.
-  const usuarios = (perfisRes.data ?? []).flatMap((p) => {
-    const membro = membroPorPerfil.get(p.id)
-    if (!membro) return []
-    const conta = contas.porId.get(p.id)
-    return [{
-      id: p.id,
-      nome: p.nome,
-      email: conta?.email ?? null,
-      created_at: p.created_at,
-      papel: membro.papel,
-      ativo: membro.ativo,
-      vinculos: (vinculosPorUsuario.get(p.id) ?? []).sort((a, b) => a - b),
-      banido: contas.aviso ? null : (conta?.banido ?? false),
-      ultimoAcesso: conta?.ultimoAcesso ?? null,
-    }]
+  return montarListaUsuarios({
+    membros: membrosRes.data ?? [],
+    perfis: perfisRes.data ?? [],
+    vinculos: vinculosRes.data ?? [],
+    contas,
   })
-
-  return { usuarios, avisoAuth: contas.aviso }
 }
 
-// Ids das contas de NÍVEL ADMINISTRADOR ativas — insumo das travas de autoproteção
-// (validators/admin.ts). Lido pelo SERVICE ROLE de propósito: a contagem que decide "isto
-// deixaria o sistema sem administrador?" não pode depender de policy nenhuma. E FALHA
-// FECHADA (throw): se a leitura não vier, a action recusa a gravação em vez de supor que
-// sobra alguém.
-//
-// ⚠ F22: era `.eq('papel','admin')`. Agora inclui `dev`, para casar com `eAdminAtivo()`
-// (validators) e com `existe_outro_admin_ativo()` (banco, 0074) — as três precisam contar o
-// MESMO conjunto, senão a invariante fica inconsistente entre camadas. E `excluido_em is
-// null` porque uma conta apagada não administra nada.
-// F62: o cargo e a situação vêm da membership da empresa legada (como no banco, 0158); o
-// arquivamento continua sendo da CONTA (profiles). Duas leituras, o mesmo conjunto de antes.
-// F67 (13/11/2026): POR EMPRESA — o conjunto é o de `existe_outro_admin_ativo(p_excluindo, p_escopo)` com a MESMA
-// empresa (a da operação). As contas dev CONTAM enquanto forem membros (decisão 12/11-3 do Johnny).
+// Ids das contas de NÍVEL ADMINISTRADOR ativas NA EMPRESA — insumo das travas de autoproteção (validators/admin.ts).
+// Lido pelo SERVICE ROLE de propósito: a contagem que decide "isto deixaria a empresa sem administrador?" não pode
+// depender de policy nenhuma. E FALHA FECHADA (throw): se a leitura não vier, a action recusa a gravação.
+// É o conjunto de `existe_outro_admin_ativo(p_excluindo, p_escopo)` com a MESMA empresa; as contas dev CONTAM enquanto
+// forem membros (decisão 12/11-3 do Johnny; a forma muda na F69B).
 export async function idsDeAdminsAtivos(empresaId: string): Promise<string[]> {
   const admin = createAdminClient()
   const { data: membros, error } = await admin
@@ -244,75 +101,49 @@ export async function idsDeAdminsAtivos(empresaId: string): Promise<string[]> {
   return (vivos ?? []).map((p) => p.id)
 }
 
-// O caminho INVERSO: dado um e-mail, quem é ele no sistema. Devolve null quando não existe
-// conta com esse endereço (ou quando o Auth não respondeu — ver o `throw` abaixo).
+// "De quem é este e-mail?" — pela função do banco por empresa (`conta_por_email`, 0219), SEM enumerar o Auth. Devolve
+// o que o convite e o link de acesso precisam DECIDIR (`src/lib/auth/convite.ts`): se a conta existe; o cargo e a
+// situação DESTA empresa; de outra empresa só o booleano; se é a plataforma; se o domínio é aceito AQUI.
 //
-// ⚠ POR QUE ISTO EXISTE (achado da revisão adversarial, 30/07). `convidarUsuario` gera um link
-// de RECUPERAÇÃO quando o e-mail já tem conta — e quem abre esse link define a senha. Sem
-// saber DE QUEM é o e-mail antes de gerar, um administrador digitaria o endereço de um
-// desenvolvedor, receberia um link válido e assumiria a conta dele: a proteção do cargo dev
-// seria contornada inteira sem nunca tocar em `profiles`, que é onde todas as travas moram.
-//
-// FALHA FECHADA (throw): se o Auth não responder, o chamador recusa em vez de supor que o
-// e-mail é de um desconhecido — supor seria exatamente o caso perigoso.
-//
-// O `listUsers` não filtra por e-mail, então pagina-se como em `lerContasAuth`. São dezenas de
-// contas; o custo é irrelevante e acontece só ao convidar.
-export async function perfilPorEmail(
-  email: string,
-): Promise<{ id: string; papel: PapelUsuario; ativo: boolean } | null> {
-  const admin = createAdminClient()
-  const alvo = email.trim().toLowerCase()
-
-  let id: string | null = null
-  for (let pagina = 1; pagina <= AUTH_PAGINAS_MAX; pagina++) {
-    const { data, error } = await admin.auth.admin.listUsers({
-      page: pagina,
-      perPage: AUTH_POR_PAGINA,
-    })
-    if (error) throw new Error(`Falha ao consultar as contas de acesso: ${error.message}`)
-    const achado = data.users.find((u) => (u.email ?? '').toLowerCase() === alvo)
-    if (achado) {
-      id = achado.id
-      break
-    }
-    if (data.users.length < AUTH_POR_PAGINA) break
+// FALHA FECHADA (throw): se o banco não responder, o chamador recusa em vez de supor que o e-mail é de um desconhecido
+// — supor seria exatamente o caso perigoso (o link de recuperação define a senha da conta inteira).
+export async function contaPorEmail(empresaId: string, email: string): Promise<RespostaConta> {
+  const client = await createClient()
+  const { data, error } = await chamarRpc(client, 'conta_por_email', { p_empresa: empresaId, p_email: email })
+  if (error) throw new Error(`Falha ao consultar a conta: ${error.message}`)
+  const r = linhaOuFalha(Array.isArray(data) ? data[0] : null, FORMA_CONTA_POR_EMAIL, 'admin.conta-por-email')
+  if (!r.ok || !r.linha) throw new Error('Falha ao conferir a resposta da busca por e-mail.')
+  const l = r.linha
+  return {
+    existe: l.existe,
+    contaId: l.conta_id,
+    membroAqui: l.membro_aqui,
+    papelAqui: l.papel_aqui,
+    ativoAqui: l.ativo_aqui,
+    perfilArquivado: l.perfil_arquivado,
+    temOutraEmpresa: l.tem_outra_empresa,
+    alvoPlataforma: l.alvo_plataforma,
+    nuncaEntrou: l.nunca_entrou,
+    dominioAceitoAqui: l.dominio_aceito_aqui,
+    souDevAqui: l.sou_dev_aqui,
+    souPlataforma: l.sou_plataforma,
   }
-  if (!id) return null
-
-  // F62: o cargo e a situação vêm da membership da empresa legada (profiles.papel congelou).
-  const [{ data: perfil, error: erroPerfil }, { data: membro, error: erroMembro }] =
-    await Promise.all([
-      admin.from('profiles').select('id').eq('id', id).maybeSingle(),
-      admin
-        .from('membros')
-        .select('papel, ativo')
-        .eq('profile_id', id)
-        .eq('empresa_id', EMPRESA_LEGADA_ID)
-        .maybeSingle(),
-    ])
-  if (erroPerfil) throw new Error(`Falha ao ler o perfil: ${erroPerfil.message}`)
-  if (erroMembro) throw new Error(`Falha ao ler o cargo: ${erroMembro.message}`)
-  // Conta sem perfil (ou sem cargo) não deveria existir (o trigger cria os dois). Se
-  // acontecer, devolver null diria "não há conta", que é falso — o cargo é desconhecido, e o
-  // chamador tem de tratar isso.
-  if (!perfil) throw new Error('Conta de acesso sem perfil no sistema.')
-  if (!membro) throw new Error('Conta de acesso sem cargo no sistema.')
-  return { id: perfil.id, papel: membro.papel, ativo: membro.ativo }
 }
 
-// E-mail de login de uma conta, ou null se o Auth não respondeu / a conta não existe mais.
-// Usado pela confirmação digitada do "apagar" (validarExclusaoDeUsuario) — que compara
-// contra o e-mail REAL, e por isso precisa distinguir "não sei" de "é este".
-export async function emailDoUsuario(id: string): Promise<string | null> {
-  const admin = createAdminClient()
-  const r = await admin.auth.admin.getUserById(id).catch(() => null)
-  if (!r || r.error) return null
-  return r.data.user?.email ?? null
+// E-mail de login de um MEMBRO da empresa, ou null se a leitura falhou ou a conta não é desta empresa. Usado pela
+// confirmação digitada do "apagar" (validarExclusaoDeUsuario), pela troca de e-mail e pela trilha — que precisam
+// distinguir "não sei" de "é este". Pela função do banco (`contas_da_empresa`), sem o Auth administrativo.
+export async function emailDoUsuario(empresaId: string, id: string): Promise<string | null> {
+  const client = await createClient()
+  const { data, error } = await chamarRpc(client, 'contas_da_empresa', { p_empresa: empresaId })
+  if (error) return null
+  const r = linhasOuFalha(data, LEITURA_CONTAS_DA_EMPRESA.forma, LEITURA_CONTAS_DA_EMPRESA.rotulo)
+  if (!r.ok) return null
+  return r.linhas.find((c) => c.id === id)?.email ?? null
 }
 
-// Cargo, situação e vínculos de UM usuário — o estado "antes" que as travas de
-// autoproteção comparam com o pedido. Service role pela mesma razão de cima.
+// Cargo, situação e vínculos de UM usuário NESTA empresa — o estado "antes" que as travas de autoproteção comparam com
+// o pedido. Service role pela mesma razão de `idsDeAdminsAtivos`.
 export type EstadoUsuario = {
   id: string
   papel: PapelUsuario
@@ -321,29 +152,17 @@ export type EstadoUsuario = {
   nome: string | null
 }
 
-export async function getEstadoUsuario(id: string): Promise<EstadoUsuario | null> {
+export async function getEstadoUsuario(empresaId: string, id: string): Promise<EstadoUsuario | null> {
   const admin = createAdminClient()
   const [
     { data: perfil, error: erroPerfil },
     { data: membro, error: erroMembro },
     { data: vinculos, error: erroVinculos },
   ] = await Promise.all([
-    // F22: `excluido_em is null` — uma conta apagada não é alvo de nada (as RPCs da 0074
-    // também a recusam; aqui a recusa vira "Usuário não encontrado", que é a verdade
-    // do ponto de vista da tela).
+    // F22: `excluido_em is null` — uma conta apagada não é alvo de nada.
     admin.from('profiles').select('id, nome').eq('id', id).is('excluido_em', null).maybeSingle(),
-    // F62: o cargo, a situação e os vínculos são da membership da empresa legada.
-    admin
-      .from('membros')
-      .select('papel, ativo')
-      .eq('profile_id', id)
-      .eq('empresa_id', EMPRESA_LEGADA_ID)
-      .maybeSingle(),
-    admin
-      .from('operador_filiais')
-      .select('filial_id')
-      .eq('usuario_id', id)
-      .eq('empresa_id', EMPRESA_LEGADA_ID),
+    admin.from('membros').select('papel, ativo').eq('profile_id', id).eq('empresa_id', empresaId).maybeSingle(),
+    admin.from('operador_filiais').select('filial_id').eq('usuario_id', id).eq('empresa_id', empresaId),
   ])
   if (erroPerfil) throw new Error(`Falha ao ler o usuário: ${erroPerfil.message}`)
   if (erroMembro) throw new Error(`Falha ao ler o cargo do usuário: ${erroMembro.message}`)
@@ -358,16 +177,16 @@ export async function getEstadoUsuario(id: string): Promise<EstadoUsuario | null
   }
 }
 
-// Filiais para a tela de usuários: TODAS (não só as ativas), porque um vínculo antigo pode
-// apontar para filial desativada e a coluna "Filiais de escrita" precisa do nome para
-// mostrá-lo em vez de um número cru. O formulário oferece apenas `ativo = true`.
+// Filiais DA EMPRESA para a tela de usuários: TODAS (não só as ativas), porque um vínculo antigo pode apontar para
+// filial desativada e a coluna "Filiais de escrita" precisa do nome. O formulário oferece apenas `ativo = true`.
 export type FilialParaVinculo = { id: number; nome: string; ativo: boolean }
 
-export async function listarFiliaisParaVinculo(): Promise<FilialParaVinculo[]> {
+export async function listarFiliaisParaVinculo(empresaId: string): Promise<FilialParaVinculo[]> {
   const client = await createClient()
   const { data, error } = await client
     .from('filiais')
     .select('id, nome, ativo')
+    .eq('empresa_id', empresaId)
     .order('nome', { ascending: true })
   if (error) throw new Error(`Falha ao listar filiais: ${error.message}`)
   return data ?? []
@@ -388,13 +207,17 @@ export type FilialAdmin = {
   apelidos: ApelidoDeFilial[]
 }
 
-export async function listarFiliaisAdmin(): Promise<FilialAdmin[]> {
+export async function listarFiliaisAdmin(empresaId: string): Promise<FilialAdmin[]> {
   const client = await createClient()
-  const [{ data: filiais }, { data: estoque }, { data: apelidos }] = await Promise.all([
-    client.from('filiais').select('id, slug, nome, ativo, cidade').order('nome'),
-    client.from('v_estoque_atual').select('filial, total'),
-    client.from('unidades_apelidos').select('id, filial_id, apelido').order('apelido'),
+  const [{ data: filiais }, { data: apelidos }] = await Promise.all([
+    client.from('filiais').select('id, slug, nome, ativo, cidade').eq('empresa_id', empresaId).order('nome'),
+    client.from('unidades_apelidos').select('id, filial_id, apelido').eq('empresa_id', empresaId).order('apelido'),
   ])
+  // a view do estoque não tem `empresa_id` (agrupa pelo slug da filial): a leitura se restringe aos slugs DESTA empresa
+  const slugs = (filiais ?? []).map((f) => f.slug)
+  const { data: estoque } = slugs.length
+    ? await client.from('v_estoque_atual').select('filial, total').in('filial', slugs)
+    : { data: [] as { filial: string | null; total: number | null }[] }
 
   const totalPorSlug = new Map<string, number>()
   for (const e of estoque ?? []) {
@@ -420,19 +243,18 @@ export async function listarFiliaisAdmin(): Promise<FilialAdmin[]> {
 }
 
 /**
- * TODAS as filiais (ativas e inativas — Decisão 2 do PLAN-F56: "toda filial é
- * unidade conhecida") e TODOS os apelidos, para a pré-conferência de colisão do
- * vocabulário de unidades (`src/lib/unidades/dono-do-termo.ts`). Usada pelas
- * Server Actions que escrevem nome de filial ou apelido — nunca por uma tela.
+ * TODAS as filiais (ativas e inativas — Decisão 2 do PLAN-F56: "toda filial é unidade conhecida") e TODOS os apelidos
+ * DA EMPRESA (o vocabulário é por empresa desde a 0170), para a pré-conferência de colisão do vocabulário de unidades
+ * (`src/lib/unidades/dono-do-termo.ts`). Usada pelas Server Actions que escrevem nome de filial ou apelido.
  */
-export async function listarVocabularioDeUnidades(): Promise<{
+export async function listarVocabularioDeUnidades(empresaId: string): Promise<{
   filiais: { id: number; nome: string }[]
   apelidos: { filialId: number; apelido: string }[]
 }> {
   const client = await createClient()
   const [{ data: filiais, error: eFiliais }, { data: apelidos, error: eApelidos }] = await Promise.all([
-    client.from('filiais').select('id, nome'),
-    client.from('unidades_apelidos').select('filial_id, apelido'),
+    client.from('filiais').select('id, nome').eq('empresa_id', empresaId),
+    client.from('unidades_apelidos').select('filial_id, apelido').eq('empresa_id', empresaId),
   ])
   if (eFiliais) throw new Error(`Falha ao ler filiais: ${eFiliais.message}`)
   if (eApelidos) throw new Error(`Falha ao ler apelidos de unidade: ${eApelidos.message}`)
@@ -450,11 +272,12 @@ export type MotivoAdmin = {
   ativo: boolean
 }
 
-export async function listarMotivosAdmin(): Promise<MotivoAdmin[]> {
+export async function listarMotivosAdmin(empresaId: string): Promise<MotivoAdmin[]> {
   const client = await createClient()
   const { data } = await client
     .from('motivos')
     .select(LEITURA_MOTIVOS_ADMIN.select)
+    .eq('empresa_id', empresaId)
     .order('rotulo')
   const r = linhasOuFalha(data, LEITURA_MOTIVOS_ADMIN.forma, LEITURA_MOTIVOS_ADMIN.rotulo)
   return r.ok ? r.linhas : []
@@ -466,18 +289,15 @@ export type SenhaAdmin = {
   ativa: boolean
   created_at: string
   ultimo_uso: string | null
+  /** 'atual' = abre os relatórios; 'antigo' = do formato de antes da F68, não abre mais. */
+  formato: 'atual' | 'antigo'
 }
 
-// NUNCA seleciona a coluna `hash` — o hash não sai do servidor (OS-F3 3.10).
-// Lê pelo client ADMINISTRATIVO (service role): a partir da migration 0012 a
-// tabela `senhas_acesso` não é mais legível por `authenticated` (a RLS deixava
-// o hash acessível ao browser do operador via PostgREST — achado da revisão).
-export async function listarSenhasAcesso(): Promise<SenhaAdmin[]> {
-  const admin = createAdminClient()
-  const { data } = await admin
-    .from('senhas_acesso')
-    .select(LEITURA_SENHAS_ACESSO.select)
-    .order('created_at', { ascending: false })
+// As senhas DA EMPRESA, pela função do banco com a SESSÃO de quem pede (`senhas_acesso_da_empresa`, 0219) — o hash não
+// sai do banco; sai o formato. Até a F69 esta lista vinha do client ADMINISTRATIVO, sem empresa e sem o formato.
+export async function listarSenhasAcesso(empresaId: string): Promise<SenhaAdmin[]> {
+  const client = await createClient()
+  const { data } = await chamarRpc(client, 'senhas_acesso_da_empresa', { p_empresa: empresaId })
   const r = linhasOuFalha(data, LEITURA_SENHAS_ACESSO.forma, LEITURA_SENHAS_ACESSO.rotulo)
-  return r.ok ? r.linhas : []
+  return r.ok ? r.linhas.map((l) => ({ ...l, formato: l.formato === 'atual' ? 'atual' : 'antigo' })) : []
 }

@@ -66,18 +66,18 @@ const DECLARADOS: Record<string, Declaracao> = {
   // --- Os atrás de guarda de cargo.
   'src/lib/queries/admin.ts': {
     motivo:
-      'Lê PESSOAS, não inventário: `auth.admin.listUsers` e `auth.admin.getUserById` são APIs exclusivas do Auth administrativo, e não existe tabela com RLS que exponha e-mail, último acesso e banimento de `auth.users`. `idsDeAdminsAtivos` e `getEstadoUsuario` precisam enxergar o conjunto REAL de administradores para as travas de autoproteção — se a RLS escondesse o alvo de quem pergunta, a trava "não fique sem administrador" poderia ser burlada apagando quem você não enxerga.',
+      'Lê PESSOAS, não inventário — e desde a F69 (01/12/2026) SÓ as da empresa informada, sem o Auth administrativo (e-mail, último acesso e bloqueio vêm das funções do banco por empresa, com a sessão). O client administrativo ficou só em `idsDeAdminsAtivos` e `getEstadoUsuario`, que precisam enxergar o conjunto REAL de administradores DA EMPRESA para as travas de autoproteção — se a RLS escondesse o alvo de quem pergunta, a trava "não fique sem administrador" poderia ser burlada apagando quem você não enxerga.',
     guarda:
-      '`exigirAdmin` nas actions que as chamam (actions/admin.ts:92, :274, :436, :505) e `exigirDev` nas de dev.ts (:54, :111, :212); as duas de listagem pura (listarUsuarios, listarSenhasAcesso) são alcançadas só pelas páginas sob `admin/layout.tsx`, que roda `getOperador` + `eAdmin` antes de renderizar.',
+      '`exigirAdmin` nas actions que as chamam (actions/admin.ts: editarUsuario e definirStatusUsuario, por carregarAlvo) e `exigirDev` em dev.ts (apagarUsuario); toda função recebe `empresaId` sem default (a allow-list `fronteira-admin.test.ts`).',
   },
   'src/lib/actions/admin.ts': {
     motivo:
-      'Cria conta e emite token de convite/recuperação (`auth.admin.generateLink`), bane e desbane (`auth.admin.updateUserById` com `ban_duration`) e lê o e-mail do alvo para nomear a trilha. Todas são operações do Auth administrativo: não há equivalente por client de sessão.',
-    guarda: '`exigirAdmin`, no topo de cada export (linhas 92, 274, 436, 505).',
+      'Cria conta e emite token de convite/recuperação (`auth.admin.generateLink`) e bane/desbane o login da CONTA (`auth.admin.updateUserById`). Operações do Auth administrativo, sem equivalente por client de sessão. Desde a F69 cada uma só roda DEPOIS da resposta do banco por empresa (`conta_por_email`, `vincular_conta`, `definir_situacao_na_empresa`) e da decisão dos módulos puros `convite.ts`/`conta-compartilhada.ts`; o e-mail da trilha já não vem do Auth.',
+    guarda: '`exigirAdmin`, no topo de cada export (convidarUsuario, gerarLinkDeAcesso, editarUsuario, definirStatusUsuario).',
   },
   'src/lib/actions/dev.ts': {
     motivo:
-      'Troca o e-mail de login (`auth.admin.updateUserById`) e remove a conta do Auth (`auth.admin.deleteUser`) depois de a RPC arquivar o perfil. São as duas operações que o CLAUDE.md reserva ao cargo dev, e nenhuma existe fora do client administrativo.',
+      'Troca o e-mail de login (`auth.admin.updateUserById`, depois de `conferir_troca_de_email` — F69) e remove a conta do Auth (`auth.admin.deleteUser`) depois de a RPC arquivar o perfil. São as duas operações que o CLAUDE.md reserva ao cargo dev, e nenhuma existe fora do client administrativo.',
     guarda: '`exigirDev`, no topo de cada export (linhas 54, 111).',
   },
   'src/lib/actions/dev-destrutivo.ts': {

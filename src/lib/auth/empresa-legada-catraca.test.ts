@@ -83,8 +83,8 @@ const CATRACA: Record<string, { legada: number; operacao: number; destino: strin
   },
   'src/lib/actions/admin.ts': {
     legada: 0,
-    operacao: 12,
-    destino: 'F70 — a gestão de contas (cargo, vínculos, status, a trava do último administrador), a trilha delas, a filial e o motivo nascem na empresa da SESSÃO',
+    operacao: 16,
+    destino: 'F70 — a gestão de contas (cargo, vínculos, status, a trava do último administrador), a trilha delas, a filial e o motivo nascem na empresa da SESSÃO; F69: o convite e o link de acesso (a busca por e-mail, o vínculo), o e-mail da trilha e o vocabulário de unidades das filiais, também',
   },
   'src/lib/actions/conflitos.ts': {
     legada: 0,
@@ -98,7 +98,7 @@ const CATRACA: Record<string, { legada: number; operacao: number; destino: strin
   },
   'src/lib/actions/dev.ts': {
     legada: 0,
-    operacao: 6,
+    operacao: 11,
     destino: 'F70 — apagar conta, encerrar sessões, trocar e-mail (e a trilha deles) na empresa da SESSÃO (a trava do último administrador por empresa)',
   },
   'src/lib/auth/acesso.ts': {
@@ -106,10 +106,47 @@ const CATRACA: Record<string, { legada: number; operacao: number; destino: strin
     operacao: 1,
     destino: 'F70 — o cargo de navegação (papel_na_empresa) e as filiais do operador (membros) na empresa da SESSÃO',
   },
-  'src/lib/queries/admin.ts': {
-    legada: 5,
-    operacao: 0,
-    destino: 'F69/F70 — a lista de usuários e os vínculos (membros, operador_filiais) da empresa de quem opera',
+  // F69 (01/12/2026) — `queries/admin.ts` saiu da catraca: toda função recebe `empresaId` do CHAMADOR (a allow-list
+  // `fronteira-admin.test.ts` exige o parâmetro, sem default). Os chamadores passam a empresa da operação:
+  'src/app/(app)/admin/usuarios/page.tsx': {
+    legada: 0,
+    operacao: 3,
+    destino: 'F70 — a lista de usuários e as filiais do vínculo (a seção e a auditoria) da empresa da SESSÃO',
+  },
+  'src/app/(app)/admin/senhas/page.tsx': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — as senhas de acesso da empresa da SESSÃO',
+  },
+  'src/app/(app)/admin/filiais/page.tsx': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — as filiais, o estoque e os apelidos da empresa da SESSÃO',
+  },
+  'src/app/(app)/admin/motivos/page.tsx': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — o vocabulário de motivos da empresa da SESSÃO',
+  },
+  'src/app/(app)/dev/page.tsx': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — as filiais da área do desenvolvedor da empresa da SESSÃO',
+  },
+  'src/app/(app)/dev/destrutivo/page.tsx': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — as filiais da Zona destrutiva da empresa da SESSÃO',
+  },
+  'src/app/(app)/dev/acoes-export.ts': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — as filiais do export da auditoria da empresa da SESSÃO',
+  },
+  'src/lib/actions/unidades-apelidos.ts': {
+    legada: 0,
+    operacao: 1,
+    destino: 'F70 — o vocabulário de unidades (a colisão nome × apelido) da empresa da SESSÃO',
   },
 }
 
@@ -158,7 +195,14 @@ describe('a catraca da empresa legada no app (F67): cada uso contado, com o dest
 const RPCS_POR_EMPRESA = [
   'papel_na_empresa',
   'definir_papel_usuario',
-  'definir_status_usuario',
+  // F69: a desativação passou a `definir_situacao_na_empresa` (que chama `definir_status_usuario` dentro do banco), e
+  // as leituras de conta e o vínculo nasceram por empresa
+  'definir_situacao_na_empresa',
+  'vincular_conta',
+  'conta_por_email',
+  'contas_da_empresa',
+  'senhas_acesso_da_empresa',
+  'conferir_troca_de_email',
   'definir_vinculos_usuario',
   'apagar_usuario',
   'encerrar_sessoes_usuario',

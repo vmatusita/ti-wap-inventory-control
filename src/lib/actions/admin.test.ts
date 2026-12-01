@@ -129,10 +129,14 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
     // `chamarRpc(supabase, 'nome', …)` (`supabase` é o client de SESSÃO em escopo nas
     // três funções que gravam cargo/vínculo/status). A prova continua a MESMA — client
     // de sessão, nunca o administrativo —, só a grafia da chamada mudou.
+    // F69 (01/12/2026): a desativação passou a `definir_situacao_na_empresa` (que chama `definir_status_usuario` DENTRO
+    // do banco e devolve se a conta ainda tem vínculo ativo), e o convite grava o vínculo por `vincular_conta`. A prova é
+    // a MESMA: toda gravação de cargo/vínculo/situação pela porta, com o client de SESSÃO.
     for (const rpc of [
       'definir_papel_usuario',
       'definir_vinculos_usuario',
-      'definir_status_usuario',
+      'definir_situacao_na_empresa',
+      'vincular_conta',
     ]) {
       expect(SEM_ESPACO, `${rpc} não é chamada pela porta`).toContain(
         `chamarRpc(supabase,'${rpc}'`,
@@ -163,12 +167,17 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
   // recuperação, e quem abre esse link DEFINE A SENHA daquela conta. Sem repetir a
   // checagem, um administrador pegaria o e-mail de um desenvolvedor — que ele lê na
   // própria tabela — e assumiria a conta. É o furo que a F22 fechou no convite.
+  // F69 (01/12/2026): a checagem passou a ser a DECISÃO do módulo `convite.ts` sobre a resposta do BANCO
+  // (`contaPorEmail` → `conta_por_email`): a regra do dev (`MSG_SO_DEV_GERE_DEV`) mora lá, junto da regra da conta
+  // compartilhada (01/12-1), e `convite.test.ts` a cobre caso a caso. Aqui, a action tem de passar pelos dois.
   it('gerar link de acesso repete a trava anti-furo do convite', () => {
     const gerar = actionsExportadas().find((a) => a.nome === 'gerarLinkDeAcesso')
     expect(gerar, 'gerarLinkDeAcesso sumiu do módulo').toBeDefined()
-    expect(gerar!.corpo).toContain('eDev(')
-    expect(gerar!.corpo).toContain('perfilPorEmail(')
-    expect(gerar!.corpo).toContain('MSG_SO_DEV_GERE_DEV')
+    expect(gerar!.corpo).toContain('contaPorEmail(')
+    expect(gerar!.corpo).toContain('decidirLinkDeAcesso(')
+    const convite = actionsExportadas().find((a) => a.nome === 'convidarUsuario')
+    expect(convite!.corpo).toContain('contaPorEmail(')
+    expect(convite!.corpo).toContain('decidirConvite(')
   })
 
   // A trilha de `eventos_admin` não é decorativa: é o que responde "quem gerou um link

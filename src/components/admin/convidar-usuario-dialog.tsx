@@ -26,7 +26,9 @@ import { eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { CargoEFiliais, type FilialOpcao } from '@/components/admin/usuarios/cargo-e-filiais'
 
-type Gerado = { link: string; reenvio: boolean }
+// F69: o convite de quem JÁ tem conta em outra empresa libera o acesso SEM link (a pessoa entra com a senha que já usa —
+// decisão 01/12-1); o diálogo mostra a mensagem da action no lugar do link.
+type Gerado = { link: string; reenvio: boolean } | { semLink: true; mensagem: string }
 
 // Convite de operador — gera um LINK (sem depender do e-mail do Supabase, que
 // tem limite ~2/h). O admin copia o link e envia por WhatsApp/Teams/e-mail. Mesmo
@@ -109,7 +111,7 @@ export function ConvidarUsuarioDialog({
         // O cargo pode não ter sido gravado mesmo com a conta criada — o aviso vem da
         // action e é ALERTA, não sucesso, para o admin não fechar a tela achando que acabou.
         if (res.aviso) toast.warning(res.aviso, { duration: 12000 })
-        setGerado({ link: res.link, reenvio: res.reenvio })
+        setGerado('semLink' in res ? { semLink: true, mensagem: res.mensagem } : { link: res.link, reenvio: res.reenvio })
         router.refresh()
       } catch {
         toast.error('Não foi possível gerar o link agora. Tente de novo.')
@@ -118,7 +120,7 @@ export function ConvidarUsuarioDialog({
   }
 
   async function copiar() {
-    if (!gerado) return
+    if (!gerado || 'semLink' in gerado) return
     try {
       await navigator.clipboard.writeText(gerado.link)
       setCopiado(true)
@@ -138,7 +140,21 @@ export function ConvidarUsuarioDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
-        {gerado ? (
+        {gerado && 'semLink' in gerado ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Acesso liberado — nenhum link</DialogTitle>
+              <DialogDescription>{gerado.mensagem}</DialogDescription>
+            </DialogHeader>
+            <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+              Se ela não lembrar a senha, o link de acesso desta conta só pode ser gerado pela plataforma, porque a mesma
+              conta entra em outra empresa.
+            </p>
+            <DialogFooter>
+              <Button onClick={() => fechar(false)}>Concluir</Button>
+            </DialogFooter>
+          </>
+        ) : gerado ? (
           <>
             <DialogHeader>
               <DialogTitle>
