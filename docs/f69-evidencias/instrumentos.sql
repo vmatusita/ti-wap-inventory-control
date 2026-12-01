@@ -108,6 +108,11 @@ select count(*) as n,
        md5(string_agg(concat_ws('|', id, papel, ativo, banido, ultimo, email_md5, vinculos), E'\n' order by id)) as regua_com_vinculos
   from l;
 
+-- (4t) O MESMO (4) com as booleanas em ::text ('true'/'false') — a grafia do TS (scripts/f69/regua-pagina-usuarios.mts e
+--      regua-usuarios.mts). O (4) literal passa booleanas a concat_ws, que as escreve 't'/'f' (medido em 01/12, 11:29): o
+--      (4) se compara com o (7) (os dois em SQL); a página e os scripts TS se comparam com o (4t). Diferença: só
+--      m.ativo::text e coalesce(u.banned_until > now(), false)::text no lugar das booleanas cruas (e p.id::text).
+
 -- (5) OS AUTORES LEGÍVEIS (decisão 13): toda linha de uma tabela com empresa_id cuja coluna de autor aponta para
 --     profiles — o autor é colega na empresa DA LINHA? Gera o SQL a partir do catálogo (as FKs para profiles); depois
 --     roda o SQL gerado. Sai só a contagem por tabela.coluna (linhas com autor; autores que NÃO são membros da empresa da
@@ -159,6 +164,13 @@ begin
     into v_n, v_r, v_rv from l;
   raise exception 'F69_REGUA %', jsonb_build_object('n', v_n, 'regua', v_r, 'regua_com_vinculos', v_rv, 'medido_em', now());
 end $f69r$;
+
+-- (7b) A MESMA RÉGUA NO ENSAIO: o ensaio não tem conta de plataforma — as claims de um ADMIN ATIVO da legada (escolhido
+--      dentro do banco, como no (8)); o resto é o (7) byte a byte. Rodado em 01/12 depois da expansão (G-apply/1-ensaio-apply.txt).
+--      (o bloco: troque o select da plataforma por
+--        select m.profile_id into v_uid from public.membros m join public.profiles p on p.id = m.profile_id
+--         where m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'admin' and p.excluido_em is null
+--         order by m.profile_id limit 1;)
 
 -- (8) A PROVA VIVA NO ENSAIO (decisão 17) — DEPOIS da expansão (0218–0222). Tudo numa transação que termina em raise
 --     exception (nada fica): uma conta de domínio aceito e uma de domínio de fora em auth.users (os tokens em '' — uma
@@ -231,6 +243,7 @@ declare
   v_email text;
   v_r record;
   v_ct int;
+  v_ct2 int;
   v_sa int;
   v_sat int;
   v_pap text;
@@ -243,11 +256,12 @@ begin
    where m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'operador' order by m.profile_id limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
   v_ct := (select count(*) from public.contas_da_empresa(public.empresa_legada()));
+  v_ct2 := (select count(*) from public.contas_da_empresa(public.empresa_legada()) c where c.ativo_em_outra_empresa);
   select * into v_r from public.conta_por_email(public.empresa_legada(), upper(v_email));
   select count(*) filter (where s.formato = 'antigo'), count(*) filter (where s.formato = 'atual') into v_sa, v_sat
     from public.senhas_acesso_da_empresa(public.empresa_legada()) s;
   raise exception 'F69_PROD %', jsonb_build_object(
-    'contas_da_empresa', v_ct,
+    'contas_da_empresa', v_ct, 'ativas_em_outra_empresa', v_ct2,
     'busca_acha_o_membro', v_r.existe and v_r.conta_id = v_alvo and v_r.membro_aqui and v_r.papel_aqui::text = v_pap,
     'busca_sem_outra_empresa', not v_r.tem_outra_empresa, 'busca_dominio_aceito', v_r.dominio_aceito_aqui,
     'sou_dev_aqui', v_r.sou_dev_aqui, 'sou_plataforma', v_r.sou_plataforma,

@@ -7,7 +7,9 @@ Este é o gabarito da fase: escrito ANTES do primeiro commit que toca `supabase/
 que a revisão adversarial lê o código. O "antes" dos dois bancos está em `docs/f69-evidencias/antes/` (só contagem,
 nome e texto de esquema, configuração e hash).
 
-**SHA de código congelado:** _(preenchido na Frente G, passo 3)_.
+**SHA de código congelado:** **`2b5d658f`** (`2b5d658fa9b6473d4b25786a75d24a731c3bea06`, 01/12/2026 11:06 -03 — o último
+commit que toca `src/**`, `scripts/**` ou `supabase/**`, depois da revisão adversarial e das correções dela; o CI do PR roda
+sobre ele). Depois dele, só `docs/**` e `CHANGELOG.md`.
 
 ---
 

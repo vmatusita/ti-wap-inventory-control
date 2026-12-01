@@ -14711,14 +14711,19 @@ perfis ganha recorte e `queries/admin.ts` passa a ler só a empresa informada �
   `listUsers` do ensaio está quebrado (HTTP 500: a conta de fixture com tokens NULL derruba a enumeração do projeto). A régua é a
   tupla `id|cargo|situação|banido|último acesso|md5(e-mail)` montada pelo SQL (`instrumentos.sql` (4)): antes — produção
   `a84105d6…` n = 14, ensaio `d9ed78f0…` n = 5; depois — o md5 da MESMA tupla pela `contas_da_empresa` + a junção do
-  `listarUsuarios` novo (⟨Frente G⟩).
+  `listarUsuarios` novo. **Medido na Frente G (01/12):** a página REAL `/admin/usuarios` de produção (1.77.0, `listUsers`) dá o
+  MESMO md5 do SQL — na grafia `true`/`false` do TS, o (4t) (o (4) literal passa booleanas a `concat_ws`, que escreve `t`/`f`:
+  o par 1 divergiu só por isso) —, campo a campo (`antes/regua-pagina-velha-producao.txt`); e, depois da expansão, o caminho
+  velho (4) e o novo (7) em SQL no mesmo minuto: ensaio `d9ed78f0…` = `d9ed78f0…` (n 5), produção `7713be2c…` = `7713be2c…`
+  (n 14). A régua pela página NOVA é medida depois do deploy (`RELATORIO-F69.md`).
 - **(iv) O `revoke` de EXECUTE de `service_role` no `handle_new_user`** (as três exigências do RUNBOOK: `revoke all … from
   public, anon, authenticated, service_role`), e o rollback que NÃO o devolve. *Motivo:* numa função de gatilho o EXECUTE de
   `service_role` não tem uso (ela só roda como gatilho), e no CI ele nunca existiu — o catálogo de antes da `0218` é o que o
   ensaio de rollback compara. (O `F69-desfaz.sql` repõe só o `revoke … from public, anon, authenticated` da `0057`.) **Corrigido na revisão adversarial, item (e):** em produção e no ensaio o `service_role` TINHA o EXECUTE (privilégio padrão do esquema), e o rollback agora o devolve.
 - **(v) O teto do injetor 205 → 212** (o plano dizia 213): **sai** a `f62-handle-new-user-sem-membership` — a contração tornou o
   estado certo o que ela cobrava (o gatilho criando a membership era o desvio; agora é o contrário) — e **entram 8** mutações da
-  fase. 205 − 1 + 8 = 212 (depois, na revisão adversarial, +5 = 217: item (f)). Detectadas: ⟨Frente G⟩.
+  fase. 205 − 1 + 8 = 212 (depois, na revisão adversarial, +5 = 217: item (f)). Detectadas: **217/217** no CI do SHA congelado
+  `2b5d658f` (run 46663913433, 01/12 14:08–14:14 UTC) e na mesa PGlite.
 - **(vi) O auto-cadastro está LIGADO nos dois projetos** (`GET /auth/v1/settings`, 01/12/2026: `disable_signup: false`,
   `mailer_autoconfirm: false`, provedor `email`). Hoje um cadastro público com e-mail de domínio aceito, depois de confirmado,
   nasce operador ativo da WAP; depois da contração nasce só com o perfil e não lê nada. **Pendência do Johnny:** desligar "Allow
@@ -14806,8 +14811,14 @@ data · contexto · escolha · motivo. Os consertos já estão na árvore; detal
   entrou" e "arquivada" de conta de OUTRA empresa a um admin de empresa que não aceita o domínio dela — aceito pelo texto da
   ordem (ADR-002 §22.2.6); o app agora recusa o domínio primeiro. *Motivo:* corrigir exige a empresa da sessão (F70).
 
-**O fechamento.** ⟨Frente G⟩ — o SHA de código congelado; o CI do SHA (arquivos e casos do vitest, roteiros e asserções, o injetor
-em N de 217, `db:types:diff`); o apply da expansão no ensaio e em produção (horas, o `md5` de cada `prosrc` e comentário = o
-arquivo, a paridade do catálogo); o merge e o deploy (`/api/saude` com `1.78.0`); a régua da lista de usuários depois; o conta a
-conta depois; o smoke e o conferidor; a janela da contração remedida e o apply da `0223` nos dois bancos; a Parte B. O relatório:
+**O fechamento (Frente G, 01/12/2026).** SHA de código congelado **`2b5d658f`**; o CI dele verde (`verificar` + `banco-sem-docker`:
+71 roteiros, 1509 asserções, o injetor 217/217, `db:types:diff` 40/370/121; vitest 9376 casos, lint, typecheck, build, contraste,
+`verificar:actions`). A expansão `0218`–`0222` no ENSAIO (11:20–11:24 -03) e em PRODUÇÃO (11:29–11:32 -03), migration a migration,
+cada `prosrc` e comentário = o do arquivo, a paridade do catálogo fechada (funções `15aab129…`, policies `4b479600…` nos dois); as
+61 policies fora de `profiles` e as funções fora da fase byte a byte. Depois da expansão: o conta a conta (ensaio 5 contas,
+produção 14, divergência 0, o histograma igual ao de antes; a sabotada acusa 1); a prova viva no ensaio (`instrumentos.sql` (8));
+as leituras de conta em produção ((9): 14 contas); o smoke 115 OK · 0 falha; o conferidor de produção 273 pontos · 0 recusadas ·
+0 reprovados (o do ensaio: 0 recusadas, e os 2 pontos de admin recusam a persona consulta — a persona admin do ensaio está
+desativada, a guarda funcionando); os advisors só o declarado (rls_enabled_no_policy 8, authenticated 49); as 13 checagens na
+linha travada; a régua igual pelos dois caminhos. O merge, o deploy, a régua pela página nova, a contração e a Parte B:
 `RELATORIO-F69.md`.

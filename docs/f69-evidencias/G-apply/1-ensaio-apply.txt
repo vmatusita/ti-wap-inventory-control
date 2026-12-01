@@ -1,0 +1,89 @@
+F69 — o APPLY da EXPANSÃO no ENSAIO (sgmvldiizsrjbxzzpmhh), pelo apply_migration do MCP, migration a migration (01/12/2026)
+Só catálogo, contagem, configuração e hash. O texto de cada chamada é o do arquivo (LF); a exatidão se prova pelo md5 de
+cada prosrc e comentário contra docs/f69-evidencias/md5-esperado.txt (do arquivo, conferido na mesa).
+
+O "ANTES" REFEITO, logo antes (11:19–11:20 -03) — instrumentos.sql (1)–(4):
+  funções 125 · secdef 74 · fn_md5 9500b2f51b9497bd8a88c73509fe5eea · sem o handle 202bea959a1f2f6b331e037f0dbcef8f
+  anon: só as 2 portas · policies 62 · cee318f577345f75dc06b99874b8a867 · fora de profiles d8fb09cdc2bd3ff8c6bb041b4ddaa5cb
+  handle_new_user 6d766504686456ce57926bcbd165dc7c · search_path=public · profiles/leitura 8c3b2187de6e72e4b10532f27f0b3d1b
+  gatilhos de auth.users: trg_on_auth_user_created:O · ledger 214 · 20261130165036 · PG 17.11
+  identidades: empresas 1 · perfis 5 (0 arquivados) · contas 5 · banidas agora 1 · nunca entraram 1 · memberships 5 ·
+               2+ empresas 0 · sem membership 0 · admin 1 (+2 inativos) · operador 1 · consulta 1 · plataforma 0 · vínculos 5
+  13 checagens: operador_sem_filial 1, as outras 12 em 0 · senhas scrypt 1 · bcrypt 1 · ativas 0 · revogadas 2
+  trilha: convite_gerado 0 · eventos_admin 11
+  régua (4): n 5 · d9ed78f0af7e0fa6ca3057b98933aa90 · com vínculos 04c015684082605b03d80457a9fca26c
+  → tudo IGUAL ao "antes" da manhã (antes/catalogo-e-contagens.txt).
+
+O APPLY, migration a migration
+  0218 empresa_dominios (ledger 20261201112047, 11:20 -03) → success
+       email_casa_dominio prosrc 36f2d942f0d2680e8f355388abaf8a64 · comentário 21fa36c22f00b25153e84a2c92e55c90 (= arquivo)
+       INVOKER · immutable · search_path="" · EXECUTE anon/authenticated/service_role/public 0/0/0/0
+       empresa_dominios: RLS ligada (sem force) · 0 policy · 0 gatilho · restrições pkey, fkey, forma, dominio_tamanho ·
+       3 linhas, as 3 da legada
+       funções 126 · as de FORA da fase 202bea959a1f2f6b331e037f0dbcef8f (= antes) · policies 62 · fora de profiles
+       d8fb09cdc2bd3ff8c6bb041b4ddaa5cb (= antes) · handle_new_user ainda 6d766504… (o da 0153) · ledger 215
+  0219 contas_por_empresa (ledger 20261201112155, 11:21 -03) → success
+       conta_por_email          c11c9e6a01b2dd07e69b57c2f799f0d1 · coment. b45a32be55c4f5bbc227bc9179d74dfa (= arquivo)
+       contas_da_empresa        234b744dd6c7639d02656294e64afef1 · coment. 9d674892767744453c01fba5ecaecfbf (= arquivo)
+       senhas_acesso_da_empresa f11aca016bf4ffa8a7ea852ab9838327 · coment. 24fa7c13951ea6122c2ea178e9a8222c (= arquivo)
+       as três: definer · stable · search_path="" · EXECUTE anon/authenticated/service_role/public 0/1/0/0
+       funções 129 · secdef 77 · fora da fase 202bea95… (= antes) · policies fora de profiles d8fb09cd… (= antes) · ledger 216
+       (o handle_new_user da 0153 tem EXECUTE para service_role no ensaio — x=0010: o privilégio padrão do esquema)
+  0220 vinculo_por_convite (ledger 20261201112300, 11:23 -03) → success
+       vincular_conta              3144da287ce14b9e28e9a825c5faedcc · coment. 429badd52a52b9407edf83f232f7b7cb (= arquivo) · volatile
+       definir_situacao_na_empresa 85c67bd5d7cbe26473c1e7733a403a0d · coment. 20484bb90f3a6e0f59e7ce57326ad5ae (= arquivo) · volatile
+       conferir_troca_de_email     084150bc5790d09e83b3bfca53f07517 · coment. 9764f0ae738faca0c025433d129ebe87 (= arquivo) · stable
+       as três: definer · search_path="" · EXECUTE 0/1/0/0 · funções 132 · secdef 80 · fora da fase 202bea95… · policies
+       fora de profiles d8fb09cd… · a de profiles ainda 8c3b2187… (a da 0187) · ledger 217
+  0221 leitura_de_perfis_por_colega (ledger 20261201112332, 11:23 -03) → success
+       perfis_de_colegas 214a77226c87de51dd7f8381cc4441a5 · coment. 4da3b01fc07cceed755c47641df1073c (= arquivo) · definer ·
+       stable · search_path="" · EXECUTE 0/1/0/0
+       profiles "leitura operador": (id = ANY (ARRAY( SELECT perfis_de_colegas() AS perfis_de_colegas))) · SELECT ·
+       {authenticated} · sem with check · md5 ab357c9b3cb1f0c29f44f62f125890d9
+       policies 62 · as 61 de fora d8fb09cdc2bd3ff8c6bb041b4ddaa5cb (= antes) · todas 4b47960002a1d5c030801e850a5af8e8 ·
+       funções 133 · secdef 81 · fora da fase 202bea95… · ledger 218
+  0222 handle_new_user_le_dominios (ledger 20261201112403, 11:24 -03) → success
+       handle_new_user 4ede2da0842433a5cb2327bdc2b4c92b (= arquivo 0222) · definer · search_path="" · EXECUTE 0/0/0/0 ·
+       sem ilike, sem domínio literal, lê empresa_dominios, AINDA cria a membership (a expansão)
+       gatilho de auth.users: trg_on_auth_user_created:O (intocado)
+       funções 133 · secdef 81 · todas 15aab129b55f9b64f491f8527e034fee · fora da fase 202bea95… (= antes) ·
+       anon: só as 2 portas · policies 62 · fora de profiles d8fb09cd… (= antes) · todas 4b479600… · ledger 219
+
+→ A EXPANSÃO no ensaio: 5 migrations, 5 success; cada prosrc e cada comentário = o do arquivo; nada fora da fase mudou.
+
+A PROVA VIVA NO ENSAIO (11:25–11:28 -03), depois do notify pgrst — só contagem e booleano
+  conta a conta f69-depois (scripts/perf/conta-a-conta.mjs, MCP, bloco que termina em raise exception):
+    5 contas · 5 perfis · histograma {"0":2,"5":3} · divergência leitura 0 · oráculos 0  (depois/conta-a-conta/ensaio-f69-depois.json)
+    = o histograma do "antes" {"0":2,"5":3} (as 2 inativas veem 0, antes e depois)
+  sabotada (o visto da 1ª conta +1): divergência 1 — o bloco sabe achar diferença (ensaio-f69-depois-sabotada.json)
+  instrumentos.sql (8), com as claims de um admin ATIVO do ensaio, numa transação que termina em raise exception:
+    F69_VIVA {"membership_da_conta_nova": 1, "dominio_de_fora": "Login restrito ", "contas_da_empresa": 6,
+              "busca": {"existe": true, "membro_aqui": true, "papel_aqui": "operador", "tem_outra_empresa": false,
+                        "dominio_aceito_aqui": true, "nunca_entrou": true},
+              "senhas": {"antigo": 1, "atual": 1},
+              "vinculo": {"tinha": true, "tem": true, "outra_empresa": false, "papel_gravado": "consulta"},
+              "desativar": {"tinha": true, "tem": false}}
+    → na expansão a conta nova (domínio aceito pela TABELA) nasce com a membership legada; o domínio de fora é recusado
+      pelo gatilho; a lista de contas tem os 5 membros + a nova; a busca acha a conta como membro desta empresa; o
+      vínculo aceita a "membership do gatilho" (nascida com o perfil, conta nova) e grava o cargo pedido; desativar o
+      ÚNICO vínculo ativo responde "não tem mais" (o app baniria). Nada ficou: a transação terminou em exceção.
+  os advisors de SEGURANÇA (14:25 UTC): ERROR 0 · INFO rls_enabled_no_policy 8 (+ empresa_dominios, a deny-all declarada) ·
+    WARN anon_security_definer_function_executable 2 (as 2 portas) · WARN authenticated_security_definer_function_executable
+    49 (42 + as 7 novas executáveis por authenticated: conta_por_email, contas_da_empresa, senhas_acesso_da_empresa,
+    vincular_conta, definir_situacao_na_empresa, conferir_troca_de_email, perfis_de_colegas — declaradas no PLAN §10) ·
+    WARN auth_leaked_password_protection 1 (o de sempre) → nada que não esteja declarado
+  as 13 checagens (11:26): operador_sem_filial 1, as outras 12 em 0 (= antes) · memberships 5 · perfis 5 · contas 5 ·
+    empresa_dominios 3 (a prova viva não deixou nada)
+  a régua pelo caminho NOVO, em SQL — instrumentos.sql (7b): contas_da_empresa(legada) com as claims de um admin ATIVO
+    (o ensaio não tem conta de plataforma), transação que termina em raise exception (11:26:58):
+    n 5 · d9ed78f0af7e0fa6ca3057b98933aa90 · com vínculos 04c015684082605b03d80457a9fca26c  = o caminho VELHO de antes (4)
+  o conferidor de formas (scripts/formas/conferir.mts --alvo=ensaio, persona padrão seed.consulta; HEAD 2b5d658f):
+    249 pontos · 88224 linhas · 0 RECUSADAS · 3 "reprovados", todos explicados:
+      admin.senhas-acesso e admin.contas-da-empresa → 42501 (HTTP 403): as leituras da F69 são SÓ de administrador e a
+        persona do ensaio é consulta — a recusa é a guarda funcionando (antes, senhas_acesso deny-all devolvia 0 linha
+        sem erro). A persona admin do ensaio (seed.admin) está DESATIVADA e a senha do seed não confere (medido: login
+        400 invalid_credentials; existe = true, cargo admin_inativo, por booleano); reativá-la seria escrita de identidade
+        + API administrativa do Auth no ensaio, fora da ordem. As duas formas são exercidas em PRODUÇÃO (a conta do smoke
+        é admin) e pela régua (7b) e pela prova viva (8) acima.
+      itens.saldo-colaborador → "nenhuma célula" (o ensaio não tem colaborador para chamar) — o mesmo desde a F65.
+    (conferidor-ensaio-depois.json)

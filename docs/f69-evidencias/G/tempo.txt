@@ -1,0 +1,7 @@
+F69 — a tabela de tempo da Frente G (o horário do comando date, -03)
+passo 1 (versão 1.78.0): commit f8a8a50c, 01/12 10:06
+passo 2 (revisão adversarial): workflow 4 lentes + céticos ~10:20–10:50; correções commitadas 10:33 e 11:06
+passo 3 (SHA de código congelado candidato 2b5d658f — o último que toca src/scripts/supabase é 2b5d658f, que também traz scripts/f69): 01/12 11:08:31
+passo 4 (CI verde sobre 2b5d658f: verificar + banco-sem-docker, 217/217, 1509 asserções): 14:14:56 UTC = 11:14:56 -03
+passo 5 (ENSAIO: antes refeito 11:19 · 0218–0222 11:20–11:24 · prova viva, advisors, checagens, régua, conferidor até 11:30): 11:28:11
+passo 6 (PRODUÇÃO: antes refeito 11:28 · 0218–0222 11:29–11:32 · conta a conta, (9), smoke, conferidor, advisors, checagens, régua até 11:38): 11:38:22

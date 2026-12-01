@@ -11,8 +11,11 @@ PRÓPRIA conta do smoke, por isso cada par é medido em sequência imediata.
 
   par  página (13:5x UTC)                                          SQL (4) logo depois
   1    n 14 · regua 6df4d2514ffc6dec5f49af6890b06a38 (13:57:17)    n 14 · regua 351943f65506c871a8c2fb2cf2354970 (13:57:26)
-       → DIFERENTES. Sem os parciais não dá para dizer qual campo; o par seguinte, com os parciais, bateu inteiro.
-         Registrado como medido; a hipótese (não provada) é um último acesso que mudou nos 9 s entre as duas leituras.
+       → DIFERENTES — e EXPLICADO depois (11:29, medido): o SQL deste par era o (4) LITERAL, que monta a tupla com
+         concat_ws sobre colunas booleanas, e o Postgres as escreve "t"/"f" (select concat_ws('|', true, false) →
+         "t|f"); a página (o TS) escreve "true"/"false". Os pares 2 e 3 usaram o (4) com as booleanas em ::text
+         (instrumentos.sql (4t)) — a MESMA leitura, a mesma ordem, só a grafia do booleano — e bateram campo a campo.
+         O (4) e o (7) (os dois em SQL, "t"/"f") seguem comparáveis entre si; o TS compara com o (4t).
   2    --parcial (13:58:07)                                        (logo depois)
        k1 id                 bba85df8b6c242bb305141b83cad3caa       bba85df8b6c242bb305141b83cad3caa
        k2 +cargo             2265ccde73c4239455d9258e7c7403f2       2265ccde73c4239455d9258e7c7403f2
@@ -27,7 +30,7 @@ PRÓPRIA conta do smoke, por isso cada par é medido em sequência imediata.
        com vínculos          94cb5debd17e3b49352a09318be89211       94cb5debd17e3b49352a09318be89211
        (k1–k4 iguais aos do par 2; só o último acesso da conta do smoke mudou, pelo login deste par)
 
-→ Nos pares 2 e 3 a página do caminho VELHO (listUsers, código de produção) e o instrumento SQL (4) dão o MESMO md5 em
-  todos os campos, inclusive com vínculos: o SQL (4) É o caminho velho, provado no ambiente real. Depois do deploy, a
+→ Nos pares 2 e 3 a página do caminho VELHO (listUsers, código de produção) e o instrumento SQL (4t) dão o MESMO md5 em
+  todos os campos, inclusive com vínculos: o SQL (4)/(4t) É o caminho velho, provado no ambiente real. Depois do deploy, a
   mesma página (o caminho NOVO) se mede pelo mesmo script e se compara com o SQL (4) e o (7) no mesmo minuto
   (docs/f69-evidencias/depois/).
