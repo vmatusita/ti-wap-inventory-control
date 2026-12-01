@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.previa.json",
+  "compilerOptions": {
+    "paths": {
+      "@/lib/queries/admin": ["./duble-queries-admin-f69.ts"],
+      "@/*": ["../../src/*"],
+      "server-only": ["./vazio-servidor.ts"]
+    }
+  }
+}
