@@ -131,7 +131,12 @@ declare
   -- do CI EMULADA, `regexp_replace(x,'[^A-Za-z0-9]','','g'), x`), que reproduz `1b1de60c…` na cadeia até a 0212:
   -- `18b536e3…`, IGUAL na cadeia até a 0212 com a exclusão nova e na cadeia com a F68B inteira (a F68B não tocou nenhuma
   -- das 46) — docs/f68b-evidencias/. O CI confirma.
-  k_funcoes_pre_0165 constant text := '18b536e3293b94f293b6cd376ffba4c1';
+  -- F69 (01/12/2026): o conjunto encolhe em UMA — `handle_new_user` (0153), que a F69 recria (0222 e 0223) — e não ganha
+  -- nada (as oito funções novas da 0218–0221 nunca estiveram nele). A constante de antes, `18b536e3…` (46), dá lugar à do
+  -- conjunto sem ela (45), MEDIDA NO CI na cadeia inteira (run 46654212519, o primeiro push da F69, job banco-sem-docker:
+  -- `04ec3c22…`). Mesmo fato das fases anteriores: um subconjunto de um conjunto igual é igual — e a mesa PGlite dá o MESMO
+  -- md5 com e sem a F69 para as 45 (ead421b8…, a ordem da mesa), a prova de que a F69 não tocou nenhuma delas.
+  k_funcoes_pre_0165 constant text := '04ec3c22f3efdfd289a9f2711f74d700';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
 begin
