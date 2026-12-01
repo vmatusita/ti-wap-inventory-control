@@ -40,6 +40,11 @@ grant usage on schema auth to anon, authenticated, service_role;
 -- conflito_filiais.sql:121, dev_destrutivo.sql:196, f36_detentor.sql:77,
 -- f37_colaboradores_tipos.sql:103, f38_itens_com_ativo.sql:132, f41_regularizacao.sql:117,
 -- reabrir_pendencia_item.sql:64, transferencia_item.sql:94). Tirar qualquer uma quebra o insert.
+--
+-- F69 (01/12/2026): `last_sign_in_at` e `banned_until` entram porque as leituras de conta por empresa
+-- (`contas_da_empresa`, `conta_por_email`, `vincular_conta` — migrations 0219/0220) leem as duas dentro
+-- do banco, no lugar do `auth.admin.listUsers` que a tela de usuários enumerava. São colunas do GoTrue
+-- (`internal/models/user.go`), com o mesmo tipo do ambiente gerenciado (timestamptz, anuláveis).
 create table if not exists auth.users (
   instance_id        uuid,
   id                 uuid        not null primary key,
@@ -50,7 +55,9 @@ create table if not exists auth.users (
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb,
   created_at         timestamptz,
-  updated_at         timestamptz
+  updated_at         timestamptz,
+  last_sign_in_at    timestamptz,
+  banned_until       timestamptz
 );
 
 -- ---------------------------------------------------------------------------
