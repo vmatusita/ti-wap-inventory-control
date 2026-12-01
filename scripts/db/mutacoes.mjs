@@ -2726,22 +2726,6 @@ const F62_CARGO = [
     prova: provaMarca('public.membros_guarda_dev()'),
   },
   {
-    id: 'f62-handle-new-user-sem-membership',
-    roteiro: 'isolamento_tenant.sql',
-    classe: 'efeito-colateral-perdido',
-    derruba: ['9l'],
-    porque:
-      'A conta nova deixa de nascer com a membership na empresa legada: o convite cria a pessoa, papel_atual() devolve NULL, e ela não entra — nem lê nada — até alguém plantar a linha à mão. É o defeito silencioso de todo convite feito depois da F62 (sabotagem J).',
-    sql: mutarFuncao(
-      'public.handle_new_user()',
-      `  insert into public.membros (empresa_id, profile_id)
-  values (public.empresa_legada(), new.id);`,
-      `  ${MARCA}`,
-      'f62-handle-new-user-sem-membership',
-    ),
-    prova: provaMarca('public.handle_new_user()'),
-  },
-  {
     id: 'f62-definir-papel-grava-a-coluna-congelada',
     roteiro: 'cargo_dev.sql',
     classe: 'fonte-congelada',
@@ -4332,6 +4316,149 @@ const F68B_AO_VIVO = [
   },
 ]
 
+// =============================================================================
+// F69 (01/12/2026) — a identidade e a governança de contas POR EMPRESA (PLAN-F69, decisão 16).
+// Uma mutação por classe de trava desta fase que nenhum teste de mesa derruba: o banco é quem decide o domínio da
+// empresa, a busca sem vazar, o "tem vínculo ativo" do ban, a leitura de perfis por colega e a contração do gatilho.
+// Cada uma medida DETECTADA na mesa PGlite antes do push (docs/f69-evidencias/E-mutacoes/).
+const F69_IDENTIDADE = [
+  {
+    id: 'f69-contracao-desfeita',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'efeito-colateral-de-volta',
+    derruba: ['I24'],
+    porque:
+      'O gatilho de conta nova volta a criar a membership na empresa legada (a contração desfeita, sabotagem D). Um convite da empresa B criaria a conta como operador da WAP, e um cadastro público com domínio aceito nasceria operador ativo da WAP, lendo o acervo.',
+    sql: mutarFuncao(
+      'public.handle_new_user()',
+      `  -- o vínculo com a empresa (a membership) nasce do CONVITE — vincular_conta (0220) —, nunca daqui
+  return new;`,
+      `  insert into public.membros (empresa_id, profile_id)  ${MARCA}
+  values (public.empresa_legada(), new.id);
+  return new;`,
+      'f69-contracao-desfeita',
+    ),
+    prova: provaMarca('public.handle_new_user()'),
+  },
+  {
+    id: 'f69-vinculo-pela-uniao-dos-dominios',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'escopo-de-empresa-perdido',
+    derruba: ['I9'],
+    porque:
+      'O vínculo passa a conferir o domínio pela UNIÃO das empresas, e não pela empresa do convite (sabotagem C): um e-mail aceito só pela empresa A vira membro da empresa B pelo convite de B.',
+    sql: mutarFuncaoSemReplace(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      `where d.empresa_id = p_empresa and public.email_casa_dominio(v_email, d.dominio)) then
+    raise exception 'O e-mail desta conta não é de um domínio aceito por esta empresa.'`,
+      `where true and public.email_casa_dominio(v_email, d.dominio)) then  ${MARCA}
+    raise exception 'O e-mail desta conta não é de um domínio aceito por esta empresa.'`,
+      'f69-vinculo-pela-uniao-dos-dominios',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f69-casamento-por-like',
+    roteiro: 'dominios_login.sql',
+    classe: 'curinga-no-casamento',
+    derruba: ['D3'],
+    porque:
+      'O casamento de domínio passa a ser um like com o domínio como padrão (sabotagem B): o _ e o % viram curinga, e um endereço passa a casar com um domínio que não é o dele.',
+    sql: mutarFuncaoSemReplace(
+      'public.email_casa_dominio(text, text)',
+      `       and right(lower(btrim(p_email)), char_length(p_dominio)) = lower(p_dominio)`,
+      `       and lower(btrim(p_email)) like '%' || lower(p_dominio)  ${MARCA}`,
+      'f69-casamento-por-like',
+    ),
+    prova: provaMarca('public.email_casa_dominio(text, text)'),
+  },
+  {
+    id: 'f69-busca-sem-guarda-de-empresa',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'guarda-de-empresa-perdida',
+    derruba: ['I6'],
+    porque:
+      'A busca por e-mail deixa de exigir o administrador DA EMPRESA informada: o admin de B pergunta pela empresa A e descobre quem é membro de A, com o cargo e a situação de lá.',
+    sql: mutarFuncaoSemReplace(
+      'public.conta_por_email(uuid, text)',
+      `  if not public.e_admin_na(p_empresa) then
+    raise exception 'Esta ação é restrita a administradores da empresa.' using errcode = '42501';
+  end if;
+  if v_email = ''`,
+      `  if false then  ${MARCA}
+    raise exception 'Esta ação é restrita a administradores da empresa.' using errcode = '42501';
+  end if;
+  if v_email = ''`,
+      'f69-busca-sem-guarda-de-empresa',
+    ),
+    prova: provaMarca('public.conta_por_email(uuid, text)'),
+  },
+  {
+    id: 'f69-busca-devolve-cargo-de-outra-empresa',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'divulgacao-alem-do-booleano',
+    derruba: ['I4'],
+    porque:
+      'A busca por e-mail de B lê a membership da conta em QUALQUER empresa (sabotagem I): para quem é só de A, ela devolve o cargo e a situação de A ao admin de B — mais do que o booleano "tem vínculo em outra empresa".',
+    sql: mutarFuncaoSemReplace(
+      'public.conta_por_email(uuid, text)',
+      `   where m.empresa_id = p_empresa and m.profile_id = v_id;`,
+      `   where m.profile_id = v_id;  ${MARCA}`,
+      'f69-busca-devolve-cargo-de-outra-empresa',
+    ),
+    prova: provaMarca('public.conta_por_email(uuid, text)'),
+  },
+  {
+    id: 'f69-tem-vinculo-ignora-situacao',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'ban-sem-resposta-certa',
+    derruba: ['I17'],
+    porque:
+      'O "ainda tem vínculo ativo" da desativação passa a contar a membership DESATIVADA: a conta que fica sem vínculo ativo em empresa nenhuma nunca é bloqueada no Auth, e quem saiu de todas as empresas continua logando.',
+    sql: mutarFuncaoSemReplace(
+      'public.definir_situacao_na_empresa(uuid, uuid, boolean)',
+      `                    where m.profile_id = p_alvo and m.ativo and p.excluido_em is null);
+  return query select v_tinha, v_tem;`,
+      `                    where m.profile_id = p_alvo and p.excluido_em is null);  ${MARCA}
+  return query select v_tinha, v_tem;`,
+      'f69-tem-vinculo-ignora-situacao',
+    ),
+    prova: provaMarca('public.definir_situacao_na_empresa(uuid, uuid, boolean)'),
+  },
+  {
+    id: 'f69-perfis-sem-recorte',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'leitura-sem-recorte',
+    derruba: ['I23'],
+    porque:
+      'O conjunto da leitura de perfis perde o recorte por colega (sabotagem H): quem é só da empresa B lê o nome de todo mundo da empresa A.',
+    sql: mutarFuncaoSemReplace(
+      'public.perfis_de_colegas()',
+      `   where m.empresa_id in (select public.empresas_do_membro())`,
+      `   where true  ${MARCA}`,
+      'f69-perfis-sem-recorte',
+    ),
+    prova: provaMarca('public.perfis_de_colegas()'),
+  },
+  {
+    id: 'f69-lista-de-contas-sem-empresa',
+    roteiro: 'identidade_por_empresa.sql',
+    classe: 'escopo-de-empresa-perdido',
+    derruba: ['I2'],
+    porque:
+      'A lista de contas da empresa perde o filtro de empresa: o admin de B passa a ver e-mail, último acesso e bloqueio de login de todo mundo de todas as empresas — a enumeração do Auth de volta, por dentro do banco.',
+    sql: mutarFuncaoSemReplace(
+      'public.contas_da_empresa(uuid)',
+      `     where m.empresa_id = p_empresa
+       and p.excluido_em is null;`,
+      `     where true  ${MARCA}
+       and p.excluido_em is null;`,
+      'f69-lista-de-contas-sem-empresa',
+    ),
+    prova: provaMarca('public.contas_da_empresa(uuid)'),
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -4361,6 +4488,7 @@ export const MUTACOES = [
   ...F67C_ESCRITA,
   ...F68_PORTA_PUBLICA,
   ...F68B_AO_VIVO,
+  ...F69_IDENTIDADE,
 ]
 
 /**
