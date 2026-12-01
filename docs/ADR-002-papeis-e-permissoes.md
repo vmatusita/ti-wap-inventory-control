@@ -758,7 +758,7 @@ peças, devolve `dados` ao corpo da `0212`, derruba as auxiliares) e só então 
 ## 22. Emenda — A identidade por empresa: o que é da conta e o que é da empresa (F69 — 01/12/2026)
 
 Status: **Aceita** (execução: `docs/prompts/F69-identidade-e-governanca-por-empresa-ultracode.md`; plano `docs/PLAN-F69.md`;
-regras R-ACC-163 a R-ACC-174 da `docs/MATRIZ-REGRAS.md`; decisões 01/12-1, 01/12-2 e 01/12-3 do Johnny). Emenda aos §13 a
+regras R-ACC-163 a R-ACC-178 da `docs/MATRIZ-REGRAS.md`; decisões 01/12-1, 01/12-2 e 01/12-3 do Johnny). Emenda aos §13 a
 §18: o cargo já era POR EMPRESA (`membros`) e as RPCs de conta já recebiam `p_empresa` (F67); faltava a PORTA de entrada de
 gente — o domínio de login, o convite, o link de acesso, o bloqueio de login — e a leitura de perfis.
 
@@ -812,6 +812,21 @@ empresa B mexer na conta de alguém da A: o link de B assume a senha de quem é 
    o Auth sabe (e-mail, último acesso, bloqueio) vem de uma função do banco que junta `auth.users` com os membros DA empresa.
    `fronteira-admin.test.ts` é allow-list desde o nascimento.
 
+10. **Emendas da revisão adversarial (01/12/2026).**
+    - **A conta da plataforma, no banco.** `vincular_conta` recusa (42501) a conta da plataforma a quem não é plataforma. A
+      regra "só a plataforma vincula a plataforma" vivia só no app; agora o Postgres a impõe (a UI é a 2ª linha).
+    - **A janela tem regra de nascimento.** A "membership do gatilho" só é aceita se nasceu na MESMA transação do perfil
+      (`membros.created_at = profiles.created_at`), além de operador, ativa, sem filial, conta que nunca entrou e com menos de 10
+      minutos. Depois da contração (`0223`) nenhuma membership nasce assim: a exceção se extingue sozinha.
+    - **`tem_outra_empresa` sob a trava.** `vincular_conta` devolve `(tinha_vinculo_ativo, tem_vinculo_ativo,
+      tem_outra_empresa)` lidos sob a trava por conta; o app não gera o link de recuperação quando `tem_outra_empresa` (fecha o
+      TOCTOU entre a busca e o link). O booleano continua sem dizer QUAL empresa.
+    - **`ativo_em_outra_empresa`.** `contas_da_empresa` devolve esse booleano (nunca qual): a tela de usuários distingue "login
+      ainda permitido porque a conta está ativa em outra empresa" (esperado, regra 01/12-2) de "o ban falhou" (erro).
+    - **Resíduo aceito: a corrida do Auth.** A corrida de ban/desban entre duas empresas agindo na MESMA conta ao mesmo tempo é
+      ordenada, para as leituras do banco, pela trava advisory, mas não para as chamadas ao Auth feitas depois do commit.
+      Inalcançável enquanto `empresaDaOperacao()` for sempre a WAP. **Destino: F70.**
+
 ### 22.3 Como funciona por baixo
 
 - `0218` `empresa_dominios` + `email_casa_dominio`; `0219` `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa`;
@@ -819,10 +834,10 @@ empresa B mexer na conta de alguém da A: o link de B assume a senha de quem é 
   `0222`/`0223` o gatilho. Todas as novas com `security definer` (menos `email_casa_dominio`, invoker, sem EXECUTE a ninguém),
   `search_path = ''`, `revoke all … from public, anon, authenticated, service_role` + `grant execute … to authenticated`.
 - **A trava por conta.** `vincular_conta` e `definir_situacao_na_empresa` tomam `pg_advisory_xact_lock(hashtext('conta_vinculos'),
-  hashtext(alvo))` antes de ler o "tinha": duas empresas desativando a mesma conta ao mesmo tempo, a segunda espera e vê a
+  hashtext(alvo))` antes de ler o "tinha" (e o "tem" e o `tem_outra_empresa`): duas empresas desativando a mesma conta ao mesmo tempo, a segunda espera e vê a
   primeira — sem ela, cada uma leria o vínculo da outra ainda ativo e nenhuma baniria.
 - **A janela da expansão.** Entre a `0222` e a `0223`, o gatilho ainda cria a membership legada (operador, ativa, sem filial).
-  `vincular_conta` aceita essa "membership do gatilho" — de conta que nunca entrou e foi criada há menos de 10 minutos — e só ela;
+  `vincular_conta` aceita essa "membership do gatilho" — de conta que nunca entrou, foi criada há menos de 10 minutos e teve a membership nascida com o perfil — e só ela;
   qualquer outra membership existente é recusada (23505). Não há porta para "reconvidar" quem já é membro: as travas de
   autoproteção moram em "Editar".
 - **O app.** `convite.ts` decide o caminho do convite e do "Gerar novo link de acesso" a partir da resposta; `conta-compartilhada.ts`

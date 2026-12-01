@@ -2379,7 +2379,7 @@ deployment velho (Skew Protection, teto tratado como 12 h) ainda as chamaria.
 A F69 fez a porta de entrada de gente ser por empresa. Seis migrations: cinco ADITIVAS de EXPANSÃO (`0218`–`0222`: a tabela de
 domínios e a função de casamento, as três leituras de conta, o vínculo/a situação/a conferência da troca de e-mail, a policy
 de `profiles` por colega e o gatilho lendo a tabela) e uma de CONTRAÇÃO (`0223`: o gatilho cria só o perfil). As regras são as da
-emenda F69 de `docs/MATRIZ-REGRAS.md` (R-ACC-163 a R-ACC-174); o porquê, o ADR-002 §22; o desenho, as vinte decisões do
+emenda F69 de `docs/MATRIZ-REGRAS.md` (R-ACC-163 a R-ACC-178); o porquê, o ADR-002 §22; o desenho, as vinte decisões do
 `docs/PLAN-F69.md` §8. **Nenhuma exceção nova de `anon`**, nenhuma tabela nova além de `empresa_dominios` (deny-all). Funções de
 `public` 125 → 133; `security definer` 74 → 81; o advisor `authenticated_security_definer_function_executable` 42 → 49.
 
@@ -2402,6 +2402,9 @@ O domínio de login é DADO da empresa (`public.empresa_dominios`), não código
    trava lê as migrations e exige que EXISTA UMA SÓ que semeie `empresa_dominios` com `public.empresa_legada()`, com os mesmos
    domínios do TS: a migration de domínio de OUTRA empresa usa o id dela (nunca `empresa_legada()`); acrescentar um domínio à
    própria WAP quebra a trava de propósito — exige mexer no TS e na trava no mesmo commit, com a decisão em `DECISOES.md`.
+   **Resumo (revisão adversarial): domínio novo da WAP até a F70 = migration nova + o array `DOMINIOS_OPERADOR` + o D1 de
+   `supabase/tests/dominios_login.sql`** — a trava TS soma os seeds de TODAS as migrations para a empresa legada. O corpo do
+   `handle_new_user` não se mexe: é uma lista fechada de literais, sem `like`/`ilike`/`similar to`/`~`/`||`.
 5. **O gatilho aceita o domínio de ALGUMA empresa.** Acrescentar o domínio a uma empresa permite o cadastro de um e-mail dele
    no Auth; o vínculo só nasce pelo convite daquela empresa. Nada a mexer em `handle_new_user`.
 
@@ -2449,14 +2452,19 @@ deploy → janela → contrair):
      anterior serve (o que der primeiro no `list_deployments`);
    - **(c)** **nenhum convite em voo**: `eventos_admin` com `acao = 'convite_gerado'` nos últimos 30 minutos = 0 (só o número).
    Mais a régua da lista de usuários igual depois do deploy (a tupla `id|cargo|situação|banido|último acesso|md5(e-mail)`, o
-   caminho novo = o de antes) — o portão da contração.
+   caminho novo = o de antes) — o portão da contração. **A régua por página** (revisão adversarial): ANTES do deploy e DEPOIS dele,
+   o mesmo comando, `npx tsx --env-file=.env.local scripts/f69/regua-pagina-usuarios.mts`, lê a página REAL `/admin/usuarios` com
+   a sessão do smoke e calcula a tupla; o resultado se emparelha com o instrumento SQL (4) (`docs/f69-evidencias/instrumentos.sql`)
+   **no mesmo minuto** (o último acesso anda). O "antes" medido está em
+   `docs/f69-evidencias/antes/regua-pagina-velha-producao.txt` (pares 2 e 3 iguais ao SQL; o par 1 diferiu e está registrado
+   como medido). O valor do depois: medido na Frente G.
 4. **CONTRAÇÃO** (`0223`, `-- classe: ADITIVA` no cabeçalho, mas muda o comportamento de quem cria conta): ensaio e depois
    produção; o `prosrc` sem `insert into public.membros`. **Ela não é opcional**: sem ela, um convite da empresa B criaria a conta
    como operador da WAP, e um cadastro público (o auto-cadastro está LIGADO nos dois projetos — medido em 01/12/2026) nasceria
    operador ativo da WAP.
 5. **As três exigências do RUNBOOK numa função de gatilho:** `handle_new_user` fica `security definer`, `search_path = ''` e com
    `revoke all … from public, anon, authenticated, service_role` — o EXECUTE de `service_role` que a `0222` revoga não tem uso (a
-   função só roda como gatilho) e **não volta no rollback**.
+   função só roda como gatilho). O rollback o devolve quando o privilégio padrão do esquema o dá (ver "O rollback da F69").
 6. **`npm run db:lock`** em cada commit de migration; os catálogos (`catalogo_secdef.sql`, `definer_sem_tenant.sql`,
    `catalogo_policies.sql`, `integridade_tenant.sql` L4, `migrations-f38.test.ts`) no MESMO commit da migration que os move.
 
@@ -2471,7 +2479,16 @@ deploy → janela → contrair):
   `0187`, `drop function perfis_de_colegas`; (3) `0220` → `drop` das três; (4) `0219` → `drop` das três; (5) `0218` → `drop table
   empresa_dominios` (o seed sai junto), `drop function email_casa_dominio`. Idempotente nos DOIS estados (só a expansão;
   expansão + contração). **Não toca dado:** as memberships criadas por `vincular_conta` FICAM (vínculos reais, válidos também para
-  o app velho). O EXECUTE de `service_role` do gatilho não volta.
+  o app velho).
+- **A guarda de dado do rollback (revisão adversarial, 01/12/2026).** O arquivo **RECUSA** (`raise exception` antes de qualquer
+  efeito) se `empresa_dominios` tiver QUALQUER linha além do seed da WAP: o `drop table` as destruiria. Procedimento: (1)
+  **exporte as linhas extras por `SELECT`** (`empresa_id`, `dominio`, `created_at`, só as que não são as três da WAP) e guarde o
+  resultado no relatório da fase; (2) só então apague essas linhas — **só por uma decisão explícita e registrada** em
+  `DECISOES.md` (nunca "para o arquivo passar"); (3) rode o arquivo de novo. Para refazer o domínio depois do rollback, é a
+  receita (a) com uma migration nova.
+- **`service_role` no `handle_new_user`.** Medido em 01/12 em produção E ensaio: antes da `0222` o `service_role` tinha EXECUTE
+  nessa função (herdado do privilégio padrão do esquema; o CI não tem padrão). O arquivo o **devolve** quando o padrão do esquema
+  o dá, e não o devolve no CI — assim a impressão do catálogo volta à de antes da `0218` nos três ambientes.
 - **O `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql`** em todos os roteiros de rollback (`f62_rollback.sql` … `f68b_rollback.sql`),
   e a F69B, quando existir, antes dele.
 - **Só a contração:** reaplicar o corpo da `0222` (o `create or replace` com a membership legada) pelo `execute_sql`.

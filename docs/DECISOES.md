@@ -14715,10 +14715,10 @@ perfis ganha recorte e `queries/admin.ts` passa a ler só a empresa informada �
 - **(iv) O `revoke` de EXECUTE de `service_role` no `handle_new_user`** (as três exigências do RUNBOOK: `revoke all … from
   public, anon, authenticated, service_role`), e o rollback que NÃO o devolve. *Motivo:* numa função de gatilho o EXECUTE de
   `service_role` não tem uso (ela só roda como gatilho), e no CI ele nunca existiu — o catálogo de antes da `0218` é o que o
-  ensaio de rollback compara. (O `F69-desfaz.sql` repõe só o `revoke … from public, anon, authenticated` da `0057`.)
+  ensaio de rollback compara. (O `F69-desfaz.sql` repõe só o `revoke … from public, anon, authenticated` da `0057`.) **Corrigido na revisão adversarial, item (e):** em produção e no ensaio o `service_role` TINHA o EXECUTE (privilégio padrão do esquema), e o rollback agora o devolve.
 - **(v) O teto do injetor 205 → 212** (o plano dizia 213): **sai** a `f62-handle-new-user-sem-membership` — a contração tornou o
   estado certo o que ela cobrava (o gatilho criando a membership era o desvio; agora é o contrário) — e **entram 8** mutações da
-  fase. 205 − 1 + 8 = 212. Detectadas: ⟨Frente G⟩.
+  fase. 205 − 1 + 8 = 212 (depois, na revisão adversarial, +5 = 217: item (f)). Detectadas: ⟨Frente G⟩.
 - **(vi) O auto-cadastro está LIGADO nos dois projetos** (`GET /auth/v1/settings`, 01/12/2026: `disable_signup: false`,
   `mailer_autoconfirm: false`, provedor `email`). Hoje um cadastro público com e-mail de domínio aceito, depois de confirmado,
   nasce operador ativo da WAP; depois da contração nasce só com o perfil e não lê nada. **Pendência do Johnny:** desligar "Allow
@@ -14733,8 +14733,81 @@ formulário de convite lendo `empresa_dominios`, "tirar da empresa", a leitura d
 no lugar de `empresaDaOperacao()`, `v_estoque_atual` com a empresa); as frases do `CLAUDE.md` da raiz (F71); desligar o cadastro
 público (Johnny, antes da F73).
 
+**A revisão adversarial (01/12/2026)** — quatro lentes e os céticos leram a F69 contra o `PLAN-F69.md`. Cada decisão abaixo:
+data · contexto · escolha · motivo. Os consertos já estão na árvore; detalhe no `PLAN-F69.md` §13 e o contrato no `ADR-002` §22.
+
+- **(a) `vincular_conta` devolve `tem_outra_empresa`, lido sob a trava por conta.** 01/12 · a busca (`conta_por_email`) e o link
+  eram dois passos: entre eles a conta podia virar compartilhada (TOCTOU) e o link de recuperação, que define a senha da CONTA
+  inteira, sairia para conta de outra empresa. *Escolha:* o retorno passa a `(tinha_vinculo_ativo, tem_vinculo_ativo,
+  tem_outra_empresa)`, os três na mesma transação e sob a mesma trava; o app NÃO gera o link quando `tem_outra_empresa`.
+  *Motivo:* a decisão 01/12-1 não pode depender de uma leitura anterior à trava.
+- **(b) `vincular_conta` recusa (42501) a conta da PLATAFORMA a quem não é plataforma.** 01/12 · a regra "só a plataforma
+  vincula a plataforma" vivia só no app (`convite.ts`). *Escolha:* a regra vai para o banco (I13b: o admin de B é recusado, a
+  plataforma vincula). *Motivo:* regra crítica vive no Postgres; a UI é a 2ª linha (regra permanente do projeto).
+- **(c) A exceção da "membership do gatilho" exige que ela tenha nascido na MESMA transação do perfil.** 01/12 · a janela
+  aceitava qualquer membership de operador ativo, sem filial, de conta que nunca entrou e com menos de 10 minutos; depois da
+  contração essa exceção ficaria viva para sempre. *Escolha:* acrescenta-se `membros.created_at = profiles.created_at` (só o
+  gatilho faz os dois `now()` coincidirem). Depois da `0223` nenhuma membership nasce assim e a exceção morre sozinha. *Motivo:*
+  exceção temporária que se auto-extingue, sem migration a mais (E4–E6 provam os limites).
+- **(d) `contas_da_empresa` devolve `ativo_em_outra_empresa` (booleano, nunca qual).** 01/12 · pela regra 01/12-2 o login
+  continua permitido a quem foi desativado aqui e segue ativo em outra empresa; a tela de usuários mostrava isso como "ban
+  falhou". *Escolha:* a coluna nova deixa a tela dizer "login ainda permitido porque a conta está ativa em outra empresa"
+  (esperado, neutro) e reservar o erro ao ban que de fato falhou. *Motivo:* alarme falso treina o operador a ignorar o alarme
+  verdadeiro; o "qual empresa" continua sem sair.
+- **(e) `F69-desfaz.sql`: guarda de dado e restauração do `service_role`.** 01/12 · (1) o rollback derrubava
+  `empresa_dominios` mesmo com linha além do seed da WAP — *escolha:* RECUSA nesse caso (backup primeiro; RUNBOOK, Anexo F69);
+  (2) medido em 01/12 em produção E ensaio: `service_role` TINHA `EXECUTE` no `handle_new_user` antes da `0222` (herdado do
+  privilégio padrão do esquema; o CI não tem padrão) — *escolha:* o arquivo o devolve quando o padrão do esquema o dá, de modo
+  que o catálogo volta à impressão de antes da `0218` nos três ambientes. *Motivo:* **corrige a ata (iv)**, que dizia que o
+  rollback "NÃO o devolve"; a premissa ("no CI ele nunca existiu") valia só para o CI.
+- **(f) Mutação equivalente deixada de fora.** 01/12 · "remover a guarda dev de `vincular_conta`" foi medida NÃO detectada: I12
+  segue verde porque `definir_vinculos_usuario` → `exigir_gestao_de` recusa o alvo dev a quem não é dev (segunda linha de
+  defesa). *Escolha:* fora do injetor — mutação equivalente, não lacuna de teste. *Motivo:* um teto que conta mutação que nunca
+  vermelha mente. Entram 5 outras (conta da plataforma vinculada por admin comum; "tinha" ignorando a situação;
+  `tem_outra_empresa` forjado na busca; janela sem a regra do nascimento; perfis só de colegas ATIVOS): **teto 212 → 217**
+  (205 − 1 + 8 + 5), 217/217 detectadas na mesa (`docs/f69-evidencias/E-mutacoes/injetor-mesa-f69-revisao.txt`).
+- **(g) O corpo do `handle_new_user` é uma LISTA FECHADA de literais.** 01/12 · a regra antiga (sem `ilike`, sem `@dominio.tld`
+  contíguo) deixava o domínio voltar partido por `||` (`A-sabotagem/A-literal-por-regex.txt`: as duas metades vermelhas).
+  *Escolha:* o D0 e `dominios-sql.test.ts` aceitam só `'Login restrito …'`, `'nome'`, `'sobrenome'`, `''` e proíbem
+  `like`/`ilike`/`similar to`/`~`/`||`; a trava TS soma os seeds de TODAS as migrations para a empresa legada (acrescentar um
+  domínio à WAP até a F70 = migration nova + o array TS + o D1). *Motivo:* uma lista positiva fecha o que a negativa não
+  imagina.
+- **(h) `f69_rollback.sql`: rb1 descrita com honestidade e rb1b nova.** 01/12 · rb1 comparava com a cadeia até a `0217`
+  RECONSTRUÍDA no mesmo banco (a F68B sai e volta) — pega resíduo em objeto que a F68B recria, não é texto fixo. *Escolha:*
+  descrição corrigida; rb1b compara a policy "leitura operador" de `profiles` com o texto fixo da `0187`, nos dois estados.
+  `catalogo_policies` 6a-ter passa a exigir a forma exata `(id = ANY (ARRAY( SELECT perfis_de_colegas() AS perfis_de_colegas)))`,
+  sem `with_check`.
+- **(i) Travas de app endurecidas** (ban: ternário literal, 2º argumento de `decidirLoginNoAuth` do mapeador estrito
+  `respostaDeVinculos`, `'876000h'` só em `conta-compartilhada.ts`; link: chamadores de `gerarLinkDeRecuperacao` contados,
+  `generateLink` só `invite`/`recovery`, 1º argumento de `decidirConvite`/`decidirLinkDeAcesso` de `await contaPorEmail(`;
+  fronteira: `auth.admin` por desestruturação/alias/colchete, `createAdminClient` por alias/namespace, re-exportações,
+  allow-list de importadores, a cadeia `.eq('empresa_id', empresaId)` e o `empresaId` usado). Evidência: `E-sabotagem/`,
+  `F-sabotagem/`, `G-sabotagem/`. Comportamento do app: o `vincular-e-link` grava SEMPRE a trilha (cargo, filiais,
+  `login_no_auth`, `link_gerado`) mesmo com o link falhando; a origem é conferida antes de qualquer efeito; a recusa de domínio
+  vem antes de qualquer mensagem que revele estado de outra empresa; avisos de nova tentativa honestos; `listarSenhasAcesso`
+  lança no erro de RPC; P0001/22023 de `conta_por_email` mostram a mensagem do banco; o censo da trilha vai de 16 para 17
+  chamadas a `registrarEventoAdmin`.
+- **(j) A régua do caminho velho também por PÁGINA.** 01/12 · a régua do "antes" era só o instrumento SQL (4); o caminho velho
+  (a 1.77.0 com `listUsers`) não rodava no ensaio. *Escolha:* `scripts/f69/regua-pagina-usuarios.mts` lê a página REAL
+  `/admin/usuarios` em produção com a sessão do smoke e calcula a mesma tupla: igual ao SQL (4) em todos os campos nos pares 2 e
+  3; o par 1 diferiu e está registrado como medido (`docs/f69-evidencias/antes/regua-pagina-velha-producao.txt`). Depois do
+  deploy o mesmo script mede o caminho novo.
+- **(k) `listUsers` fica em `scripts/seed.ts` e `scripts/import/guard.ts`.** 01/12 · são ferramentas de dev e de carga, não o
+  sistema; o critério 8 e `fronteira-admin.test.ts` cobrem `src/`. *Escolha:* manter e registrar. *Motivo:* trocar a enumeração
+  por RPC nessas ferramentas é escopo de outra fase (regra 1).
+- **(l) `empresa_dominios` deny-all e sem `guarda_empresa` — o PLAN corrigido.** 01/12 · a ata (i) já registrara a mudança de
+  desenho, mas o `PLAN-F69.md` ainda dizia "policy + guarda" em três lugares (§5 `catalogo_policies`, §9 `0218`). *Escolha:*
+  o PLAN foi corrigido para o que o código faz (deny-all, `k_infra`/`k_sem_select`, advisor `rls_enabled_no_policy` 7 → 8);
+  também: `0223` é ADITIVA pela classe da migration (o plano a chamava DESTRUTIVA pelo comportamento), o teto 217 e o censo do
+  helper `vinculo_de_fixture` (3 roteiros + o operador de CI, não 35). *Motivo:* a hierarquia manda o banco sobre o plano.
+- **(m) Resíduos aceitos.** 01/12 · (1) a corrida de ban/desban entre duas empresas agindo na MESMA conta ao mesmo tempo é
+  ordenada, para as leituras do banco, pela trava advisory, mas NÃO para as chamadas ao Auth feitas depois do commit —
+  inalcançável enquanto `empresaDaOperacao()` for sempre a WAP; destino F70. (2) `conta_por_email` revela existência, "nunca
+  entrou" e "arquivada" de conta de OUTRA empresa a um admin de empresa que não aceita o domínio dela — aceito pelo texto da
+  ordem (ADR-002 §22.2.6); o app agora recusa o domínio primeiro. *Motivo:* corrigir exige a empresa da sessão (F70).
+
 **O fechamento.** ⟨Frente G⟩ — o SHA de código congelado; o CI do SHA (arquivos e casos do vitest, roteiros e asserções, o injetor
-em N de 212, `db:types:diff`); o apply da expansão no ensaio e em produção (horas, o `md5` de cada `prosrc` e comentário = o
+em N de 217, `db:types:diff`); o apply da expansão no ensaio e em produção (horas, o `md5` de cada `prosrc` e comentário = o
 arquivo, a paridade do catálogo); o merge e o deploy (`/api/saude` com `1.78.0`); a régua da lista de usuários depois; o conta a
 conta depois; o smoke e o conferidor; a janela da contração remedida e o apply da `0223` nos dois bancos; a Parte B. O relatório:
 `RELATORIO-F69.md`.

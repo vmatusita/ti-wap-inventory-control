@@ -1,0 +1,45 @@
+F69 — o md5 ESPERADO (do arquivo, LF) do prosrc e do comentário de cada função das migrations 0218–0223, para provar depois do
+apply pelo MCP que o corpo vivo é byte a byte o do arquivo (o que se cola na chamada pode ter divergido do disco).
+Gerado por: node scripts/f69/md5-esperado.mjs 0218 0219 0220 0221 0222 0223 (da raiz). Conferido na mesa PGlite (a cadeia inteira
+aplicada dos arquivos): os 10 prosrc e os 8 comentários batem (o handle_new_user não tem comentário: md5 do vazio).
+
+{
+ "0218:email_casa_dominio": {
+  "prosrc_md5": "36f2d942f0d2680e8f355388abaf8a64",
+  "comentario_md5": "21fa36c22f00b25153e84a2c92e55c90"
+ },
+ "0219:conta_por_email": {
+  "prosrc_md5": "c11c9e6a01b2dd07e69b57c2f799f0d1",
+  "comentario_md5": "b45a32be55c4f5bbc227bc9179d74dfa"
+ },
+ "0219:contas_da_empresa": {
+  "prosrc_md5": "234b744dd6c7639d02656294e64afef1",
+  "comentario_md5": "9d674892767744453c01fba5ecaecfbf"
+ },
+ "0219:senhas_acesso_da_empresa": {
+  "prosrc_md5": "f11aca016bf4ffa8a7ea852ab9838327",
+  "comentario_md5": "24fa7c13951ea6122c2ea178e9a8222c"
+ },
+ "0220:vincular_conta": {
+  "prosrc_md5": "3144da287ce14b9e28e9a825c5faedcc",
+  "comentario_md5": "429badd52a52b9407edf83f232f7b7cb"
+ },
+ "0220:definir_situacao_na_empresa": {
+  "prosrc_md5": "85c67bd5d7cbe26473c1e7733a403a0d",
+  "comentario_md5": "20484bb90f3a6e0f59e7ce57326ad5ae"
+ },
+ "0220:conferir_troca_de_email": {
+  "prosrc_md5": "084150bc5790d09e83b3bfca53f07517",
+  "comentario_md5": "9764f0ae738faca0c025433d129ebe87"
+ },
+ "0221:perfis_de_colegas": {
+  "prosrc_md5": "214a77226c87de51dd7f8381cc4441a5",
+  "comentario_md5": "4da3b01fc07cceed755c47641df1073c"
+ },
+ "0222:handle_new_user": {
+  "prosrc_md5": "4ede2da0842433a5cb2327bdc2b4c92b"
+ },
+ "0223:handle_new_user": {
+  "prosrc_md5": "7ce5dfe9f82a4e1f6c4156c0bc01f355"
+ }
+}

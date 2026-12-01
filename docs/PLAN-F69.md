@@ -115,21 +115,22 @@ plataforma); senão, o link de recuperação (aviso se desativada).
 
 | Trava | Hoje | Depois | Nasce |
 |---|---|---|---|
-| `src/lib/validators/dominios-sql.test.ts` (nova) | não existe; TS e SQL sem comparação | TS (`DOMINIOS_OPERADOR`) = o seed da `0218` (a WAP) e, no CI, = a tabela; a âncora é `create or replace function public.handle_new_user`; o corpo vigente (`corpo-vigente.mjs`) sem domínio literal nem `ilike` | vermelha (Frente B) |
-| asserção de catálogo do `handle_new_user` (em `dominios_login.sql`, D0) | não existe | o `prosrc` vivo não cita `@<algo>.<algo>` nem `ilike`, e cita `empresa_dominios` | vermelha |
-| `src/lib/queries/fronteira-admin.test.ts` (nova) | não existe | allow-list `.from` por client (7 sessão, 3 admin), RPCs (3), `auth.admin` nominal com motivo (admin.ts: 2 métodos; dev.ts: 2; o resto de `src/`: 0), `listUsers` em `src/` = 0, toda exportada com `empresaId: string` 1º e sem default | vermelha |
-| trava do link (`src/lib/auth/convite.test.ts` + leitura de fonte em `actions/admin.test.ts`) | não existe | todo `generateLink({ type: 'recovery'` está em `gerarLinkDeRecuperacao`, que recebe uma `DecisaoComLink` do módulo; os dois chamadores obtêm a decisão de `decidirConvite`/`decidirLinkDeAcesso` com a resposta do banco; resposta ausente → recusa | vermelha |
-| trava do ban (`src/lib/auth/conta-compartilhada.test.ts` + fonte) | o ban é incondicional (`:561`) | `ban_duration` só dentro de `aplicarLoginNoAuth`, que só recebe uma decisão de `decidirLoginNoAuth` (banir só sem vínculo ativo; desbanir só quem não tinha nenhum; resposta ausente → nada) | vermelha |
-| roteiro `supabase/tests/identidade_por_empresa.sql` (novo; decisão 15) | — | duas empresas fictícias: cargos diferentes, desativar em A não fecha B, admin de A não lista/lê/gere B, convite em B de conta de A vincula, link recusado, busca não revela o cargo em A, último admin por empresa, os três estados do gatilho | vermelho (as funções não existem) |
+| `src/lib/validators/dominios-sql.test.ts` (nova) | não existe; TS e SQL sem comparação | TS (`DOMINIOS_OPERADOR`) = a SOMA dos seeds de TODAS as migrations para a empresa legada (acrescentar domínio à WAP até a F70 = migration nova + o array TS + o D1 de `dominios_login.sql`) e, no CI, = a tabela; a âncora é `create or replace function public.handle_new_user`; o corpo vigente (`corpo-vigente.mjs`) é uma **LISTA FECHADA de literais** (`'Login restrito …'`, `'nome'`, `'sobrenome'`, `''`) e não tem `like`/`ilike`/`similar to`/`~`/`\|\|` | vermelha (Frente B); endurecida na revisão adversarial (a regra antiga — sem `ilike`, sem `@dominio.tld` contíguo — deixava o domínio voltar partido por `\|\|`: `A-sabotagem/A-literal-por-regex.txt`, as duas metades vermelhas) |
+| asserção de catálogo do `handle_new_user` (em `dominios_login.sql`, D0) | não existe | o `prosrc` vivo é a mesma lista fechada de literais, sem `like`/`ilike`/`similar to`/`~`/`\|\|`, e cita `empresa_dominios` | vermelha |
+| `src/lib/queries/fronteira-admin.test.ts` (nova) | não existe | allow-list `.from` por client (7 sessão, 3 admin), RPCs (3), `auth.admin` nominal com motivo (admin.ts: 2 métodos; dev.ts: 2; o resto de `src/`: 0) — também por desestruturação, alias e colchete —, `createAdminClient` por alias/namespace e re-exportações, allow-list de importadores de `queries/admin.ts`, a cadeia `.eq('empresa_id', empresaId)` e o `empresaId` USADO, `listUsers` em `src/` = 0, toda exportada com `empresaId: string` 1º e sem default | vermelha; endurecida na revisão (`G-sabotagem/G-fronteira.txt`) |
+| trava do link (`src/lib/auth/convite.test.ts` + leitura de fonte em `actions/admin.test.ts`) | não existe | todo `generateLink({ type: 'recovery'` está em `gerarLinkDeRecuperacao`, que recebe uma `DecisaoComLink` do módulo; os chamadores de `gerarLinkDeRecuperacao` são CONTADOS; `generateLink` só `invite`/`recovery`; o 1º argumento de `decidirConvite`/`decidirLinkDeAcesso` vem de `await contaPorEmail(`; resposta ausente → recusa | vermelha; endurecida na revisão (`E-sabotagem/E-link-resposta-forjada.txt`) |
+| trava do ban (`src/lib/auth/conta-compartilhada.test.ts` + fonte) | o ban é incondicional (`:561`) | `ban_duration` só dentro de `aplicarLoginNoAuth`, que só recebe uma decisão de `decidirLoginNoAuth` (banir só sem vínculo ativo; desbanir só quem não tinha nenhum; resposta ausente → nada); o mapeamento é um ternário LITERAL; o 2º argumento de `decidirLoginNoAuth` vem do mapeador estrito `respostaDeVinculos`; `'876000h'` proibido fora de `conta-compartilhada.ts` | vermelha; endurecida na revisão (`F-sabotagem/F-ban-ternario.txt`, `F-ban-resposta-forjada.txt`) |
+| roteiro `supabase/tests/identidade_por_empresa.sql` (novo; decisão 15) | — | duas empresas fictícias: cargos diferentes, desativar em A não fecha B, admin de A não lista/lê/gere B, convite em B de conta de A vincula, link recusado, busca não revela o cargo em A, último admin por empresa, os três estados do gatilho. **Revisão adversarial (36 asserções verdes na mesa PGlite):** I12 reescrita numa conta SEM membership (a antiga era vácua); I13 (perfil arquivado → P0002); I13b (conta da plataforma: admin de B recusado 42501, a plataforma vincula); I15 reescrita com e-mail que B aceita (a antiga parava na checagem de domínio); I11b (só vínculo INATIVO noutra empresa → `tinha = false`, `tem_outra_empresa = true`); I21 também prova que a plataforma lista as senhas de B onde não é membro; I22b (dev só de A não confere troca de e-mail em B → 42501); I25 (critério 9: toda coluna de autor com FK para `profiles` tem o autor como colega na empresa da linha — o catálogo inteiro — e, sob RLS, o admin de A lê o nome de todo autor da trilha, inclusive colega desativado e de perfil arquivado); E4–E6 (limites da janela: membership que não nasceu com o perfil, conta que já entrou, conta de mais de 10 minutos → 23505) | vermelho (as funções não existem) |
 | `dominios_login.sql` | 11 casos contra o gatilho | os 11 + domínio de outra empresa no vínculo + `_`/`%` não são curinga + a tabela (CHECK, seed) + D0 | estendido com a 0218/0222 |
 | `isolamento_tenant.sql` | — | perfis de B invisíveis a quem é só de A; busca e lista de B não devolvem nada de A além do booleano | estendido |
-| `catalogo_policies.sql` | `profiles` em `k_piso_legada` (6a-bis) | `profiles` sai de `k_piso_legada` para `k_piso_colegas` (6a-ter: a forma `id = any (array (select public.perfis_de_colegas()))`, sem piso, sem legada); `empresa_dominios` em `k_infra` com a policy por `empresas_de_admin`; `k_policies_public` +1 | mesmo commit da migration |
+| `catalogo_policies.sql` | `profiles` em `k_piso_legada` (6a-bis) | `profiles` sai de `k_piso_legada` para `k_piso_colegas` (6a-ter: a forma `id = any (array (select public.perfis_de_colegas()))`, sem piso, sem legada; a forma EXATA `(id = ANY (ARRAY( SELECT perfis_de_colegas() AS perfis_de_colegas)))`, sem `with_check`); `empresa_dominios` em `k_infra` e `k_sem_select`: **deny-all, sem policy e sem `guarda_empresa`** (decisão 1 — esta linha do plano dizia "policy por `empresas_de_admin`" e foi corrigida na revisão); `k_policies_public` fica em 62 | mesmo commit da migration |
 | `catalogo_secdef.sql` / `definer_sem_tenant.sql` | — | +7 nomes em `k_secdef`; as 6 com parâmetro em `k_escopo_ok` (chamam `e_admin_na`/`exigir_gestao_de`) | mesmo commit |
 | `integridade_tenant.sql` L4 | — | `handle_new_user` recriada entra no `not in` | mesmo commit |
-| `migrations-f38.test.ts` | — | `DA_F38` + `RECRIACOES_AUTORIZADAS` (`0222`, `0223`: `handle_new_user`) + `novas` (`email_casa_dominio`, invoker) | mesmo commit |
+| `migrations-f38.test.ts` | — | `DA_F38` + `RECRIACOES_AUTORIZADAS` com `0222` e `0223` (`handle_new_user`; já no código) + `novas` (`email_casa_dominio`, invoker) | mesmo commit |
 | `superficie-admin.test.ts` | 7 arquivos, motivos | os motivos de `queries/admin.ts` e `actions/admin.ts` reescritos (sem enumeração, sem `getUserById`) | mesmo commit |
 | catraca `empresa-legada-catraca.test.ts` | `queries/admin.ts` legada 5 | `queries/admin.ts` 0/0; os chamadores ganham `operacao` (destino F70) | mesmo commit |
-| injetor (`mutacoes.mjs`) | 205 | + as mutações da fase (decisão 16) | Frente E |
+| injetor (`mutacoes.mjs`) | 205 | + as mutações da fase (decisão 16); teto **217** (205 − 1 + 8 + 5 da revisão); 217/217 detectadas na mesa | Frente E; revisão |
+| `f69_rollback.sql` | — | rb1 compara o catálogo com a cadeia até a `0217` RECONSTRUÍDA no mesmo banco (pega resíduo em objeto que a F68B recria — não é comparação com texto fixo); rb1b compara a policy "leitura operador" de `profiles` com o TEXTO FIXO da `0187`, nos dois estados | revisão |
 
 ## 6. O que fica com a ficha e o que esta ordem muda
 
@@ -146,6 +147,7 @@ Depois da `0223`, `insert into auth.users` cria só o perfil. Tudo o que hoje co
 | Onde | Inserts | O que muda no commit da contração |
 |---|---|---|
 | **MEDIDO na mesa (Frente C/E):** dos 35 roteiros, só 4 dependiam de fato da membership do gatilho — `cargo_equivalencia`, `f62_rollback`, `integridade_alarme` (o helper) e `isolamento_tenant` (a 9l, que passou a afirmar o estado contraído) —, mais o operador de CI (12 roteiros acusavam "PRE-REQUISITO" só por causa dele). Os outros 31 criam a membership por `plantar_cargo` ou não precisam dela. | — | o helper só onde a suíte acusou (ata (ii)) |
+| **CENSO DO HELPER, MEDIDO (revisão, 01/12):** `vinculo_de_fixture` é usado em **3 roteiros** (`cargo_equivalencia`, `f62_rollback`, `integridade_alarme`) mais o operador de CI — não nos 35 da linha seguinte, que é o censo BRUTO de `insert into auth.users`. | — | — |
 | 35 roteiros de `supabase/tests/` (`cargo_dev` 4, `cargo_equivalencia` 2, `cargo_por_empresa` 1, `colaborador_estorno` 1, `colaborador_uso_efetivo` 1, `conflito_entre_empresas` 1, `conflito_filiais` 1, `dev_destrutivo` 1, `dominios_login` 1, `empresa_no_acervo` 1, `empresa_no_vocabulario` 1, `escrita_atomica_ativos_anotacao` 1, `escrita_por_empresa` 1, `f36_detentor` 1, `f37_colaboradores_tipos` 1, `f38_itens_com_ativo` 1, `f41_regularizacao` 1, `f60_recorte` 1, `f62_rollback` 1, `f68b_equivalencia` 2, `imutabilidade_tenant` 1, `integridade_alarme` 3, `integridade_tenant` 1, `isolamento_tenant` 4, `isolamento_viewer` 2, `kit_motivo_da_empresa` 1, `ledger_de_migracoes` 1, `papeis_rls` 1, `reabrir_pendencia_item` 1, `restauracao` 1, `storage_por_empresa` 1, `storage_termo` 1, `termo_bloqueado` 1, `transferencia_item` 1, `vocabulario_import` 1) | 46 | o helper `pg_temp.vinculo_de_fixture(p_conta uuid, p_empresa uuid default null)` em `_asserts.sql` cria a membership que o gatilho criava (empresa legada, operador, ativa) — chamado logo depois de cada `insert into auth.users` que espera a membership; `dominios_login.sql` não (ele testa o gatilho) |
 | `scripts/db/rodar-roteiros.sh:75-79` (`ci@wap.ind.br`) | 1 | + a membership na legada (`on conflict do nothing`) |
 | `scripts/seed.ts:1405-1452` | (`createUser`) | `update` da membership → `upsert` (empresa legada, cargo, situação) |
@@ -184,14 +186,19 @@ vínculo) e, dentro da própria transação, o estado da EXPANSÃO (o corpo da `
    (c) nenhum convite em voo: `eventos_admin` com `acao = 'convite_gerado'` nos últimos 30 minutos = 0 (só o número).
    Sem a contração, um convite da empresa B criaria a conta como operador da WAP: ela não é opcional.
 5. **O vínculo.** `public.vincular_conta(p_empresa uuid, p_alvo uuid, p_papel papel_usuario, p_filiais smallint[])`,
-   definer, sessão de quem convida → `table (tinha_vinculo_ativo boolean, tem_vinculo_ativo boolean)`. Confere: sessão;
-   empresa existe; `e_admin_na(p_empresa)`; o alvo não é quem chama; o cargo dev só com `e_dev_na(p_empresa)`; a trava
+   definer, sessão de quem convida → `table (tinha_vinculo_ativo boolean, tem_vinculo_ativo boolean, tem_outra_empresa boolean)` — os três lidos SOB a trava
+   por conta (revisão 01/12: o app NÃO gera o link de recuperação quando `tem_outra_empresa`, fechando o TOCTOU entre a
+   busca e o link). Confere: sessão;
+   empresa existe; `e_admin_na(p_empresa)`; o alvo não é quem chama; o cargo dev só com `e_dev_na(p_empresa)`; **a conta da
+   PLATAFORMA só é vinculada pela plataforma (42501 — a regra vivia só no app; revisão)**; a trava
    por conta (`pg_advisory_xact_lock(hashtext('conta_vinculos'), hashtext(alvo))`); a conta existe em `auth.users` e o
    perfil existe e não está arquivado; o e-mail casa com um domínio DESTA empresa (22023); as filiais são da empresa
    (42501). Cria a membership (janela `estoque.gestao_usuarios`, como as RPCs da `0189`) e os vínculos por
    `definir_vinculos_usuario` (a mesma regra de hoje). **O caso da janela da expansão:** se já existe membership nesta
    empresa, só é aceita a "membership do gatilho" — operador, ativa, sem vínculo de filial, de uma conta que NUNCA
-   entrou e foi criada há menos de 10 minutos —, que recebe o cargo por `definir_papel_usuario`; qualquer outra
+   entrou, criada há menos de 10 minutos **e cuja membership nasceu na MESMA transação do perfil
+   (`membros.created_at = profiles.created_at`; revisão — depois da contração `0223` nenhuma membership nasce assim, e a
+   exceção morre sozinha; antes ela vivia para sempre)** —, que recebe o cargo por `definir_papel_usuario`; qualquer outra
    membership existente é recusada (23505 "Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais,
    use Editar.") — sem porta para "reconvidar" quem já é membro (as travas de autoproteção vivem em `editarUsuario`).
    A trilha é gravada pelo app com a empresa ALVO (`empresaDaOperacao()`), `convite_gerado` com `detalhe.sem_link`
@@ -206,7 +213,9 @@ vínculo) e, dentro da própria transação, o estado da EXPANSÃO (o corpo da `
    `papel_aqui`/`ativo_aqui` são SÓ desta empresa. `alvo_plataforma` é o papel global da conta (o Johnny) — divulgação
    mínima escrita no `ADR-002` §22.
 8. **A lista de usuários sem `listUsers`.** `public.contas_da_empresa(p_empresa uuid)`, definer, guarda
-   `e_admin_na(p_empresa)` (42501) → `table (id, email, ultimo_acesso, banido)` dos membros (qualquer situação, perfil não
+   `e_admin_na(p_empresa)` (42501) → `table (id, email, ultimo_acesso, banido, ativo_em_outra_empresa)` (o último é booleano, nunca QUAL empresa — revisão: a tela
+   distingue "login ainda permitido porque a conta está ativa em outra empresa", esperado pela regra 01/12-2, de "o ban
+   falhou", erro) dos membros (qualquer situação, perfil não
    arquivado) da empresa — uma leitura pontual de `auth.users` por junção, sem enumerar o projeto. A alternativa
    (`getUserById` por membro) custa N chamadas HTTP ao Auth por carregamento e continua dependendo do GoTrue (o do ensaio
    está quebrado); medida e descartada (§10). O aviso "Auth não respondeu" vira o aviso de a leitura das contas falhar,
@@ -256,7 +265,12 @@ vínculo) e, dentro da própria transação, o estado da EXPANSÃO (o corpo da `
     o "tem vínculo ativo" ignorando a situação; a policy de `profiles` sem o recorte (piso de volta); o casamento por
     `like`; a lista de contas sem o filtro de empresa. **Teto 205 → 212** (sai a `f62-handle-new-user-sem-membership`,
     que a contração tornou o estado certo; entram 8 — ata (v)). Todas medidas DETECTADAS na mesa
-    (`docs/f69-evidencias/E-mutacoes/`).
+    (`docs/f69-evidencias/E-mutacoes/`). **Revisão adversarial: teto 212 → 217 (205 − 1 + 8 + 5)**, +5: conta da
+    plataforma vinculada por admin comum (I13b); "tinha" ignorando a situação (I11b); `tem_outra_empresa` forjado na busca
+    (I4); janela sem a regra do nascimento (E4); perfis só de colegas ATIVOS (I25). A candidata "tirar a guarda dev de
+    `vincular_conta`" foi medida NÃO detectada (I12 segue verde porque `definir_vinculos_usuario` → `exigir_gestao_de` recusa
+    o alvo dev a quem não é dev: segunda linha de defesa) e ficou de fora como mutação equivalente. Injetor completo na mesa:
+    217/217 (`E-mutacoes/injetor-mesa-f69-revisao.txt`).
 17. **A prova viva.** Ensaio: o domínio pela tabela com inserts em `auth.users` DENTRO de transação com rollback; as
     funções novas com as claims de um admin do ensaio (transação com rollback, só contagem); o conta a conta. Produção:
     só leitura, claims dentro de transação com rollback, saindo só contagem. Nenhuma conta, vínculo, link ou ban criado
@@ -283,7 +297,7 @@ rodapé, `db:lock` no mesmo commit:
 
 | # | Arquivo | Classe | O que faz |
 |---|---|---|---|
-| 0218 | `empresa_dominios.sql` | ADITIVA | `email_casa_dominio`; a tabela, CHECK, RLS, a policy de leitura, a `guarda_empresa`; o seed da WAP (3 linhas) |
+| 0218 | `empresa_dominios.sql` | ADITIVA | `email_casa_dominio`; a tabela, CHECK, RLS ligada **sem policy (deny-all) e sem `guarda_empresa`** (decisão 1; o plano antigo dizia "policy de leitura + guarda"); o seed da WAP (3 linhas) |
 | 0219 | `contas_por_empresa.sql` | ADITIVA | `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa` |
 | 0220 | `vinculo_por_convite.sql` | ADITIVA | `vincular_conta`, `definir_situacao_na_empresa`, `conferir_troca_de_email` |
 | 0221 | `leitura_de_perfis_por_colega.sql` | ADITIVA | `perfis_de_colegas`; `alter policy "leitura operador" on profiles` (a ÚNICA policy da fase) |
@@ -291,13 +305,16 @@ rodapé, `db:lock` no mesmo commit:
 
 CONTRAÇÃO (depois do deploy e da janela da decisão 4):
 
-| 0223 | `contracao_handle_new_user.sql` | DESTRUTIVA (muda o comportamento de quem cria conta) | o gatilho cria só o perfil |
+| 0223 | `contracao_handle_new_user.sql` | ADITIVA (recria a função do gatilho; nenhuma linha muda ao aplicar — é o que diz o cabeçalho da migration) | o gatilho cria só o perfil. *O plano a chamava DESTRUTIVA pelo comportamento (muda o que acontece com quem cria conta); a classe da migration mede o efeito sobre DADO, e por isso é ADITIVA — o RUNBOOK trata o comportamento pela janela da decisão 4.* |
 
 ROLLBACK (`supabase/rollback/F69-desfaz.sql`, o INVERSO do apply; ensaiado por `supabase/tests/f69_rollback.sql`):
 revert do PR de código + deploy PRIMEIRO; depois o arquivo: (1) `0223`+`0222` → o `handle_new_user` da `0153` (corpo,
 `search_path = public`, ACL); (2) `0221` → a policy de `profiles` da `0187`, `drop function perfis_de_colegas`;
 (3) `0220` → `drop` das três; (4) `0219` → `drop` das três; (5) `0218` → `drop table empresa_dominios`, `drop function
-email_casa_dominio`. Idempotente nos dois estados (só a expansão; expansão + contração). O `F69-desfaz.sql` roda ANTES
+email_casa_dominio` — **o arquivo RECUSA se `empresa_dominios` tiver linha além do seed da WAP** (backup primeiro, RUNBOOK
+Anexo F69), e **devolve o EXECUTE de `service_role` no `handle_new_user` quando o privilégio padrão do esquema o dá**
+(medido em 01/12 em produção E ensaio: `service_role` tinha EXECUTE antes da `0222`, herdado do padrão; o CI não tem padrão),
+de modo que o catálogo volta à impressão de antes da `0218` nos três ambientes. Idempotente nos dois estados (só a expansão; expansão + contração). O `F69-desfaz.sql` roda ANTES
 do `F68B-desfaz.sql` em todos os roteiros de rollback (`f62`…`f68b_rollback.sql`).
 
 ## 10. O "antes" e as réguas
@@ -311,6 +328,12 @@ senhas por formato; os advisors. A régua do DEPOIS (Frente G) é o md5 da MESMA
 pelo script `scripts/f69/regua-usuarios.mts` (o caminho novo em TS, com a conta do smoke, que é ADMIN) mais a junção que o
 `listarUsuarios` novo faz — igual à do antes, salvo um último acesso que andou (explicado por contagem e remedido nos
 dois caminhos no mesmo minuto).
+
+**A régua POR PÁGINA (revisão adversarial).** Além do instrumento SQL, `scripts/f69/regua-pagina-usuarios.mts` lê a página
+REAL `/admin/usuarios` em produção (a 1.77.0, com `listUsers`) com a sessão do smoke e calcula a MESMA tupla. Medida igual ao
+instrumento SQL (4) em todos os campos nos pares 2 e 3; o par 1 diferiu e está registrado como medido
+(`docs/f69-evidencias/antes/regua-pagina-velha-producao.txt`). Depois do deploy o mesmo script mede o caminho novo — comando
+no RUNBOOK, Anexo F69. O número do depois: medido na Frente G.
 
 **Advisors esperados depois do apply (declarados ANTES):** `authenticated_security_definer_function_executable` 42 →
 **49** (+7: `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa`, `vincular_conta`,
@@ -331,3 +354,40 @@ A plataforma fora de `membros`, `e_plataforma()`, `papel_atual()`, as funções 
 sessão, o seletor, a tela de domínios, a validação do formulário pelos domínios da empresa, "tirar da empresa" (F70);
 o `CLAUDE.md` da raiz (F71); o piso (F72); o piloto (F73); toda escrita de identidade em produção fora das migrations;
 policy fora de `profiles`; Storage, Realtime, a porta pública; os dados do #84; os workflows; dependência nova.
+
+## 13. Revisão adversarial (01/12/2026)
+
+Quatro lentes e os céticos leram o código contra este plano. O que se confirmou virou conserto (já na árvore); o que se
+refutou ficou refutado; o resto é resíduo aceito. A ata com data, contexto, escolha e motivo é a "Revisão adversarial" da ata
+F69 em `DECISOES.md`; o porquê de contrato é o `ADR-002` §22.
+
+**Confirmados → conserto**
+
+| Achado | Conserto |
+|---|---|
+| TOCTOU entre a busca e o link: a conta podia virar compartilhada depois de `conta_por_email` | `vincular_conta` devolve também `tem_outra_empresa`, lido sob a trava por conta; o app não gera o link de recuperação quando é verdadeiro |
+| A conta da plataforma só era recusada no app | `vincular_conta` recusa (42501) a conta da plataforma a quem não é plataforma (I13b) |
+| A exceção da "membership do gatilho" vivia para sempre | a janela exige `membros.created_at = profiles.created_at`; depois da `0223` nenhuma membership nasce assim (E4–E6) |
+| A lista de usuários não distinguia "login permitido por outra empresa" de "o ban falhou" | `contas_da_empresa` devolve `ativo_em_outra_empresa` (booleano, nunca qual) |
+| Rollback destruía linha de domínio e deixava o catálogo sem o EXECUTE de `service_role` | `F69-desfaz.sql` recusa com linha além do seed e restaura o EXECUTE quando o privilégio padrão do esquema o dá |
+| Asserções vácuas (I12, I15) e furos de prova | I12, I15 reescritas; I11b, I13, I13b, I22b, I25, E4–E6 novas (36 asserções verdes na mesa) |
+| A regra "sem `ilike`/sem `@dominio.tld`" deixava o domínio voltar partido por `\|\|` | lista FECHADA de literais no corpo do gatilho; sem `like`/`ilike`/`similar to`/`~`/`\|\|` (D0 e `dominios-sql.test.ts`) |
+| `f69_rollback.sql` rb1 descrita como "texto fixo" | descrita como a cadeia até a `0217` reconstruída no mesmo banco; rb1b nova compara a policy de `profiles` ao texto fixo da `0187` |
+| Travas de app furadas (ban, link, fronteira) | ver §5; sabotagens em `E-sabotagem/`, `F-sabotagem/`, `G-sabotagem/` |
+| Comportamento do app | `vincular-e-link` grava SEMPRE a trilha (cargo, filiais, `login_no_auth`, `link_gerado`) mesmo com o link falhando; a origem é conferida antes de qualquer efeito; mensagem `nunca_entrou`; a recusa de domínio vem ANTES de qualquer mensagem que revele estado de outra empresa; avisos de nova tentativa honestos ("reative e desative de novo" / "desative e reative de novo"); `listarSenhasAcesso` lança no erro de RPC; P0001/22023 de `conta_por_email` mostram a mensagem do banco; o censo da trilha vai de 16 para **17** chamadas a `registrarEventoAdmin` |
+| Régua do caminho velho só pelo SQL | `scripts/f69/regua-pagina-usuarios.mts` (ver §10) |
+| Plano divergia do código | esta revisão corrige: `empresa_dominios` deny-all sem `guarda_empresa` (decisão 1, §5, §9); `0223` ADITIVA; teto 217; censo do helper |
+
+**Refutados:** a candidata "remover a guarda dev de `vincular_conta`" NÃO é uma mutação detectável — I12 segue verde porque
+`definir_vinculos_usuario` → `exigir_gestao_de` recusa o alvo dev a quem não é dev (segunda linha de defesa); ficou fora do
+injetor como mutação equivalente. Demais achados refutados pelos céticos: registrados na ata.
+
+**Resíduos aceitos (documentados, não consertados)**
+- A corrida de ban/desban entre duas empresas agindo na MESMA conta ao mesmo tempo é ordenada, nas leituras do banco, pela
+  trava advisory; as chamadas ao Auth, feitas DEPOIS do commit, não. Inalcançável enquanto `empresaDaOperacao()` for sempre a
+  WAP. Destino: F70.
+- `conta_por_email` revela existência, "nunca entrou" e "arquivada" de conta de OUTRA empresa a um admin de empresa que não
+  aceita o domínio dela — aceito pelo texto da ordem (ADR-002 §22.2.6); o app agora recusa o domínio primeiro.
+- `listUsers` segue em `scripts/seed.ts` e `scripts/import/guard.ts` (ferramentas de dev/carga, não o sistema); o critério 8 e a
+  fronteira cobrem `src/`.
+- Números de CI, apply, deploy e régua do depois: medidos na Frente G.
