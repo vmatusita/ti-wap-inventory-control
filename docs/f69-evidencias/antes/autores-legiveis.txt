@@ -1,0 +1,24 @@
+F69 — os AUTORES LEGÍVEIS (decisão 13 do PLAN-F69), medidos ANTES do apply (01/12/2026, ~10:40 -03), pelo MCP, só leitura.
+Instrumento: docs/f69-evidencias/instrumentos.sql (5) — para cada FK de public para profiles(id) numa tabela com empresa_id,
+quantas linhas têm autor e quantas têm um autor que NÃO é membro (de qualquer situação) da empresa DA LINHA. Com a leitura
+de perfis por colega (0221), o nome de um autor fora da empresa da linha deixaria de ser legível para quem lê a linha.
+(As duas FKs de infraestrutura — membros.profile_id e operador_filiais.usuario_id — ficam de fora: não são "autoria".)
+
+coluna                            PRODUÇÃO com autor · fora    ENSAIO com autor · fora
+movimentacoes.criado_por               4038 · 0                    3245 · 0
+lancamentos_item.criado_por             519 · 0                      35 · 0
+termos_gerados.gerado_por               344 · 0                       2 · 0
+termos_gerados.atualizado_por            29 · 0                       1 · 0
+colaboradores.criado_por                145 · 0                       0 · 0
+eventos_admin.autor                     128 · 0                       7 · 0
+anotacoes.criado_por                     68 · 0                       0 · 0
+pendencias_item.resolvida_por            17 · 0                       0 · 0
+relatorios_gerados.gerado_por            15 · 0                       1 · 0
+import_logs.criado_por                   12 · 0                       4 · 0
+senhas_acesso.criado_por                  6 · 0                       2 · 0
+kits_modelos.criado_por                   0 · 0                       0 · 0
+itens.criado_por                          0 · 0                       1 · 0
+
+→ 0 autor fora da empresa da linha nos dois bancos: todo nome que hoje aparece numa linha visível continua legível pela
+  policy nova (todo autor é colega de quem lê a linha). As contas de PLATAFORMA (as duas dev) são autoras e membros da
+  WAP hoje — continuam colegas; a saída delas de membros (F69B) é o que torna este ponto a decidir lá.

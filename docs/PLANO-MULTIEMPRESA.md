@@ -1657,6 +1657,119 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
 
 ### F69 — Identidade e governança de contas por empresa
 
+*(Ficha REESCRITA pela F69, 01/12/2026 — executada pela ordem [`prompts/F69-identidade-e-governanca-por-empresa-ultracode.md`](prompts/F69-identidade-e-governanca-por-empresa-ultracode.md),
+plano [`PLAN-F69.md`](PLAN-F69.md), migrations `0218`–`0222` (a expansão) e `0223` (a contração), versão `1.78.0`,
+relatório [`RELATORIO-F69.md`](RELATORIO-F69.md), evidências em [`f69-evidencias/`](f69-evidencias/). A ficha de origem foi
+escrita em 04/09/2026 (com as notas F66B e F67) e está preservada abaixo como "ficha de origem"; as decisões 01/12-1,
+01/12-2 e 01/12-3 do Johnny a mudaram: a ficha foi DIVIDIDA em F69 (esta) e F69B (a plataforma fora de `membros`), e a conta
+compartilhada ganhou regras próprias.)*
+
+**Objetivo.** Fazer a porta de entrada de gente ser por empresa — os domínios de login como dado do banco, o convite que cria
+o vínculo, a conta usada em mais de uma empresa com regra própria — e escopar o segundo módulo sem RLS (`queries/admin.ts`),
+**com as duas contas dev ainda em `membros`**.
+
+**A divisão da decisão 01/12-3.** A ficha de origem mandava as contas dev para fora de `membros` nesta fase (nota F66B). O
+Johnny dividiu: **F69** é a identidade e a governança; **F69B** (ficha logo abaixo, sem prompt ainda) é a plataforma fora de
+`membros` — `e_plataforma()`, `papel_atual()`, as funções de conjunto que 55 policies usam, `existe_outro_admin_ativo` e os 6
+vínculos de filial das contas dev. As alternativas descartadas: uma fase só com a plataforma vendo tudo, e uma fase só com a
+saída das contas dev adiada para a F73.
+
+**O que entrou (medido — PLAN-F69 §1 a §9).**
+
+- **Os domínios por empresa.** `public.empresa_dominios (empresa_id, dominio)` (PK composta: um domínio pode estar em mais de
+  uma empresa; CHECK de forma e teto de 100 caracteres, F66B), RLS ligada **sem policy** (deny-all, como `plataforma_admins` e
+  `sessoes_visualizador`), seed da WAP com os três domínios de hoje — as ÚNICAS linhas escritas por migration na fase. O
+  casamento é UMA função, `email_casa_dominio(p_email, p_dominio)` (`immutable`, INVOKER, sufixo exato com o `@`, sem
+  `like`/`ilike`: `_` e `%` são texto); quem escolhe o CONJUNTO é o chamador (o gatilho: "alguma empresa aceita"; o vínculo,
+  a busca e a troca de e-mail: "esta empresa aceita").
+- **As leituras de conta por empresa**, todas `security definer`, `search_path = ''`, guarda `e_admin_na(p_empresa)` e recusa
+  **42501** (nunca "vazio"): `conta_por_email(p_empresa, p_email)` (a busca sem enumerar o Auth, uma linha), `contas_da_empresa(p_empresa)`
+  (e-mail, último acesso e bloqueio dos membros, por junção pontual com `auth.users`) e `senhas_acesso_da_empresa(p_empresa)` (as
+  senhas da empresa, sem o hash, com o formato `atual`/`antigo`; a plataforma lista qualquer empresa).
+- **O vínculo e a situação.** `vincular_conta(p_empresa, p_alvo, p_papel, p_filiais)` cria a membership NA EMPRESA DO CONVITE
+  (cargo + filiais, domínio DESTA empresa, dev só por dev da empresa, nunca o próprio, filiais da empresa) e devolve
+  `(tinha_vinculo_ativo, tem_vinculo_ativo)`; `definir_situacao_na_empresa(p_empresa, p_alvo, p_ativo)` desativa/reativa a
+  membership pela regra de sempre (`definir_status_usuario`, intocada) e devolve o mesmo par; as duas sob a trava por conta
+  (`pg_advisory_xact_lock(hashtext('conta_vinculos'), …)`: duas empresas mexendo na mesma conta ao mesmo tempo, a segunda vê a
+  primeira); `conferir_troca_de_email(p_empresa, p_alvo, p_email)` só confere (dev da empresa; conta de outra empresa só a
+  plataforma; domínio desta empresa; e-mail livre) — o app só chama o Auth depois.
+- **A leitura de perfis por colega.** `perfis_de_colegas()` (definer, `stable`) e o `alter policy "leitura operador" on
+  public.profiles using (id = any (array (select public.perfis_de_colegas())))`: quem lê é membro ATIVO; quem é lido é colega,
+  mesmo desativado (o histórico precisa do nome de quem saiu), e o próprio leitor está no conjunto. É a ÚNICA policy que a fase
+  toca; `profiles` saiu de `k_piso_legada` para `k_piso_colegas` (6a-ter) — **`profiles` não tem mais o piso nem a legada**.
+- **O `handle_new_user` em duas etapas** (13/11-2). `0222` (expansão): o domínio pela tabela, `search_path = ''`, mensagem
+  "Login restrito …" sem domínio, a membership legada AINDA criada (o app velho grava o cargo por cima). `0223` (contração,
+  DEPOIS do deploy e da janela da decisão 4): o gatilho cria só o perfil. Sem a contração, um convite da empresa B criaria a
+  conta como operador da WAP — ela não é opcional.
+- **`queries/admin.ts` escopado e sem enumerar o Auth.** As 10 exportadas recebem `empresaId: string` como 1º parâmetro, sem
+  default; `listUsers` saiu de `src/` (0); `EMPRESA_LEGADA_ID` saiu de `queries/admin.ts` (0); nenhum `auth.admin` ali. A lista
+  de usuários lê `membros`/`operador_filiais`/`profiles` pela sessão e `contas_da_empresa`; `listarSenhasAcesso` sai do client
+  administrativo (`senhas_acesso_da_empresa`). `idsDeAdminsAtivos` e `getEstadoUsuario` ficam no administrativo, agora com a
+  empresa do chamador (a trava do último administrador e o "antes" das travas de autoproteção não dependem de policy).
+  Os chamadores passam `empresaDaOperacao()` (catraca, destino F70). `fronteira-admin.test.ts` nasce **allow-list** (decisão 12).
+- **O convite e o link pela resposta do banco.** `src/lib/auth/convite.ts` (puro) decide, para a resposta de `conta_por_email`,
+  qual caminho a action segue; **busca que falha RECUSA** (falha fechada). Conta nova com domínio aceito aqui → convite +
+  `vincular_conta`; domínio NÃO aceito aqui → recusa ANTES de criar a conta; conta só de outra empresa → `vincular_conta` e
+  **nenhum link** (01/12-1); conta desta e de outra empresa → link recusado, salvo a plataforma. O "Gerar novo link de acesso"
+  passa pelo mesmo módulo. Os dois caminhos que chamam `generateLink('recovery')` o fazem por uma única função, que só aceita uma
+  decisão do módulo.
+- **O ban só sem vínculo ativo** (01/12-2). `src/lib/auth/conta-compartilhada.ts` (puro): desativar → o Auth só bane quando o banco
+  diz que a conta ficou SEM vínculo ativo em empresa nenhuma; reativar ou vincular → só desbane quando a conta NÃO TINHA nenhum;
+  resposta ausente → nada, registra a falha e avisa (banir sem saber trancaria a pessoa fora das outras empresas). A troca de
+  e-mail segue a regra de conta compartilhada que apagar e encerrar sessões já seguiam (`0189`).
+- **As senhas na tela.** A lista mostra o formato (antiga/atual) e diz que a antiga não abre mais; o texto de criar senha bate
+  com o banco (8 a 72 bytes, 5 ativas por empresa); o comentário de scrypt velho saiu.
+- **As travas e o resto.** `dominios-sql.test.ts` (TS↔SQL; âncora `create or replace function public.handle_new_user`),
+  `fronteira-admin.test.ts`, `convite.test.ts`, `conta-compartilhada.test.ts`, os roteiros `identidade_por_empresa.sql` e
+  `dominios_login.sql` estendido, `f69_rollback.sql`, e o `F69-desfaz.sql`. O CI ganhou `banned_until` e `last_sign_in_at` em
+  `auth.users` (`supabase/ci/bootstrap-auth.sql`).
+
+**As migrations.** EXPANSÃO (antes do deploy): `0218` `empresa_dominios` · `0219` `contas_por_empresa` · `0220`
+`vinculo_por_convite` · `0221` `leitura_de_perfis_por_colega` · `0222` `handle_new_user_le_dominios`. CONTRAÇÃO (depois do
+deploy, da Skew Protection esgotada e sem convite em voo): `0223` `contracao_handle_new_user`. Funções de `public` 125 →
+**133** (+8; `email_casa_dominio` é invoker); `security definer` 74 → **81**; executáveis por `anon` 2 → 2; o advisor
+`authenticated_security_definer_function_executable` 42 → **49**.
+
+**As divergências medidas contra a ficha de origem** (fatos 1, 9 e 12 do PLAN-F69): (1) a numeração é `0218`–`0223` e a versão
+`1.78.0`, não `0169`–`0170` (a ficha é de 04/09); (2) `queries/admin.ts` tem **10** exportadas (a ficha diz nove) e lê
+**oito** relações, com `unidades_apelidos` e `v_estoque_atual` de fora da allow-list da ficha (seis nomes); (3) as contas dev
+**não saem de `membros` aqui** — a decisão 01/12-3 as manda para a F69B (o fato 12: das 9 funções com `empresa_legada()` no
+corpo, 1 é desta fase, 7 são da F69B e 1 é permanente).
+
+**O que esta fase ACRESCENTOU à ficha** (PLAN-F69 §6): a divisão F69/F69B; o link de acesso e o ban por CONTA (01/12-1,
+01/12-2); a troca de e-mail conferida pelo banco; a lista de senhas por empresa com o formato; a régua da lista de usuários por
+hash (caminho velho × novo); a leitura de perfis conferida conta a conta; o censo da contração (46 `insert into auth.users` em
+35 roteiros, mais `rodar-roteiros.sh`, `seed.ts` e `persona.ts`); e três medições que ninguém tinha feito — o auto-cadastro está
+LIGADO nos dois projetos (pendência do Johnny: desligar antes do piloto), o `listUsers` do ensaio está quebrado (conta de
+fixture com tokens NULL), e o CI não tinha `banned_until`/`last_sign_in_at`.
+
+**Pronto quando — o estado.** *Entrega real:* ⟨Frente G⟩ (SHA de código congelado, PR, datas e horas dos applies `0218`–`0222`
+no ensaio e em produção, deploy confirmado por `/api/saude` com a versão `1.78.0`, apply da `0223` depois da janela, contagens do
+CI, a régua da lista de usuários depois, o conta a conta depois, a Parte B). Os critérios: a lista de usuários igual por hash,
+caminho velho × novo (produção `a84105d6…`, n = 14; ensaio `d9ed78f0…`, n = 5); a leitura de perfis igual conta a conta
+(produção 14 contas × 17 perfis, divergência 0); as policies fora de `profiles` byte a byte (`d8fb09cd…`); o smoke, o conferidor e
+as 13 checagens iguais (o #84 travado: `backup_orfao` 12, `detentor_em_estado_sem_dono` 1, `conflito_entre_filiais` 57);
+`identidade_por_empresa.sql`, `dominios_login.sql`, `isolamento_tenant.sql` e `f69_rollback.sql` verdes; `dominios-sql.test.ts`,
+`fronteira-admin.test.ts`, `convite.test.ts` e `conta-compartilhada.test.ts` verdes; a asserção de catálogo (D0) de que
+`handle_new_user` não tem domínio literal nem `ilike`.
+
+**Trava.** `src/lib/validators/dominios-sql.test.ts` e `supabase/tests/dominios_login.sql` (D0–D5); `src/lib/queries/fronteira-admin.test.ts`;
+`src/lib/auth/convite.test.ts` e `src/lib/auth/conta-compartilhada.test.ts` (inclusive a leitura de fonte das actions);
+`supabase/tests/identidade_por_empresa.sql` (I1–I24 sem I13, I2b, I23b, E1–E3); `catalogo_policies.sql` (6a-ter), `catalogo_secdef.sql` e
+`definer_sem_tenant.sql` (+7 nomes), `integridade_tenant.sql` L4 e `migrations-f38.test.ts` no mesmo commit; `rollback-f69` no
+mesmo molde dos anteriores (`f69_rollback.sql`); as mutações novas do injetor (teto 205 → 212).
+
+**Reversão.** Revert do PR de código + deploy PRIMEIRO; depois `supabase/rollback/F69-desfaz.sql` (`0223`+`0222` → `0218`,
+inverso do apply), que roda ANTES do `F68B-desfaz.sql` em todos os roteiros de rollback. As memberships criadas por
+`vincular_conta` FICAM (são vínculos reais). O `revoke … from service_role` do `handle_new_user` não volta (função de gatilho).
+RUNBOOK, Anexo F69.
+
+**Notas para as fases seguintes** estão no fim do "Entra" de cada uma (F70 a F73), datadas "Nota F69, 01/12/2026".
+
+---
+
+*Ficha de origem (04/09/2026, com as notas F66B e F67), preservada — HISTÓRICO, superado pela ficha reescrita acima:*
+
 **Objetivo.** Fazer a porta de entrada de gente ser por empresa, e escopar o segundo módulo sem RLS.
 
 **Entra.**
@@ -1694,6 +1807,78 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
 **Risco.** A conta de plataforma com escopo nulo faz `existe_outro_admin_ativo` recusar tudo (NULL propaga). Mitigação: ela vive em `plataforma_admins`, fora de `membros`, e o caso é explícito no roteiro, escrito **antes** da migration.
 
 **Reversão.** `create or replace` do trigger + `drop table empresa_dominios`.
+
+---
+
+### F69B — A plataforma fora de `membros`
+
+*(Ficha NOVA, escrita pela F69 em 01/12/2026 — a segunda metade da ficha F69 original, pela decisão 01/12-3 do Johnny. Sem
+ordem de serviço ainda: o prompt é próprio, depois da F69 no ar. Cobre a decisão 19 do [`PLAN-F69.md`](PLAN-F69.md).)*
+
+**Objetivo.** Tirar as duas contas dev de `membros` — a plataforma deixa de ser "membro dev de uma empresa" e passa a ser só
+a plataforma —, dizendo exatamente o que a plataforma enxerga e como a trava do último administrador a trata.
+
+**Entra.**
+
+- **A saída das duas contas dev de `membros`.** Hoje (medido em 01/12/2026) `plataforma_admins` tem 2 contas, as duas dev, e as
+  duas são membros dev da WAP; os 6 vínculos de filial delas são os 6 dos 25 de produção. O cargo dev é só do Johnny (13/11-1).
+- **`e_plataforma()` sem membership.** A função hoje (corpo da `0154`) exige linha em `plataforma_admins`, perfil vivo E
+  membership ativa na empresa legada (`empresa_legada()` no corpo); ela passa a decidir só por `plataforma_admins` + perfil
+  vivo, sem passar por `membros`. Com ela mudam as 4 funções que a citam: `papel_na_empresa`, `apagar_usuario`,
+  `encerrar_sessoes_usuario`, `registrar_limpeza_termos_sem_linha`.
+- **O que a plataforma vê.** `papel_atual()`, `perfis_de_colegas()` e as quatro funções de conjunto de que 55 policies
+  dependem (`empresas_do_membro`, `empresas_de_admin`, `empresas_de_escrita` e a quarta — o censo da F69B as lista do catálogo):
+  hoje a conta dev lê porque é membro; sem a membership, a decisão de quanto a plataforma enxerga é desta fase (o conjunto da
+  plataforma = todas as empresas, ou nenhuma até a F70 escolher).
+- **`existe_outro_admin_ativo` sem o default legado, e o lugar da plataforma nessa conta.** A trava do último administrador
+  (12/11-3: as contas dev CONTAM enquanto forem membros) muda de forma: a plataforma conta ou não conta, escrito ANTES da
+  migration, com o caso de escopo nulo (NULL propaga e faz a função recusar tudo) provado no roteiro.
+- **`membros_guarda_dev` e o cargo dev.** O gatilho que guarda o cargo dev em `membros` e a regra "ninguém age sobre o próprio
+  acesso, nem o dev" se reescrevem para o mundo em que a plataforma não é membro.
+- **Os 6 vínculos de filial das contas dev** vão para `backups_migration` (F63) ANTES de serem apagados.
+- **As 7 funções de observabilidade com a legada no corpo** (`e_plataforma`, `existe_outro_admin_ativo`,
+  `dev_checagens_integridade`, `ultima_migracao_aplicada`, `checagens_integridade_resumo`, `ledger_de_migracoes`,
+  `checagens_integridade_nucleo` — fato 12 do PLAN-F69; a oitava função com `empresa_legada()`, `empresas_com_modelo_de_termo`,
+  é permanente) perdem a legada: a plataforma lê a observabilidade do SISTEMA, não de uma empresa.
+- **O nome das contas de plataforma na leitura de perfis.** Hoje as contas dev são "colegas" de todo mundo da WAP por serem
+  membros; sem a membership, o nome delas some da leitura por colega — e o histórico (autoria de movimentações, termos,
+  anotações, trilha) precisa continuar mostrando quem foi. Decidir: policy/extensão de `perfis_de_colegas()` que inclua os
+  perfis de plataforma, ou autoria resolvida por outro caminho.
+- **O seed e as personas** (`scripts/seed.ts`, `scripts/smoke/persona.ts`) que criam as contas dev como membros.
+- **O que a F69 deixou pronto:** `conta_por_email` já devolve `alvo_plataforma` (a busca por e-mail e o link de acesso tratam a
+  conta de plataforma à parte); `vincular_conta` e a busca aceitam a plataforma pelo `e_admin_na`/`e_dev_na` — o recorte por
+  empresa da plataforma está no `papel_na_empresa`, que já passa por `e_plataforma()` —, de modo que a F69B muda a FORMA da
+  plataforma sem mexer na regra do convite.
+
+**Números de hoje** (PLAN-F69 §1 e §10): `plataforma_admins` 2 (as duas dev) em produção e 0 no ensaio (o ensaio não tem
+plataforma: toda prova de plataforma é de CI); 6 vínculos de filial das contas dev entre os 25 de produção; 62 policies; 55 com
+função de conjunto; e, depois da F69, 133 funções em `public` (125 + 8), 81 `security definer`.
+
+**Não entra.** A escolha da empresa na tela (F70); o piso (F72); a segunda empresa real (F73); qualquer conta dev nova.
+
+**Entregas.** Migrations de expansão e (se a forma exigir) contração, `supabase/rollback/F69B-desfaz.sql`, `supabase/tests/`
+(um roteiro de plataforma sem membership; `cargo_dev.sql` e `identidade_por_empresa.sql` estendidos), os roteiros de rollback
+(o `F69B-desfaz.sql` antes do `F69-desfaz.sql`), `scripts/seed.ts`, `scripts/smoke/persona.ts`, `docs/RUNBOOK-BANCO.md`
+(Anexo F69B), `ADR-002`.
+
+**Pronto quando.** As duas contas dev fora de `membros` com a plataforma lendo e operando o que a decisão disse; as 4 policies
+e as funções de conjunto provadas conta a conta (como a F69 fez com `profiles`); `existe_outro_admin_ativo` com o caso da
+plataforma escrito e provado; os 6 vínculos em `backups_migration`; as 7 funções sem a legada (a catraca zerada nelas); as 13
+checagens e o smoke iguais; nada muda para quem opera a WAP.
+
+**Trava.** Um roteiro novo da plataforma sem membership; `catalogo_secdef.sql`/`catalogo_policies.sql` atualizados no mesmo
+commit; a catraca `empresa_legada` sem os 7 nomes; um teste de mesa de que nenhuma função de `public` cita `empresa_legada()`
+fora da permanente.
+
+**Dependências.** F69 (no ar, com a contração aplicada), F67.
+
+**Risco.** Alto no banco, baixo no app: 55 policies dependem das funções de conjunto, e uma plataforma que de repente não
+enxerga nada trava o Johnny fora do próprio sistema. Mitigação: expandir e contrair; provar a leitura conta a conta ANTES de
+tirar a membership; manter uma conta dev com acesso garantido até a última prova; o `F69B-desfaz.sql` devolve a membership e o
+vínculo de filial dos backups.
+
+**Reversão.** Revert do PR + `F69B-desfaz.sql` (recria as memberships e os 6 vínculos a partir de `backups_migration`, devolve
+os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-desfaz.sql`.
 
 ---
 
@@ -1737,6 +1922,19 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
   12 da F67B: hoje a RLS de `import_logs` e a policy de `backups-import` pela empresa do caminho já fecham o backup de
   outra empresa). O card "Arquivos de termo sem registro" da Zona destrutiva é da PLATAFORMA (um `.docx` sem linha não
   tem empresa) — não muda com o seletor.
+
+- *(Nota F69, 01/12/2026 — o que a F69 deixou para a UI.)* (1) **Os domínios da empresa na tela de domínios e na validação
+  do formulário de convite.** O Zod do convite ainda valida contra `DOMINIOS_OPERADOR` (`src/lib/auth/dominios-email.ts`), que
+  desde a F69 é só o ESPELHO da lista da WAP (travado contra o seed da `0218` por `dominios-sql.test.ts`); aqui a tela e o
+  formulário leem a lista da empresa da sessão (`empresa_dominios`) e o TS deixa de ser fonte. (2) **A empresa da sessão no
+  convite, na lista de usuários e na de senhas:** todos os chamadores de `queries/admin.ts` passam `empresaDaOperacao()`, contado
+  na catraca `empresa-legada-catraca.test.ts` — o destino é a empresa ESCOLHIDA. (3) **"Tirar da empresa" como ação de tela** (a
+  membership sai; a conta e o perfil ficam; o ban do Auth só se a conta ficar sem vínculo ativo — o `definir_situacao_na_empresa`
+  já devolve o par que decide). (4) **A leitura de `empresa_dominios` pelo administrador** é decidida junto com a tela: a tabela
+  nasceu deny-all (sem policy, sem `guarda_empresa`), porque nenhum leitor pela API existia; uma policy nasceria com o piso
+  `e_admin()` em conjunção (a doutrina da F66). (5) **A view `v_estoque_atual` agrupa por slug de filial sem `empresa_id`:**
+  `listarFiliaisAdmin(empresaId)` a recorta por `.in('filial', slugs da empresa)` — dois slugs iguais em empresas diferentes a
+  juntariam; a view precisa da empresa quando a segunda existir.
 
 **Não entra.** Decomposição dos componentes gigantes. Subdomínio. Reescrita da ajuda.
 
@@ -1786,6 +1984,17 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
   destrutiva … ferramentas NOMEADAS" ganhou uma ferramenta (a limpeza de `.docx` sem registro), que o mapa da raiz não
   cita.
 
+- *(Nota F69, 01/12/2026 — as frases do `CLAUDE.md` da RAIZ que a F69 deixou velhas; SÓ listadas, o arquivo NÃO foi editado
+  aqui.)* No "Modelo de acesso": (1) "**Login** = domínios corporativos (`src/lib/auth/dominios-email.ts`)" — os domínios são
+  por empresa, na tabela `empresa_dominios`; o TS é o espelho da WAP até a F70; (2) o convite agora **cria o vínculo** na empresa
+  do convite (`vincular_conta`), e o gatilho `handle_new_user` cria só o perfil (depois da contração `0223`); quem se cadastra
+  por fora do convite nasce sem vínculo e não lê nada; (3) "desativado/arquivado não lê nem escreve — vale no request seguinte"
+  continua verdade (a membership fecha o acesso), mas o **bloqueio de login do Auth só entra quando a conta fica sem vínculo ativo
+  em empresa nenhuma** — desativar numa empresa não tranca a pessoa fora da outra; (4) "Só o dev: trocar e-mail, …" — a troca de
+  e-mail de conta que também é de outra empresa é só da plataforma, e o domínio novo tem de ser aceito pela empresa; (5) o
+  link de acesso de conta compartilhada só a plataforma gera; (6) "Todo logado ATIVO lê tudo" vale para o acervo; a leitura de
+  PERFIS é por colega (`perfis_de_colegas()`). Mais as do visualizador da F68/F68B, se ainda houver (ver as notas daquelas fases).
+
 **Não entra.** Reescrever as ~5.900 linhas de conteúdo de `src/lib/ajuda/conteudo/`.
 
 **Entregas.** `docs/ESPECIFICACAO.md`, `docs/PLANEJAMENTO.md`, `docs/ARQUITETURA.md`, `docs/README.md`, `docs/DECISOES.md`, `src/app/(app)/versoes/page.tsx`, `src/lib/versoes/registry.ts`.
@@ -1826,6 +2035,12 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
   - **visualizador com aba aberta**: `ViewerAutoRefresh` dispara `router.refresh()` a cada 60 s, para sempre — dizer o que ele vê;
   - **Realtime**: `supabase_realtime` publica `movimentacoes`, `lancamentos_item` e `anotacoes`, e a checagem de RLS dele é por linha e por assinante — trocar 16 policies com N WebSockets vivos não é o mesmo que trocar com ninguém conectado.
 
+- *(Nota F69, 01/12/2026 — `profiles` não tem o que apagar.)* A F69 trocou a policy "leitura operador" de `profiles` pela forma
+  por colega (`id = any (array (select public.perfis_de_colegas()))`): **`profiles` não tem mais o piso `papel_atual()` nem a
+  legada** — saiu de `k_piso_legada` para `k_piso_colegas` (6a-ter) no catálogo. Das 20 policies de SELECT com o piso (nota F66),
+  `profiles` já não conta; a lista desta fase sai do catálogo de novo. A tabela nova `empresa_dominios` é deny-all (sem policy):
+  nada a apagar nela.
+
 **Não entra.** Absolutamente mais nada. Esta fase é deliberadamente a menor possível.
 
 **Entregas.** Migrations `0171`–`0174` (um lote por migration), `supabase/tests/catalogo_policies.sql`, `docs/MATRIZ-REGRAS.md`, ata da janela.
@@ -1859,6 +2074,15 @@ Mitigação: medir o teto antes de desenhar; nenhum bloco com pessoa é computad
 - **Retenção declarada** de `import_logs.correcoes`, `eventos_admin.detalhe`, `relatorios_gerados.dados`, `backups_migration` e do bucket de backups — as três perguntas de LGPD que um cliente com jurídico faz (quanto tempo guarda, quem alcança, como se apaga o dado de um titular). Hoje as três respostas são *"para sempre / qualquer admin / não se apaga"*, e há **13 meses de snapshots semanais congelando nome de funcionário em jsonb**. Policy de DELETE por `e_dev()` + ferramenta nomeada na Zona destrutiva que apague a linha **e** o objeto do bucket. O backup de import domina o Storage (22 MB de 27 MB) e no produto cresce mais rápido, porque o import vira a porta de entrada com re-imports.
 - **`SUPABASE_ACCESS_TOKEN` rotacionado** — o token passou por sessões de agente e por arquivos de trabalho, e é a primeira pergunta de qualquer diligência de segurança.
 - **A decisão de produto sobre a mesa de conflitos**, tomada agora, com a planilha real do primeiro cliente na mão (§7, item 12).
+- *(Nota F69, 01/12/2026 — o que a F69 deixou para o piloto.)* (1) **A conta compartilhada entre clientes REAIS.** A F69 provou a
+  regra com duas empresas fictícias no CI (convite vincula sem link; link de acesso só pela plataforma; ban só sem vínculo ativo;
+  e-mail de domínio de A recusado no vínculo de B); com clientes reais, a primeira conta nas duas empresas é o caso a observar.
+  (2) **O cadastro público está LIGADO nos dois projetos** (`GET /auth/v1/settings`, 01/12/2026: `disable_signup: false`,
+  `mailer_autoconfirm: false`, provedor `email`) e deve ser DESLIGADO ("Allow new users to sign up", no painel do Auth, do
+  Johnny) antes do piloto: depois da contração, quem se cadastra nasce só com o perfil e não lê nada, mas o gatilho aceita o
+  domínio de ALGUMA empresa, então o cadastro público ainda cria perfis sem convite (órfãos, sem vínculo). O convite e o `generateLink` não passam pela
+  checagem de `disable_signup` (só o `/signup` passa). (3) **O canário de isolamento** da Parte B pode usar `conta_por_email` e
+  `contas_da_empresa` como leitura de "o que cada tenant vê".
 
 **Pronto quando.** Um restore por tenant voltou de verdade, uma vez, com termo `.docx` incluído; o segundo cliente opera uma semana e o canário roda sem acusar nada.
 
@@ -2019,7 +2243,8 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F67C | O fim do default (a escrita informa a empresa) | virada | 17 funções + 20 defaults (expandir/contrair) + 17 escritores do app + 703 INSERTs de roteiro |
 | F68 | A porta pública por empresa (as duas funções de anon, a senha no banco, os gerados) | virada | 5 migrations (só expansão) + 2 funções de anon + rotas /r/** |
 | F68B | O relatório ao vivo pela porta pública (a fonte de leitura, 25 pedidos, a projeção, a contração) | virada | 4 migrations de expansão (`0213`–`0216`) + 1 de contração (`0217`) + a montagem em `relatorios/montagem/` |
-| F69 | Identidade e governança de contas por empresa | virada | trigger + admin |
+| F69 | Identidade e governança de contas por empresa (domínios por empresa, o vínculo no convite, a conta compartilhada, `queries/admin.ts` por empresa, a leitura de perfis por colega) | virada | 5 migrations de expansão (`0218`–`0222`) + 1 de contração (`0223`) + `handle_new_user` em duas etapas + admin |
+| F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`) | virada | funções + policies (expandir/contrair) |
 | F70 | A camada de UI multiempresa | virada | código |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |

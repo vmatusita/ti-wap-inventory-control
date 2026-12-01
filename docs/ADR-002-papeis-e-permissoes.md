@@ -754,3 +754,111 @@ peças, devolve `dados` ao corpo da `0212`, derruba as auxiliares) e só então 
 - **Prova positiva agendada da porta em produção** (uma senha só do smoke) — F73; a prova da fase usou uma senha de prova
   criada e revogada na janela (decisão 30/11-2).
 - **Pedido genérico, SQL ou nome de tabela/coluna como parâmetro** — a lista de pedidos é FECHADA.
+
+## 22. Emenda — A identidade por empresa: o que é da conta e o que é da empresa (F69 — 01/12/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F69-identidade-e-governanca-por-empresa-ultracode.md`; plano `docs/PLAN-F69.md`;
+regras R-ACC-163 a R-ACC-174 da `docs/MATRIZ-REGRAS.md`; decisões 01/12-1, 01/12-2 e 01/12-3 do Johnny). Emenda aos §13 a
+§18: o cargo já era POR EMPRESA (`membros`) e as RPCs de conta já recebiam `p_empresa` (F67); faltava a PORTA de entrada de
+gente — o domínio de login, o convite, o link de acesso, o bloqueio de login — e a leitura de perfis.
+
+### 22.1 Contexto
+
+Com uma empresa, a conta e o vínculo eram a mesma coisa: o gatilho `handle_new_user` punha toda conta nova na legada como
+operador, o convite de um e-mail que já existia gerava um link de RECUPERAÇÃO (quem abre o link define a senha da conta
+inteira), e desativar alguém bania a conta no Supabase Auth. Com duas empresas, cada um vira um caminho para o admin da
+empresa B mexer na conta de alguém da A: o link de B assume a senha de quem é de A; o ban de B tranca a pessoa fora de A; um
+`ilike` sem recorte põe o funcionário do cliente A dentro do cliente B; e a tela de usuários enumerava o projeto Auth inteiro.
+
+### 22.2 Decisão
+
+1. **Duas camadas, e cada ato diz de qual é.**
+   - **Da CONTA** (uma por pessoa, vale em todas as empresas): o login, a senha, o e-mail, o bloqueio de login do Auth, as
+     sessões, a existência dela.
+   - **Da EMPRESA** (uma linha por empresa em `membros`): o cargo, a situação (ativo/desativado) e os vínculos de filial.
+   - Desativar é da empresa; trocar e-mail, gerar link e apagar são da conta — e por isso, quando a conta é de mais de uma
+     empresa, são da **plataforma** (a regra que apagar e encerrar sessões já seguiam desde a `0189`, agora estendida à troca de
+     e-mail e ao link de acesso).
+2. **O domínio de login é dado da empresa** (`empresa_dominios`, deny-all) e o casamento é UMA função (`email_casa_dominio`,
+   sufixo exato, sem curinga). O gatilho pergunta "ALGUMA empresa aceita?" — ele não sabe de que convite a conta veio —; o vínculo,
+   a busca e a troca de e-mail perguntam "ESTA empresa aceita?". O conjunto é sempre escolhido pelo chamador; nenhum NULL vira
+   "todas".
+3. **O convite cria o vínculo; o gatilho só cria o perfil.** `vincular_conta` cria a membership na empresa do convite. O
+   gatilho muda em DUAS etapas (13/11-2): `0222` (o domínio pela tabela, AINDA com a membership legada, porque o app que está no
+   ar até o deploy grava o cargo por cima dela) e `0223` (só o perfil), depois do deploy, da Skew Protection esgotada e sem
+   convite em voo. A contração não é opcional: sem ela, um convite da empresa B criaria a conta como operador da WAP.
+4. **A conta compartilhada** (01/12-1 e 01/12-2). Convidar quem já tem conta em outra empresa VINCULA sem gerar link (a pessoa
+   entra com a senha que já usa); o link de acesso de conta que também é de outra empresa só a plataforma gera; o bloqueio de
+   login do Auth só entra quando a conta fica sem vínculo ativo em EMPRESA NENHUMA e só sai quando o primeiro volta.
+5. **As decisões de Auth ficam no app, com a resposta do banco, e falham FECHADAS.** O Auth administrativo (`generateLink`,
+   `updateUserById`, `deleteUser`) só se chama do servidor, com a chave de serviço; o banco não o alcança. Então o banco RESPONDE
+   — de quem é a conta, se ela tem outro vínculo, se o domínio é aceito aqui, "tinha" e "tem" vínculo ativo, na MESMA transação
+   e sob a trava por conta — e o app EXECUTA, por módulos puros (`src/lib/auth/convite.ts` e `conta-compartilhada.ts`). **Sem
+   resposta, não executa**: a busca que falha não gera link (supor "é um desconhecido" é o caso que se quer impedir); a
+   resposta de vínculos ausente não bane (banir às cegas trancaria a pessoa fora das outras empresas, e a membership já fechou o
+   acesso a esta). O tipo do parâmetro impede o chamador de pular a decisão (`gerarLinkDeRecuperacao` só aceita uma
+   `DecisaoComLink`; `aplicarLoginNoAuth` só uma decisão de `decidirLoginNoAuth`), e uma trava de mesa lê a fonte das actions.
+6. **A divulgação mínima da busca por e-mail.** `conta_por_email(p_empresa, p_email)` devolve UMA linha. Desta empresa: se é
+   membro, o cargo e a situação. De OUTRA empresa: **só o booleano** `tem_outra_empresa` — nunca qual empresa, nunca o cargo lá.
+   `alvo_plataforma` é o papel global da conta (a plataforma é o Johnny, 13/11-1) e sai porque o convite e o link precisam
+   recusar a conta da plataforma; é a única divulgação a mais. O admin de B descobre que "esta pessoa já tem conta no sistema" —
+   o que a mensagem do convite já diz — e nada além.
+7. **42501, não vazio.** Toda leitura e gestão por empresa recusa com `42501` quem não é administrador DA empresa, ANTES de
+   qualquer leitura. A alternativa — devolver vazio — é indistinguível de "não há ninguém" e a tela mentiria ("nenhum usuário"
+   para uma empresa que tem usuários). É a mesma doutrina das RPCs de senha da F68.
+8. **A leitura de perfis é por colega.** A policy de `profiles` lê pelo conjunto `perfis_de_colegas()`: quem lê é membro ATIVO;
+   quem é lido é colega, mesmo desativado (o histórico precisa do nome de quem saiu), e o próprio leitor. Uma única policy tocada.
+9. **`queries/admin.ts` por empresa.** Toda função recebe `empresaId`, sem default; nenhuma enumera o Auth; a leitura do que só
+   o Auth sabe (e-mail, último acesso, bloqueio) vem de uma função do banco que junta `auth.users` com os membros DA empresa.
+   `fronteira-admin.test.ts` é allow-list desde o nascimento.
+
+### 22.3 Como funciona por baixo
+
+- `0218` `empresa_dominios` + `email_casa_dominio`; `0219` `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa`;
+  `0220` `vincular_conta`, `definir_situacao_na_empresa`, `conferir_troca_de_email`; `0221` `perfis_de_colegas` + a policy;
+  `0222`/`0223` o gatilho. Todas as novas com `security definer` (menos `email_casa_dominio`, invoker, sem EXECUTE a ninguém),
+  `search_path = ''`, `revoke all … from public, anon, authenticated, service_role` + `grant execute … to authenticated`.
+- **A trava por conta.** `vincular_conta` e `definir_situacao_na_empresa` tomam `pg_advisory_xact_lock(hashtext('conta_vinculos'),
+  hashtext(alvo))` antes de ler o "tinha": duas empresas desativando a mesma conta ao mesmo tempo, a segunda espera e vê a
+  primeira — sem ela, cada uma leria o vínculo da outra ainda ativo e nenhuma baniria.
+- **A janela da expansão.** Entre a `0222` e a `0223`, o gatilho ainda cria a membership legada (operador, ativa, sem filial).
+  `vincular_conta` aceita essa "membership do gatilho" — de conta que nunca entrou e foi criada há menos de 10 minutos — e só ela;
+  qualquer outra membership existente é recusada (23505). Não há porta para "reconvidar" quem já é membro: as travas de
+  autoproteção moram em "Editar".
+- **O app.** `convite.ts` decide o caminho do convite e do "Gerar novo link de acesso" a partir da resposta; `conta-compartilhada.ts`
+  decide banir, desbanir ou nada. A trilha é gravada pelo app com a empresa ALVO (F67 decisão 1).
+
+### 22.4 Por que assim — as alternativas descartadas
+
+- **Vincular e gerar o link mesmo assim** (a conta de A recebe um link de B): descartada (01/12-1) — o admin de B poderia
+  assumir a conta de quem é de A. **Recusar o convite** (só a plataforma vincularia): descartada — tornaria a plataforma o
+  gargalo de toda contratação com o mesmo e-mail.
+- **O ban global de hoje:** descartado (01/12-2) — desativar na empresa A tranca a pessoa fora da B.
+- **Decidir tudo no banco** (o banco bane e gera o link): impossível — o Auth administrativo é HTTP com a chave de serviço, e a
+  chave de serviço não entra no banco. **Decidir tudo no app** (ler `auth.users` pela API e decidir em TS): descartado — é o
+  que enumerava o projeto inteiro e depende do GoTrue (o `listUsers` do ensaio está quebrado, 500, por uma conta de fixture com
+  tokens NULL).
+- **`getUserById` por membro** no lugar de `contas_da_empresa`: medido e descartado — N chamadas HTTP por carregamento e
+  continua dependendo do GoTrue.
+- **Um gatilho de UPDATE de e-mail em `auth.users`:** descartado (PLAN-F69 decisão 10). Ele só saberia "alguma empresa aceita o
+  domínio" (mais fraco que a conferência por empresa); a exceção dele vira um 500 genérico no GoTrue ("Error updating user"),
+  sem a frase; e o painel do Auth é da plataforma. A conferência é `conferir_troca_de_email`, antes de o app chamar o Auth.
+- **A policy de leitura de `empresa_dominios` pelo admin, agora:** descartada — nenhum leitor pela API existe hoje, e uma
+  policy nasceria com o piso `e_admin()` em conjunção (a doutrina da F66), mais uma para a F72. A F70 decide com a tela.
+
+### 22.5 Consequências
+
+- **Positivas:** a conta de A não é alcançável pelo admin de B por nenhum dos quatro caminhos (link, ban, e-mail, listagem); o
+  login por domínio é dado e tem trava TS↔SQL; o auto-cadastro, enquanto ligado, só cria perfil sem vínculo.
+- **Negativas / custo:** (a) o convite de conta de outra empresa não dá link — a pessoa precisa lembrar a senha; se esquecer, só a
+  plataforma gera o link; (b) o domínio da empresa ainda é validado no formulário pelo espelho da WAP em TS (F70); (c) o
+  cadastro público segue LIGADO nos dois projetos (medido em 01/12/2026) — desligar é do Johnny; (d) as contas dev continuam em
+  `membros` (F69B) e, por isso, contam na trava do último administrador (12/11-3).
+
+### 22.6 O que **não** foi criado, de propósito
+
+- **A plataforma fora de `membros`**, `e_plataforma()`, `papel_atual()`, as funções de conjunto e `existe_outro_admin_ativo`: F69B.
+- **A tela de domínios, a validação do formulário pelos domínios da empresa, "tirar da empresa", o seletor de empresa:** F70.
+- **A leitura de `empresa_dominios` pela API** e qualquer policy nela.
+- **Gatilho de UPDATE em `auth.users`**, console de SQL, função com tabela/coluna como parâmetro.
+- **Escrita de identidade em produção fora das migrations** (nenhum convite, link, ban ou conta foi criada na fase).

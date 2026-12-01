@@ -107,3 +107,148 @@ select count(*) as n,
        md5(string_agg(concat_ws('|', id, papel, ativo, banido, ultimo, email_md5), E'\n' order by id)) as regua,
        md5(string_agg(concat_ws('|', id, papel, ativo, banido, ultimo, email_md5, vinculos), E'\n' order by id)) as regua_com_vinculos
   from l;
+
+-- (5) OS AUTORES LEGÍVEIS (decisão 13): toda linha de uma tabela com empresa_id cuja coluna de autor aponta para
+--     profiles — o autor é colega na empresa DA LINHA? Gera o SQL a partir do catálogo (as FKs para profiles); depois
+--     roda o SQL gerado. Sai só a contagem por tabela.coluna (linhas com autor; autores que NÃO são membros da empresa da
+--     linha). Com a policy nova, o nome de um autor fora da empresa da linha deixaria de ser legível.
+select string_agg(format(
+  'select %L as onde, count(*) filter (where t.%I is not null) as com_autor, count(*) filter (where t.%I is not null and not exists (select 1 from public.membros m where m.profile_id = t.%I and m.empresa_id = t.empresa_id)) as fora_da_empresa from public.%I t',
+  c.conrelid::regclass::text || '.' || a.attname, a.attname, a.attname, a.attname, cl.relname), E'\nunion all\n' order by 1)
+  from pg_constraint c
+  join pg_class cl on cl.oid = c.conrelid
+  join pg_namespace n on n.oid = cl.relnamespace and n.nspname = 'public'
+  join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+ where c.contype = 'f' and c.confrelid = 'public.profiles'::regclass and array_length(c.conkey, 1) = 1
+   and exists (select 1 from pg_attribute e where e.attrelid = c.conrelid and e.attname = 'empresa_id' and not e.attisdropped);
+
+-- (6) A JANELA DA CONTRAÇÃO (decisão 4): nenhum convite em voo — só o número.
+select count(*) as convites_ultimos_30_min from public.eventos_admin
+ where acao in ('convite_gerado', 'convite_reenviado') and quando > now() - interval '30 minutes';
+
+-- (7) A RÉGUA PELO CAMINHO NOVO, em SQL (a testemunha do script scripts/f69/regua-usuarios.mts): a MESMA tupla do (4),
+--     com e-mail, último acesso e bloqueio vindos de contas_da_empresa(legada) chamada com as claims de uma conta DEV da
+--     plataforma (escolhida DENTRO do banco; nenhum id sai), numa transação que termina em raise exception.
+do $f69r$
+declare
+  v_uid uuid;
+  v_n bigint;
+  v_r text;
+  v_rv text;
+begin
+  perform set_config('transaction_read_only', 'on', true);
+  select pa.profile_id into v_uid from public.plataforma_admins pa
+    join public.membros m on m.profile_id = pa.profile_id and m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'dev'
+   order by pa.created_at, pa.profile_id limit 1;
+  if v_uid is null then raise exception 'F69_REGUA sem conta de plataforma'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+  with c as (select * from public.contas_da_empresa(public.empresa_legada())),
+  l as (
+    select p.id, m.papel::text as papel, m.ativo, coalesce(c.banido, false) as banido,
+           case when c.ultimo_acesso is null then '' else floor(extract(epoch from c.ultimo_acesso) * 1000)::bigint::text end as ultimo,
+           case when c.email is null then '' else md5(c.email) end as email_md5,
+           coalesce((select string_agg(vf.filial_id::text, ',' order by vf.filial_id) from public.operador_filiais vf
+                      where vf.usuario_id = p.id and vf.empresa_id = public.empresa_legada()), '') as vinculos
+      from public.membros m
+      join public.profiles p on p.id = m.profile_id and p.excluido_em is null
+      left join c on c.id = p.id
+     where m.empresa_id = public.empresa_legada()
+  )
+  select count(*), md5(string_agg(concat_ws('|', id, papel, ativo, banido, ultimo, email_md5), E'\n' order by id)),
+         md5(string_agg(concat_ws('|', id, papel, ativo, banido, ultimo, email_md5, vinculos), E'\n' order by id))
+    into v_n, v_r, v_rv from l;
+  raise exception 'F69_REGUA %', jsonb_build_object('n', v_n, 'regua', v_r, 'regua_com_vinculos', v_rv, 'medido_em', now());
+end $f69r$;
+
+-- (8) A PROVA VIVA NO ENSAIO (decisão 17) — DEPOIS da expansão (0218–0222). Tudo numa transação que termina em raise
+--     exception (nada fica): uma conta de domínio aceito e uma de domínio de fora em auth.users (os tokens em '' — uma
+--     linha com tokens NULL quebraria o listUsers do projeto, memória de 14/09, ainda que só durasse a transação); as
+--     funções novas com as claims de um administrador ATIVO do ensaio (escolhido dentro do banco). Sai só contagem e
+--     booleano. Recusa rodar fora do ensaio (rotulo_de_ambiente).
+do $f69v$
+declare
+  v_id   uuid := gen_random_uuid();
+  v_adm  uuid;
+  v_err  text;
+  v_mem  int;
+  v_ct   int;
+  v_r    record;
+  v_sa   int;
+  v_sat  int;
+  v_t    boolean;
+  v_m    boolean;
+  v_t2   boolean;
+  v_m2   boolean;
+  v_pap  text;
+begin
+  if public.rotulo_de_ambiente() is distinct from 'desenvolvimento' then
+    raise exception 'F69_VIVA_RECUSADA: só no ensaio';
+  end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', 'f69.prova.viva@wap.ind.br', '',
+          now(), now(), now(), '', '', '', '');
+  v_mem := (select count(*) from public.membros m where m.profile_id = v_id);
+  begin
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change_token_new, email_change)
+    values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+            'f69.prova.viva@dominio-de-fora.test', '', now(), now(), now(), '', '', '', '');
+    v_err := 'ACEITO';
+  exception when others then v_err := left(sqlerrm, 15);
+  end;
+  select m.profile_id into v_adm from public.membros m join public.profiles p on p.id = m.profile_id
+   where m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'admin' and p.excluido_em is null
+   order by m.profile_id limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
+  v_ct := (select count(*) from public.contas_da_empresa(public.empresa_legada()));
+  select * into v_r from public.conta_por_email(public.empresa_legada(), 'F69.Prova.Viva@wap.ind.br');
+  select count(*) filter (where s.formato = 'antigo'), count(*) filter (where s.formato = 'atual') into v_sa, v_sat
+    from public.senhas_acesso_da_empresa(public.empresa_legada()) s;
+  select * into v_t, v_m from public.vincular_conta(public.empresa_legada(), v_id, 'consulta', '{}'::smallint[]);
+  v_pap := (select m.papel::text from public.membros m where m.profile_id = v_id and m.empresa_id = public.empresa_legada());
+  select * into v_t2, v_m2 from public.definir_situacao_na_empresa(public.empresa_legada(), v_id, false);
+  raise exception 'F69_VIVA %', jsonb_build_object(
+    'membership_da_conta_nova', v_mem, 'dominio_de_fora', v_err,
+    'contas_da_empresa', v_ct,
+    'busca', jsonb_build_object('existe', v_r.existe, 'membro_aqui', v_r.membro_aqui, 'papel_aqui', v_r.papel_aqui,
+                                'tem_outra_empresa', v_r.tem_outra_empresa, 'dominio_aceito_aqui', v_r.dominio_aceito_aqui,
+                                'nunca_entrou', v_r.nunca_entrou),
+    'senhas', jsonb_build_object('antigo', v_sa, 'atual', v_sat),
+    'vinculo', jsonb_build_object('tinha', v_t, 'tem', v_m, 'papel_gravado', v_pap),
+    'desativar', jsonb_build_object('tinha', v_t2, 'tem', v_m2));
+end $f69v$;
+
+-- (9) AS LEITURAS DE CONTA EM PRODUÇÃO (decisão 17), SÓ LEITURA — as claims de uma conta DEV da plataforma (escolhida
+--     dentro do banco; nenhum id sai), transaction_read_only, raise exception no fim. A busca por e-mail é feita com um
+--     e-mail ESCOLHIDO DENTRO do banco (o de um membro qualquer da legada) e comparada com a membership dele: sai só
+--     booleano e contagem.
+do $f69p$
+declare
+  v_uid uuid;
+  v_alvo uuid;
+  v_email text;
+  v_r record;
+  v_ct int;
+  v_sa int;
+  v_sat int;
+  v_pap text;
+begin
+  perform set_config('transaction_read_only', 'on', true);
+  select pa.profile_id into v_uid from public.plataforma_admins pa
+    join public.membros m on m.profile_id = pa.profile_id and m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'dev'
+   order by pa.created_at, pa.profile_id limit 1;
+  select m.profile_id, u.email, m.papel::text into v_alvo, v_email, v_pap from public.membros m join auth.users u on u.id = m.profile_id
+   where m.empresa_id = public.empresa_legada() and m.ativo and m.papel = 'operador' order by m.profile_id limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+  v_ct := (select count(*) from public.contas_da_empresa(public.empresa_legada()));
+  select * into v_r from public.conta_por_email(public.empresa_legada(), upper(v_email));
+  select count(*) filter (where s.formato = 'antigo'), count(*) filter (where s.formato = 'atual') into v_sa, v_sat
+    from public.senhas_acesso_da_empresa(public.empresa_legada()) s;
+  raise exception 'F69_PROD %', jsonb_build_object(
+    'contas_da_empresa', v_ct,
+    'busca_acha_o_membro', v_r.existe and v_r.conta_id = v_alvo and v_r.membro_aqui and v_r.papel_aqui::text = v_pap,
+    'busca_sem_outra_empresa', not v_r.tem_outra_empresa, 'busca_dominio_aceito', v_r.dominio_aceito_aqui,
+    'sou_dev_aqui', v_r.sou_dev_aqui, 'sou_plataforma', v_r.sou_plataforma,
+    'senhas', jsonb_build_object('antigo', v_sa, 'atual', v_sat));
+end $f69p$;

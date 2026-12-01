@@ -145,6 +145,7 @@ Depois da `0223`, `insert into auth.users` cria só o perfil. Tudo o que hoje co
 
 | Onde | Inserts | O que muda no commit da contração |
 |---|---|---|
+| **MEDIDO na mesa (Frente C/E):** dos 35 roteiros, só 4 dependiam de fato da membership do gatilho — `cargo_equivalencia`, `f62_rollback`, `integridade_alarme` (o helper) e `isolamento_tenant` (a 9l, que passou a afirmar o estado contraído) —, mais o operador de CI (12 roteiros acusavam "PRE-REQUISITO" só por causa dele). Os outros 31 criam a membership por `plantar_cargo` ou não precisam dela. | — | o helper só onde a suíte acusou (ata (ii)) |
 | 35 roteiros de `supabase/tests/` (`cargo_dev` 4, `cargo_equivalencia` 2, `cargo_por_empresa` 1, `colaborador_estorno` 1, `colaborador_uso_efetivo` 1, `conflito_entre_empresas` 1, `conflito_filiais` 1, `dev_destrutivo` 1, `dominios_login` 1, `empresa_no_acervo` 1, `empresa_no_vocabulario` 1, `escrita_atomica_ativos_anotacao` 1, `escrita_por_empresa` 1, `f36_detentor` 1, `f37_colaboradores_tipos` 1, `f38_itens_com_ativo` 1, `f41_regularizacao` 1, `f60_recorte` 1, `f62_rollback` 1, `f68b_equivalencia` 2, `imutabilidade_tenant` 1, `integridade_alarme` 3, `integridade_tenant` 1, `isolamento_tenant` 4, `isolamento_viewer` 2, `kit_motivo_da_empresa` 1, `ledger_de_migracoes` 1, `papeis_rls` 1, `reabrir_pendencia_item` 1, `restauracao` 1, `storage_por_empresa` 1, `storage_termo` 1, `termo_bloqueado` 1, `transferencia_item` 1, `vocabulario_import` 1) | 46 | o helper `pg_temp.vinculo_de_fixture(p_conta uuid, p_empresa uuid default null)` em `_asserts.sql` cria a membership que o gatilho criava (empresa legada, operador, ativa) — chamado logo depois de cada `insert into auth.users` que espera a membership; `dominios_login.sql` não (ele testa o gatilho) |
 | `scripts/db/rodar-roteiros.sh:75-79` (`ci@wap.ind.br`) | 1 | + a membership na legada (`on conflict do nothing`) |
 | `scripts/seed.ts:1405-1452` | (`createUser`) | `update` da membership → `upsert` (empresa legada, cargo, situação) |
@@ -157,11 +158,14 @@ vínculo) e, dentro da própria transação, o estado da EXPANSÃO (o corpo da `
 
 1. **A tabela de domínios.** `public.empresa_dominios (empresa_id uuid → empresas(id), dominio text, created_at)`, PK
    `(empresa_id, dominio)`. CHECK de forma: `dominio ~ '^@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'`
-   e teto `char_length(dominio) <= 100` (F66B). Um domínio pode estar em mais de uma empresa (a PK é composta). RLS ligada;
-   **leitura: o admin da empresa** (`empresa_id = any (array (select public.empresas_de_admin()))`, a forma da F59) —
-   é o que a F70 vai ler; **escrita: nenhuma policy** (só migration ou SQL da plataforma). `guarda_empresa` no
-   `empresa_id` (I1). Classificação: `k_infra`, `k_policies_public`, `k_recorte` (classe `empresas_de_admin`). Seed: os
-   três de `DOMINIOS_OPERADOR` para a empresa legada — as ÚNICAS linhas escritas por migration.
+   e teto `char_length(dominio) <= 100` (F66B). Um domínio pode estar em mais de uma empresa (a PK é composta). RLS ligada
+   e **nenhuma policy (deny-all)** — *revisado durante a Frente C (ata (i))*: a proposta era a leitura do admin da empresa,
+   mas uma policy nova teria de nascer com o piso `e_admin()` em conjunção (a doutrina da F66, classe `e_admin` de
+   `k_recorte_classe`) e seria mais uma para a F72 apagar, sem leitor nenhum pela API hoje (o gatilho e as funções da fase
+   são `security definer` e leem como dono); a F70 decide a leitura junto com a tela. **Sem `guarda_empresa`**
+   (infraestrutura sem escrita pela API, como `membros`/`operador_filiais`/`sessoes_visualizador` — `k_empresa_id_sem_guarda`).
+   Classificação: `k_infra`, `k_sem_select`. Seed: os três de `DOMINIOS_OPERADOR` para a empresa legada — as ÚNICAS
+   linhas escritas por migration.
 2. **O casamento.** `public.email_casa_dominio(p_email text, p_dominio text) returns boolean`, `sql immutable`, INVOKER,
    `search_path = ''`: o domínio começa com `@`; o e-mail em `lower(btrim())` termina EXATAMENTE com ele (`right()` de
    comprimento fixo, sem `like`/`ilike`: `_` e `%` são texto); a parte local não é vazia nem contém `@`. Uma função só;
@@ -250,7 +254,9 @@ vínculo) e, dentro da própria transação, o estado da EXPANSÃO (o corpo da `
 16. **O injetor.** Uma mutação por classe que nenhum teste de mesa derruba: o vínculo pela UNIÃO dos domínios; o gatilho
     contraído criando a membership legada; a busca sem a guarda de empresa; a busca devolvendo o cargo de outra empresa;
     o "tem vínculo ativo" ignorando a situação; a policy de `profiles` sem o recorte (piso de volta); o casamento por
-    `like`; a lista de contas sem o filtro de empresa. Teto 205 → 213 (ata).
+    `like`; a lista de contas sem o filtro de empresa. **Teto 205 → 212** (sai a `f62-handle-new-user-sem-membership`,
+    que a contração tornou o estado certo; entram 8 — ata (v)). Todas medidas DETECTADAS na mesa
+    (`docs/f69-evidencias/E-mutacoes/`).
 17. **A prova viva.** Ensaio: o domínio pela tabela com inserts em `auth.users` DENTRO de transação com rollback; as
     funções novas com as claims de um admin do ensaio (transação com rollback, só contagem); o conta a conta. Produção:
     só leitura, claims dentro de transação com rollback, saindo só contagem. Nenhuma conta, vínculo, link ou ban criado
@@ -301,14 +307,15 @@ sem as peças da fase); a leitura de perfis conta a conta (produção 14 contas 
 divergência 0; a sabotagem acusa 1); **a régua da lista de usuários** (produção `a84105d6…` n=14; ensaio `d9ed78f0…`
 n=5 — instrumento SQL; o caminho velho em TS não roda no ensaio: `listUsers` 500); as 13 checagens (a linha travada); as
 senhas por formato; os advisors. A régua do DEPOIS (Frente G) é o md5 da MESMA tupla montada pela RPC nova
-(`contas_da_empresa`, com as claims da conta dev do Johnny em produção, numa transação com rollback) mais a junção que o
+(`contas_da_empresa`, com as claims da conta dev do Johnny em produção, numa transação com rollback — instrumentos.sql (7)) e
+pelo script `scripts/f69/regua-usuarios.mts` (o caminho novo em TS, com a conta do smoke, que é ADMIN) mais a junção que o
 `listarUsuarios` novo faz — igual à do antes, salvo um último acesso que andou (explicado por contagem e remedido nos
 dois caminhos no mesmo minuto).
 
 **Advisors esperados depois do apply (declarados ANTES):** `authenticated_security_definer_function_executable` 42 →
 **49** (+7: `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa`, `vincular_conta`,
-`definir_situacao_na_empresa`, `conferir_troca_de_email`, `perfis_de_colegas`); `rls_enabled_no_policy` 7 (a tabela nova
-tem policy); nada mais. Funções de `public`: 125 → **133** (+8; `email_casa_dominio` é invoker); secdef 74 → **81**;
+`definir_situacao_na_empresa`, `conferir_troca_de_email`, `perfis_de_colegas`); `rls_enabled_no_policy` 7 → **8** (a
+tabela nova é deny-all, como `plataforma_admins`); nada mais. Policies: 62 → 62 (só o texto de `profiles` muda). Funções de `public`: 125 → **133** (+8; `email_casa_dominio` é invoker); secdef 74 → **81**;
 executáveis por `anon` 2 → 2.
 
 ## 11. Portões

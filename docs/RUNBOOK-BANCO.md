@@ -2371,3 +2371,115 @@ deployment velho (Skew Protection, teto tratado como 12 h) ainda as chamaria.
 - Que o ao vivo caiba nos 3 s com o dobro do dado de hoje: a medição é com o volume do dia.
 - Os tempos de cada pedido como `anon` (ensaio e produção) e a equivalência de ponta a ponta: medidos em 30/11/2026 na Frente G — no ensaio, dentro da montagem (n = 10, Consolidado e a maior filial, com "Tudo" e com a faixa 1900→2999), o pior caso de cada um dos 25 pedidos ficou abaixo de 1,2 s (máx 1.173 ms); em produção, no banco (`pg_stat_statements`, as 2.633 chamadas da porta como `anon`), média 44,1 ms e máximo 402,5 ms — o teto de 3 s nunca foi tocado; cada pedido em série (n = 10) ficou abaixo de 364 ms no pior caso (o mais lento, `ler_tabela`); a PÁGINA do ao vivo no app no ar teve, no Consolidado, p50 902 ms e máximo 1.458 ms e, numa filial, p50 432 ms e máximo 440 ms. Numa rodada da máquina do agente, com a montagem concorrente, 5 pedidos passaram de 2,5 s no HTTP (máx 5,0 s, até `ler_filiais`, uma consulta trivial): é fila da concorrência da própria montagem, não execução da função. A equivalência (as 21 combinações e o período padrão do ao vivo): 28/28 no ensaio e 28/28 em produção (o snapshot da porta como `anon` = o do operador sem pendências, os dois projetados por `LISTA_DO_SNAPSHOT`: as 21 combinações — o Consolidado e as 6 filiais × três períodos fechados — mais o período padrão do ao vivo, terminando hoje). A tabela pedido a pedido (n, p50, p95, máximo, contra o teto de 2,5 s) está em `RELATORIO-F68B.md` e em `f68b-evidencias/`.
 - Que nenhum nome passe pelo TEXTO LIVRE (observação, texto da anotação, chamado): sai, como nos relatórios gerados.
+
+---
+
+## Anexo F69 — a identidade por empresa: domínios, a conta compartilhada e o gatilho em duas etapas (01/12/2026)
+
+A F69 fez a porta de entrada de gente ser por empresa. Seis migrations: cinco ADITIVAS de EXPANSÃO (`0218`–`0222`: a tabela de
+domínios e a função de casamento, as três leituras de conta, o vínculo/a situação/a conferência da troca de e-mail, a policy
+de `profiles` por colega e o gatilho lendo a tabela) e uma de CONTRAÇÃO (`0223`: o gatilho cria só o perfil). As regras são as da
+emenda F69 de `docs/MATRIZ-REGRAS.md` (R-ACC-163 a R-ACC-174); o porquê, o ADR-002 §22; o desenho, as vinte decisões do
+`docs/PLAN-F69.md` §8. **Nenhuma exceção nova de `anon`**, nenhuma tabela nova além de `empresa_dominios` (deny-all). Funções de
+`public` 125 → 133; `security definer` 74 → 81; o advisor `authenticated_security_definer_function_executable` 42 → 49.
+
+### Receita (a) — acrescentar um domínio a uma empresa
+
+O domínio de login é DADO da empresa (`public.empresa_dominios`), não código. Para uma empresa aceitar um domínio novo:
+
+1. **Uma migration nova** (numerada, nunca editar uma aplicada) com o `insert` e nada além:
+   `insert into public.empresa_dominios (empresa_id, dominio) values ('<id da empresa>', '@dominio.exemplo');`. O `empresa_id` vem do
+   banco (nunca de um literal copiado de outro ambiente sem conferir); o domínio com o `@`, em minúsculas.
+2. **O CHECK de forma decide.** `empresa_dominios_forma`: `^@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`
+   (minúsculas, começa com `@`, rótulos `[a-z0-9-]` separados por ponto, pelo menos um ponto) e `char_length(dominio) <= 100`.
+   Curinga, maiúscula ou ponto no fim reprovam com `23514`. A PK é `(empresa_id, dominio)`: o MESMO domínio pode estar em mais de uma
+   empresa (o caso `@stefanini.com`), e cada uma o aceita por conta própria.
+3. **`npm run db:lock`** no mesmo commit (a trava de hash das migrations). A tabela é deny-all: não há policy a mexer.
+4. **O espelho do TS vale SÓ para a WAP, até a F70.** `DOMINIOS_OPERADOR` (`src/lib/auth/dominios-email.ts`) é o espelho da lista
+   da empresa legada e a trava `src/lib/validators/dominios-sql.test.ts` o compara com o seed da `0218` (e `dominios_login.sql` D1
+   compara a tabela). **Domínio de OUTRA empresa não entra no TS** — a trava reprovaria; até a F70 o formulário de convite só
+   conhece os três da WAP, e o banco (`vincular_conta`, `conta_por_email`) é quem confere o domínio da empresa do convite. A
+   trava lê as migrations e exige que EXISTA UMA SÓ que semeie `empresa_dominios` com `public.empresa_legada()`, com os mesmos
+   domínios do TS: a migration de domínio de OUTRA empresa usa o id dela (nunca `empresa_legada()`); acrescentar um domínio à
+   própria WAP quebra a trava de propósito — exige mexer no TS e na trava no mesmo commit, com a decisão em `DECISOES.md`.
+5. **O gatilho aceita o domínio de ALGUMA empresa.** Acrescentar o domínio a uma empresa permite o cadastro de um e-mail dele
+   no Auth; o vínculo só nasce pelo convite daquela empresa. Nada a mexer em `handle_new_user`.
+
+### Receita (b) — a conta compartilhada: o que cada ação faz
+
+Uma conta (login, senha, e-mail) pode ter vínculo em mais de uma empresa. O **cargo, a situação e as filiais são da empresa**; o
+**login, a senha, o e-mail e o bloqueio do Auth são da conta**. Quando a conta é de mais de uma empresa, o que é da conta é da
+plataforma.
+
+| Ação | O que acontece na EMPRESA | O que acontece na CONTA (Auth) | Quem pode, quando a conta é de mais de uma empresa |
+|---|---|---|---|
+| **Convidar** e-mail sem conta | `vincular_conta` cria a membership (cargo + filiais) nesta empresa | cria a conta (`generateLink('invite')`) e devolve o link de convite; só com domínio aceito POR ESTA empresa (recusa antes de criar) | admin da empresa (o cargo dev, só dev da empresa) |
+| **Convidar** e-mail de conta que só tem vínculo em OUTRA empresa | `vincular_conta` cria a membership nesta empresa; se a conta não tinha vínculo ativo, tira o ban | **nada — nenhum link**: a pessoa entra com a senha que já usa | admin da empresa que convida |
+| **Convidar** e-mail de conta sem vínculo em empresa nenhuma | `vincular_conta` cria a membership | link de RECUPERAÇÃO; tira o ban se houver | admin da empresa |
+| **Convidar** e-mail de quem já é membro desta empresa (reenvio) | cargo intocado (`vincular_conta` recusa com 23505 reescrever) | link de recuperação — **recusado** se a conta também é de outra empresa | admin da empresa; se a conta é de duas, só a plataforma |
+| **Gerar novo link de acesso** | nada | link de recuperação (define a senha da CONTA inteira) | admin da empresa só se a conta é só desta; **de duas empresas, só a plataforma**; conta da plataforma, só a plataforma; alvo dev, só dev da empresa |
+| **Desativar** | a membership desta empresa fica desativada (a regra de `definir_status_usuario`: o último administrador da empresa não sai) | **bane só se a conta ficou sem vínculo ativo em empresa nenhuma** (`tem_vinculo_ativo = false`); senão, nada | admin da empresa (alvo dev, só dev) |
+| **Reativar** | a membership volta a ativa | **desbane só se a conta não tinha vínculo ativo** (`tinha_vinculo_ativo = false`); senão, nada | admin da empresa |
+| **Trocar e-mail** | nada | troca o e-mail da conta, DEPOIS de `conferir_troca_de_email`: o domínio novo aceito por esta empresa e o e-mail livre | dev da empresa; **conta de duas empresas, só a plataforma** |
+| **Apagar conta** | `apagar_usuario` desativa todas as memberships e arquiva o perfil | remove a conta do Auth (ban de emergência se o `deleteUser` falhar) | dev da empresa; **conta de duas empresas, só a plataforma** (desde a `0189`) |
+| **Encerrar sessões** | nada | encerra as sessões da conta | dev da empresa; **conta de duas empresas, só a plataforma** (desde a `0189`) |
+
+Duas regras valem para todas as linhas que mexem no Auth:
+
+- **O banco responde, o app executa, e sem resposta não executa.** A busca (`conta_por_email`) ou o par `tinha`/`tem`
+  (`definir_situacao_na_empresa`, `vincular_conta`) que falha ou não vem → o app não gera link e não bane (e registra a falha).
+  Se alguém desativou mesmo assim e o ban ficou faltando, a membership já fechou o acesso à empresa; o ban é só o login.
+- **A trava por conta** (`pg_advisory_xact_lock(hashtext('conta_vinculos'), hashtext(alvo))`): `vincular_conta` e
+  `definir_situacao_na_empresa` esperam uma pela outra para a MESMA conta. Duas empresas desativando a mesma conta ao mesmo tempo
+  não deixam a conta sem ban por ler uma o vínculo da outra ainda ativo.
+
+### Receita (c) — a ordem de apply
+
+A F69 muda o gatilho `handle_new_user`, que o app velho e o novo compartilham. Por isso a ordem é a do Anexo F67 (expandir →
+deploy → janela → contrair):
+
+1. **EXPANSÃO, antes do deploy** (`0218` → `0222`), UMA migration por vez, ensaio primeiro e depois produção, com o texto EXATO
+   do arquivo: depois de cada uma, o `md5(prosrc)` e o do comentário = os do arquivo, nos dois bancos. A `0222` deixa o gatilho
+   lendo a tabela e AINDA criando a membership legada — o app velho continua funcionando e o novo aceita essa membership como
+   "a do gatilho" (só conta nova que nunca entrou, criada há menos de 10 minutos, sem filial). A expansão é inerte para quem opera.
+2. **DEPLOY** do app novo. `/api/saude` com `1.78.0` (o `commit` do merge).
+3. **A JANELA DA CONTRAÇÃO** (PLAN-F69 decisão 4), escrita antes de medir. A `0223` só sai quando as TRÊS valem:
+   - **(a)** o deploy do merge pronto e `/api/saude` com `1.78.0`;
+   - **(b)** a Skew Protection da Vercel esgotada — o molde da F67C: 12 h depois do deploy, ou a conferência de que nenhum deploy
+     anterior serve (o que der primeiro no `list_deployments`);
+   - **(c)** **nenhum convite em voo**: `eventos_admin` com `acao = 'convite_gerado'` nos últimos 30 minutos = 0 (só o número).
+   Mais a régua da lista de usuários igual depois do deploy (a tupla `id|cargo|situação|banido|último acesso|md5(e-mail)`, o
+   caminho novo = o de antes) — o portão da contração.
+4. **CONTRAÇÃO** (`0223`, `-- classe: ADITIVA` no cabeçalho, mas muda o comportamento de quem cria conta): ensaio e depois
+   produção; o `prosrc` sem `insert into public.membros`. **Ela não é opcional**: sem ela, um convite da empresa B criaria a conta
+   como operador da WAP, e um cadastro público (o auto-cadastro está LIGADO nos dois projetos — medido em 01/12/2026) nasceria
+   operador ativo da WAP.
+5. **As três exigências do RUNBOOK numa função de gatilho:** `handle_new_user` fica `security definer`, `search_path = ''` e com
+   `revoke all … from public, anon, authenticated, service_role` — o EXECUTE de `service_role` que a `0222` revoga não tem uso (a
+   função só roda como gatilho) e **não volta no rollback**.
+6. **`npm run db:lock`** em cada commit de migration; os catálogos (`catalogo_secdef.sql`, `definer_sem_tenant.sql`,
+   `catalogo_policies.sql`, `integridade_tenant.sql` L4, `migrations-f38.test.ts`) no MESMO commit da migration que os move.
+
+### O rollback da F69 — a ORDEM
+
+- **Quando:** o smoke ou o conferidor reprovaram; a régua da lista de usuários ou o conta a conta divergem; um advisor novo cita
+  objeto da fase; o convite cria vínculo errado. Em produção, antes do diagnóstico.
+- **A ORDEM ENTRE APP E BANCO** (regra 10 do plano): **PRIMEIRO o revert do PR de código e o deploy** (o app novo chama as
+  funções que o arquivo derruba), **DEPOIS** `supabase/rollback/F69-desfaz.sql`, inteiro, pelo `execute_sql`. O ledger fica.
+- **O arquivo**, na ordem INVERSA: (1) `0223` + `0222` → o `handle_new_user` da `0153` (os três literais, `search_path = public`,
+  a membership legada; ACL `revoke … from public, anon, authenticated`); (2) `0221` → a policy de `profiles` volta à forma da
+  `0187`, `drop function perfis_de_colegas`; (3) `0220` → `drop` das três; (4) `0219` → `drop` das três; (5) `0218` → `drop table
+  empresa_dominios` (o seed sai junto), `drop function email_casa_dominio`. Idempotente nos DOIS estados (só a expansão;
+  expansão + contração). **Não toca dado:** as memberships criadas por `vincular_conta` FICAM (vínculos reais, válidos também para
+  o app velho). O EXECUTE de `service_role` do gatilho não volta.
+- **O `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql`** em todos os roteiros de rollback (`f62_rollback.sql` … `f68b_rollback.sql`),
+  e a F69B, quando existir, antes dele.
+- **Só a contração:** reaplicar o corpo da `0222` (o `create or replace` com a membership legada) pelo `execute_sql`.
+- **Ensaio:** `supabase/tests/f69_rollback.sql` no CI (a impressão do catálogo volta à de antes da `0218`) e
+  `rollback-f69.test.ts` na mesa (completude contra as migrations).
+
+### O que este anexo NÃO promete
+
+- Que o cadastro público esteja desligado (está ligado; é do Johnny, no painel do Auth).
+- Que um domínio de outra empresa possa entrar no formulário de convite antes da F70.
+- Os números de apply, de CI e de deploy da fase: ⟨Frente G⟩ (`RELATORIO-F69.md`).

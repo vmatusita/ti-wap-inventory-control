@@ -439,6 +439,36 @@ montado pela `LISTA_DO_SNAPSHOT` antes de passar qualquer prop.
   21 combinações da régua): resultado em 30/11/2026: **28/28 no ensaio e 28/28 em produção** (o snapshot da porta como `anon` = o do operador sem pendências, os dois projetados por `LISTA_DO_SNAPSHOT`; as 21 combinações — o Consolidado e as 6 filiais × três períodos fechados — mais o período padrão do ao vivo, terminando hoje). A equivalência leitura a leitura já roda no CI
   (`supabase/tests/f68b_equivalencia.sql`).
 
+## As leituras de conta da F69 (`queries/admin.ts`, 01/12/2026)
+
+A F69 escopou o segundo módulo sem RLS. Estas são as leituras de CONTA (identidade, não acervo) depois dela — o inventário
+não as tinha, porque `profiles`, `membros`, `operador_filiais` e `senhas_acesso` não são do acervo. Fonte: `PLAN-F69.md` §2
+(a tabela-verdade) e `src/lib/queries/fronteira-admin.test.ts` (a allow-list). Toda função recebe `empresaId: string` como 1º
+parâmetro, obrigatório e sem default; os chamadores passam `empresaDaOperacao()` (catraca `empresa-legada-catraca.test.ts`,
+destino F70). **A enumeração do Auth saiu:** `listUsers` = 0 em `src/` (eram dois laços, `lerContasAuth` e `perfilPorEmail`, com
+teto de 50 × 200), `getUserById` em `queries/admin.ts` = 0, `EMPRESA_LEGADA_ID` em `queries/admin.ts` = 0.
+
+| Função (`queries/admin.ts`) | Lê o quê | Client | Recorte de empresa | Quem chama |
+|---|---|---|---|---|
+| `listarUsuarios(empresaId)` | `membros` e `operador_filiais` (`.eq('empresa_id', empresaId)`); `profiles` (`.in(ids)` dos membros); a RPC `contas_da_empresa(p_empresa)` (e-mail, último acesso, bloqueio) | **sessão** | `.eq('empresa_id')` e a RPC (42501 a quem não é admin da empresa) | `admin/usuarios/page.tsx` (guarda `eAdmin` do `admin/layout.tsx`) |
+| `contaPorEmail(empresaId, email)` (substitui `perfilPorEmail`) | a RPC `conta_por_email(p_empresa, p_email)`: UMA linha com `existe`, `membro_aqui`, `papel_aqui`/`ativo_aqui` (só desta empresa), `tem_outra_empresa` (só o booleano), `alvo_plataforma`, `dominio_aceito_aqui`, `sou_dev_aqui`, `sou_plataforma` | **sessão** | a RPC (42501; mais de uma conta com o e-mail → recusa) | `actions/admin.ts` (convite, "Gerar novo link de acesso") — a resposta vai para `convite.ts`; busca que falha RECUSA |
+| `emailDoUsuario(empresaId, id)` | a RPC `contas_da_empresa` filtrada pelo id (fora da empresa → `null`); não chama mais `getUserById` | **sessão** | a RPC | `actions/dev.ts`, e o nome do alvo na trilha (`alvoLegivel`) |
+| `listarSenhasAcesso(empresaId)` | a RPC `senhas_acesso_da_empresa(p_empresa)`: `id, rotulo, ativa, created_at, ultimo_uso, formato` (`atual`/`antigo`), sem o hash | **sessão** (saiu do client administrativo) | a RPC (42501; a plataforma lista qualquer empresa) | `admin/senhas/page.tsx` |
+| `idsDeAdminsAtivos(empresaId)` | `membros` + `profiles` (administradores ativos da empresa) | **administrativo** | `.eq('empresa_id', empresaId)` — a trava do último administrador não pode depender de policy (decisão 11) | `actions/admin.ts` (`carregarAlvo`), `actions/dev.ts` |
+| `getEstadoUsuario(empresaId, id)` | `profiles`, `membros`, `operador_filiais` (o "antes" das travas de autoproteção) | **administrativo** | `.eq('empresa_id', empresaId)` com a empresa do chamador | `actions/admin.ts`, `actions/dev.ts` |
+| `listarFiliaisParaVinculo(empresaId)` | `filiais` | sessão | `.eq('empresa_id', empresaId)` | `admin/usuarios`, `dev/page.tsx`, `dev/destrutivo/page.tsx`, `dev/acoes-export.ts` |
+| `listarFiliaisAdmin(empresaId)` | `filiais`, `unidades_apelidos` (`.eq('empresa_id')`); `v_estoque_atual` (`.in('filial', slugs da empresa)` — a view não tem `empresa_id`; nota F70) | sessão | `.eq('empresa_id')` e `.in` | `admin/filiais/page.tsx` |
+| `listarVocabularioDeUnidades(empresaId)` | `filiais`, `unidades_apelidos` | sessão | `.eq('empresa_id')` (o vocabulário é por empresa desde a `0170`) | `actions/admin.ts`, `actions/unidades-apelidos.ts` |
+| `listarMotivosAdmin(empresaId)` | `motivos` | sessão | `.eq('empresa_id')` | `admin/motivos/page.tsx` |
+
+**A allow-list** (`fronteira-admin.test.ts`): `.from` de **sessão** — `filiais`, `membros`, `motivos`, `operador_filiais`,
+`profiles`, `unidades_apelidos`, `v_estoque_atual` (7); **administrativo** — `membros`, `operador_filiais`, `profiles` (3;
+`senhas_acesso` saiu para a RPC); RPCs — `conta_por_email`, `contas_da_empresa`, `senhas_acesso_da_empresa` (3); `auth.admin`
+só em `actions/admin.ts` (`generateLink`, `updateUserById`) e `actions/dev.ts` (`updateUserById`, `deleteUser`), nominal com motivo.
+
+**Sobre `profiles` na leitura da lista:** a policy de leitura é por colega (`perfis_de_colegas()`, `0221`) — a sessão do admin
+da empresa lê só os colegas dela; a leitura redundante `.in(ids)` mantém o recorte explícito no código mesmo onde a RLS já corta.
+
 ## O que este inventário NÃO prova
 
 - **Classifica por LEITURA do código, não por execução.** Nenhum call-site foi exercitado contra um banco com duas
