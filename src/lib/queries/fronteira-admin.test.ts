@@ -149,6 +149,48 @@ describe('fronteira de queries/admin.ts — o que ela lê', () => {
     expect(fora).toEqual([])
   })
 
+  // As relações SEM empresa_id — o recorte delas vem de outra leitura já filtrada pela empresa, com o motivo.
+  const SEM_COLUNA_DE_EMPRESA: Record<string, string> = {
+    profiles: 'a conta não tem empresa: os ids vêm dos membros DA EMPRESA (.in(id, ids)) ou é o próprio alvo (getEstadoUsuario/idsDeAdminsAtivos)',
+    v_estoque_atual: 'a view agrupa pelo slug da filial: a leitura se restringe aos slugs das filiais DA EMPRESA (.in(filial, slugs))',
+  }
+
+  it('todo .from(X) de relação com empresa_id filtra .eq(empresa_id, empresaId) na própria cadeia (decisão 11: não depende de policy)', () => {
+    const sem: string[] = []
+    visitar(sf, (n) => {
+      if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression) || n.expression.name.text !== 'from') return
+      const arg = n.arguments[0]
+      const rel = arg && ts.isStringLiteral(arg) ? arg.text : '(não literal)'
+      if (rel in SEM_COLUNA_DE_EMPRESA) return
+      let cur: ts.Node = n
+      let filtra = false
+      while (ts.isPropertyAccessExpression(cur.parent) && ts.isCallExpression(cur.parent.parent)) {
+        const chamada = cur.parent.parent
+        const [a0, a1] = chamada.arguments
+        if (cur.parent.name.text === 'eq' && a0 && ts.isStringLiteral(a0) && a0.text === 'empresa_id' && a1 && ts.isIdentifier(a1) && a1.text === 'empresaId') {
+          filtra = true
+        }
+        cur = chamada
+      }
+      if (!filtra) sem.push(`${ALVO}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1} .from('${rel}') sem .eq('empresa_id', empresaId)`)
+    })
+    expect(sem).toEqual([])
+  })
+
+  it('toda função exportada USA o empresaId (não só o recebe)', () => {
+    const naoUsa: string[] = []
+    for (const st of sf.statements) {
+      if (!ts.isFunctionDeclaration(st) || !st.name || !st.body) continue
+      if (!ts.getModifiers(st)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue
+      let usa = false
+      visitar(st.body, (n) => {
+        if (ts.isIdentifier(n) && n.text === 'empresaId') usa = true
+      })
+      if (!usa) naoUsa.push(st.name.text)
+    }
+    expect(naoUsa).toEqual([])
+  })
+
   it('EMPRESA_LEGADA_ID não aparece em queries/admin.ts — a empresa vem do chamador', () => {
     expect(fonte(ALVO)).not.toMatch(/\bEMPRESA_LEGADA_ID\b/)
   })

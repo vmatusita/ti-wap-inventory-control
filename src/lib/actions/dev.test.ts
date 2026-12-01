@@ -145,3 +145,25 @@ describe('revalidarGrupo — a lista de rotas é FECHADA', () => {
     }
   })
 })
+
+// F69 (01/12/2026) — A TROCA DE E-MAIL CONFERE NO BANCO ANTES DO AUTH (decisão 10 do PLAN-F69). `conferir_troca_de_email`
+// recusa a conta que também é de outra empresa (só a plataforma troca — a regra de apagar e encerrar), o domínio que ESTA
+// empresa não aceita e o e-mail em uso. Sem esta trava, apagar a chamada deixaria lint, test e CI verdes — e um dev de A
+// trocaria o login de uma conta que também entra em B.
+describe('trocar e-mail — o banco confere antes do Auth (F69)', () => {
+  it('alterarEmailUsuario chama conferir_troca_de_email, pela porta e com o client de sessão, ANTES de updateUserById', () => {
+    const corpo = corpoDe('alterarEmailUsuario').replace(/\s+/g, '')
+    const confere = corpo.indexOf("chamarRpc(supabase,'conferir_troca_de_email'")
+    const auth = corpo.indexOf('updateUserById(')
+    expect(confere, 'sem a conferência do banco').toBeGreaterThan(-1)
+    expect(auth, 'sem a troca no Auth').toBeGreaterThan(-1)
+    expect(confere, 'o Auth vem antes da conferência do banco').toBeLessThan(auth)
+  })
+
+  it('a recusa do banco devolve antes de chegar ao Auth', () => {
+    const corpo = corpoDe('alterarEmailUsuario').replace(/\s+/g, '')
+    const confere = corpo.indexOf("'conferir_troca_de_email'")
+    const trecho = corpo.slice(confere, corpo.indexOf('updateUserById('))
+    expect(trecho).toMatch(/if\(recusa\)\{[\s\S]*return\{ok:false/)
+  })
+})
