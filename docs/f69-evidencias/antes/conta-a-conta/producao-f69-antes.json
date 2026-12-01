@@ -1,0 +1,25 @@
+{
+  "rotulo": "f69-conta-a-conta-producao-conta-f69-antes",
+  "canal": "MCP da Supabase (execute_sql), bloco do … raise exception",
+  "sha_codigo": "be5ed531e446df9c510691aa1679a78daa7e9a12",
+  "gerado_em": "2026-12-01T12:19:35.727Z",
+  "metodo": "para cada conta (todo perfil com conta no Auth; identidade escolhida DENTRO do banco; nenhum id sai): como o dono, os dois ORÁCULOS das tabelas-base — velho (a 0187: membership ativa na legada com perfil vivo → todos os perfis; senão 0) e novo (os perfis com membership numa empresa em que a conta é membro ativo); como authenticated, com as claims dela, o count de profiles pela policy VIVA. f69-antes: visto × oráculo novo; f69-depois: visto × oráculo velho; e os dois oráculos entre si. transaction_read_only = on; o bloco termina em raise exception.",
+  "alvo": "producao",
+  "fase": "f69-antes",
+  "contas": 14,
+  "perfis": 17,
+  "sabotar": false,
+  "postgres": "17.6",
+  "divergencias": {
+    "leitura": 0,
+    "oraculos": 0
+  },
+  "histograma_visto": {
+    "17": 14
+  },
+  "veredito": {
+    "total": 0,
+    "zero": true,
+    "corrida": 0
+  }
+}
