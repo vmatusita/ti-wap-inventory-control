@@ -1,0 +1,200 @@
+F69B — o classificador REAL (scripts/db/classificar-migration.mjs de d4e8f8f1) sobre um RASCUNHO de mesa da 0230.
+Medido em 01/12/2026 14:12 -03, rodando classificar() e conferirMigration() do módulo, sem banco.
+O rascunho NÃO é a migration (a run bloqueada não escreve supabase/): serve só para provar que a FORMA da decisão 9
+(o set_config da janela oficial; o backup em pares por coluna num CTE de um comando só; a guarda; o gatilho simétrico;
+o CHECK) passa na regra da F63 sem afrouxar nada.
+
+── a saída ─────────────────────────────────────────────────────────────
+{
+ "calculada": "DESTRUTIVA",
+ "veredito": "DESTRUTIVA",
+ "motivos": {
+  "ADITIVA": [],
+  "BACKFILL": [
+   "insert em public.backups_migration",
+   "insert em public.backups_migration"
+  ],
+  "DESTRUTIVA": [
+   "delete em public.operador_filiais",
+   "delete em public.membros"
+  ]
+ },
+ "ilegiveis": [],
+ "valvulas": [],
+ "transacao": []
+}
+problemas: []
+
+── o rascunho medido ───────────────────────────────────────────────────
+-- classe: DESTRUTIVA
+-- RASCUNHO DE MESA (F69B, run bloqueada): só para medir o classificador. Não é a migration.
+set lock_timeout = '2s';
+
+select set_config('estoque.gestao_usuarios', 'on', true);
+
+with alvo as (
+  select vf.*
+    from public.operador_filiais vf
+   where vf.membro_id in (select m.id from public.membros m
+                           where m.profile_id in (select pa.profile_id from public.plataforma_admins pa))
+), copia as (
+  insert into public.backups_migration (migration, tabela, coluna, chave, valor_anterior)
+  select '0230_contracao_plataforma_fora_de_membros.sql', 'public.operador_filiais', c.key,
+         a.empresa_id::text || ':' || a.membro_id::text || ':' || a.filial_id::text, c.value
+    from alvo a, jsonb_each(to_jsonb(a)) c
+  returning 1
+)
+delete from public.operador_filiais vf
+ where (vf.empresa_id, vf.membro_id, vf.filial_id) in (select a.empresa_id, a.membro_id, a.filial_id from alvo a);
+
+with alvo as (
+  select m.*
+    from public.membros m
+   where m.profile_id in (select pa.profile_id from public.plataforma_admins pa)
+), copia as (
+  insert into public.backups_migration (migration, tabela, coluna, chave, valor_anterior)
+  select '0230_contracao_plataforma_fora_de_membros.sql', 'public.membros', c.key, a.id::text, c.value
+    from alvo a, jsonb_each(to_jsonb(a)) c
+  returning 1
+)
+delete from public.membros m
+ where m.id in (select a.id from alvo a);
+
+select set_config('estoque.gestao_usuarios', '', true);
+
+create or replace function public.membros_guarda_dev()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op in ('INSERT', 'UPDATE') and exists (select 1 from public.plataforma_admins pa where pa.profile_id = new.profile_id) then
+    raise exception 'A conta do suporte do sistema não pode ser membro de uma empresa.' using errcode = '42501';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+
+create function public.plataforma_admins_fora_de_membros()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.membros m where m.profile_id = new.profile_id) then
+    raise exception 'Esta conta é membro de uma empresa: tire a membership antes de torná-la do suporte do sistema.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.plataforma_admins_fora_de_membros() from public, anon, authenticated, service_role;
+
+create trigger plataforma_admins_fora_de_membros
+  before insert or update of profile_id on public.plataforma_admins
+  for each row execute function public.plataforma_admins_fora_de_membros();
+
+alter table public.membros add constraint membros_sem_cargo_dev check (papel <> 'dev');
+
+reset lock_timeout;
+
+-- ROLLBACK (F69B-desfaz.sql, parte 1): o membros_guarda_dev da 0153; drop trigger/function; drop constraint;
+-- a janela; insert … from public.backups_migration where migration = '0230_contracao_plataforma_fora_de_membros.sql'.
+
+── o CONTRAPONTO: o bloco canônico da F63 (insert … select) imediatamente antes de um DELETE ──
+-- classe: DESTRUTIVA
+set lock_timeout = '2s';
+insert into public.backups_migration (migration, tabela, coluna, chave, valor_anterior)
+select '0230_contracao_plataforma_fora_de_membros.sql', 'public.membros', 'papel', m.id::text, to_jsonb(m.papel)
+  from public.membros m where m.profile_id in (select pa.profile_id from public.plataforma_admins pa);
+delete from public.membros m where m.profile_id in (select pa.profile_id from public.plataforma_admins pa);
+reset lock_timeout;
+-- ROLLBACK: insert … from public.backups_migration where migration = '0230_contracao_plataforma_fora_de_membros.sql'
+
+saída de conferirMigration:
+problemas: [
+ "bloco de backup sem o comando que ele protege logo depois"
+]
+→ REPROVA: o par canônico só protege update/upsert/merge. Daí a forma CTE da decisão 9.
+
+── A VARIANTE ADOTADA (depois da revisão adversarial, achados R7/R12): a parte destrutiva num ÚNICO bloco do ──
+   (o CI aplica cada arquivo com 'psql -f' SEM '-1', em autocommit: a janela num comando separado não chegaria ao
+   DELETE. Dentro do do, a trava das duas tabelas, a janela, os dois CTEs e as pós-condições são uma transação só
+   em QUALQUER modo de apply.)
+-- classe: DESTRUTIVA
+-- RASCUNHO DE MESA (variante): a parte destrutiva num único bloco do (atômico em qualquer modo de apply).
+set lock_timeout = '2s';
+
+do $contracao$
+declare
+  v_vinc int;
+  v_memb int;
+begin
+  lock table public.membros, public.operador_filiais in share row exclusive mode;
+  perform set_config('estoque.gestao_usuarios', 'on', true);
+
+  with alvo as (
+    select vf.*
+      from public.operador_filiais vf
+     where vf.membro_id in (select m.id from public.membros m
+                             where m.profile_id in (select pa.profile_id from public.plataforma_admins pa))
+  ), copia as (
+    insert into public.backups_migration (migration, tabela, coluna, chave, valor_anterior)
+    select '0230_contracao_plataforma_fora_de_membros.sql', 'public.operador_filiais', c.key,
+           a.empresa_id::text || ':' || a.membro_id::text || ':' || a.filial_id::text, c.value
+      from alvo a, jsonb_each(to_jsonb(a)) c
+    returning 1
+  )
+  delete from public.operador_filiais vf
+   where (vf.empresa_id, vf.membro_id, vf.filial_id) in (select a.empresa_id, a.membro_id, a.filial_id from alvo a);
+  get diagnostics v_vinc = row_count;
+
+  if exists (select 1 from public.operador_filiais vf
+              where vf.membro_id in (select m.id from public.membros m
+                                      where m.profile_id in (select pa.profile_id from public.plataforma_admins pa))) then
+    raise exception 'F69B_CONTRACAO: sobrou vínculo da plataforma — nada foi apagado';
+  end if;
+
+  with alvo as (
+    select m.*
+      from public.membros m
+     where m.profile_id in (select pa.profile_id from public.plataforma_admins pa)
+  ), copia as (
+    insert into public.backups_migration (migration, tabela, coluna, chave, valor_anterior)
+    select '0230_contracao_plataforma_fora_de_membros.sql', 'public.membros', c.key, a.id::text, c.value
+      from alvo a, jsonb_each(to_jsonb(a)) c
+    returning 1
+  )
+  delete from public.membros m
+   where m.id in (select a.id from alvo a);
+  get diagnostics v_memb = row_count;
+
+  perform set_config('estoque.gestao_usuarios', '', true);
+
+  if (select count(*) from public.backups_migration
+       where migration = '0230_contracao_plataforma_fora_de_membros.sql') <> v_vinc * 5 + v_memb * 6 then
+    raise exception 'F69B_CONTRACAO: os pares de backup não batem com as linhas apagadas — nada foi apagado';
+  end if;
+end
+$contracao$;
+
+alter table public.membros add constraint membros_sem_cargo_dev check (papel <> 'dev');
+
+reset lock_timeout;
+
+-- ROLLBACK: F69B-1-desfaz-contracao.sql — insert … from public.backups_migration where migration = '0230_contracao_plataforma_fora_de_membros.sql'
+
+saída (medida às 14:30):
+{
+ "calculada": "DESTRUTIVA",
+ "veredito": "DESTRUTIVA",
+ "motivos": {
+  "ADITIVA": [],
+  "BACKFILL": [
+   "insert em public.backups_migration (dentro de do)",
+   "insert em public.backups_migration (dentro de do)"
+  ],
+  "DESTRUTIVA": [
+   "delete em public.operador_filiais (dentro de do)",
+   "delete em public.membros (dentro de do)"
+  ]
+ },
+ "ilegiveis": [],
+ "valvulas": [],
+ "transacao": []
+}
+problemas: []

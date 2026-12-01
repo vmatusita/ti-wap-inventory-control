@@ -142,3 +142,12 @@ ADVISORS DE SEGURANÇA (produção e ensaio iguais, 13:51)
   → = a contagem final da F69 (8 / 49 / 2 / 1 / 0). Os de DESEMPENHO não foram remedidos nesta run (entram no "antes"
     refeito; os últimos medidos são os da F69: INFO unindexed_foreign_keys 38 · no_primary_key 1 · unused_index 7 (prod) /
     35 (ensaio) · WARN multiple_permissive_policies 1).
+
+(8) AS COLUNAS DAS DUAS TABELAS DA CONTRAÇÃO (produção, 14:14, pg_attribute) — para contar os pares de backup
+  membros 6 (id, empresa_id, profile_id, papel, ativo, created_at) · operador_filiais 5 (usuario_id, filial_id, created_at,
+  empresa_id, membro_id) → a 0230 grava 2 × 6 + 6 × 5 = 42 pares (as 8 linhas apagadas), em backups_migration hoje com 0.
+
+(9) A COLUNA CONGELADA profiles.papel DAS CONTAS DA PLATAFORMA (produção, 14:15) — só contagem por cargo
+  as 2 de plataforma_admins: papel congelado 'dev' (2) · perfis com 'dev' congelado fora da plataforma: 0
+  → hoje o profiles_guarda_dev continuaria protegendo as 2 contas depois da contração só pela coluna congelada; a 0228
+    acrescenta plataforma_admins para que uma conta de plataforma FUTURA (sem a coluna em 'dev') também seja protegida.

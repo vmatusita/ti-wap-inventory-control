@@ -131,7 +131,10 @@ select jsonb_build_object(
 --       fora_da_empresa_hoje    autor que não é membro da empresa DA LINHA (a regra da F69: 0 enquanto a plataforma é membro)
 --       fora_sem_dev            o mesmo, ignorando as memberships 'dev' (= o que ficaria ilegível se a membership saísse
 --                               sem a decisão 01/12-6)
---       ilegivel_com_a_regra_nova  fora_sem_dev menos os perfis vivos de plataforma_admins (a decisão 01/12-6) — tem de ser 0
+--       ilegivel_com_a_regra_nova  fora_sem_dev menos os perfis de plataforma_admins, ARQUIVADOS INCLUSIVE (a decisão 01/12-6
+--                               e a decisão 3 do PLAN, o ramo 3 de perfis_de_colegas) — tem de ser 0. A medição de 01/12
+--                               rodou com o filtro "perfil vivo" (revisão F16 o tirou depois): com 0 perfil de plataforma
+--                               arquivado, as duas formas dão o mesmo número (0).
 with fk as (
   select c.conrelid::regclass::text as tabela, a.attname as coluna,
          exists (select 1 from pg_attribute e where e.attrelid = c.conrelid and e.attname = 'empresa_id' and not e.attisdropped) as tem_empresa
@@ -146,7 +149,7 @@ select tabela, coluna, tem_empresa,
   (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s where %I in (select pa.profile_id from public.plataforma_admins pa)', tabela, coluna), false, true, '')))[1]::text::bigint as da_plataforma,
   case when tem_empresa then (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s t where t.%I is not null and not exists (select 1 from public.membros m where m.profile_id = t.%I and m.empresa_id = t.empresa_id)', tabela, coluna, coluna), false, true, '')))[1]::text::bigint end as fora_da_empresa_hoje,
   case when tem_empresa then (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s t where t.%I is not null and not exists (select 1 from public.membros m where m.profile_id = t.%I and m.empresa_id = t.empresa_id and m.papel <> ''dev'')', tabela, coluna, coluna), false, true, '')))[1]::text::bigint end as fora_sem_dev,
-  case when tem_empresa then (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s t where t.%I is not null and not exists (select 1 from public.membros m where m.profile_id = t.%I and m.empresa_id = t.empresa_id and m.papel <> ''dev'') and not exists (select 1 from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id where pa.profile_id = t.%I and p.excluido_em is null)', tabela, coluna, coluna, coluna), false, true, '')))[1]::text::bigint end as ilegivel_com_a_regra_nova
+  case when tem_empresa then (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s t where t.%I is not null and not exists (select 1 from public.membros m where m.profile_id = t.%I and m.empresa_id = t.empresa_id and m.papel <> ''dev'') and not exists (select 1 from public.plataforma_admins pa where pa.profile_id = t.%I)', tabela, coluna, coluna, coluna), false, true, '')))[1]::text::bigint end as ilegivel_com_a_regra_nova
 from fk order by 1, 2;
 
 -- (6) as 13 checagens — SÓ chave e total (a coluna amostra traz VALORES REAIS: nunca select *)

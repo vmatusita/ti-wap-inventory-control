@@ -14838,3 +14838,59 @@ linha travada; a régua igual pelos dois caminhos. O merge, o deploy, a régua p
   - A Parte B (run 47340720988) deu deriva 0 pendente. Sobram só os 2 achados de dado do #84.
 - **Uma diferença registrada.** `conflito_entre_filiais` caiu de 57 para 56 desde 01/12. É uso do sistema, uma resolução na mesa
   de conflitos registrada na trilha, e não a fase: a contração não toca linha. Nenhuma linha de base foi mexida.
+
+## 2026-12-01 · F69B (bloqueio) · o plano com o censo, sem execução — a F69 não fechou
+
+**Contexto.** A ordem `docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md` foi colada às 13:44 de 01/12, com a F69 no ar
+desde 11:50 e a contração dela (`0223`) esperando a janela de 12 h, que fecha às 23:50. A ordem traz uma regra de bloqueio
+própria: *"A F69 não fechou (a `0223` não está nos dois bancos, ou o PR de documentação da F69 não foi mergeado, ou há trabalho
+da F69 sem commit na árvore). Não comece a Frente C. Entregue só o `PLAN-F69B.md` com o censo"*. As três condições foram medidas
+e valiam ao mesmo tempo:
+- a `0223` fora dos dois ledgers;
+- a tag `v1.78.0` não publicada;
+- a branch `f69-pos-deploy` com três documentos modificados e duas evidências sem commit no checkout principal.
+
+**As decisões desta run.**
+- **(a) Parar na Frente A.** 01/12 · a regra de bloqueio da ordem. *Escolha:* esta run entrega o `PLAN-F69B.md` com o censo (os
+  15 fatos remedidos, as tabelas-verdade das funções, das policies, do app e das travas, as vinte decisões, a ordem das
+  migrations e a do rollback) e os instrumentos do "antes" validados nos dois bancos. Ela não toca `supabase/`, `src/` nem
+  `scripts/`, não abre PR e não escreve em banco. *Motivo:* a F69B parte do estado contraído da F69 (o `handle_new_user` só com o
+  perfil), e a ordem proíbe fechar a F69 por fora da sessão dela.
+- **(b) Um worktree à parte.** 01/12 · o checkout principal guarda o trabalho sem commit da sessão da F69. *Escolha:* a branch
+  `f69b-plataforma-fora-de-membros` nasce de `origin/main` (`d4e8f8f1`) num worktree irmão (`../ti-wap-f69b`); o checkout
+  principal não foi tocado (nem branch, nem stash). *Motivo:* não misturar as duas fases nem arriscar o trabalho da F69.
+- **(c) Os instrumentos do "antes" escritos e validados agora, mas o "antes" refeito na execução.** 01/12 · a `0223` muda o TSV de
+  funções e o md5 do `handle_new_user`; o acervo anda. *Escolha:* o bloco da visão conta a conta e o da autoria rodaram uma vez
+  em cada banco (só leitura, transação `read only` que termina em `raise exception`). Isto valida o instrumento e dá a linha de
+  comparação; o "antes" do apply é refeito com os mesmos blocos. *Motivo:* um instrumento que só se vê funcionar na hora do apply
+  é um risco que se pode tirar hoje.
+- **(d) O desenho, nas vinte decisões do `PLAN-F69B.md` §7.** 01/12 · as decisões do Johnny 01/12-4, 01/12-5 e 01/12-6 fecham o
+  que a ficha deixou em aberto. A medição desta run mudou cinco pontos da ordem:
+  1. o `getOperador` do app de hoje lê `membros` e expulsa a plataforma na contração. Por isso a janela é de **12 h**, e o
+     `getOperador` entra na Frente D;
+  2. o classificador reprova o bloco canônico de backup antes de um DELETE. Por isso a contração faz backup e apaga **num CTE de
+     um comando só**, com pares por coluna;
+  3. as guardas estruturais (o `membros_guarda_dev` reescrito, o gatilho simétrico em `plataforma_admins` e o CHECK sem `'dev'`)
+     vão na **contração**, para o rollback desfazer na ordem inversa;
+  4. `existe_outro_admin_ativo` com escopo NULL dá **false** (falha fechada);
+  5. `empresas_com_modelo_de_termo` carrega o literal e não chama a legada: a catraca tem dois predicados.
+
+  *Motivo:* em cada caso, a medição contra o disco e os bancos ganha da frase escrita (a hierarquia da ordem).
+- **(e) A ata das vinte decisões vai na run de execução.** 01/12 · as decisões estão escritas no PLAN, que é o gabarito. *Escolha:*
+  esta ata registra só o bloqueio e os pontos de desenho que a medição mudou; a ata completa da fase (as vinte, a revisão, o
+  fechamento) vai na execução, no formato da ata da F69. *Motivo:* uma ata de fase escrita antes de a fase acontecer registraria
+  intenção como se fosse fato.
+- **(f) A revisão adversarial do plano.** 01/12, 14:10–14:39 · quatro lentes e um cético (opus), pelo SHA `c017494a`, com 55 achados
+  (crítica 2, alta 6, média 24, baixa 23); o cético manteve os 8 críticos e altos. *Escolha:* 53 corrigidos no PLAN
+  (`docs/f69b-evidencias/revisao/plano.md` dá a disposição de cada um), 1 parcial e 1 não adotado. O mais grave: a ordem de rollback
+  "o app primeiro", que vinha da ordem de serviço como regra genérica, trancaria a plataforma fora a partir do estado contraído. O
+  rollback virou dois arquivos (`F69B-1-desfaz-contracao.sql`, `F69B-2-desfaz-expansao.sql`), e a ordem passou a depender do estado:
+  com a contração aplicada, o banco vem primeiro. *Motivo:* a regra 10 manda o inverso EXATO do apply; e a medição (o `getOperador`
+  lê a membership) ganha da frase genérica.
+- **(g) O que não foi adotado.** 01/12 · *Escolha:*
+  - não revogar o DML do service role em `plataforma_admins` (achado F13): o seed local cria a persona de plataforma pelo client
+    administrativo, e nenhum caminho de `src/` toca a tabela. Backlog: revogar quando o seed escrever pela conexão SQL;
+  - não fixar o número exato do teto do injetor (achado R13): ele depende do texto das migrations, que esta run não escreve. A
+    fórmula está no PLAN, decisão 15.
+
+  *Motivo:* o primeiro quebraria o seed sem ganho real enquanto nada no app escreve a tabela; o segundo seria um número inventado.
