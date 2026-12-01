@@ -46,6 +46,9 @@ Nada disso foi feito por esta run (a ordem proíbe).
    - confere o plano contra o código do dia e segue das Frentes B a G.
 3. Na execução, o que fica com você é o de sempre: entrar com a conta do dia a dia depois da contração e conferir (o roteiro da
    ordem, a "conferência dele").
+4. Uma arrumação: o checkout principal tem uma cópia **não rastreada** da ordem
+   (`docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`), idêntica à commitada nesta branch (md5 `aeb8fd6f…`). Ela pode ser
+   apagada quando for conveniente. Se ficar, um `git checkout` ou `pull` da branch F69B no checkout principal recusa sobrescrevê-la.
 
 ## 1.2 O rollback desta run
 
