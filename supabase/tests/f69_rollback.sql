@@ -169,9 +169,8 @@ begin
   perform set_config('f69rb.gatilho_novo', v_membro::text || '|' || v_msg, true);
 end $$;
 
--- de novo (idempotente)
-\ir ../rollback/F69B-1-desfaz-contracao.sql
-\ir ../rollback/F69B-2-desfaz-expansao.sql
+-- de novo (idempotente) — SÓ o F69-desfaz: o banco já está desfeito, e o F69B-2 RECUSA rodar depois do F69-desfaz
+-- (a guarda de ordem, 04/12/2026: ele vem antes, nunca depois); a idempotência das duas partes é a do f69b_rollback.sql
 \ir ../rollback/F69-desfaz.sql
 select set_config('f69rb.depois2', pg_temp.f69_impressao(), true),
        set_config('f69rb.linhas_depois2', pg_temp.f69_linhas(), true);

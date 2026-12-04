@@ -19,6 +19,12 @@ set lock_timeout = '2s';
 
 do $f69b_desfaz2$
 begin
+  -- A ORDEM contra o F69-desfaz (revisão adversarial de 04/12, contracao-3): este arquivo devolve, entre outros, os corpos da
+  -- F69 de perfis_de_colegas e vincular_conta; rodado DEPOIS do F69-desfaz.sql (que os derruba), ele os ressuscitaria órfãos
+  -- (sem empresa_dominios), fora da impressão de antes da 0218. Sem perfis_de_colegas() no catálogo, o F69-desfaz já rodou.
+  if to_regprocedure('public.perfis_de_colegas()') is null then
+    raise exception 'F69B_DESFAZ_2: o F69-desfaz.sql já rodou neste banco — o F69B-2 vem ANTES dele, nunca depois. Nada foi desfeito.';
+  end if;
   if exists (select 1
                from public.plataforma_admins pa
                join public.profiles p on p.id = pa.profile_id

@@ -251,6 +251,15 @@ describe('o F69B-1 (supabase/rollback/F69B-1-desfaz-contracao.sql) devolve as li
     expect(PARTE2).toMatch(/DEPOIS do F69B-1-desfaz-contracao\.sql/)
     expect(PARTE2).toMatch(/ANTES do F69-desfaz\.sql/)
   })
+
+  it('a ORDEM F69B-2 → F69-desfaz é executável: a PRIMEIRA checagem do F69B-2 recusa se o F69-desfaz já rodou (perfis_de_colegas ausente)', () => {
+    // revisão adversarial contracao-3 (04/12/2026): rodar o F69B-2 depois do F69-desfaz ressuscitaria os corpos de antes da
+    // 0224 num banco sem a F69 (a função perfis_de_colegas, da 0221, voltaria sozinha). A guarda é o primeiro `if` do bloco.
+    const corpo = PARTE2.slice(PARTE2.indexOf('do $f69b_desfaz2$'))
+    const primeiroIf = corpo.slice(corpo.indexOf('\n  if ')).split('\n')[1]
+    expect(primeiroIf).toBe("  if to_regprocedure('public.perfis_de_colegas()') is null then")
+    expect(corpo).toMatch(/raise exception 'F69B_DESFAZ_2: o F69-desfaz\.sql já rodou neste banco/)
+  })
 })
 
 describe('os roteiros de rollback rodam as DUAS partes da F69B antes de cada F69-desfaz', () => {
@@ -267,14 +276,36 @@ describe('os roteiros de rollback rodam as DUAS partes da F69B antes de cada F69
     ])
   })
 
-  it.each(ROTEIROS)('%s: todo F69-desfaz é IMEDIATAMENTE precedido do F69B-1 e do F69B-2 (nesta ordem)', (arquivo) => {
-    const inclui = inclusoes(arquivo)
-    const f69 = inclui.map((x, i) => (x === 'F69-desfaz' ? i : -1)).filter((i) => i >= 0)
+  // todas as inclusões, migrations também (prefixo "M:"), e o `rollback to savepoint`: a reaplicação de uma migration, ou a
+  // volta ao savepoint, é o que tira o banco do estado desfeito
+  const todas = (arquivo: string) =>
+    [...ler('supabase', 'tests', arquivo).matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map(
+      (m) => (m[3] ? `M:savepoint ${m[3]}` : m[1] === 'rollback' ? m[2]! : `M:${m[2]}`),
+    )
+  // a F69 ainda está desfeita na posição i: andando para trás, um F69-desfaz aparece antes de qualquer migration da F69 em
+  // diante (≥ 0218) reaplicada ou de uma volta ao savepoint — é o estado em que a guarda do F69B-2 recusa (perfis_de_colegas ausente)
+  const reabreF69 = (x: string) => x.startsWith('M:savepoint ') || (x.startsWith('M:') && x.slice(2, 6) >= '0218')
+  const jaDesfeito = (seq: string[], i: number) => {
+    for (let j = i - 1; j >= 0; j--) {
+      if (reabreF69(seq[j]!)) return false
+      if (seq[j] === 'F69-desfaz') return true
+    }
+    return false
+  }
+
+  it.each(ROTEIROS)('%s: todo F69-desfaz é IMEDIATAMENTE precedido do F69B-1 e do F69B-2 (nesta ordem) — salvo a passada "de novo" num banco já desfeito', (arquivo) => {
+    const seq = todas(arquivo)
+    const f69 = seq.map((x, i) => (x === 'F69-desfaz' ? i : -1)).filter((i) => i >= 0)
     expect(f69.length, `${arquivo}: não roda o F69-desfaz`).toBeGreaterThan(0)
     for (const i of f69) {
-      expect(inclui[i - 2], `${arquivo}: o F69B-1 não precede o F69-desfaz na posição ${i}`).toBe('F69B-1-desfaz-contracao')
-      expect(inclui[i - 1], `${arquivo}: o F69B-2 não precede o F69-desfaz na posição ${i}`).toBe('F69B-2-desfaz-expansao')
+      if (jaDesfeito(seq, i)) continue // a idempotência: o F69-desfaz de novo, sem as partes da F69B (que recusariam)
+      expect(seq[i - 2], `${arquivo}: o F69B-1 não precede o F69-desfaz na posição ${i}`).toBe('F69B-1-desfaz-contracao')
+      expect(seq[i - 1], `${arquivo}: o F69B-2 não precede o F69-desfaz na posição ${i}`).toBe('F69B-2-desfaz-expansao')
     }
+    // a guarda de ordem do F69B-2 (04/12/2026): parte nenhuma da F69B roda num banco em que o F69-desfaz já rodou sem reaplicação
+    for (let i = 0; i < seq.length; i++)
+      if (/^F69B-[12]-/.test(seq[i]!)) expect(jaDesfeito(seq, i), `${arquivo}: ${seq[i]} depois do F69-desfaz, sem reaplicar (o F69B-2 recusa)`).toBe(false)
+    const inclui = inclusoes(arquivo)
     // a parte 1 sempre vem antes da parte 2 (o F69B-2 recusa com a plataforma sem membership)
     for (let i = 0; i < inclui.length; i++)
       if (inclui[i] === 'F69B-2-desfaz-expansao') expect(inclui.slice(0, i), `${arquivo}: o F69B-2 sem o F69B-1 antes`).toContain('F69B-1-desfaz-contracao')

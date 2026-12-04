@@ -124,13 +124,31 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
   it.each(ROTEIROS)('%s: todo F68B-desfaz é IMEDIATAMENTE precedido do F69-desfaz, e todo F69-desfaz das duas partes da F69B', (arquivo) => {
     const inclui = inclusoes(arquivo)
     // F69B (04/12/2026): a F69B fica por cima da F69 — as duas partes (F69B-1, F69B-2) são o primeiro rollback e vêm
-    // IMEDIATAMENTE antes de cada F69-desfaz (rollback-f69b.test.ts confere o resto)
+    // IMEDIATAMENTE antes de cada F69-desfaz (rollback-f69b.test.ts confere o resto). A exceção é a passada "de novo"
+    // (idempotência) num banco JÁ desfeito: ali o F69-desfaz roda sozinho — o F69B-2 recusa depois do F69-desfaz
+    // (a guarda de ordem), e o rollback-f69b.test.ts reprova a parte da F69B nessa posição
     expect(inclui[0], `${arquivo}: o F69B-1-desfaz-contracao não é o primeiro rollback do roteiro`).toBe('F69B-1-desfaz-contracao')
-    const f69 = inclui.map((x, i) => (x === 'F69-desfaz' ? i : -1)).filter((i) => i >= 0)
+    const sql = lf(readFileSync(join(DIR_TESTES, arquivo), 'utf8'))
+    // migrations reaplicadas ("M:") e a volta ao savepoint também tiram o banco do estado desfeito
+    const seq = [...sql.matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map((m) =>
+      m[3] ? `M:savepoint ${m[3]}` : m[1] === 'rollback' ? m[2]! : `M:${m[2]}`,
+    )
+    // a F69 ainda desfeita: um F69-desfaz antes de qualquer migration ≥ 0218 reaplicada ou volta ao savepoint
+    const reabreF69 = (x: string) => x.startsWith('M:savepoint ') || (x.startsWith('M:') && x.slice(2, 6) >= '0218')
+    const jaDesfeito = (i: number) => {
+      for (let j = i - 1; j >= 0; j--) {
+        if (reabreF69(seq[j]!)) return false
+        if (seq[j] === 'F69-desfaz') return true
+      }
+      return false
+    }
+    const f69 = seq.map((x, i) => (x === 'F69-desfaz' ? i : -1)).filter((i) => i >= 0)
     expect(f69.length, `${arquivo}: não roda o F69-desfaz`).toBeGreaterThan(0)
+    expect(jaDesfeito(f69[0]!), `${arquivo}: o primeiro F69-desfaz não pode ser uma repetição`).toBe(false)
     for (const i of f69) {
-      expect(inclui[i - 2], `${arquivo}: o F69B-1 não precede o F69-desfaz na posição ${i}`).toBe('F69B-1-desfaz-contracao')
-      expect(inclui[i - 1], `${arquivo}: o F69B-2 não precede o F69-desfaz na posição ${i}`).toBe('F69B-2-desfaz-expansao')
+      if (jaDesfeito(i)) continue
+      expect(seq[i - 2], `${arquivo}: o F69B-1 não precede o F69-desfaz na posição ${i}`).toBe('F69B-1-desfaz-contracao')
+      expect(seq[i - 1], `${arquivo}: o F69B-2 não precede o F69-desfaz na posição ${i}`).toBe('F69B-2-desfaz-expansao')
     }
     const b = inclui.map((x, i) => (x === 'F68B-desfaz' ? i : -1)).filter((i) => i >= 0)
     expect(b.length, `${arquivo}: não roda o F68B-desfaz`).toBeGreaterThan(0)

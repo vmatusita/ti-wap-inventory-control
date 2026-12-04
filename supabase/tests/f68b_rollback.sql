@@ -142,9 +142,8 @@ select set_config('f68brb.depois1', pg_temp.f68b_impressao(), true),
        set_config('f68brb.pecas_depois1', pg_temp.f68b_pecas()::text, true),
        set_config('f68brb.senhas_depois1', pg_temp.f68b_senhas(), true);
 
--- de novo (idempotente)
-\ir ../rollback/F69B-1-desfaz-contracao.sql
-\ir ../rollback/F69B-2-desfaz-expansao.sql
+-- de novo (idempotente) — sem as partes da F69B: o banco já está desfeito, e o F69B-2 RECUSA rodar depois do F69-desfaz
+-- (a guarda de ordem, 04/12/2026: ele vem antes, nunca depois); a idempotência das duas partes é a do f69b_rollback.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois2', pg_temp.f68b_impressao(), true);
@@ -173,8 +172,8 @@ select set_config('f68brb.pecas_da_0025', pg_temp.f68b_impressao_pecas(), true);
 insert into public.senha_tentativas (ip, tentativas, janela_fim) values ('203.0.113.7', 1, now() - interval '1 day');
 select set_config('f68brb.n_so_expansao', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_so_expansao', pg_temp.f68b_pecas()::text, true);
-\ir ../rollback/F69B-1-desfaz-contracao.sql
-\ir ../rollback/F69B-2-desfaz-expansao.sql
+-- sem as partes da F69B: a F69 (0218–0223) não foi reaplicada desde o F69-desfaz lá de cima, e o F69B-2 RECUSA nesse banco
+-- (a guarda de ordem, 04/12/2026); o F69-desfaz é idempotente aqui
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois_so_expansao', pg_temp.f68b_impressao(), true),
