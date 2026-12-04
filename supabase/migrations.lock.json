@@ -227,6 +227,7 @@
     "0222_handle_new_user_le_dominios.sql": "343c6ef7bbbb7546b3d97143c31b7751cade6bc86582edd935f75e5122fa5634",
     "0223_contracao_handle_new_user.sql": "1f7113c28f6cecec5fa119bfac8de08981fa75975bdc9c6ae73b49cb0d39ba70",
     "0224_plataforma_sem_membership.sql": "753364abb4843ed637cb450381c09ed056d110cf69308fd7e68963fb40556d99",
-    "0225_piso_e_conjuntos_da_plataforma.sql": "d298a0d8f8f08ea6579101cd314271412a9645e44e4eb233165322d90a9b1a28"
+    "0225_piso_e_conjuntos_da_plataforma.sql": "d298a0d8f8f08ea6579101cd314271412a9645e44e4eb233165322d90a9b1a28",
+    "0226_perfis_da_plataforma_legiveis.sql": "472abeb06b2c234b9fa68e4dc5a19e3d73a006c16ef343dd6c3e63f4109794a0"
   }
 }
