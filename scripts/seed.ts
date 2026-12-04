@@ -23,9 +23,9 @@
 //
 // F22 (30/07/2026): entrou o QUARTO cargo, `dev`. O tipo do cargo das personas deixou de ser
 // redigitado a mao e passou a derivar do enum do banco.
-// F69B (04/12/2026): a persona `seed.dev@wap.ind.br` nasce PLATAFORMA (`plataforma_admins`), sem
-// membership e sem vinculo — a plataforma e dev em toda empresa sem ser membro de nenhuma, e nao
-// ha mais passo manual de promocao. O bloco "A PLATAFORMA", mais abaixo, tem o porque.
+// F69B (04/12/2026): a persona `seed.dev@wap.ind.br` SAIU. O cargo dev e so da PLATAFORMA
+// (`plataforma_admins`, sem membership), e a plataforma nao nasce pelo seed — o bloco "A PLATAFORMA",
+// mais abaixo, tem o porque.
 //
 // Uso: `npm run db:seed` (exige as guardas do .env.local — ver scripts/env-guard.ts).
 import { fakerPT_BR as faker } from '@faker-js/faker'
@@ -1159,11 +1159,6 @@ type PerfilSeed = {
   sobrenome: string
   /** Cargo que o SEED consegue gravar sozinho (service role, update direto em `profiles`). */
   papel: PapelSeed
-  /**
-   * F69B: a conta e da PLATAFORMA (`plataforma_admins`), nao de uma empresa — sem membership e sem
-   * vinculo (`papel` so rotula o sumario: a plataforma e dev em toda empresa). Ver "A PLATAFORMA".
-   */
-  plataforma?: true
   ativo: boolean
   /** Slugs das filiais de escrita. Vazio = sem vinculo (falha segura no banco). */
   filiais: string[]
@@ -1177,28 +1172,21 @@ type PerfilSeed = {
 // As contas dev do sistema sao a PLATAFORMA (`plataforma_admins`): leem e escrevem como dev em TODA
 // empresa SEM serem membros de nenhuma. Desde a 0230 isso e regra do banco: `membros` recusa o cargo dev
 // (CHECK `membros_sem_cargo_dev`) e recusa membership para conta de plataforma (`membros_guarda_dev`).
-// Entao a persona `seed.dev@wap.ind.br` nasce como PLATAFORMA: o seed cria a conta e insere a linha em
-// `plataforma_admins` pelo client administrativo (a tabela nao tem policy: so o service role escreve) — e NAO
-// cria membership nem vinculo de filial. Acabou o antigo passo manual de promocao (o trigger de cargo dev
-// nao e mais atravessado: nao ha concessao de cargo).
+// Por isso o seed NAO tem persona dev, e NAO cria plataforma:
+//   * o unico banco que as guardas deixam o seed tocar e o ENSAIO, e o ensaio fica SEM plataforma
+//     (PLAN-F69B, decisao 10 e fato 4) — uma conta ficticia que le e escreve em toda empresa nao entra
+//     num banco vivo pela porta de um script de dados;
+//   * conceder a plataforma e so por MIGRATION, com a prova conta a conta (RUNBOOK-BANCO, Anexo F69B);
+//   * e o DML do service role em `plataforma_admins` ficou sem revoke na F69B justamente porque nenhum
+//     script escreve la (PLAN-F69B, F13) — este seed nao pode ser o primeiro.
+// Uma conta `seed.dev@wap.ind.br` deixada no ensaio por um seed antigo (membership admin na legada) nao e
+// mais tocada por este script: fica como esta.
 //
 // Nada disso chega perto de producao: as guardas de scripts/env-guard.ts recusam os refs de
 // producao antes da primeira escrita. Isto e ensaio, e so.
 
 
 const PERFIS_SEED: PerfilSeed[] = [
-  {
-    email: 'seed.dev@wap.ind.br',
-    primeiro_nome: 'Gustavo',
-    sobrenome: 'Ficticio',
-    // F69B: PLATAFORMA — linha em plataforma_admins, sem membership (ver "A PLATAFORMA"). O 'dev' abaixo
-    // so rotula o sumario; nao e gravado em `membros` (o CHECK membros_sem_cargo_dev o recusaria).
-    papel: 'dev',
-    plataforma: true,
-    ativo: true,
-    filiais: [], // a plataforma escreve em todas — vinculo nenhum
-    para: 'plataforma (dev em toda empresa, sem membership): ve /dev, troca e-mail, apaga conta, encerra sessoes',
-  },
   {
     email: 'seed.admin@wap.ind.br',
     primeiro_nome: 'Ana',
@@ -1260,7 +1248,7 @@ type PerfilCriado = {
   id: string
   perfil: PerfilSeed
   novo: boolean
-  /** Cargo que ficou GRAVADO em `membros` (a plataforma nao tem membership: `perfil.papel` rotula). */
+  /** Cargo que ficou GRAVADO em `membros`. */
   papelGravado: PapelUsuario
 }
 
@@ -1384,16 +1372,6 @@ async function garantirPerfisSeed(
       )
     }
 
-    if (p.plataforma) {
-      // F69B: a PLATAFORMA — linha em plataforma_admins (idempotente), e NADA em membros/operador_filiais.
-      const { error: plErr } = await db
-        .from('plataforma_admins')
-        .upsert({ profile_id: id }, { onConflict: 'profile_id' })
-      if (plErr) throw new Error(`Falha ao registrar a plataforma ${p.email}: ${plErr.message}`)
-      criados.push({ email: p.email, id: id!, perfil: p, novo: !jaExiste, papelGravado: p.papel })
-      continue
-    }
-
     // F62: o cargo e a situacao, na membership da empresa legada. F69 (01/12/2026): o trigger
     // handle_new_user (0223) cria SO o perfil — a membership nao nasce mais com a conta —, entao
     // o seed a CRIA ou a atualiza (upsert na empresa legada) em vez de so atualizar a que o
@@ -1440,7 +1418,7 @@ async function garantirPerfisSeed(
   console.log(`[seed] perfis ficticios garantidos: ${criados.length} (senha: ${SENHA_PERFIS_SEED})`)
   for (const c of criados) {
     const filiais = c.perfil.filiais.length > 0 ? c.perfil.filiais.join('+') : '—'
-    const rotulo = c.perfil.plataforma ? 'plataforma' : c.papelGravado
+    const rotulo = c.papelGravado
     console.log(
       `        ${c.novo ? 'criado ' : 'reusado'}  ${rotulo.padEnd(10)} ${c.perfil.ativo ? 'ativo     ' : 'DESATIVADO'} ${filiais.padEnd(18)} ${c.email}`,
     )
@@ -1712,7 +1690,7 @@ async function main() {
   const perfis = await garantirPerfisSeed(db, filialIdBySlug)
   // F22: o autor de ~2,4 mil movimentacoes tem de ser uma persona de cargo ESTAVEL e MEMBRO de uma
   // empresa (a autoria e da empresa): o admin do seed — nunca a plataforma (F69B, sem membership).
-  const admin = perfis.find((p) => p.perfil.papel === 'admin' && !p.perfil.plataforma)
+  const admin = perfis.find((p) => p.perfil.papel === 'admin')
   if (!admin) throw new Error('Nenhum perfil admin no seed (PERFIS_SEED sem cargo admin?).')
   const criadoPor = admin.id
 

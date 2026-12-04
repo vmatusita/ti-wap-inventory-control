@@ -375,8 +375,8 @@ export const mensagensDeErro: PaginaAjuda = {
         ],
         [
           'Esta ação é restrita ao cargo Desenvolvedor.',
-          `A ação é privativa do cargo ${PAPEL_ROTULO.dev}: trocar o e-mail de uma conta, apagar uma conta, encerrar as sessões de alguém, mexer em quem tem esse cargo e a área técnica dele. Nem o cargo ${PAPEL_ROTULO.admin} a alcança.`,
-          `Peça a um ${PAPEL_ROTULO.dev}. Entrar de novo não muda o cargo, e nada foi gravado.`,
+          `A ação é privativa do cargo ${PAPEL_ROTULO.dev}: trocar o e-mail de uma conta, apagar uma conta, encerrar as sessões de alguém e a área técnica dele — o cargo é do suporte do sistema. Nem o cargo ${PAPEL_ROTULO.admin} a alcança.`,
+          `Peça ao suporte do sistema. Entrar de novo não muda o cargo, e nada foi gravado.`,
         ],
         [
           'Você não tem permissão de escrita nesta filial. Fale com um administrador.',

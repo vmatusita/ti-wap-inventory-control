@@ -269,9 +269,10 @@ export const MSG_SQL = {
   ],
   // F69B (0228/0230) — a plataforma (o suporte do sistema) fora de membros: três recusas 42501 com frase PRÓPRIA. Vêm antes
   // do genérico de 42501 ("seu cargo não permite" seria falso: é regra de quem a conta é, não do cargo de quem pede).
+  // ⚠ a frase de suporteNaoEMembro CONTÉM "conta do suporte do sistema": em erros.ts ela é testada ANTES (app-2, 04/12/2026)
+  suporteNaoEMembro: ['não pode ser membro de uma empresa', 'nao pode ser membro de uma empresa'],
   contaDoSuporteDoSistema: ['conta do suporte do sistema'],
   cargoDevNaoSeConcede: ['não se concede a usuários', 'nao se concede a usuarios'],
-  suporteNaoEMembro: ['não pode ser membro de uma empresa', 'nao pode ser membro de uma empresa'],
   // raises P0001 da RPC do import
   estadoDaFilialMudou: ['estado da filial mudou'],
   planoVazio: ['plano de import vazio'],

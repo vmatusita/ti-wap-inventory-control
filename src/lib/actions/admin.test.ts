@@ -168,8 +168,9 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
   // checagem, um administrador pegaria o e-mail de um desenvolvedor — que ele lê na
   // própria tabela — e assumiria a conta. É o furo que a F22 fechou no convite.
   // F69 (01/12/2026): a checagem passou a ser a DECISÃO do módulo `convite.ts` sobre a resposta do BANCO
-  // (`contaPorEmail` → `conta_por_email`): a regra do dev (`MSG_SO_DEV_GERE_DEV`) mora lá, junto da regra da conta
-  // compartilhada (01/12-1), e `convite.test.ts` a cobre caso a caso. Aqui, a action tem de passar pelos dois.
+  // (`contaPorEmail` → `conta_por_email`): a regra da conta do suporte (`MSG_CONTA_DA_PLATAFORMA`; na F22 era "só o dev
+  // gere o dev") mora lá, junto da regra da conta compartilhada (01/12-1), e `convite.test.ts` a cobre caso a caso. Aqui, a
+  // action tem de passar pelos dois.
   it('gerar link de acesso repete a trava anti-furo do convite', () => {
     const gerar = actionsExportadas().find((a) => a.nome === 'gerarLinkDeAcesso')
     expect(gerar, 'gerarLinkDeAcesso sumiu do módulo').toBeDefined()

@@ -72,7 +72,7 @@ export const usuariosESenhas: PaginaAjuda = {
     {
       tipo: 'paragrafo',
       texto:
-        'Os quatro cargos leem o sistema inteiro — as cinco filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
+        'Todos os cargos leem o sistema inteiro — as cinco filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
     },
     { tipo: 'glossario', badge: 'neutro', itens: verbetesCargo() },
     {
@@ -81,7 +81,7 @@ export const usuariosESenhas: PaginaAjuda = {
         `Na dúvida entre ${PAPEL_ROTULO.operador} e ${PAPEL_ROTULO.admin}, escolha ${PAPEL_ROTULO.operador}: é o cargo de quem trabalha no estoque todo dia. ${PAPEL_ROTULO.admin} é para quem também cuida do cadastro de apoio, das contas e do import — e o sistema funciona bem com poucos.`,
         `${PAPEL_ROTULO.consulta} é para quem acompanha por dentro do sistema sem mexer em nada: gestor da área, alguém em treinamento, auditoria interna. Ele não vê botão de registrar em tela nenhuma.`,
         `${PAPEL_ROTULO.operador} precisa de ao menos uma filial de escrita — a tela não deixa salvar sem nenhuma. Marque as filiais em que a pessoa realmente atua; nas outras ela continua vendo tudo, mas não registra.`,
-        `${PAPEL_ROTULO.dev} é o cargo do suporte do sistema e não se concede a usuários da empresa: ele não aparece na lista de cargos. As contas do suporte não aparecem na lista de usuários e nenhuma empresa as gere.`,
+        `${PAPEL_ROTULO.dev} é o cargo do suporte do sistema e não se concede a usuários da empresa: ele não aparece na lista de cargos. Nenhuma empresa gere as contas do suporte: elas não aparecem na lista de usuários — se uma linha dessas aparecer na lista de usuários (na passagem para o modelo novo), ela vem com o cargo ${PAPEL_ROTULO.dev} e as ações desligadas, com o aviso "Conta do suporte do sistema".`,
         `${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.consulta} não usam a lista de filiais: o primeiro escreve em todas, o último em nenhuma.`,
         'Cargo errado não é problema permanente: mudar leva um clique na tabela de usuários e vale no carregamento seguinte de tela da pessoa.',
       ],

@@ -11,7 +11,7 @@ export const acessoESessoes: PaginaAjuda = {
   slug: 'acesso-e-sessoes',
   titulo: 'Quem acessa o quê',
   resumo:
-    'As duas portas: login corporativo com um dos quatro cargos e visualizador com senha de acesso.',
+    'As duas portas: login corporativo com um cargo (os três da empresa, ou o do suporte do sistema) e visualizador com senha de acesso.',
   categoria: 'comecar',
   termos: [
     'login',
@@ -51,7 +51,7 @@ export const acessoESessoes: PaginaAjuda = {
       texto: `Dois nomes parecidos, duas coisas diferentes: o cargo ${PAPEL_ROTULO.consulta} TEM login e navega o sistema inteiro em modo leitura; o visualizador NÃO tem conta e só abre os relatórios. Para quem é da equipe e tem e-mail corporativo, o caminho é o cargo ${PAPEL_ROTULO.consulta}; para quem é de fora da TI, a senha de acesso.`,
     },
 
-    { tipo: 'titulo', id: 'acesso-cargos', texto: 'Os quatro cargos' },
+    { tipo: 'titulo', id: 'acesso-cargos', texto: 'Os cargos' },
     {
       tipo: 'paragrafo',
       texto: `O cargo é escolhido no convite e pode ser mudado depois, sem refazer nada: um ${PAPEL_ROTULO.admin} cuida disso na tela de usuários. O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema e não se concede a usuários da empresa. O cargo não muda o que a pessoa VÊ — as cinco filiais, todas as telas fora da Administração, os relatórios e esta documentação estão abertos aos cargos da empresa. Ele muda o que a pessoa REGISTRA.`,
@@ -95,11 +95,11 @@ export const acessoESessoes: PaginaAjuda = {
         ['Importar o inventário de uma filial ("Substituir tudo")', 'Sim', 'Não', 'Não'],
       ],
       legenda:
-        'Ler é igual para os três cargos; a diferença toda está em registrar. Quem não pode registrar não vê o botão — e, se abrir o endereço na mão, a gravação é recusada com um aviso que explica o motivo.',
+        'Ler é igual para os três cargos da empresa; a diferença toda está em registrar. Quem não pode registrar não vê o botão — e, se abrir o endereço na mão, a gravação é recusada com um aviso que explica o motivo.',
     },
     {
       tipo: 'nota',
-      texto: `O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema: não se concede a usuários da empresa, as contas do suporte não aparecem na lista de usuários e nenhuma empresa as gere.`,
+      texto: `O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema: não se concede a usuários da empresa e nenhuma empresa gere as contas do suporte — elas não aparecem na lista de usuários; se uma linha dessas aparecer na lista de usuários (na passagem para o modelo novo), ela vem com o cargo ${PAPEL_ROTULO.dev} e as ações desligadas, com o aviso "Conta do suporte do sistema".`,
     },
 
     {

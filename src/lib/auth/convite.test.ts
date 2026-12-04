@@ -15,7 +15,6 @@ import {
   MSG_CONTA_DA_PLATAFORMA,
   type RespostaConta,
 } from '@/lib/auth/convite'
-import { MSG_SO_DEV_GERE_DEV } from '@/lib/validators/admin'
 
 // A TRAVA DO LINK DE ACESSO (F69 · Frente B · decisões 5, 6 e 01/12-1 do Johnny).
 //
@@ -77,9 +76,10 @@ describe('decidirConvite — a tabela-verdade do convite', () => {
     expect(d.caminho).toBe('link')
     expect(d.caminho === 'link' && d.aviso).toBeTruthy()
   })
-  it('alvo dev desta empresa → só um dev desta empresa gera o link', () => {
-    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_SO_DEV_GERE_DEV })
-    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador').caminho).toBe('link')
+  it('alvo com o cargo dev nesta empresa (a conta do suporte, só na janela antes da 0230) → recusa para TODOS, o dev incluído', () => {
+    // F69B (app-5): a conta do suporte não é gerida por empresa (a frase da 0228). Na F22, "só um dev desta empresa gera o link".
+    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
+    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
   })
   it('conta desta E de outra empresa → link RECUSADO, salvo a plataforma (01/12-1)', () => {
     expect(decidirConvite({ ...base, temOutraEmpresa: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DE_OUTRA_EMPRESA })

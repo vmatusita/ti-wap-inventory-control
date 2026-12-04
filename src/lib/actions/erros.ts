@@ -468,15 +468,17 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
   }
 
   // ---- F69B: a plataforma (suporte do sistema) fora de membros (migrations 0228 e 0230) ----
-  // Recusas 42501 com frase própria; precisam vir ANTES do genérico de 42501 logo abaixo.
+  // Recusas 42501 com frase própria; precisam vir ANTES do genérico de 42501 logo abaixo. A do "não pode ser membro" vem
+  // PRIMEIRO: a frase dela também contém "conta do suporte do sistema" e cairia no ramo de "não é gerida por uma empresa"
+  // (revisão adversarial app-2, 04/12/2026; erros.test.ts confere as três frases reais).
+  if (casa(m, MSG_SQL.suporteNaoEMembro)) {
+    return 'A conta do suporte do sistema não pode ser membro de uma empresa.'
+  }
   if (casa(m, MSG_SQL.contaDoSuporteDoSistema)) {
     return 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.'
   }
   if (casa(m, MSG_SQL.cargoDevNaoSeConcede)) {
     return 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
-  }
-  if (casa(m, MSG_SQL.suporteNaoEMembro)) {
-    return 'A conta do suporte do sistema não pode ser membro de uma empresa.'
   }
 
   // 42501 = insufficient_privilege: cobre tanto "new row violates row-level security
