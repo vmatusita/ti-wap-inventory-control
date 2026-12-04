@@ -91,6 +91,17 @@ declare
   v_bool2  boolean;
   v_i      int;
   v_bad    int;
+  v_chamam text;
+
+  -- -----------------------------------------------------------------------
+  -- F69B (dezembro/2026) — A CATRACA DA EMPRESA LEGADA NO CATÁLOGO (a asserção 4c).
+  -- A lista PERMANENTE de quem CHAMA `empresa_legada()` no código é VAZIA: nenhuma função de `public` depende da WAP
+  -- como empresa-padrão (a plataforma saiu de `membros` na 0230, e com ela os últimos oito chamadores). E o LITERAL do uuid
+  -- da WAP só aparece em duas funções: a que o devolve e a que o usa para o modelo de termo. Os dois arrays abaixo são
+  -- lidos COMO TEXTO por um teste de mesa (src/lib/auth/legada-permanente.ts compara) — escritos exatamente assim.
+  -- -----------------------------------------------------------------------
+  k_chamam_empresa_legada text[] := array[]::text[];
+  k_literal_da_wap text[] := array['empresa_legada','empresas_com_modelo_de_termo'];
 
   -- -----------------------------------------------------------------------
   -- k_escopo_ok — as 18 que RECEBEM id do cliente, são alcançáveis por `authenticated`,
@@ -396,6 +407,80 @@ begin
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
+  end if;
+
+  -- ---------------------------------------------------------------
+  -- 4c — F69B (dezembro/2026): A CATRACA DA EMPRESA LEGADA NO CATÁLOGO. Nenhuma função de `public` (prokind 'f'), fora da
+  -- própria `empresa_legada`, CHAMA `empresa_legada()` no CÓDIGO (comentário e literal fora, `sql_so_codigo`) — a lista
+  -- permanente de quem chama é `k_chamam_empresa_legada`, VAZIA. A 4b só olhava as de `k_escopo_ok`; esta olha o catálogo
+  -- inteiro, e é ela que impede a WAP de voltar a ser a empresa-padrão de uma regra (era o que a plataforma, dentro de
+  -- `membros`, exigia: oito funções liam a legada para decidir quem era dev). A 4d é a metade do LITERAL: o uuid da WAP
+  -- (00000000-0000-4000-a000-000000000001) só aparece nas duas de `k_literal_da_wap` — copiá-lo no corpo de outra função
+  -- seria chamar a legada por outro nome.
+  -- ---------------------------------------------------------------
+  select count(*), coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text), '')
+    into v_cnt, v_chamam
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f'
+     and p.proname <> 'empresa_legada'
+     and not (p.proname = any (k_chamam_empresa_legada))
+     and pg_temp.sql_so_codigo(p.prosrc) ~ '\mempresa_legada\s*\(';
+  if pg_temp.assert_zero_de(
+       '4c nenhuma função de public chama empresa_legada() no código — a lista permanente de quem chama é vazia' ||
+       case when v_cnt > 0 then ' — chamam: ' || v_chamam else '' end,
+       v_cnt, (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname = 'public' and p.prokind = 'f' and p.proname <> 'empresa_legada')) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  select coalesce(string_agg(distinct p.proname::text, ',' order by p.proname::text), '')
+    into v_chamam
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f'
+     and p.prosrc like '%00000000-0000-4000-a000-000000000001%';
+  v_cnt := case when v_chamam = (select string_agg(x, ',' order by x) from unnest(k_literal_da_wap) as x) then 0 else 1 end;
+  if pg_temp.assert_zero_de(
+       '4d o literal do uuid da WAP só aparece nas duas funções nominais (empresa_legada e empresas_com_modelo_de_termo)' ||
+       case when v_cnt > 0 then ' — aparece em: ' || v_chamam else '' end,
+       v_cnt, 1) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- ---------------------------------------------------------------
+  -- SABOTAGEM F69B — a 4c e a 4d SABEM acusar. Duas `public` fictícias nascem neste begin/rollback: uma que CHAMA
+  -- `empresa_legada()` no código e uma que só carrega o LITERAL do uuid da WAP. A MESMA consulta da 4c e da 4d tem de
+  -- acusar a primeira e a segunda, respectivamente (e a 4c não acusa a que só tem o literal, nem a 4d a que só chama).
+  -- ---------------------------------------------------------------
+  execute
+    'create function public._f69b_sabotagem_chama_legada() ' ||
+    'returns uuid language sql stable security definer set search_path = public ' ||
+    'as $sabo_f69b1$ select public.empresa_legada() $sabo_f69b1$';
+  execute
+    'create function public._f69b_sabotagem_literal_da_wap() ' ||
+    'returns uuid language sql immutable set search_path = public ' ||
+    'as $sabo_f69b2$ select ''00000000-0000-4000-a000-000000000001''::uuid $sabo_f69b2$';
+  select count(*), coalesce(string_agg(p.proname::text, ', ' order by p.proname::text), '')
+    into v_cnt, v_chamam
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f'
+     and p.proname <> 'empresa_legada'
+     and not (p.proname = any (k_chamam_empresa_legada))
+     and pg_temp.sql_so_codigo(p.prosrc) ~ '\mempresa_legada\s*\(';
+  select count(*) into v_bad
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f'
+     and p.prosrc like '%00000000-0000-4000-a000-000000000001%'
+     and not (p.proname = any (k_literal_da_wap));
+  if v_cnt = 1 and v_chamam = '_f69b_sabotagem_chama_legada' and v_bad = 1 then
+    v_ok := v_ok + 1;
+    raise notice '✓ sabotagem F69B a 4c ACUSA a função que chama empresa_legada() e a 4d a que carrega o literal da WAP (%)', v_chamam;
+  else
+    v_falhas := v_falhas + 1;
+    raise warning '✗ sabotagem F69B a catraca da legada não acusou as duas fictícias (4c=%, acusadas: %; 4d=%) — a WAP poderia voltar a ser a empresa-padrão', v_cnt, v_chamam, v_bad;
   end if;
 
   -- ---------------------------------------------------------------

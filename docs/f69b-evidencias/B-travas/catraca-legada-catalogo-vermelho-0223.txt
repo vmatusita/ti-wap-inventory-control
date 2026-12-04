@@ -1,0 +1,8 @@
+✗ definer_sem_tenant — 2 falha(s) ; 2 ✗: ✗ 4c nenhuma função de public chama empresa_legada() no código — a lista permanente de quem chama é vazia — chamam: checagens_integridade_nucleo(), checagens_in | ✗ sabotagem F69B a catraca da legada não acusou as duas fictícias (4c=8, acusadas: _f69b_sabotagem_chama_legada, checagens_integridade_nucleo, checagens_integri
+1 roteiro(s), 12 asserções; 1 com problema
+
+# Nota (F69B, mesa PGlite, base-0223 = cadeia SEM a fase): a 4c nasce VERMELHA — chamam empresa_legada() no código, medidos:
+# checagens_integridade_nucleo, checagens_integridade_resumo, dev_checagens_integridade, e_plataforma,
+# existe_outro_admin_ativo, ledger_de_migracoes, ultima_migracao_aplicada (7 funções). A sabotagem sintética também reprova
+# aqui, de propósito do ambiente: ela espera que a fictícia seja a ÚNICA acusada (4c=8 = 7 reais + 1 fictícia).
+# Na base-0230 as duas passam (definer_sem_tenant: 12 asserções, 0 com problema).

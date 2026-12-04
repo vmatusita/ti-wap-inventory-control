@@ -1,0 +1,5 @@
+F69B · Frente B · identidade_por_empresa.sql (a versão da fase) na CADEIA ATÉ A 0223 (sem a F69B), mesa PGlite — 04/12/2026
+Comando: node rodar.mjs roteiros --repo <raiz> --carregar base-0223.tgz supabase/tests/identidade_por_empresa.sql
+
+✗ identidade_por_empresa — erro: Só o administrador da empresa gerencia as senhas de acesso dela. ; sem linha FIM ; 1 ✗: ✗ I12 o vínculo com cargo dev: sqlstate 42501 msg Só um desenvolvedor pode gerir o cargo Desenvolvedor.
+1 roteiro(s), 0 asserções; 1 com problema

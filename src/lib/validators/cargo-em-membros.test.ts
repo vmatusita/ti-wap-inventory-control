@@ -90,6 +90,8 @@ const EXCECOES_ROTEIRO: Record<string, string> = {
     'o service role tentando desativar um dev em profiles: profiles_guarda_dev continua recusando',
   'cargo_dev.sql / 8a':
     'a PROVA DO CONGELAMENTO: gravar profiles.papel/ativo (com a janela) não muda o acesso de ninguém',
+  'cargo_dev.sql / 8b-fixture':
+    'F69B: a pré-condição do 8b mede que a coluna congelada da conta de plataforma NÃO diz dev — só plataforma_admins a identifica, e a guarda tem de reconhecê-la assim',
   'cargo_dev.sql / 8d':
     'a RPC antiga em voo no apply da 0158: gravar a coluna congelada pela janela SEM a marca é recusado (55000), e com a marca passa',
   'papeis_rls.sql / 3g':
