@@ -27,6 +27,10 @@ grant select on public.profiles, public.filiais, public.ativos, public.movimenta
                 public.eventos_admin to authenticated;
 grant insert on public.itens, public.ativos, public.filiais, public.motivos to authenticated;
 grant usage on all sequences in schema public to authenticated;
+-- as famílias que o P3 estende (termos, pendências, Storage, o backup congelado)
+grant select, update on public.termos_gerados, public.pendencias_item to authenticated;
+grant select on public._bkp_relatorios_gerados_f6a to authenticated;
+grant select, insert on storage.objects to authenticated;
 
 do $$
 declare
@@ -55,6 +59,11 @@ declare
   v_n        bigint;
   v_m        bigint;
   v_bool     boolean;
+  v_ta       uuid;   -- o termo (e o .docx) de A, plantado pelo f65_plantar
+  v_tb       uuid;
+  v_t2a      uuid := gen_random_uuid();  -- um 2º termo por empresa: a linha que autoriza o INSERT do .docx novo
+  v_t2b      uuid := gen_random_uuid();
+  v_nome     text;
 begin
   -- ---------------------------------------------------------------- as fixtures (como dono)
   insert into public.empresas (slug, nome) values ('f69b-pl-a', 'Empresa A da plataforma (F69B)') returning id into v_a;
@@ -100,6 +109,30 @@ begin
   v_pb := pg_temp.f65_plantar(v_b, 'f69b-b', k_admin_b, 'ZZB');
   v_fa := (v_pa ->> 'filiais')::smallint;
   v_fb := (v_pb ->> 'filiais')::smallint;
+
+  -- o que o P3 estendido lê e escreve: dois termos (o do f65 e um 2º por empresa), os objetos de Storage, uma pendência
+  -- RESOLVIDA por empresa (para reabrir) e uma linha no backup congelado
+  v_ta := (v_pa ->> 'termos_gerados')::uuid;
+  v_tb := (v_pb ->> 'termos_gerados')::uuid;
+  execute 'alter table public.termos_gerados disable trigger termo_exige_modelo_da_empresa';
+  insert into public.termos_gerados (id, tipo, movimentacao_ids, ativo_ids, colaborador, dados, arquivo_path, gerado_por, empresa_id)
+  values (v_t2a, 'responsabilidade_desktop', array[(v_pa ->> 'movimentacoes')::uuid], array[(v_pa ->> 'ativos')::uuid], 'Fulano F69B A',
+          '{}'::jsonb, v_t2a::text || '.docx', k_admin_a, v_a);
+  execute 'alter table public.termos_gerados disable trigger termo_exige_modelo_da_empresa';
+  insert into public.termos_gerados (id, tipo, movimentacao_ids, ativo_ids, colaborador, dados, arquivo_path, gerado_por, empresa_id)
+  values (v_t2b, 'responsabilidade_desktop', array[(v_pb ->> 'movimentacoes')::uuid], array[(v_pb ->> 'ativos')::uuid], 'Fulano F69B B',
+          '{}'::jsonb, v_t2b::text || '.docx', k_admin_b, v_b);
+  execute 'alter table public.termos_gerados enable trigger termo_exige_modelo_da_empresa';
+  insert into storage.buckets (id, name, public) values ('termos', 'termos', false), ('backups-import', 'backups-import', false)
+  on conflict (id) do nothing;
+  insert into storage.objects (bucket_id, name, owner) values
+    ('termos', v_ta::text || '.docx', k_admin_a), ('termos', v_tb::text || '.docx', k_admin_b),
+    ('backups-import', 'import/empresa-' || v_a || '/filial-' || v_fa || '/f69b-lido.json', k_admin_a),
+    ('backups-import', 'import/empresa-' || v_b || '/filial-' || v_fb || '/f69b-lido.json', k_admin_b);
+  update public.pendencias_item set status = 'resolvida', desfecho = 'baixa', resolvida_em = now()
+   where id in ((v_pa ->> 'pendencias_item')::uuid, (v_pb ->> 'pendencias_item')::uuid);
+  insert into public._bkp_relatorios_gerados_f6a (id, periodo_de, filial_id, versao, dados, gerado_em)
+  values (gen_random_uuid(), current_date - 30, v_fa, 1, '{}'::jsonb, now());
 
   -- o ponto de partida: a plataforma NÃO tem membership nenhuma (o que o resto do roteiro pressupõe)
   select count(*) into v_n from public.membros m where m.profile_id in (k_plat, k_plat2, k_plat_arq);
@@ -250,6 +283,90 @@ begin
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3i a plataforma não criou motivo em B: %', v_err;
   end if;
+  -- UPDATE em termos_gerados (pode_escrever_termo(empresa_id, ativo_ids) pelo ramo da plataforma), em A e em B
+  v_n := 0; v_m := 0; v_err := null;
+  begin
+    update public.termos_gerados set dados = '{"f69b": true}'::jsonb where id = v_ta; get diagnostics v_n = row_count;
+    update public.termos_gerados set dados = '{"f69b": true}'::jsonb where id = v_tb; get diagnostics v_m = row_count;
+  exception when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3k a plataforma atualiza o termo de A e o de B (termos_gerados UPDATE, pode_escrever_termo)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3k a plataforma atualizou % termo(s) de A e % de B (esperava 1 e 1): %', v_n, v_m, coalesce(v_err, 'sem erro');
+  end if;
+  -- Storage, bucket termos: lê o .docx de A e o de B (pela linha do termo) e insere o .docx novo de cada uma
+  select count(*) into v_n from storage.objects o where o.bucket_id = 'termos' and o.name = v_ta::text || '.docx';
+  select count(*) into v_m from storage.objects o where o.bucket_id = 'termos' and o.name = v_tb::text || '.docx';
+  if v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3l a plataforma lê o .docx do termo de A e o de B (bucket termos, leitura)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3l a plataforma leu % .docx de A e % de B no bucket termos (esperava 1 e 1)', v_n, v_m;
+  end if;
+  v_n := 0; v_m := 0; v_err := null;
+  begin
+    insert into storage.objects (bucket_id, name, owner) values ('termos', v_t2a::text || '.docx', k_plat);
+    get diagnostics v_n = row_count;
+    raise exception using errcode = 'P0F69', message = 'desfaz a tentativa';
+  exception when sqlstate 'P0F69' then null; when others then v_err := sqlstate || '|' || sqlerrm; end;
+  begin
+    insert into storage.objects (bucket_id, name, owner) values ('termos', v_t2b::text || '.docx', k_plat);
+    get diagnostics v_m = row_count;
+    raise exception using errcode = 'P0F69', message = 'desfaz a tentativa';
+  exception when sqlstate 'P0F69' then null; when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3m a plataforma insere o .docx novo do termo de A e o de B (bucket termos, insert)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3m a plataforma inseriu % .docx em A e % em B no bucket termos (esperava 1 e 1): %', v_n, v_m, coalesce(v_err, 'sem erro');
+  end if;
+  -- Storage, bucket backups-import, caminho novo <família>/empresa-<uuid>/…: lê e insere em A e em B (empresas_de_admin)
+  select count(*) into v_n from storage.objects o
+   where o.bucket_id = 'backups-import' and o.name = 'import/empresa-' || v_a || '/filial-' || v_fa || '/f69b-lido.json';
+  select count(*) into v_m from storage.objects o
+   where o.bucket_id = 'backups-import' and o.name = 'import/empresa-' || v_b || '/filial-' || v_fb || '/f69b-lido.json';
+  if v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3n a plataforma lê o backup de A e o de B (bucket backups-import, leitura, caminho novo)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3n a plataforma leu % backup(s) de A e % de B em backups-import (esperava 1 e 1)', v_n, v_m;
+  end if;
+  v_n := 0; v_m := 0; v_err := null;
+  begin
+    insert into storage.objects (bucket_id, name, owner)
+    values ('backups-import', 'reset/empresa-' || v_a || '/acervo/tudo/f69b-novo.json', k_plat);
+    get diagnostics v_n = row_count;
+    raise exception using errcode = 'P0F69', message = 'desfaz a tentativa';
+  exception when sqlstate 'P0F69' then null; when others then v_err := sqlstate || '|' || sqlerrm; end;
+  begin
+    insert into storage.objects (bucket_id, name, owner)
+    values ('backups-import', 'reset/empresa-' || v_b || '/acervo/tudo/f69b-novo.json', k_plat);
+    get diagnostics v_m = row_count;
+    raise exception using errcode = 'P0F69', message = 'desfaz a tentativa';
+  exception when sqlstate 'P0F69' then null; when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3o a plataforma insere backup novo sob a empresa A e sob a B (bucket backups-import, insert)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3o a plataforma inseriu % backup(s) em A e % em B (esperava 1 e 1): %', v_n, v_m, coalesce(v_err, 'sem erro');
+  end if;
+  -- reabrir pendência de item (a policy "admin reabre": e_admin() + pode_escrever_filial), em A e em B
+  v_n := 0; v_m := 0; v_err := null;
+  begin
+    update public.pendencias_item set status = 'aberta', desfecho = null, resolvida_em = null
+     where id = (v_pa ->> 'pendencias_item')::uuid; get diagnostics v_n = row_count;
+    update public.pendencias_item set status = 'aberta', desfecho = null, resolvida_em = null
+     where id = (v_pb ->> 'pendencias_item')::uuid; get diagnostics v_m = row_count;
+  exception when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n = 1 and v_m = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3p a plataforma reabre a pendência de item de A e a de B (pendencias_item, admin reabre)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3p a plataforma reabriu % pendência(s) de A e % de B (esperava 1 e 1): %', v_n, v_m, coalesce(v_err, 'sem erro');
+  end if;
+  -- o backup congelado do F6A (e_dev())
+  v_err := null; v_n := -1;
+  begin select count(*) into v_n from public._bkp_relatorios_gerados_f6a; exception when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n >= 1 then
+    v_ok := v_ok + 1; raise notice '✓ P3q a plataforma lê o backup congelado _bkp_relatorios_gerados_f6a (% linhas, e_dev)', v_n;
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P3q a plataforma leu % linha(s) de _bkp_relatorios_gerados_f6a (esperava ao menos 1): %', v_n, coalesce(v_err, 'sem erro');
+  end if;
   -- o controle: quem é só de A NÃO escreve em B (o ramo é da plataforma, não do piso)
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
   v_err := null;
@@ -370,7 +487,7 @@ begin
   end if;
   v_err := null;
   begin perform public.definir_papel_usuario(v_a, k_op_a, 'dev'); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
-  if v_err like '42501|%' then
+  if v_err = '42501|O cargo Desenvolvedor não se concede a usuários de uma empresa.' then
     v_ok := v_ok + 1; raise notice '✓ P6c o admin de A não promove o operador de A a dev (42501)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P6c definir_papel_usuario(dev) pelo admin de A: %', coalesce(v_err, 'nenhum erro');
@@ -503,11 +620,12 @@ begin
   -- ================================================================= P9 a observabilidade
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
-  select count(*) into v_n from public.dev_checagens_integridade();
-  if v_n = 13 then
+  v_err := null; v_n := -1;
+  begin select count(*) into v_n from public.dev_checagens_integridade(); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
+  if v_err is null and v_n = 13 then
     v_ok := v_ok + 1; raise notice '✓ P9a a plataforma lê as 13 checagens de integridade (dev_checagens_integridade)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ P9a dev_checagens_integridade() devolveu % linha(s) à plataforma (esperava 13)', v_n;
+    v_falhas := v_falhas + 1; raise warning '✗ P9a dev_checagens_integridade() devolveu % linha(s) à plataforma (esperava 13), %', v_n, coalesce(v_err, 'sem erro');
   end if;
   v_err := null;
   begin select count(*) into v_n from public.checagens_integridade_resumo(); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
@@ -526,7 +644,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
   v_err := null;
   begin perform * from public.dev_checagens_integridade(); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
-  if v_err like '42501|%' then
+  if v_err = '42501|Esta consulta é restrita ao cargo Desenvolvedor.' then
     v_ok := v_ok + 1; raise notice '✓ P9d o admin de A não lê dev_checagens_integridade() (42501)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P9d dev_checagens_integridade() pelo admin de A: %', coalesce(v_err, 'nenhum erro');
@@ -597,7 +715,7 @@ begin
   end if;
   v_err := null;
   begin perform public.vincular_conta(v_b, k_novo, 'consulta', '{}'::smallint[]); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
-  if v_err like '42501|%' then
+  if v_err = '42501|Esta ação é restrita a administradores da empresa.' then
     v_ok := v_ok + 1; raise notice '✓ P10f o admin de A não vincula ninguém em B (42501)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P10f vincular_conta em B pelo admin de A: %', coalesce(v_err, 'nenhum erro');
@@ -625,6 +743,10 @@ end $$;
 do $$
 declare
   k_plat     constant uuid := '00000000-f69b-4000-8000-0000000000a1';
+  k_admin_a  constant uuid := '00000000-f69b-4000-8000-0000000000b1';  -- o ÚNICO admin de A
+  v_err      text;
+  v_err2     text;
+  v_bool     boolean;
   v_ok       int;
   v_falhas   int;
   v_a        uuid;
@@ -677,6 +799,24 @@ begin
     v_ok := v_ok + 1; raise notice '✓ P11c (expansão) papel_atual, os 4 conjuntos, perfis_de_colegas e e_plataforma respondem IGUAL com e sem a membership';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P11c (expansão) divergência com a membership: antes % depois %', v_antes, v_depois;
+  end if;
+
+  -- P11d: a trava do último administrador NÃO conta o dev em membros (só existe no estado de expansão): A tem UM admin
+  -- (k_admin_a) e a plataforma com membership 'dev' em A; o dev não é "outro admin", e a RPC recusa rebaixar e desativar
+  v_bool := public.existe_outro_admin_ativo(k_admin_a, v_a);
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
+  v_err := null;
+  begin perform public.definir_papel_usuario(v_a, k_admin_a, 'operador'); exception when others then v_err := sqlstate || '|' || sqlerrm; end;
+  v_err2 := null;
+  begin perform public.definir_situacao_na_empresa(v_a, k_admin_a, false); exception when others then v_err2 := sqlstate || '|' || sqlerrm; end;
+  reset role;
+  select count(*) into v_n from public.membros m where m.profile_id = k_admin_a and m.empresa_id = v_a and m.papel = 'admin' and m.ativo;
+  if v_bool is false and v_err like '42501|%último administrador%' and v_err2 like '42501|%último administrador%' and v_n = 1 then
+    v_ok := v_ok + 1; raise notice '✓ P11d (expansão) com a membership dev da plataforma em A, o dev não conta como outro admin: existe_outro_admin_ativo é false e rebaixar/desativar o único admin é recusado (42501)';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ P11d (expansão) o último admin de A com a plataforma dev em membros: existe_outro % ; rebaixar % ; desativar % ; admin ativo %',
+      coalesce(v_bool::text, 'NULL'), coalesce(v_err, 'nenhum erro'), coalesce(v_err2, 'nenhum erro'), v_n;
   end if;
 
   raise notice 'FIM plataforma_sem_membership: % asserções, % falhas', v_ok + v_falhas, v_falhas;

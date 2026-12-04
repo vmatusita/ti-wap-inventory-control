@@ -3,7 +3,7 @@
 # funcoes-gestao
 
 ## resumo
-Medido só por leitura das migrations, em C:\Users\victor.matusita\ti-wap-f69b\supabase\migrations (222 arquivos, último 0223). Nenhuma das funções pedidas foi redefinida depois da 0189, 0219 ou 0220, e a 0193 já derrubou as assinaturas antigas. O que o F69B muda nesta área:
+Medido só por leitura das migrations, em <repo>supabase\migrations (222 arquivos, último 0223). Nenhuma das funções pedidas foi redefinida depois da 0189, 0219 ou 0220, e a 0193 já derrubou as assinaturas antigas. O que o F69B muda nesta área:
 
 1. **Plataforma sem membership.** Só `e_plataforma()` (0154:53) e `papel_na_empresa()` (0185) a tratam. O resto da gestão de conta já é "por empresa", e a plataforma passa como `dev` via `papel_na_empresa`. Quando as 2 contas saírem de `membros`, elas deixam de ser alvo possível: `exigir_gestao_de` as recusa com P0002 "Usuário não encontrado." (0189:88-91), porque o teste de existência olha `membros` em qualquer empresa. Isso protege por acidente, com mensagem enganosa.
 

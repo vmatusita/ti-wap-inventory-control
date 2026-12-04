@@ -1,0 +1,6 @@
+Sabotagem G — a membership da plataforma aceita pelo banco
+Comando (do diretório do repositório): node <mesa>/rodar.mjs mutar --repo <repo> --carregar <mesa>/base-0230.tgz --ids f69b-membros-aceita-a-conta-da-plataforma
+Roteiro vermelho = mutação DETECTADA = sucesso.
+
+✓ f69b-membros-aceita-a-conta-da-plataforma — DETECTADA (P8a, P8b vermelho)
+1 mutação(ões); 0 problema(s)

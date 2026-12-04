@@ -1,6 +1,6 @@
 # F69B: a catraca da empresa legada no SQL, lida contra a cadeia 0001-0223 (SEM a fase) -- F69B_CATRACA_ATE=0223 npx vitest run src/lib/validators/legada-no-sql.test.ts
 
- RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+ RUN  v4.1.11 <repo>
 
  ❯ |puro| src/lib/validators/legada-no-sql.test.ts (4 tests | 1 failed) 34ms
      × as funções que CHAMAM empresa_legada() no código são exatamente CHAMAM_A_LEGADA 23ms

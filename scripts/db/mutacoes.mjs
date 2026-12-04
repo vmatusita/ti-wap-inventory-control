@@ -4607,6 +4607,21 @@ const F69B_PLATAFORMA = [
     prova: provaMarca('public.existe_outro_admin_ativo(uuid, uuid)'),
   },
   {
+    id: 'f69b-ultimo-admin-conta-o-dev',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'guarda-afrouxada',
+    derruba: ['P11d'],
+    porque:
+      'A trava do último administrador volta a contar o cargo dev em membros como "outro administrador" (m.papel in admin, dev): no estado de EXPANSÃO, com a membership dev da plataforma ainda em membros, a empresa com um único admin o rebaixa ou desativa e fica sem administração própria. Depois da contração (0230) esta mutação é equivalente — o dev não existe mais em membros —, por isso só o P11d, que roda no estado de expansão, a derruba (sabotagem E, o lado do estado de expansão).',
+    sql: mutarFuncao(
+      'public.existe_outro_admin_ativo(uuid, uuid)',
+      "       and m.papel = 'admin'\n",
+      `       and m.papel in ('admin', 'dev')  ${MARCA}\n`,
+      'f69b-ultimo-admin-conta-o-dev',
+    ),
+    prova: provaMarca('public.existe_outro_admin_ativo(uuid, uuid)'),
+  },
+  {
     id: 'f69b-membros-aceita-a-conta-da-plataforma',
     roteiro: 'plataforma_sem_membership.sql',
     classe: 'rede-final-perdida',

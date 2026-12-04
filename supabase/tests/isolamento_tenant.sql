@@ -664,7 +664,7 @@ begin
       when 'admin_a' then v_emp_a::text
       when 'oper_b' then v_emp_b::text
       when 'consultor' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
-      else array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',') end;  -- plataforma = {A,B} (F69B: não é membro, vê todas)
+      else array_to_string(array(select e.id::text from public.empresas e order by 1), ',') end;  -- plataforma = TODAS as empresas do banco (⊇ {A,B}; F69B: não é membro, vê todas — robusto a empresa de fora do roteiro)
     if v_estado is distinct from v_antes then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' ' || v_txt;
     end if;
@@ -683,12 +683,12 @@ begin
     v_depois := array_to_string(array(select x::text from public.empresas_de_admin() x order by 1), ',');
     reset role;
     if v_estado is distinct from (case v_txt when 'oper_b' then v_emp_b::text
-         when 'plataforma' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
+         when 'plataforma' then array_to_string(array(select e.id::text from public.empresas e order by 1), ',')
          else v_emp_a::text end) then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' escrita:' || v_txt || '=' || coalesce(v_estado, '');
     end if;
     if v_depois is distinct from (case v_txt when 'oper_b' then ''
-         when 'plataforma' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
+         when 'plataforma' then array_to_string(array(select e.id::text from public.empresas e order by 1), ',')
          else v_emp_a::text end) then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' admin:' || v_txt || '=' || coalesce(v_depois, '');
     end if;
@@ -731,14 +731,15 @@ begin
   if v_cnt <> v_n_fil_a or v_refs <> 0 then
     v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' consultor(' || v_cnt || ' pares, ' || v_refs || ' fora de A)';
   end if;
-  -- plataforma (F69B, sem membership): TODAS as filiais de A e de B, e só elas
+  -- plataforma (F69B, sem membership): TODAS as filiais do banco (⊇ as de A e de B), uma vez cada, e nenhum par fora de filial real
   perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  select count(*), count(*) filter (where u.empresa_id not in (v_emp_a, v_emp_b))
+  select count(*), count(*) filter (where not exists (select 1 from public.filiais f where f.id = u.filial_id and f.empresa_id = u.empresa_id))
     into v_cnt, v_refs from public.unidades_de_escrita() u;
   reset role;
-  if v_cnt <> (select count(*) from public.filiais f where f.empresa_id in (v_emp_a, v_emp_b)) or v_refs <> 0 then
-    v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' plataforma(' || v_cnt || ' pares, ' || v_refs || ' fora de A e B)';
+  if v_cnt <> (select count(*) from public.filiais f) or v_refs <> 0
+     or v_cnt < (select count(*) from public.filiais f where f.empresa_id in (v_emp_a, v_emp_b)) then
+    v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' plataforma(' || v_cnt || ' pares, ' || v_refs || ' fora de filial real)';
   end if;
   -- e o par nunca é "filial de uma empresa com a outra empresa", para ninguém: os pares são
   -- capturados na sessão da pessoa e conferidos como postgres (que enxerga todas as filiais)

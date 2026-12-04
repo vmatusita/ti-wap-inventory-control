@@ -397,7 +397,11 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // de gestão (P6a/P6b, P6d), a conta da plataforma como alvo de RPC (P7b) e a observabilidade chamando a empresa legada de novo
     // (4c). Outras foram REAPONTADAS ao corpo novo sem mudar de defeito (14 trocaram mutarFuncaoSemReplace por mutarFuncao, 3 tiveram a âncora reescrita), e uma (`f62-guarda-de-profiles-
     // esquece-a-membership`) mudou de fonte (a plataforma no lugar da membership dev). 217 − 4 + 11 = 224, sem folga. Quarentena: 2 de 226.
-    expect(MUTACOES.length).toBeLessThanOrEqual(224)
+    // ⚠ E DE 224 PARA 225 NA REVISÃO ADVERSARIAL DA F69B (04/12/2026), no número EXATO: o P11d (o último administrador com a
+    // membership dev da plataforma ainda em membros, o estado de expansão) ganhou a mutação que o acorda,
+    // `f69b-ultimo-admin-conta-o-dev` (a trava contando `papel in ('admin','dev')`) — equivalente depois da contração, por isso só
+    // o P11d a derruba. 217 − 4 + 12 = 225, sem folga. Quarentena: 2 de 227.
+    expect(MUTACOES.length).toBeLessThanOrEqual(225)
   })
 
   it('os `id` são únicos', () => {

@@ -147,6 +147,8 @@ declare
   v_papel     text;
   v_txt       text;
   v_bool      boolean;
+  v_bool_vazia boolean;
+  v_emp_5d    uuid;
   -- F48 — as duas metades do "o delete mirou o ALVO" do cenário 3d.
   v_sessoes_alvo  bigint;
   v_sessoes_outro bigint;
@@ -705,11 +707,15 @@ begin
     from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id
    where pa.profile_id in (k_dev, k_dev2) and p.excluido_em is null;
   select public.existe_outro_admin_ativo(k_admin, public.empresa_legada()) into v_bool;
-  if v_n2 = 2 and v_bool is not distinct from (v_n > 0) then
+  -- o controle que não depende do povoamento do banco: uma empresa SEM nenhum admin (criada aqui, desfeita no rollback) só
+  -- pode dar false — se a trava contasse a plataforma, daria true mesmo com o banco vazio de outros admins
+  insert into public.empresas (slug, nome) values ('f69b-cd-5d-sem-admin', 'Empresa sem admin (5d, F69B)') returning id into v_emp_5d;
+  v_bool_vazia := public.existe_outro_admin_ativo(k_admin, v_emp_5d);
+  if v_n2 = 2 and v_bool is not distinct from (v_n > 0) and v_bool_vazia is false then
     v_ok := v_ok + 1; raise notice '✓ 5d existe_outro_admin_ativo() NÃO conta a plataforma (duas contas ativas, % outro(s) admin(s) da empresa → %)', v_n, v_bool;
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '5d_PLATAFORMA_CONTOU; ';
-    raise warning '✗ 5d a trava do último admin contou a plataforma: % contas de plataforma, % outro(s) admin(s), resposta %', v_n2, v_n, v_bool;
+    raise warning '✗ 5d a trava do último admin contou a plataforma: % contas de plataforma, % outro(s) admin(s), resposta % (empresa sem admin: %)', v_n2, v_n, v_bool, v_bool_vazia;
   end if;
 
   -- 5e. E as duas auxiliares NÃO estão mais expostas na API (0078). Medir aqui é barato e
