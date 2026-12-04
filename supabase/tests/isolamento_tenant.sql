@@ -1579,6 +1579,32 @@ begin
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' ' || v_r || '(' || left(v_res, 80) || ')';
     end if;
   end loop;
+  -- F69B: as recusas POR LINHA e POR FILIAL. Antes da fase o dev da A passava da guarda de cargo na A e batia nelas; o admin
+  -- da A de hoje é barrado antes, pelo cargo. Quem passa da guarda de cargo em TODA empresa é a plataforma: informando a
+  -- empresa A com a linha ou a filial da B, ela tem de ser recusada pela linha/filial — e a B fica intacta (o md5 abaixo).
+  perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
+  for v_r, v_expr, v_txt in
+    select * from (values
+      ('plat-apagar-ativo-A',       format('public.apagar_ativo(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F69B'')', v_emp_a, v_pb->>'ativos'),               'Este registro pertence a outra empresa.'),
+      ('plat-apagar-mov-A',         format('public.apagar_movimentacao(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F69B'')', v_emp_a, v_pb->>'movimentacoes'), 'Este registro pertence a outra empresa.'),
+      ('plat-apagar-item-A',        format('public.apagar_item(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F69B'')', v_emp_a, v_pb->>'itens'),              'Este registro pertence a outra empresa.'),
+      ('plat-forcar-estado-A',      format('public.forcar_estado_ativo(%L::uuid, %L::uuid, ''defasado'', ''justificativa ficticia F69B'')', v_emp_a, v_pb->>'ativos'),  'Este registro pertence a outra empresa.'),
+      ('plat-forcar-saldo-filialB', format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F69B'')', v_emp_a, v_pa->>'itens', v_pb->>'filiais'), 'Esta filial pertence a outra empresa.'),
+      ('plat-forcar-saldo-itemB',   format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F69B'')', v_emp_a, v_pb->>'itens', v_pa->>'filiais'), 'Este registro pertence a outra empresa.'),
+      ('plat-previa-filialB',       format('public.previa_reset(%L::uuid, ''acervo'', %s::smallint)', v_emp_a, v_pb->>'filiais'),                                       'Esta filial pertence a outra empresa.'),
+      ('plat-reset-filialB',        format('public.resetar_acervo(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F69B'', ''x'', ''{}''::jsonb)', v_emp_a, v_pb->>'filiais'), 'Esta filial pertence a outra empresa.')
+    ) as t(r, expr, frase)
+  loop
+    begin
+      execute 'select (' || v_expr || ')::text' into v_res;
+      v_res := 'passou';
+    exception when others then
+      v_res := sqlstate || ': ' || sqlerrm;
+    end;
+    if v_res <> '42501: ' || v_txt then
+      v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' ' || v_r || '(' || left(v_res, 80) || ')';
+    end if;
+  end loop;
   perform set_config('request.jwt.claims', '', true);
   select md5(string_agg(x, ',' order by x)) into v_md5_x1
     from (select to_jsonb(a)::text as x from public.ativos a where a.empresa_id = v_emp_b
@@ -1606,8 +1632,8 @@ begin
   select count(*) into v_cnt from public.eventos_admin e
    where e.acao = 'estado_forcado' and e.autor = k_plataforma and e.empresa_id = v_emp_a;
   if v_cnt <> 1 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' trilha-da-plataforma-A(' || v_cnt || ')'; end if;
-  if pg_temp.assert_zero_de('10l as destrutivas: o admin só da A (F69B: não há dev de empresa) não destrói nada da B (nem pela empresa B, nem pela A com a linha ou a filial da B), a B fica intacta, e a plataforma destrói na A e na B com a trilha gravando a empresa alvo' ||
-       case when v_ruins > 0 then ' — fora:' || v_rotulos else '' end, v_ruins, 16) then
+  if pg_temp.assert_zero_de('10l as destrutivas: o admin só da A (F69B: não há dev de empresa) não destrói nada da B (nem pela empresa B, nem pela A com a linha ou a filial da B), a plataforma informando a A com a linha ou a filial da B é recusada pela linha/filial, a B fica intacta, e a plataforma destrói na A e na B com a trilha gravando a empresa alvo' ||
+       case when v_ruins > 0 then ' — fora:' || v_rotulos else '' end, v_ruins, 24) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- 10i/10j — O JOIN DAS rel_*: o mesmo código de motivo nas duas empresas; o membro das duas lê o relatório

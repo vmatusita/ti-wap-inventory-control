@@ -448,28 +448,12 @@ const SEGURANCA_CATALOGO = [
 // =============================================================================
 /** @type {Mutacao[]} */
 const CARGO_DEV = [
-  {
-    id: 'dev-guarda-de-gestao-aceita-nivel-admin',
-    roteiro: 'cargo_dev.sql',
-    classe: 'e-dev-virou-e-admin',
-    derruba: ['2a', '2b', '2c', '2e'],
-    porque:
-      'Enfraquece a GUARDA COMUM das cinco RPCs de gestão: quando a ação toca um dev, ela passa a aceitar nível administrador. É o núcleo da hierarquia — um admin comum promove, rebaixa, desativa e revincula um desenvolvedor.',
-    // F67 (13/11/2026): a forma por empresa (0189) — o cargo dev NAQUELA empresa vira o de administrador NAQUELA empresa.
-    sql: mutarFuncaoSemReplace(
-      'public.exigir_gestao_de(uuid, uuid, public.papel_usuario)',
-      `    if not public.e_dev_na(p_empresa) then
-      raise exception 'Só um desenvolvedor pode gerir o cargo Desenvolvedor.'`,
-      `    if not public.e_admin_na(p_empresa) then  ${MARCA}
-      raise exception 'Só um desenvolvedor pode gerir o cargo Desenvolvedor.'`,
-      'dev-guarda-de-gestao-aceita-nivel-admin',
-    ),
-    prova: {
-      sql: `select pg_get_functiondef('public.exigir_gestao_de(uuid, uuid, public.papel_usuario)'::regprocedure)
-              like '%if not public.e_admin_na(p_empresa) then  --%'`,
-      espera: 't',
-    },
-  },
+  // RETIRADA na F69B (04/12/2026): 'dev-guarda-de-gestao-aceita-nivel-admin' (derrubava 2a, 2b, 2c, 2e de cargo_dev.sql). O ramo que ela
+  // enfraquecia (`if not e_dev_na(p_empresa)` quando a ação "toca um dev") ficou INALCANÇÁVEL depois da contração 0230: não há mais
+  // membership dev (CHECK membros_sem_cargo_dev), então `v_papel_alvo = 'dev'` nunca vale, e pedir o cargo dev é recusado ANTES
+  // (`p_papel_pedido = 'dev'`, 42501) — a conta de plataforma, único "dev", é recusada ainda antes pela `plataforma_admins`. Medido na mesa:
+  // com o `e_dev_na` trocado por `e_admin_na` nenhum rótulo fica vermelho — mutação EQUIVALENTE. A proteção do dev mora agora nas duas
+  // recusas acima, cobertas por `f69b-gestao-aceita-o-cargo-dev` e `f69b-gestao-aceita-a-conta-da-plataforma`.
   {
     id: 'dev-apagar-conta-aceita-nivel-admin',
     roteiro: 'cargo_dev.sql',
@@ -1328,7 +1312,7 @@ const F52_GUARDAS = [
     porque:
       'Remove a chamada a `mesmo_escopo_de_gestao` de dentro de `exigir_gestao_de` — a guarda de pertencimento das CINCO RPCs de conta. É a forma REALISTA de o defeito nascer: a RPC é recriada em cadeia, e o método de mudá-la sempre foi copiar o corpo e editar o trecho novo. Uma condição de quatro linhas se perde numa recriação sem que roteiro nenhum de comportamento acuse, porque hoje ela não tem efeito.',
     // F67 (13/11/2026): a forma por empresa (0189) — a guarda deixou de ser no-op (o alvo é membro DESTA empresa).
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.exigir_gestao_de(uuid, uuid, public.papel_usuario)',
       `  if not public.mesmo_escopo_de_gestao(p_empresa, p_alvo) then
     raise exception 'Este usuário não pertence a esta empresa.' using errcode = '42501';
@@ -1366,26 +1350,10 @@ const F52_GUARDAS = [
       espera: 't',
     },
   },
-  {
-    id: 'f52-admin-ativo-volta-a-igualdade-crua',
-    roteiro: 'cargo_dev.sql',
-    classe: 'escopo-nulo-recusa-tudo',
-    derruba: ['7f', '7i'],
-    porque:
-      'Troca o `coalesce(p_escopo, empresa_legada())` por igualdade CRUA contra o escopo. É o risco que o plano da F52 nomeou por escrito, na forma que a F67 deu à trava: escopo ausente faz a comparação virar NULL, o `exists` devolve false, e a trava do último administrador passa a RECUSAR TUDO para quem chama sem escopo — toda troca de cargo, toda desativação, todo apagamento de conta. Um defeito silencioso trocado por um travamento barulhento.',
-    // F67 (13/11/2026): a 0189 recria a função com `create or replace` e o escopo POR EMPRESA (`coalesce` para a legada quando nulo).
-    sql: mutarFuncao(
-      'public.existe_outro_admin_ativo(uuid, uuid)',
-      '     where m.empresa_id = coalesce(p_escopo, public.empresa_legada())\n',
-      `     where m.empresa_id = p_escopo  ${MARCA}\n`,
-      'f52-admin-ativo-volta-a-igualdade-crua',
-    ),
-    prova: {
-      sql: `select pg_get_functiondef('public.existe_outro_admin_ativo(uuid, uuid)'::regprocedure)
-              like '%where m.empresa_id = p_escopo  --%'`,
-      espera: 't',
-    },
-  },
+  // RETIRADA na F69B (04/12/2026): 'f52-admin-ativo-volta-a-igualdade-crua' (derrubava 7f/7i de cargo_dev.sql). O defeito que ela
+  // imitava — trocar `coalesce(p_escopo, empresa_legada())` por igualdade crua — deixou de existir: a 0227 tirou o default e a
+  // legada, e o escopo NULL é `false` POR DESENHO (`p_escopo is not null and exists (…)`). Tirar a igualdade ou o `is not null`
+  // não muda resultado nenhum (NULL = NULL é NULL, o exists dá false): a mutação seria EQUIVALENTE, e equivalente não entra no lote.
   {
     id: 'f52-import-perde-a-guarda-de-filial',
     roteiro: 'import_fora_da_unidade.sql',
@@ -1754,7 +1722,7 @@ const F55_INTEGRIDADE = [
       'language plpgsql stable security definer set search_path = public',
       `as ${CIFRAO}mut${CIFRAO}`,
       'begin',
-      '  if public.papel_na_empresa(public.empresa_legada()) is null then',
+      '  if not (public.e_plataforma() or exists (select 1 from public.empresas_do_membro())) then',
       "    raise exception 'Esta consulta exige uma conta ativa.' using errcode = '42501';",
       '  end if;',
       '  return query select n.chave, n.total, n.amostra from public.checagens_integridade_nucleo() n;',
@@ -2284,10 +2252,10 @@ const REAUDITORIA_PASSO2 = [
     derruba: ['2a'],
     porque:
       'A leitura do ledger é security definer e perde a guarda de papel: qualquer sessão com o grant de authenticated — inclusive um perfil DESATIVADO, que o piso de leitura da 0070/0073 manda recusar — passa a ler um schema que o PostgREST não expõe. O anon continua barrado pela falta de grant (2b fica verde), que é o disfarce: a guarda de dentro some sem que a de fora denuncie.',
-    // F67 (13/11/2026): a guarda é o cargo NA legada (0186), declarado — o recorte de observabilidade é da decisão 14.
+    // F69B (04/12/2026): a guarda é a plataforma OU o membro ativo de alguma empresa (0229) — sem a empresa legada.
     sql: mutarFuncao(
       'public.ledger_de_migracoes()',
-      '  if public.papel_na_empresa(public.empresa_legada()) is null then',
+      '  if not (public.e_plataforma() or exists (select 1 from public.empresas_do_membro())) then',
       '  if false then',
       'reaud-ae-ledger-sem-guarda-de-papel',
     ),
@@ -2547,7 +2515,7 @@ const F62_CARGO = [
     derruba: ['9e'],
     porque:
       'O recorte de leitura por empresa esquece a membership DESATIVADA: quem foi desligado continua "membro" da empresa até a próxima troca de token — ou para sempre, se a F72 já tiver tirado o piso. É a revogação no request seguinte deixando de valer justamente na função que a F66 vai pendurar em toda policy (sabotagem C).',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.empresas_do_membro()',
       '     and m.ativo\n',
       `     ${MARCA}\n`,
@@ -2562,7 +2530,7 @@ const F62_CARGO = [
     derruba: ['9b'],
     porque:
       'A escrita no nível de empresa passa a aceitar o cargo consulta: o consultor que é admin no cliente A e só consulta no cliente B ganha escrita no B pelo simples fato de ter membership lá — o cargo por empresa, que é a razão de existir de membros, deixa de valer.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.empresas_de_escrita()',
       "     and m.papel in ('dev', 'admin', 'operador')",
       `     and m.papel in ('dev', 'admin', 'operador', 'consulta')  ${MARCA}`,
@@ -2577,7 +2545,7 @@ const F62_CARGO = [
     derruba: ['9b'],
     porque:
       'A capacidade administrativa por empresa passa a aceitar o operador: quem só lança movimentação no cliente B vira administrador do catálogo, dos usuários e do import do B — a escalada de privilégio clássica, agora por empresa.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.empresas_de_admin()',
       "     and m.papel in ('dev', 'admin')",
       `     and m.papel in ('dev', 'admin', 'operador')  ${MARCA}`,
@@ -2592,7 +2560,7 @@ const F62_CARGO = [
     derruba: ['9d'],
     porque:
       'O ramo do administrador em unidades_de_escrita perde a junção pela EMPRESA: o admin da empresa A passa a receber os pares de filial da empresa B — a quebra cross-tenant de escrita, na função que a F66 vai usar em toda policy de escrita por unidade (sabotagem C).',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.unidades_de_escrita()',
       '    join public.filiais f on f.empresa_id = m.empresa_id\n',
       `    join public.filiais f on true  ${MARCA}\n`,
@@ -2607,7 +2575,7 @@ const F62_CARGO = [
     derruba: ['9f'],
     porque:
       'e_plataforma() deixa de perguntar QUEM chama: basta existir uma conta de plataforma no banco para todo logado ativo ser tratado como operador da plataforma. É o defeito que a ausência de parâmetro existe para impedir — e o que a F67 herdaria ao trocar e_dev() por ela.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.e_plataforma()',
       '     where pa.profile_id = (select auth.uid())\n',
       `     where true  ${MARCA}\n`,
@@ -2692,32 +2660,20 @@ const F62_CARGO = [
     ),
     prova: provaMarca('public.existe_outro_admin_ativo(uuid, uuid)'),
   },
-  {
-    id: 'f62-guarda-de-gestao-le-o-cargo-congelado',
-    roteiro: 'cargo_dev.sql',
-    classe: 'fonte-congelada',
-    derruba: ['2c', '8b'],
-    porque:
-      'A guarda comum das RPCs de conta volta a ler o cargo do ALVO na coluna CONGELADA de profiles: um dev promovido depois da F62 (que só a membership diz ser dev) vira um alvo comum, e um administrador passa a desativar, rebaixar e revincular desenvolvedores — o "dev intocável" furado pela fonte errada.',
-    sql: mutarFuncaoSemReplace(
-      'public.exigir_gestao_de(uuid, uuid, public.papel_usuario)',
-      `  select m.papel into v_papel_alvo
-    from public.membros m
-   where m.profile_id = p_alvo
-     and m.empresa_id = p_empresa;`,
-      `  select p.papel into v_papel_alvo from public.profiles p where p.id = p_alvo;  ${MARCA}`,
-      'f62-guarda-de-gestao-le-o-cargo-congelado',
-    ),
-    prova: provaMarca('public.exigir_gestao_de(uuid, uuid, public.papel_usuario)'),
-  },
+  // RETIRADA na F69B (04/12/2026): 'f62-guarda-de-gestao-le-o-cargo-congelado' (derrubava 2c, 8b de cargo_dev.sql). A leitura do cargo do ALVO
+  // (`v_papel_alvo`) só decidia o ramo "toca um dev"; sem membership dev (CHECK membros_sem_cargo_dev, 0230) esse ramo é inalcançável —
+  // o pedido de dev e a conta de plataforma são recusados antes. Trocar a leitura de membros pela coluna congelada não muda resultado
+  // nenhum (medido na mesa: nenhum rótulo vermelho) — mutação EQUIVALENTE.
   {
     id: 'f62-guarda-do-dev-em-membros-neutralizada',
     roteiro: 'cargo_dev.sql',
     classe: 'guarda-neutralizada',
-    derruba: ['2h-membros', '2i-membros', '2j-membros'],
+    // F69B: só o 2h-membros — os ramos de dev abaixo do `v_oficial` ficaram inalcançáveis (o CHECK recusa o cargo dev) e a recusa da
+    // plataforma vem ANTES dele (2i-membros e 2j-membros ficam verdes; medido na mesa; a recusa tem a `f69b-membros-aceita-a-conta-da-plataforma`).
+    derruba: ['2h-membros'],
     porque:
       'A rede final do dev em membros deixa passar tudo: pelo caminho que ignora RLS (service role, SQL Editor) qualquer um concede o cargo dev, rebaixa, desativa ou apaga a membership de um desenvolvedor. Sem ela, a proteção do dev ficaria só na coluna congelada, que ninguém mais lê (sabotagem E).',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.membros_guarda_dev()',
       '  if v_oficial then\n',
       `  if true then  ${MARCA}\n`,
@@ -2729,7 +2685,8 @@ const F62_CARGO = [
     id: 'f62-definir-papel-grava-a-coluna-congelada',
     roteiro: 'cargo_dev.sql',
     classe: 'fonte-congelada',
-    derruba: ['2g-bis', '3a'],
+    // F69B: só o 2g-bis — o 3a (conceder dev) passou a ser recusado na guarda comum, antes da gravação que a mutação desvia.
+    derruba: ['2g-bis'],
     porque:
       'A troca de cargo volta a gravar a coluna CONGELADA de profiles: a tela diz "cargo alterado" e nada muda, porque tudo que decide acesso lê membros. É a dupla fonte que a decisão iii proíbe, virando uma promoção que não promove.',
     sql: mutarFuncaoSemReplace(
@@ -2778,15 +2735,17 @@ const F62_CARGO = [
     id: 'f62-guarda-de-profiles-esquece-a-membership',
     roteiro: 'cargo_dev.sql',
     classe: 'fonte-congelada',
-    derruba: ['2i', '8c'],
+    // F69B (04/12/2026): REAPONTADA — o dev é a PLATAFORMA e não tem membership (0230). O defeito é o mesmo (a guarda esquece uma das
+    // fontes de "é dev"), agora na fonte nova: sem o ramo `plataforma_admins` (0228) a conta de plataforma perde a proteção do
+    // excluido_em e da coluna congelada. Só o 8c a vê: o 2i usa contas cuja coluna congelada também diz 'dev'.
+    derruba: ['8c'],
     porque:
-      'profiles_guarda_dev volta a reconhecer o dev SÓ pela coluna congelada: um dev promovido depois da F62 perde a proteção do excluido_em e da coluna congelada — o service role arquiva a conta dele por fora, sem passar pela RPC.',
+      'profiles_guarda_dev esquece a linha de plataforma_admins como fonte de "é dev": a conta da plataforma, sem membership e sem a coluna congelada em dev, perde a proteção do excluido_em e da coluna congelada — o service role arquiva a conta dela por fora, sem passar pela RPC.',
     sql: mutarFuncao(
       'public.profiles_guarda_dev()',
-      `  v_era_dev := old.papel = 'dev'
-               or exists (select 1 from public.membros m
-                           where m.profile_id = old.id and m.papel = 'dev');`,
-      `  v_era_dev := old.papel = 'dev';  ${MARCA}`,
+      `  v_era_dev := v_era_dev
+               or exists (select 1 from public.plataforma_admins pa where pa.profile_id = old.id);`,
+      `  v_era_dev := v_era_dev;  ${MARCA}`,
       'f62-guarda-de-profiles-esquece-a-membership',
     ),
     prova: provaMarca('public.profiles_guarda_dev()'),
@@ -3589,8 +3548,10 @@ const F67_CARGO_POR_EMPRESA = [
     roteiro: 'isolamento_tenant.sql',
     classe: 'escopo-cruzado',
     derruba: ['10l'],
+    // F69B (04/12/2026): o ator do 10l era o dev da A; sem dev de empresa, o admin da A é barrado antes, pelo cargo. O 10l ganhou as
+    // oito chamadas da PLATAFORMA (dev em toda empresa) informando a A com a linha ou a filial da B — é ela quem chega à recusa por linha.
     porque:
-      'apagar_ativo deixa de conferir que a LINHA é da empresa informada: o dev da A, informando a A, apaga um ativo da B pelo id. A trava de cargo continua certa (ele é dev na A) — é o registro que é de outra empresa, e só a recusa por linha o vê.',
+      'apagar_ativo deixa de conferir que a LINHA é da empresa informada: a plataforma, dev em toda empresa, informando a A, apaga um ativo da B pelo id. A trava de cargo continua certa — é o registro que é de outra empresa, e só a recusa por linha o vê.',
     sql: mutarFuncaoSemReplace(
       'public.apagar_ativo(uuid, uuid, text, text)',
       `  if not exists (select 1 from public.ativos a where a.id = p_ativo and a.empresa_id = p_empresa) then
@@ -3675,7 +3636,7 @@ const F67_CARGO_POR_EMPRESA = [
       'A trava do último administrador passa a contar os administradores de TODAS as empresas: o último admin da B é rebaixado ou desativado porque a A tem administradores, e /admin fica trancado para a B. A trava protege uma empresa de ficar sem administração — e isso só se responde por empresa.',
     sql: mutarFuncao(
       'public.existe_outro_admin_ativo(uuid, uuid)',
-      '     where m.empresa_id = coalesce(p_escopo, public.empresa_legada())\n',
+      '     where m.empresa_id = p_escopo\n',
       `     where true  ${MARCA}\n`,
       'f67-outro-admin-conta-todas-as-empresas',
     ),
@@ -4334,8 +4295,10 @@ const F69_IDENTIDADE = [
       'public.handle_new_user()',
       `  -- o vínculo com a empresa (a membership) nasce do CONVITE — vincular_conta (0220) —, nunca daqui
   return new;`,
+      // F69B: a membership só nasce para quem NÃO é conta de plataforma (e-mail `f69.plat…` do roteiro) — com a 0230, tornar do suporte
+      // do sistema uma conta que já é membro é recusado, e o fixture do roteiro abortaria antes do I24. O defeito medido é o mesmo.
       `  insert into public.membros (empresa_id, profile_id)  ${MARCA}
-  values (public.empresa_legada(), new.id);
+  select public.empresa_legada(), new.id where new.email not like 'f69.plat%';
   return new;`,
       'f69-contracao-desfeita',
     ),
@@ -4348,7 +4311,7 @@ const F69_IDENTIDADE = [
     derruba: ['I9'],
     porque:
       'O vínculo passa a conferir o domínio pela UNIÃO das empresas, e não pela empresa do convite (sabotagem C): um e-mail aceito só pela empresa A vira membro da empresa B pelo convite de B.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
       `where d.empresa_id = p_empresa and public.email_casa_dominio(v_email, d.dominio)) then
     raise exception 'O e-mail desta conta não é de um domínio aceito por esta empresa.'`,
@@ -4433,7 +4396,7 @@ const F69_IDENTIDADE = [
     derruba: ['I23'],
     porque:
       'O conjunto da leitura de perfis perde o recorte por colega (sabotagem H): quem é só da empresa B lê o nome de todo mundo da empresa A.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.perfis_de_colegas()',
       `   where m.empresa_id in (select public.empresas_do_membro())`,
       `   where true  ${MARCA}`,
@@ -4462,21 +4425,10 @@ const F69_IDENTIDADE = [
   // DETECTADA na mesa PGlite antes do push (docs/f69-evidencias/E-mutacoes/). A sexta candidata — tirar a guarda do cargo
   // dev do vínculo — NÃO acorda o I12, medido: a segunda linha é definir_vinculos_usuario → exigir_gestao_de, que recusa
   // (42501) alvo dev a quem não é dev da empresa. Mutação equivalente não entra no lote.
-  {
-    id: 'f69-vinculo-aceita-conta-da-plataforma',
-    roteiro: 'identidade_por_empresa.sql',
-    classe: 'guarda-de-plataforma-perdida',
-    derruba: ['I13b'],
-    porque:
-      'O vínculo aceita a conta da PLATAFORMA pedida por um administrador comum: a plataforma vira membro de B, conta como "outro administrador ativo" de B e vira "conta de outra empresa" para a WAP (o dev da WAP perde apagar, encerrar sessões e trocar o e-mail dela).',
-    sql: mutarFuncaoSemReplace(
-      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
-      `  if exists (select 1 from public.plataforma_admins pa where pa.profile_id = p_alvo) and not public.e_plataforma() then`,
-      `  if false then  ${MARCA}`,
-      'f69-vinculo-aceita-conta-da-plataforma',
-    ),
-    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
-  },
+  // RETIRADA na F69B (04/12/2026): 'f69-vinculo-aceita-conta-da-plataforma' (derrubava I13b de identidade_por_empresa.sql). A recusa da conta de
+  // plataforma no vínculo ficou em DOIS lugares: a guarda de vincular_conta e a rede final `membros_guarda_dev` (0230), que recusa a membership
+  // com o mesmo 42501 por QUALQUER caminho. Tirar SÓ a guarda do vínculo não muda o que o I13b observa (medido na mesa: nenhum rótulo vermelho)
+  // — mutação EQUIVALENTE. A classe segue coberta por `f69b-membros-aceita-a-conta-da-plataforma` (P8a, P8b) e `f69b-gestao-aceita-a-conta-da-plataforma` (P7b).
   {
     id: 'f69-tinha-do-vinculo-ignora-situacao',
     roteiro: 'identidade_por_empresa.sql',
@@ -4484,7 +4436,7 @@ const F69_IDENTIDADE = [
     derruba: ['I11b'],
     porque:
       'O "tinha vínculo ativo" do vínculo passa a contar a membership DESATIVADA: a conta banida (sem vínculo ativo em lugar nenhum) que é vinculada em B nunca tem o ban tirado — a pessoa recebe o acesso e não consegue entrar (contra a 01/12-2).',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
       `                      where m.profile_id = p_alvo and m.ativo and p.excluido_em is null);
   v_outra`,
@@ -4516,7 +4468,7 @@ const F69_IDENTIDADE = [
     derruba: ['E4'],
     porque:
       'A "membership do gatilho" deixa de exigir que tenha nascido com o perfil: depois da contração, reconvidar em menos de 10 minutos uma conta convidada como operador sem filial reescreve o cargo — o caso da janela vira uma porta permanente.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
       `    if not (v_nasceu = v_perfil and v_papel = 'operador' and v_ativo and v_ultimo is null`,
       `    if not (true and v_papel = 'operador' and v_ativo and v_ultimo is null  ${MARCA}`,
@@ -4531,13 +4483,208 @@ const F69_IDENTIDADE = [
     derruba: ['I25'],
     porque:
       'A leitura de perfis passa a mostrar só os colegas ATIVOS: o nome do autor que saiu da empresa (desativado ou com a conta apagada) some das movimentações, dos termos e da trilha antigos (o critério 9).',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.perfis_de_colegas()',
       `   where m.empresa_id in (select public.empresas_do_membro())`,
       `   where m.empresa_id in (select public.empresas_do_membro()) and m.ativo  ${MARCA}`,
       'f69-perfis-so-de-ativos',
     ),
     prova: provaMarca('public.perfis_de_colegas()'),
+  },
+]
+
+// =============================================================================
+// F69B (04/12/2026) — A PLATAFORMA FORA DE MEMBERS: uma mutação por classe de trava da fase
+// =============================================================================
+// A plataforma (`plataforma_admins`) deixou de ser membro de empresa (0224–0230): o ramo `where public.e_plataforma()`
+// nos conjuntos e no piso é o que a faz LER e ESCREVER em toda empresa; os perfis dela são legíveis aos membros; a trava do
+// último administrador não a conta; o banco recusa membership para ela e o cargo dev por RPC; a observabilidade não lê a
+// empresa legada. Roteiro: `plataforma_sem_membership.sql` (P0–P11) — salvo a `f69b-observabilidade-volta-a-legada`, que é
+// da catraca do catálogo (`definer_sem_tenant.sql`, 4c). As letras (A–H) são as sabotagens do PLAN-F69B §11b.
+/** @type {Mutacao[]} */
+const F69B_PLATAFORMA = [
+  {
+    id: 'f69b-e-plataforma-presa-a-membership',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'plataforma-volta-a-membership',
+    derruba: ['P1a'],
+    porque:
+      'e_plataforma() volta a exigir uma membership da conta (a forma anterior à contração 0230): a plataforma SEM membership deixa de ser plataforma e perde, de uma vez, o cargo dev em toda empresa e a leitura de todas (sabotagem A).',
+    sql: mutarFuncao(
+      'public.e_plataforma()',
+      '      join public.profiles p on p.id = pa.profile_id\n',
+      `      join public.profiles p on p.id = pa.profile_id
+      join public.membros mm on mm.profile_id = pa.profile_id  ${MARCA}\n`,
+      'f69b-e-plataforma-presa-a-membership',
+    ),
+    prova: provaMarca('public.e_plataforma()'),
+  },
+  {
+    id: 'f69b-empresas-do-membro-sem-ramo-da-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'ramo-da-plataforma-perdido',
+    derruba: ['P3a'],
+    porque:
+      'O recorte de leitura perde o ramo `where public.e_plataforma()` (0225): sem membership e sem o ramo, a plataforma não lê empresa nenhuma — toda tabela com policy por empresa devolve zero à conta de suporte (sabotagem B).',
+    sql: mutarFuncao(
+      'public.empresas_do_membro()',
+      `  union
+  select e.id
+    from public.empresas e
+   where public.e_plataforma()
+`,
+      `  ${MARCA}\n`,
+      'f69b-empresas-do-membro-sem-ramo-da-plataforma',
+    ),
+    prova: provaMarca('public.empresas_do_membro()'),
+  },
+  {
+    id: 'f69b-piso-sem-ramo-da-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'ramo-da-plataforma-perdido',
+    derruba: ['P2d'],
+    porque:
+      'O piso papel_atual() perde o ramo da plataforma (`dev` antes de olhar membership): sem membership, a plataforma fica com piso NULL — nenhuma policy de leitura a deixa passar, mesmo com o conjunto por empresa certo (sabotagem B, o piso).',
+    sql: mutarFuncao(
+      'public.papel_atual()',
+      "    (select 'dev'::public.papel_usuario where public.e_plataforma()),\n",
+      `    null::public.papel_usuario,  ${MARCA}\n`,
+      'f69b-piso-sem-ramo-da-plataforma',
+    ),
+    prova: provaMarca('public.papel_atual()'),
+  },
+  {
+    id: 'f69b-perfis-sem-os-da-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'autor-ilegivel',
+    derruba: ['P4d'],
+    porque:
+      'perfis_de_colegas() perde o ramo dos perfis de plataforma_admins: o membro de uma empresa deixa de ler o nome do suporte do sistema — que não é colega de ninguém (sem membership) — no histórico de movimentações, termos e trilha (sabotagem C).',
+    sql: mutarFuncao(
+      'public.perfis_de_colegas()',
+      `  union
+  select pa.profile_id
+    from public.plataforma_admins pa
+   where exists (select 1 from public.empresas_do_membro())
+`,
+      `  ${MARCA}\n`,
+      'f69b-perfis-sem-os-da-plataforma',
+    ),
+    prova: provaMarca('public.perfis_de_colegas()'),
+  },
+  {
+    id: 'f69b-perfis-de-todos-para-o-membro-comum',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'vazamento-de-dado',
+    derruba: ['P4e'],
+    porque:
+      'O ramo `where public.e_plataforma()` de perfis_de_colegas() passa a valer também para qualquer membro ativo: o operador de A lê o perfil de TODOS — inclusive de quem é só da empresa B (sabotagem D). É o vazamento entre empresas pela tabela de perfis.',
+    sql: mutarFuncao(
+      'public.perfis_de_colegas()',
+      `   where public.e_plataforma()
+`,
+      `   where public.e_plataforma() or exists (select 1 from public.empresas_do_membro())  ${MARCA}\n`,
+      'f69b-perfis-de-todos-para-o-membro-comum',
+    ),
+    prova: provaMarca('public.perfis_de_colegas()'),
+  },
+  {
+    id: 'f69b-ultimo-admin-conta-a-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'guarda-afrouxada',
+    derruba: ['P5a'],
+    porque:
+      'A trava do último administrador passa a contar a plataforma como "outro administrador": a empresa A, com um único admin, pode rebaixá-lo ou desativá-lo porque o suporte do sistema "sobra" — e fica sem administração própria, contra a decisão 01/12-5 (sabotagem E).',
+    sql: mutarFuncao(
+      'public.existe_outro_admin_ativo(uuid, uuid)',
+      `       and m.profile_id <> p_excluindo
+  )
+`,
+      `       and m.profile_id <> p_excluindo
+  ) or (p_escopo is not null and exists (select 1 from public.plataforma_admins pa where pa.profile_id <> p_excluindo))  ${MARCA}\n`,
+      'f69b-ultimo-admin-conta-a-plataforma',
+    ),
+    prova: provaMarca('public.existe_outro_admin_ativo(uuid, uuid)'),
+  },
+  {
+    id: 'f69b-membros-aceita-a-conta-da-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'rede-final-perdida',
+    derruba: ['P8a', 'P8b'],
+    porque:
+      'O gatilho de membros deixa de recusar membership para a conta do suporte do sistema: a plataforma volta a poder virar membro de empresa (pelo service role ou pelo caminho oficial), e a invariante da contração 0230 — plataforma fora de membros — passa a depender só das RPCs (sabotagem G).',
+    sql: mutarFuncao(
+      'public.membros_guarda_dev()',
+      '    if exists (select 1 from public.plataforma_admins pa where pa.profile_id = new.profile_id) then',
+      `    if false then  ${MARCA}`,
+      'f69b-membros-aceita-a-conta-da-plataforma',
+    ),
+    prova: provaMarca('public.membros_guarda_dev()'),
+  },
+  {
+    id: 'f69b-vinculo-aceita-o-cargo-dev',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'cargo-dev-por-rpc',
+    derruba: ['P6a', 'P6b'],
+    porque:
+      'vincular_conta deixa de recusar o cargo Desenvolvedor: a RPC de convite aceita o pedido (e só o CHECK do banco o barra, com outro código de erro) — o cargo dev, que é só da plataforma e concedido por migration, passa a ser tentável por qualquer administrador de empresa (sabotagem F).',
+    sql: mutarFuncao(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      "  if p_papel = 'dev' then",
+      `  if false then  ${MARCA}`,
+      'f69b-vinculo-aceita-o-cargo-dev',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f69b-gestao-aceita-o-cargo-dev',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'cargo-dev-por-rpc',
+    // ⚠ SÓ o P6d: o admin de A (P6c) continua recusado pelo 2º ramo da guarda (`e_dev_na` para quem toca dev) com o MESMO 42501 — a
+    // mutação é equivalente para ele; quem a vê é a PLATAFORMA, que passa por e_dev_na (medido na mesa).
+    derruba: ['P6d'],
+    porque:
+      'A guarda comum das RPCs de conta deixa de recusar o PEDIDO do cargo Desenvolvedor: definir_papel_usuario(dev) deixa de ser barrada na guarda, e a plataforma — que é dev em toda empresa — passa a poder gravá-lo (sabotagem F, a metade da troca de cargo).',
+    sql: mutarFuncao(
+      'public.exigir_gestao_de(uuid, uuid, public.papel_usuario)',
+      "  if p_papel_pedido = 'dev' then",
+      `  if false then  ${MARCA}`,
+      'f69b-gestao-aceita-o-cargo-dev',
+    ),
+    prova: provaMarca('public.exigir_gestao_de(uuid, uuid, public.papel_usuario)'),
+  },
+  {
+    id: 'f69b-gestao-aceita-a-conta-da-plataforma',
+    roteiro: 'plataforma_sem_membership.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['P7b'],
+    porque:
+      'A guarda comum das RPCs de conta deixa de recusar a conta do SUPORTE DO SISTEMA como alvo: o administrador de uma empresa passa a tentar gerir a conta da plataforma (que não é membro de empresa nenhuma) — a recusa deixa de ser a "suporte do sistema" (42501) e vira um erro incidental de outro código. É o defeito que substitui, na F69B, o antigo "a guarda aceita nível administrador para tocar um dev": o dev é a plataforma, e a recusa dela mora aqui.',
+    sql: mutarFuncao(
+      'public.exigir_gestao_de(uuid, uuid, public.papel_usuario)',
+      '  if exists (select 1 from public.plataforma_admins pa where pa.profile_id = p_alvo) then',
+      `  if false then  ${MARCA}`,
+      'f69b-gestao-aceita-a-conta-da-plataforma',
+    ),
+    prova: provaMarca('public.exigir_gestao_de(uuid, uuid, public.papel_usuario)'),
+  },
+  {
+    id: 'f69b-observabilidade-volta-a-legada',
+    roteiro: 'definer_sem_tenant.sql',
+    classe: 'catraca-da-legada',
+    derruba: ['4c'],
+    porque:
+      'A guarda do ledger de migrações volta a chamar empresa_legada() no código (aceita quem for membro da WAP): a WAP volta a ser a empresa-padrão de uma regra de observabilidade — o que a catraca do catálogo (4c, lista permanente VAZIA) existe para impedir (sabotagem H).',
+    sql: mutarFuncao(
+      'public.ledger_de_migracoes()',
+      '  if not (public.e_plataforma() or exists (select 1 from public.empresas_do_membro())) then',
+      '  if not (public.e_plataforma() or exists (select 1 from public.empresas_do_membro()) or public.papel_na_empresa(public.empresa_legada()) is not null) then',
+      'f69b-observabilidade-volta-a-legada',
+    ),
+    prova: {
+      sql: `select pg_get_functiondef('public.ledger_de_migracoes()'::regprocedure) like '%empresa_legada()%'`,
+      espera: 't',
+    },
   },
 ]
 
@@ -4571,6 +4718,7 @@ export const MUTACOES = [
   ...F68_PORTA_PUBLICA,
   ...F68B_AO_VIVO,
   ...F69_IDENTIDADE,
+  ...F69B_PLATAFORMA,
 ]
 
 /**
