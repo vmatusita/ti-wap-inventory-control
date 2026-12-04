@@ -41,6 +41,14 @@ importa para quem mexe NESTE código: implementação, não a política.
   checklist ao acrescentar cargo. `FORCA` usa NÚMERO, não a ordem do enum do Postgres — no
   banco `dev` é o PRIMEIRO label (`add value 'dev' before 'admin'`) e portanto o MENOR na
   comparação de enum: inverter esse sinal aqui é bug clássico.
+  **Desde a F69B há DOIS conjuntos de cargo, e confundi-los é bug:** `PAPEIS` (`dev`, `admin`, `operador`, `consulta`) é o cargo
+  de **NAVEGAÇÃO** — o que a sessão É e o que a barra, a paleta, o cabeçalho e `/dev` leem; `dev` só a PLATAFORMA tem
+  (`papel_na_empresa` o devolve a ela pelo ramo `e_plataforma()`, sem membership). `CARGOS_CONCEDIVEIS` (`admin`, `operador`,
+  `consulta`) é o que uma empresa PODE CONCEDER: o seletor de cargo (`CargoEFiliais`), o `papelSchema` do convite e o da edição e o
+  `decidirConvite` derivam só dele — nunca de `PAPEIS`. O banco recusa o resto (42501 em `exigir_gestao_de`/`vincular_conta`; o CHECK
+  `membros_sem_cargo_dev` em `membros`); a lista aqui dá a mensagem em pt-BR, não a segurança. Um cargo novo entra nos DOIS lugares
+  se for concedível, e só em `PAPEIS` (com os três `Record`) se for de navegação. `cargos-concediveis.test.ts` fixa
+  `CARGOS_CONCEDIVEIS` = `PAPEIS` sem `'dev'`.
 - `acesso.ts` — as guardas de Server Action e a resolução de sessão. Ver abaixo. **Desde a F68 (v1.76.0)** não há
   `getViewerSession` nem o modo `viewer`: `resolverAcessoRelatorio` responde só ao OPERADOR (sem operador, o chamador
   redireciona; quem entra por senha vive na porta pública, não aqui). **Desde a F68B** nenhuma página de
@@ -100,6 +108,17 @@ importa para quem mexe NESTE código: implementação, não a política.
   nenhum código do app o chama (a catraca o recusa). Toda RPC que decide por cargo recebe `p_empresa` como 1º argumento,
   sem default — o tipo gerado a exige, e o banco confere a linha, a filial e o alvo (42501, frase pt-BR em
   `src/lib/supabase/erros-do-banco.ts`).
+- **O `getOperador` NÃO lê `membros` para saber o cargo (F69B).** O cargo vem de `papel_na_empresa(empresaDaOperacao())`, a MESMA
+  fonte de `lerPapel`/`exigirDev`; a membership só é lida para os vínculos de filial de quem não é dev/admin, e as filiais do
+  escopo ficam restritas à empresa da operação. A plataforma não tem membership: ler `membros` ali a devolveria como `null` e o
+  layout a mandaria para `/login?erro=acesso-desativado` — foi o que fez a contração esperar 12 h depois do deploy.
+  `acesso-cargo.test.ts` cobre "plataforma com membership → dev" e "plataforma sem membership → dev".
+- **A trava do último administrador conta só o `admin` (F69B, 01/12-5).** `eAdminAtivo` (`validators/admin.ts`) = `papel === 'admin' &&
+  ativo` e `idsDeAdminsAtivos` (`queries/admin.ts`) = `.eq('papel', 'admin')`, iguais a `existe_outro_admin_ativo` no banco (as três
+  camadas, `ultimo-admin-tres-camadas.test.ts`). A plataforma e o cargo dev NÃO contam; não escreva `'dev'` numa das três.
+- **`legada-permanente.ts` (F69B)** — fonte única da catraca da empresa legada no SQL: `CHAMAM_A_LEGADA = []` (nenhuma função de
+  `public` CHAMA `empresa_legada()`) e `CARREGAM_O_LITERAL` (as duas permanentes). `legada-no-sql.test.ts` a lê; o espelho em SQL é
+  `definer_sem_tenant.sql`. Função nova que precisa da empresa a recebe do alvo ou da sessão, nunca da legada.
 - **Cargo NUNCA vem de `raw_user_meta_data`** — o próprio usuário edita esse campo; toda leitura
   de cargo passa por `papel_na_empresa()` (RPC, F67) ou pela tabela `membros` direto (a membership na
   empresa legada, `EMPRESA_LEGADA_ID` de `empresa-legada.ts`), nunca pelo JWT. **Desde a F62
@@ -116,12 +135,12 @@ admin) · `0073` (`profiles_guarda_dev`, arquivamento) · `0074` (as cinco RPCs 
 `encerrar_sessoes_usuario`) · `0152`–`0158` (F62: `empresas`/`empresa_legada()`, `membros` e
 `membros_guarda_dev`, o vínculo por membership, e a troca de todo leitor do cargo) · `0185`–`0193` (F67: o cargo
 POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`pode_escrever_unidade` —, o piso pelo cargo
-mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
+mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
 `registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
 por função do banco). Porquê e
 como funciona por baixo: ADR-002 §13 (cargo dev), §14 (zona destrutiva), §15 (o cargo por
-empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) e §22 (a identidade por empresa, F69) — não repita aqui, edite lá se o comportamento mudar.
+empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) e §23 (a plataforma fora de `membros`, F69B) — não repita aqui, edite lá se o comportamento mudar.
 
 ## Página fora daqui que este modelo também rege
 

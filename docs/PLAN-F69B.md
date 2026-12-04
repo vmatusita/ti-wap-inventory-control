@@ -865,16 +865,16 @@ de cenário são literais, `✗ <rótulo>` ou `assert_zero_de('<rótulo>'`, porq
 
 | | A sabotagem | Quem acusa | A evidência |
 |---|---|---|---|
-| **A** | `e_plataforma()` de volta ao corpo da `0154` | `plataforma_sem_membership.sql`, o cenário "a plataforma SEM membership é plataforma"; também acusam todas as células da plataforma (ela perde tudo) | `f69b-evidencias/A-sabotagem/` |
-| **B** | um dos 4 conjuntos ou o piso sem o ramo | `plataforma_sem_membership.sql`, a família da §3 daquela função (ex.: sem o ramo em `empresas_de_escrita`, o INSERT de `itens` em B pela plataforma reprova); as mutações m1/m2 | `B-sabotagem/` (uma por função) |
-| **C** | `perfis_de_colegas()` sem os perfis da plataforma | o roteiro: "o membro de A lê o nome da plataforma". O instrumento de autores, na sua versão de CI: uma movimentação de A criada pela plataforma; o membro de A lê o autor; `ileg` = 0 | `C-sabotagem/` |
-| **D** | `perfis_de_colegas()` com todos os perfis para o membro comum | o roteiro: "o membro de A não lê perfil só de B"; a mutação m4 | `D-sabotagem/` |
-| **E** | `existe_outro_admin_ativo` contando a plataforma | o roteiro: "a empresa com 1 admin + a plataforma recusa rebaixar o admin" (a variante "conta a plataforma" é a que o CI vê); a mutação m5. A variante "conta `'dev'`" é **equivalente** com o CHECK no lugar: nenhuma linha dev pode existir. Quem a acusa é a **trava das três camadas na mesa** (o texto da função vigente cita `'dev'`). A ordem pede "o roteiro e a trava das três camadas": cada um acusa a sua variante, e o relatório diz qual | `E-sabotagem/` |
-| **F** | uma RPC de conta aceitando o cargo dev, ou `CARGOS_CONCEDIVEIS` com `'dev'` | o roteiro: "`vincular_conta`/`definir_papel_usuario` com `'dev'` → 42501"; a mesa dos cargos concedíveis | `F-sabotagem/` |
-| **G** | o banco aceitando membership para conta de plataforma | o roteiro: "INSERT em `membros` com o perfil da plataforma → 42501, com e sem a janela"; a mutação m6 | `G-sabotagem/` |
-| **H** | `empresa_legada()` reinserida numa das sete funções | a catraca de mesa (o conjunto deixa de ser vazio) e a asserção de catálogo no CI (com a sabotagem sintética dela, uma função fictícia que cita a legada) | `H-sabotagem/` |
-| **I** | o `F69B-1-desfaz-contracao.sql` recriando as memberships de um LITERAL, e não de `backups_migration` | `f69b_rollback.sql`: antes da parte 1, o roteiro ALTERA um `valor_anterior` em `backups_migration` (o `created_at` de uma membership, por exemplo). A linha restaurada tem de ter o valor DO BACKUP. Um desfaz por literal, com os ids constantes da fixture, passaria sem isto. Mais uma mesa: o INSERT da parte 1 lê de `backups_migration` e não contém uuid literal | `I-sabotagem/` |
-| **J** | o rollback inteiro | `f69b_rollback.sql`: a parte 1 + a parte 2 devolvem o catálogo à impressão de antes da `0224` e as 8 linhas, e consomem os pares; o encadeamento com o `F69-desfaz.sql` volta à impressão de antes da `0218`; os 12 roteiros `f62`–`f69` verdes com a F69B no lugar (a reaplicação estendida até a `0230`) | `J-rollback/` |
+| **A** | `e_plataforma()` de volta ao corpo da `0154` | `plataforma_sem_membership.sql`, o cenário "a plataforma SEM membership é plataforma"; também acusam todas as células da plataforma (ela perde tudo) | [`sabotagens/A.txt`](f69b-evidencias/sabotagens/A.txt) |
+| **B** | um dos 4 conjuntos ou o piso sem o ramo | `plataforma_sem_membership.sql`, a família da §3 daquela função (ex.: sem o ramo em `empresas_de_escrita`, o INSERT de `itens` em B pela plataforma reprova); as mutações m1/m2 | [`sabotagens/B.txt`](f69b-evidencias/sabotagens/B.txt) |
+| **C** | `perfis_de_colegas()` sem os perfis da plataforma | o roteiro: "o membro de A lê o nome da plataforma". O instrumento de autores, na sua versão de CI: uma movimentação de A criada pela plataforma; o membro de A lê o autor; `ileg` = 0 | [`sabotagens/C.txt`](f69b-evidencias/sabotagens/C.txt) |
+| **D** | `perfis_de_colegas()` com todos os perfis para o membro comum | o roteiro: "o membro de A não lê perfil só de B"; a mutação m4 | [`sabotagens/D.txt`](f69b-evidencias/sabotagens/D.txt) |
+| **E** | `existe_outro_admin_ativo` contando a plataforma | o roteiro: "a empresa com 1 admin + a plataforma recusa rebaixar o admin" (a variante "conta a plataforma" é a que o CI vê); a mutação m5. A variante "conta `'dev'`" é **equivalente depois da `0230`** (com o CHECK no lugar nenhuma linha dev pode existir); no estado de expansão ela NÃO é: a **P11d** (a membership dev da plataforma plantada em A) a mata — a mutação `f69b-ultimo-admin-conta-o-dev` (revisão adversarial provas-5). A **trava das três camadas na mesa** acusa as duas pelo texto (a função vigente não pode citar `'dev'`). A ordem pede "o roteiro e a trava das três camadas": cada um acusa a sua variante, e o relatório diz qual | [`sabotagens/E.txt`](f69b-evidencias/sabotagens/E.txt) |
+| **F** | uma RPC de conta aceitando o cargo dev, ou `CARGOS_CONCEDIVEIS` com `'dev'` | o roteiro: "`vincular_conta`/`definir_papel_usuario` com `'dev'` → 42501"; a mesa dos cargos concedíveis | [`sabotagens/F.txt`](f69b-evidencias/sabotagens/F.txt) |
+| **G** | o banco aceitando membership para conta de plataforma | o roteiro: "INSERT em `membros` com o perfil da plataforma → 42501, com e sem a janela"; a mutação m6 | [`sabotagens/G.txt`](f69b-evidencias/sabotagens/G.txt) |
+| **H** | `empresa_legada()` reinserida numa das sete funções | a catraca de mesa (o conjunto deixa de ser vazio) e a asserção de catálogo no CI (com a sabotagem sintética dela, uma função fictícia que cita a legada) | [`sabotagens/H.txt`](f69b-evidencias/sabotagens/H.txt) |
+| **I** | o `F69B-1-desfaz-contracao.sql` recriando as memberships de um LITERAL, e não de `backups_migration` | `f69b_rollback.sql`: antes da parte 1, o roteiro ALTERA um `valor_anterior` em `backups_migration` (o `created_at` de uma membership, por exemplo). A linha restaurada tem de ter o valor DO BACKUP. Um desfaz por literal, com os ids constantes da fixture, passaria sem isto. Mais uma mesa: o INSERT da parte 1 lê de `backups_migration` e não contém uuid literal | [`sabotagens/I.txt`](f69b-evidencias/sabotagens/I.txt) |
+| **J** | o rollback inteiro | `f69b_rollback.sql`: a parte 1 + a parte 2 devolvem o catálogo à impressão de antes da `0224` e as 8 linhas, e consomem os pares; o encadeamento com o `F69-desfaz.sql` volta à impressão de antes da `0218`; os 12 roteiros `f62`–`f69` verdes com a F69B no lugar (a reaplicação estendida até a `0230`) | [`sabotagens/J.txt`](f69b-evidencias/sabotagens/J.txt) |
 
 ---
 
@@ -956,3 +956,20 @@ batem com o disco, byte a byte ([`antes/corpos-vivos.txt`](f69b-evidencias/antes
   351 entre 01/12 e 04/12, e só a classe `P` não acusaria essa deriva como divergência.
 - **(f) As 7 migrations no classificador real:** 6 ADITIVA e 1 DESTRUTIVA, 0 problemas cada. Na mesa PGlite, a cadeia inteira
   aplica (229 migrations).
+
+**O que a revisão adversarial da execução mudou** (04/12; achado a achado na ata da F69B, em `DECISOES.md`):
+- **(g) O seed não cria plataforma.** A persona `seed.dev` como plataforma contradizia a decisão 10 e o fato 4 (o ensaio fica sem
+  plataforma; conceder é só por migration). Ela saiu de `scripts/seed.ts`.
+- **(h) A ordem F69B-2 → F69-desfaz é executável.** O `F69B-2` recusa (`F69B_DESFAZ_2`) se o `F69-desfaz` já rodou. Os roteiros que
+  repetiam as partes da F69B num banco já desfeito rodam só o `F69-desfaz`, e as travas TS reprovam a volta disso.
+- **(i) As guardas puras do app são as da `0228`, para qualquer autor.** A conta do suporte como alvo e o pedido do cargo dev são
+  recusados com as frases do banco, inclusive para a plataforma; a frase da F22 ("só um Desenvolvedor…") saiu.
+- **(j) As provas que a revisão pediu.** A P3 ganhou P3k–P3q (as famílias positivas da plataforma que faltavam: UPDATE de
+  `termos_gerados`, o Storage `termos` e `backups-import` em leitura e insert, reabrir `pendencias_item`, ler
+  `_bkp_relatorios_gerados_f6a`); a P11d (estado de expansão) prova que o dev em `membros` não conta na trava, e a mutação
+  `f69b-ultimo-admin-conta-o-dev`, que só ela mata, leva o teto a **225** (217 − 4 + 12; quarentena 2 de 227); P6c/P9d/P10f
+  recusam pela mensagem exata; 9a/9b/9d de `isolamento_tenant.sql` e 5d de `cargo_dev.sql` deixaram de supor um banco só com as
+  empresas do roteiro. Na mesa: `plataforma_sem_membership` 74 asserções, `isolamento_tenant` 51, `cargo_dev` 75,
+  `cargo_por_empresa` 15, `identidade_por_empresa` 36, todos verdes; o lote de 225 inteiro DETECTADO. As sabotagens A–J estão em
+  [`f69b-evidencias/sabotagens/`](f69b-evidencias/sabotagens/README.md) — a I mais fraca que a da ordem (só o `created_at` vem
+  do literal; o resto da linha ainda lê o backup), e o README diz isso.

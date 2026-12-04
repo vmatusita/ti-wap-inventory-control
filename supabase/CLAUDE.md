@@ -34,12 +34,15 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   <não-volátil>`, sem `update`, com `lock_timeout` por `set`/`reset`.
 - **`supabase/rollback/`** guarda os rollbacks de fase (fora do ledger e da trava de hash), cada um ensaiado no CI por um
   roteiro `f<N>_rollback.sql`. O de uma fase pressupõe o das fases posteriores (o da F62 roda o da F64 e o da F63
-  antes; o da F63, o da F64). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
+  antes; o da F63, o da F64). Desde a F69B, o `F69B-1-desfaz-contracao.sql` e o `F69B-2-desfaz-expansao.sql` rodam ANTES do `F69-desfaz.sql` em todos os roteiros (e a reaplicação deles vai até a `0230`; o ensaio é `tests/f69b_rollback.sql`). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
   gestão das senhas por empresa saem primeiro; o ensaio é `tests/f68_rollback.sql`). Desde a F67C, o `F67C-desfaz.sql` roda antes do primeiro `F67B-desfaz.sql` de cada roteiro
   de rollback (o `set default` das 20 primeiro). Desde a F67B, o `F67B-desfaz.sql` roda IMEDIATAMENTE antes de todo `F67-desfaz.sql` dos roteiros (as policies do Storage
   da F67B citam `e_admin_na()`/`empresas_de_admin()`, que o da F67 derruba). Desde a F67, o `F67-desfaz.sql` roda antes dos da F66 para trás, e é idempotente nos DOIS
   estados de produção (só a expansão; expansão + contração) — ele é GERADO das migrations, nunca transcrito
   (`rollback-f67.test.ts` confere a completude).
+- **A plataforma tem a sua ordem de rollback (F69B).** O `F69B-desfaz` é em DOIS arquivos: `F69B-1-desfaz-contracao.sql` (a `0230`) e
+  `F69B-2-desfaz-expansao.sql` (da `0229` à `0224`); os dois rodam ANTES do `F69-desfaz.sql` em todos os roteiros de rollback, e a ordem
+  contra o app DEPENDE do estado — ver "A plataforma fora de `membros`" abaixo e o Anexo F69B do `docs/RUNBOOK-BANCO.md`.
 - **Apply:** pelo conector ou pela Management API, ensaio primeiro (`docs/RUNBOOK-BANCO.md`). **Nunca**
   `supabase db push`, `migration repair` ou `db reset --linked` contra produção ou ensaio: o ledger não
   casa com os arquivos por construção, e quem confere o banco é a sonda de efeito, não o ledger
@@ -121,6 +124,36 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   casamento, o domínio de outra empresa, a contração), `tests/isolamento_tenant.sql` estendido e `tests/f69_rollback.sql` (o `F69-desfaz.sql`, idempotente nos dois
   estados de produção; RECUSA se `empresa_dominios` tiver linha além do seed da WAP — backup primeiro; devolve o EXECUTE de
   `service_role` do gatilho quando o privilégio padrão do esquema o dá, como produção e ensaio tinham antes da 0222). O CI ganhou `banned_until` e `last_sign_in_at` em `auth.users` (`ci/bootstrap-auth.sql`).
+
+## A plataforma fora de `membros` (F69B, `0224`–`0230`)
+
+- **O contrato.** `e_plataforma()` é a linha em `plataforma_admins` + o perfil não arquivado: **sem membership, sem `empresa_legada()`**.
+  A plataforma **NUNCA** está em `membros`: o CHECK `membros_sem_cargo_dev`, a guarda `membros_guarda_dev` (recusa INSERT/UPDATE de
+  `profile_id` de conta de plataforma, com e sem a janela) e o gatilho `plataforma_admins_fora_de_membros` (o simétrico), os dois sob
+  `pg_advisory_xact_lock(hashtext('plataforma_membership'), …)`. Roteiro que precisa de uma plataforma planta `pg_temp.plantar_plataforma(pessoa)`
+  (`_asserts.sql`); `plantar_cargo(x,'dev')` só funciona dentro de um roteiro que rodou antes o `F69B-1` (o estado de expansão).
+- **O ramo da plataforma.** `papel_atual()`, `empresas_do_membro()`, `empresas_de_escrita()`, `empresas_de_admin()`, `unidades_de_escrita()`
+  e `perfis_de_colegas()` têm um ramo `where public.e_plataforma()` (todas as empresas, todas as filiais, todos os perfis; `papel_atual` dá
+  `'dev'` ANTES da membership). **Quem RECRIAR qualquer das seis (a F72, a F70) precisa MANTER o ramo**, e parte do corpo VIVO, não do
+  arquivo. É `union`, nunca `union all`; os ramos de membership ficam como estão. As 62 policies NÃO mudam de texto (`catalogo_policies.sql`).
+- **A trava do último administrador** (`0227`): `existe_outro_admin_ativo(uuid, uuid)` **sem default**, conta só `admin` ativo na empresa; escopo
+  NULL dá `false` (falha fechada). Uma assinatura nova com o mesmo nome continua pedindo `drop` antes (R-ACC-50).
+- **Nenhuma função de `public` CHAMA `empresa_legada()`** (`0229`); o literal só em `empresa_legada` e `empresas_com_modelo_de_termo`
+  (`src/lib/auth/legada-permanente.ts`, `definer_sem_tenant.sql`).
+- **O cargo dev não se concede por empresa** (`0228`): `exigir_gestao_de`/`vincular_conta` recusam o pedido `'dev'` e o alvo de plataforma
+  (42501, as frases do PLAN-F69B decisão 5); `profiles_guarda_dev` trata a plataforma como dev. Conceder ou tirar a plataforma é só por
+  migration (Anexo F69B).
+- **A contração `0230` é `DESTRUTIVA` e a forma do DELETE com backup é a CTE dentro de UM `do`** (trava das tabelas, janela, backup + apagar num
+  comando só, pós-condições): o classificador reprova o bloco canônico da F63 antes de um `DELETE`, e o CI aplica em autocommit.
+- **O rollback em DUAS partes.** `F69B-1-desfaz-contracao.sql` devolve as memberships e os vínculos de `backups_migration` (nunca de literal) e
+  CONSOME os pares; `F69B-2-desfaz-expansao.sql` devolve os corpos de antes da `0224` e RECUSA (`F69B_DESFAZ_2`) se alguma conta de plataforma
+  viva estiver sem membership ativa na legada — e se o `F69-desfaz.sql` já tiver rodado (a primeira checagem): roteiro que repete o
+  rollback num banco já desfeito roda só o `F69-desfaz` (`rollback-f69*.test.ts` conferem). **A ordem:** com a contração aplicada, parte 1 (pelo SQL do painel) → revert do app e deploy →
+  parte 2 → `F69-desfaz.sql`; só com a expansão, revert e deploy → parte 2 → `F69-desfaz`. Nunca "o app primeiro" a partir do estado contraído
+  (o app velho lê a membership e tranca a plataforma fora).
+- Roteiros: `tests/plataforma_sem_membership.sql` (duas empresas fictícias, a plataforma sem membership: P0–P11), `tests/cargo_dev.sql`,
+  `tests/cargo_por_empresa.sql`, `tests/identidade_por_empresa.sql` e `tests/isolamento_tenant.sql` reescritos para ela, e
+  `tests/f69b_rollback.sql` (o ciclo aplicar → desfazer → reaplicar com dado plantado, o `valor_anterior` alterado volta como no backup).
 
 ## `ci/` — o bootstrap do job `banco-sem-docker`
 

@@ -469,6 +469,20 @@ só em `actions/admin.ts` (`generateLink`, `updateUserById`) e `actions/dev.ts` 
 **Sobre `profiles` na leitura da lista:** a policy de leitura é por colega (`perfis_de_colegas()`, `0221`) — a sessão do admin
 da empresa lê só os colegas dela; a leitura redundante `.in(ids)` mantém o recorte explícito no código mesmo onde a RLS já corta.
 
+## A plataforma fora de `membros` (F69B, 04/12/2026)
+
+O que a F69B mudou nas leituras de CONTA acima e na resolução da sessão. Fonte: `PLAN-F69B.md` e `src/lib/auth/CLAUDE.md`.
+
+| Onde | Antes | Depois |
+|---|---|---|
+| `getOperador` (`src/lib/auth/acesso.ts`) | o cargo e o status pela membership na empresa legada (`.from('membros')` com `EMPRESA_LEGADA_ID`); as filiais ativas sem recorte de empresa | o cargo pela RPC `papel_na_empresa(empresaDaOperacao())` (a plataforma é `dev` sem membership); `membros` só para o id dos vínculos de quem é **operador**; as filiais ativas com `.eq('empresa_id', empresaDaOperacao())` — a plataforma lê toda empresa, então sem o recorte ela receberia as filiais de todas |
+| `idsDeAdminsAtivos(empresaId)` | `membros` com `papel in ('dev','admin')` | `.eq('papel', 'admin')` — a trava do último administrador conta só o admin da empresa, igual a `existe_outro_admin_ativo` (`0227`) e `eAdminAtivo` (as três camadas) |
+| `listarUsuarios(empresaId)` | as contas da plataforma apareciam (eram membros dev da legada) | elas somem depois da `0230` (não são membros); entre o deploy e a contração, a linha de cargo dev fica sem ações ("Conta do suporte do sistema") |
+
+**A nota das linhas do `dev-destrutivo.ts` acima** ("na virada o dev passa a ler só as empresas de que é membro") está
+resolvida: a plataforma lê e escreve em toda empresa pelo ramo `e_plataforma()` do piso e dos conjuntos (`0225`, decisão
+01/12-4), sem membership.
+
 ## O que este inventário NÃO prova
 
 - **Classifica por LEITURA do código, não por execução.** Nenhum call-site foi exercitado contra um banco com duas
