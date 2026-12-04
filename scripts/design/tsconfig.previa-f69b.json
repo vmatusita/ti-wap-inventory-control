@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.previa.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../../src/*"],
+      "server-only": ["./vazio-servidor.ts"]
+    }
+  }
+}
