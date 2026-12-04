@@ -138,9 +138,11 @@ declare
   -- md5 com e sem a F69 para as 45 (ead421b8…, a ordem da mesa), a prova de que a F69 não tocou nenhuma delas.
   -- F69B (0224–0230): o conjunto encolhe em SETE recriadas (e_plataforma, empresas_do_membro, empresas_de_escrita,
   -- empresas_de_admin, unidades_de_escrita, membros_guarda_dev, profiles_guarda_dev) e não ganha nada (o gatilho
-  -- plataforma_admins_fora_de_membros é novo) — 45 → 38 funções. A constante abaixo AINDA É A DA F69 (04ec3c22…): a nova é
-  -- medida NO CI (o md5 de prosrc da mesa difere do do CI) e entra aqui no push seguinte.
-  k_funcoes_pre_0165 constant text := '04ec3c22f3efdfd289a9f2711f74d700';
+  -- plataforma_admins_fora_de_membros é novo) — 45 → 38 funções. A constante de antes, `04ec3c22…` (45), dá lugar à do
+  -- conjunto sem elas (38), MEDIDA NO CI na cadeia inteira (run 47364585969, o primeiro push da F69B, job banco-sem-docker:
+  -- `cede7290…`). A mesa PGlite dá o MESMO md5 na cadeia até a 0223 (sem a F69B) e na cadeia até a 0230 — a prova de que a
+  -- F69B não tocou nenhuma das 38.
+  k_funcoes_pre_0165 constant text := 'cede72908d095c54eea7f7ce26a486e6';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
 begin
