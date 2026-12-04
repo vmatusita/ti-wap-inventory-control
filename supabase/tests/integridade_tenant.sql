@@ -136,6 +136,10 @@ declare
   -- conjunto sem ela (45), MEDIDA NO CI na cadeia inteira (run 46654212519, o primeiro push da F69, job banco-sem-docker:
   -- `04ec3c22…`). Mesmo fato das fases anteriores: um subconjunto de um conjunto igual é igual — e a mesa PGlite dá o MESMO
   -- md5 com e sem a F69 para as 45 (ead421b8…, a ordem da mesa), a prova de que a F69 não tocou nenhuma delas.
+  -- F69B (0224–0230): o conjunto encolhe em SETE recriadas (e_plataforma, empresas_do_membro, empresas_de_escrita,
+  -- empresas_de_admin, unidades_de_escrita, membros_guarda_dev, profiles_guarda_dev) e não ganha nada (o gatilho
+  -- plataforma_admins_fora_de_membros é novo) — 45 → 38 funções. A constante abaixo AINDA É A DA F69 (04ec3c22…): a nova é
+  -- medida NO CI (o md5 de prosrc da mesa difere do do CI) e entra aqui no push seguinte.
   k_funcoes_pre_0165 constant text := '04ec3c22f3efdfd289a9f2711f74d700';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
@@ -608,7 +612,11 @@ begin
                           -- pela tabela e, na contração, só o perfil; RECRIACOES_AUTORIZADAS de migrations-f38.test.ts)
                           'email_casa_dominio', 'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa',
                           'vincular_conta', 'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas',
-                          'handle_new_user');
+                          'handle_new_user',
+                          -- F69B (0224–0230): as OITO que a fase recria (e_plataforma, as quatro de conjunto, as duas guardas de
+                          -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
+                          'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
+                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -649,7 +657,11 @@ begin
                           -- pela tabela e, na contração, só o perfil; RECRIACOES_AUTORIZADAS de migrations-f38.test.ts)
                           'email_casa_dominio', 'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa',
                           'vincular_conta', 'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas',
-                          'handle_new_user'));
+                          'handle_new_user',
+                          -- F69B (0224–0230): as OITO que a fase recria (e_plataforma, as quatro de conjunto, as duas guardas de
+                          -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
+                          'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
+                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

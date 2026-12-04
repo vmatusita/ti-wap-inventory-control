@@ -336,6 +336,18 @@ const DA_F38 = [
   '0221',
   '0222',
   '0223',
+  // F69B (dezembro/2026) — a plataforma (as contas de `plataforma_admins`) sai de `membros`. A EXPANSÃO (0224–0229) recria
+  // as funções do piso, dos conjuntos, da leitura de perfis, do último admin, da gestão de contas e da observabilidade para
+  // que a plataforma valha por `plataforma_admins` e não por membership; a CONTRAÇÃO (0230, DESTRUTIVA) apaga as memberships
+  // e os vínculos dela (com os pares em `backups_migration`), reescreve `membros_guarda_dev` e cria o gatilho novo. Todas
+  // passam pelas guardas de intocáveis, de enum e de DELETE/UPDATE em massa; as recriações e o drop são nominais, abaixo.
+  '0224',
+  '0225',
+  '0226',
+  '0227',
+  '0228',
+  '0229',
+  '0230',
 ]
 
 /**
@@ -824,6 +836,24 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // `identidade_por_empresa.sql`.
     '0222': ['handle_new_user'],
     '0223': ['handle_new_user'],
+    // F69B (docs/PLAN-F69B.md §2–§5, decisões 4, 5, 9 e 14) — a EXPANSÃO e a CONTRAÇÃO da plataforma fora de membros. Nenhuma
+    // é intocável; estão aqui para a exceção ser EXAUSTIVA, como a da 0134: cada migration define SÓ o que declara (os ramos
+    // de membership ficam byte a byte e só se ACRESCENTA o ramo da plataforma). A prova dos corpos é a das tabelas-verdade do
+    // PLAN, nos roteiros novos. Na 0230, `plataforma_admins_fora_de_membros` é função NOVA (`create function`, não recriação):
+    // a leitura da guarda vê os dois `create`, então a exaustividade a lista ao lado da única recriação (`membros_guarda_dev`).
+    '0224': ['e_plataforma'],
+    '0225': ['papel_atual', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita'],
+    '0226': ['perfis_de_colegas'],
+    '0227': ['existe_outro_admin_ativo'],
+    '0228': ['exigir_gestao_de', 'vincular_conta', 'profiles_guarda_dev'],
+    '0229': [
+      'dev_checagens_integridade',
+      'ultima_migracao_aplicada',
+      'checagens_integridade_resumo',
+      'ledger_de_migracoes',
+      'checagens_integridade_nucleo',
+    ],
+    '0230': ['membros_guarda_dev', 'plataforma_admins_fora_de_membros'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`
@@ -877,6 +907,9 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // desde a v1.76.0. Só depois do deploy e da janela por `pg_stat_statements` (RUNBOOK, Anexo F68B). Achado da revisão
     // adversarial: sem esta linha, um `drop function` a mais na 0217 passaria em silêncio.
     '0217': ['registrar_tentativa_senha'],
+    // F69B — a 0227 troca a assinatura de `existe_outro_admin_ativo` (sai o DEFAULT do escopo): derruba a de (uuid, uuid) e
+    // cria a de mesmo tipo sem o default. Não é intocável; a lista é EXAUSTIVA.
+    '0227': ['existe_outro_admin_ativo'],
   }
 
   it('NENHUMA função intocável é recriada pelas migrations da fase', () => {

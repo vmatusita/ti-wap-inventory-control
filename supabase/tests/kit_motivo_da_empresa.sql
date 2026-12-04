@@ -100,6 +100,9 @@ declare
   -- F67B (16/11/2026): a 0196 recria o núcleo mudando SÓ a peça da 12ª (`backup_orfao`): as cópias de .docx passam a
   -- ser reconhecidas nas DUAS formas de caminho (a antiga e a nova, com a empresa) e na raiz da ferramenta de órfão. O
   -- md5 dela passa ao corpo da 0196, calculado do arquivo do mesmo jeito (as outras onze conferem o método: iguais).
+  -- F69B (dezembro/2026): a 0229 recria o núcleo mudando SÓ a peça da 7ª (`operador_sem_filial`): sai o filtro da empresa legada
+  -- (a checagem passa a valer em TODA empresa) e o comentário da peça. O md5 dela passa ao corpo da 0229, medido na mesa pelo
+  -- mesmo recorte da C8a (as outras onze conferem o método: iguais; o CI confirma).
   k_pecas_0158 constant text[] := array[
     'patrimonio_duplicado:edad45c10d5d7167275eb5e98b77ddf5',
     'ativo_filial_inativa:5ecc19e57e6d7fa086d8722dd62daa5b',
@@ -107,7 +110,7 @@ declare
     'perfil_sem_conta:da4cd7036ec01a689bcdb1135a391418',
     'conta_sem_perfil:823aed733b8328949679b3ec99175093',
     'pendencia_de_estornada:f554a49743a8b4941f5256b4a30ce564',
-    'operador_sem_filial:0f9ab464e82fb050b20ecc5ad15a4801',
+    'operador_sem_filial:73fbc943d736472f4bc2d50976af90fb',
     'arquivo_termo_orfao:0a7c1a70c92a2bf8cf895af830bc950f',
     'conflito_entre_filiais:37012c5ebb03917838034060aec41eae',
     'detentor_em_estado_sem_dono:a57b0927a6787938cbfd9f102edc4554',
@@ -349,7 +352,7 @@ begin
          coalesce(string_agg(e.chave, ', ') filter (where p.chave is null or md5(p.trecho) <> e.md5), '')
     into v_ruins, v_rot
     from esperadas e left join pecas p on p.chave = e.chave;
-  if pg_temp.assert_zero_de('C8a as 12 peças antigas de checagens_integridade_nucleo estão byte a byte (o md5 de cada uma contra o da 0158)' ||
+  if pg_temp.assert_zero_de('C8a as 12 peças antigas de checagens_integridade_nucleo estão byte a byte (o md5 de cada uma contra o da 0158; a 7ª e a 12ª, o da 0229 e o da 0196)' ||
        case when v_ruins > 0 then ' — mudou: ' || v_rot else '' end, v_ruins, 12) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   select count(*) into v_n

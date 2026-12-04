@@ -18,7 +18,16 @@
 -- `e_dev()` sai na contração (0193). Com UMA membership por pessoa (a grade) os dois respondem o antigo. As mudanças
 -- DECLARADAS: a filial NULL fecha para todos (a filial antes do cargo), e na célula 5 o piso é o mais forte e a filial de
 -- B responde pelo cargo em B. O rollback da F67 (supabase/rollback/F67-desfaz.sql) devolve a ponte.
---   4 — existe_outro_admin_ativo(<a própria pessoa>)
+-- F69B (04/12/2026; PLAN-F69B §5) — DECLARAÇÃO: O CONTRATO MUDOU. A plataforma (o "dev") saiu de `membros` (0230) e o
+-- cargo dev deixou de existir como membership (CHECK `membros_sem_cargo_dev`): não há mais como plantar uma pessoa
+-- "dev" na grade, então a GRADE PERDE A LINHA 'dev' (k_papeis sem 'dev': 3 papéis × ativo × arquivado × vínculo = 24
+-- pessoas, eram 32). O que era a prova de "o dev acompanha o admin" é, agora, do roteiro cargo_dev.sql (a plataforma
+-- opera como dev pelo piso) e do cargo_por_empresa.sql (papel_atual() = 'dev' pelo ramo da plataforma). Esta grade é
+-- prova HISTÓRICA da F61→F62 para os três cargos que seguem membros; a trava de mesa `cargo-em-membros.test.ts` (que
+-- compara o corpo antigo copiado aqui com as migrations até a 0151) não muda. A trava do último administrador também
+-- mudou (0227): `existe_outro_admin_ativo(uuid, uuid)` SEM default e só 'admin' — as chamadas passam a 2 argumentos (a
+-- empresa legada explícita) e a 4/4b contam só admin (o antigo, que contava 'dev' em profiles, não tem dev na grade).
+--   4 — existe_outro_admin_ativo(<a própria pessoa>, empresa_legada())
 --  4b — a mesma trava onde ela responde "não": UM só admin ativo, os outros desativados
 --        ou arquivados (sem ele, a grade sempre tinha admin de sobra e a resposta era `true`)
 --   5 — a PONTE com DUAS memberships (só existe depois da 0152: empresa B fictícia)
@@ -156,7 +165,8 @@ declare
   v_ok     int := 0;
   v_falhas int := 0;
 
-  k_papeis text[] := array['dev', 'admin', 'operador', 'consulta'];
+  -- F69B: sem 'dev' — a plataforma não é membro (ver a declaração no cabeçalho); 3 papéis × 8 = 24 pessoas
+  k_papeis text[] := array['admin', 'operador', 'consulta'];
   v_f1     smallint;
   v_f2     smallint;
   v_n      int := 0;
@@ -209,7 +219,7 @@ begin
   end if;
 
   -- =========================================================================
-  -- A GRADE: 4 papéis × ativo × arquivado × vínculo = 32 pessoas.
+  -- A GRADE: 3 papéis (F69B: sem 'dev') × ativo × arquivado × vínculo = 24 pessoas.
   -- (A marca `estoque.cargo_congelado`: desde a 0158 a guarda de profiles recusa gravar a
   -- coluna congelada pela janela de gestão sem ela — e a grade a planta de propósito.)
   -- =========================================================================
@@ -360,7 +370,7 @@ begin
     -- 4 — existe_outro_admin_ativo(<a própria pessoa>) — só para quem tem id
     if v_id is not null then
       v_antigo := coalesce(pg_temp.existe_outro_admin_ativo_f61(v_id)::text, '∅');
-      v_vivo   := coalesce(public.existe_outro_admin_ativo(v_id)::text, '∅');
+      v_vivo   := coalesce(public.existe_outro_admin_ativo(v_id, public.empresa_legada())::text, '∅');
       v_c4 := v_c4 + 1;
       if v_antigo is distinct from v_vivo then
         v_m4 := v_m4 + 1;
@@ -386,7 +396,7 @@ begin
         v_vivo   := v_vivo   || '|' || coalesce(public.pode_escrever_filial(v_f)::text, '∅');
       end loop;
       v_antigo := v_antigo || '|' || pg_temp.existe_outro_admin_ativo_f61(v_id)::text;
-      v_vivo   := v_vivo   || '|' || public.existe_outro_admin_ativo(v_id)::text;
+      v_vivo   := v_vivo   || '|' || public.existe_outro_admin_ativo(v_id, public.empresa_legada())::text;
       v_antigo := v_antigo || '|piso=admin|B=' || case when v_id = k_dupla_admin then 'false' else 'true' end;
       v_vivo   := v_vivo   || '|piso=' || coalesce(public.papel_atual()::text, '∅')
                || '|B=' || coalesce(public.pode_escrever_filial(v_filial_b)::text, '∅');
@@ -413,7 +423,7 @@ begin
    where papel in ('dev', 'admin') and ativo and excluido_em is null and id <> v_unico;
   if v_tem_membros then
     update public.membros m set ativo = false
-     where m.papel in ('dev', 'admin') and m.ativo and m.profile_id <> v_unico
+     where m.papel = 'admin' and m.ativo and m.profile_id <> v_unico
        and m.empresa_id = public.empresa_legada()
        -- o ARQUIVADO fica com a membership ativa, como o perfil: é o arquivamento sozinho que
        -- tem de tirá-lo da conta (e as duas fontes da grade continuam iguais)
@@ -421,18 +431,18 @@ begin
   end if;
   perform set_config('estoque.cargo_congelado', 'off', true);
   perform set_config('estoque.gestao_usuarios', 'off', true);
-  -- o cenário não é vazio: há admin/dev DESATIVADO e admin/dev ARQUIVADO-mas-ativo na grade
+  -- o cenário não é vazio: há admin DESATIVADO e admin ARQUIVADO-mas-ativo na grade (F69B: sem a linha dev)
   select count(*) into v_n4b
     from unnest(v_rots) r
-   where r like any (array['admin|inativo|vivo|%', 'dev|inativo|vivo|%', 'admin|ativo|arquivado|%', 'dev|ativo|arquivado|%']);
+   where r like any (array['admin|inativo|vivo|%', 'admin|ativo|arquivado|%']);
   v_antigo := coalesce(pg_temp.existe_outro_admin_ativo_f61(v_unico)::text, '∅');
-  v_vivo   := coalesce(public.existe_outro_admin_ativo(v_unico)::text, '∅');
+  v_vivo   := coalesce(public.existe_outro_admin_ativo(v_unico, public.empresa_legada())::text, '∅');
   if pg_temp.assert_zero_de('4b existe_outro_admin_ativo com UM só admin ativo e os outros desativados ou arquivados: antigo = vivo = false' ||
        case when v_antigo is distinct from v_vivo or v_antigo <> 'false'
             then ' — antigo=' || v_antigo || ' vivo=' || v_vivo || ' (' || v_n4b || ' admin/dev fora do jogo na grade)'
             else '' end,
        case when v_antigo is distinct from v_vivo or v_antigo <> 'false' then 1 else 0 end,
-       case when v_n4b >= 8 then 1 else 0 end) then
+       case when v_n4b >= 4 then 1 else 0 end) then   -- F69B: 4 (2 desativados + 2 arquivados-ativos); eram 8 com a linha dev
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- 6 — A RECÓPIA DA 0158 RECONCILIA O QUE AS RPCs ANTIGAS MUDARAM ENTRE OS APPLIES.

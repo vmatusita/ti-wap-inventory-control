@@ -23,6 +23,13 @@
 --       `p_filial is null` sem `empresa_id = p_empresa` NO MESMO COMANDO (o código partido por `;`); e a sentinela do
 --       "tudo" carrega a empresa (`hashtext(p_empresa::text)`, nunca `-1`). A sabotagem D prova os quatro jeitos.
 --
+-- F69B (04/12/2026; PLAN-F69B §5) — A PLATAFORMA SAIU DE `membros`. `k_plataforma` é SÓ uma linha em `plataforma_admins`
+-- (`pg_temp.plantar_plataforma`, sem membership: o CHECK `membros_sem_cargo_dev` da 0230 recusa o cargo dev), e o
+-- "dev membro" deixou de existir: `k_dev_a` virou ADMIN da A (as células P2/P3 dele passaram a esperar 'admin' e
+-- false). O cargo da plataforma vem do ramo `e_plataforma()` do piso e dos conjuntos (0225): células novas provam
+-- `papel_atual()` = 'dev', a plataforma ARQUIVADA = ∅ e a empresa que não existe = ∅/false. O rótulo P3 trocou a
+-- frase "dev = membro dev OU plataforma" por "dev = a plataforma" (o sentido mudou; as células de P1–P6 seguem).
+--
 -- ANTES DA F67 ESTE ROTEIRO É VERMELHO (regra 4 da §4 do plano): as primitivas não existem (P0) e o piso tem consumidor
 -- sem par (Q). Roda inteiro dentro de `begin; … rollback;` — as fixtures e as sabotagens nascem e morrem aqui.
 -- Dados 100% fictícios (regra 2 do CLAUDE.md).
@@ -202,6 +209,7 @@ declare
   k_plataforma constant uuid := '00000000-f67c-4000-8000-0000000000d1';
   k_inativo    constant uuid := '00000000-f67c-4000-8000-0000000000e1';
   k_arquivado  constant uuid := '00000000-f67c-4000-8000-0000000000e2';
+  k_plat_arq   constant uuid := '00000000-f67c-4000-8000-0000000000d2';   -- F69B: plataforma com o perfil ARQUIVADO
 
   -- A FAMÍLIA DO PISO: as únicas funções de public cujo corpo pode chamar o cargo SEM empresa (elas derivam umas das
   -- outras). Lista nominal — uma função nova que precise do piso no corpo é decisão, não descuido.
@@ -247,13 +255,15 @@ begin
     from (values
       (k_admin_a, 'f67.admin.a@wap.ind.br'), (k_oper_a, 'f67.oper.a@wap.ind.br'), (k_dev_a, 'f67.dev.a@wap.ind.br'),
       (k_admin_b, 'f67.admin.b@wap.ind.br'), (k_oper_b, 'f67.oper.b@wap.ind.br'), (k_consultor, 'f67.consultor@wap.ind.br'),
-      (k_plataforma, 'f67.plataforma@wap.ind.br'), (k_inativo, 'f67.inativo@wap.ind.br'), (k_arquivado, 'f67.arquivado@wap.ind.br')
+      (k_plataforma, 'f67.plataforma@wap.ind.br'), (k_inativo, 'f67.inativo@wap.ind.br'), (k_arquivado, 'f67.arquivado@wap.ind.br'),
+      (k_plat_arq, 'f69b.plataforma.arquivada@wap.ind.br')
     ) as x(id, email);
 
   perform pg_temp.plantar_cargo(k_admin_a, 'admin');
   perform pg_temp.plantar_cargo(k_oper_a, 'operador');
   insert into public.operador_filiais (usuario_id, filial_id) values (k_oper_a, v_fa1);
-  perform pg_temp.plantar_cargo(k_dev_a, 'dev');
+  -- F69B: `k_dev_a` era "dev só de A" (membership dev); não existe mais — vira ADMIN de A
+  perform pg_temp.plantar_cargo(k_dev_a, 'admin');
   delete from public.membros where profile_id in (k_admin_b, k_oper_b) and empresa_id = v_emp_a;
   perform pg_temp.plantar_cargo(k_admin_b, 'admin', true, v_emp_b);
   perform pg_temp.plantar_cargo(k_oper_b, 'operador', true, v_emp_b);
@@ -261,12 +271,13 @@ begin
   select k_oper_b, v_fb, v_emp_b, m.id from public.membros m where m.profile_id = k_oper_b and m.empresa_id = v_emp_b;
   perform pg_temp.plantar_cargo(k_consultor, 'admin');
   perform pg_temp.plantar_cargo(k_consultor, 'consulta', true, v_emp_b);
-  perform pg_temp.plantar_cargo(k_plataforma, 'dev');
-  insert into public.plataforma_admins (profile_id) values (k_plataforma);
+  -- F69B: a plataforma é SÓ a linha em plataforma_admins (sem membership, sem plantar_cargo dev)
+  perform pg_temp.plantar_plataforma(k_plataforma);
+  perform pg_temp.plantar_plataforma(k_plat_arq);
   perform pg_temp.plantar_cargo(k_inativo, 'operador', false);
   perform pg_temp.plantar_cargo(k_arquivado, 'admin');
   perform set_config('estoque.gestao_usuarios', 'on', true);
-  update public.profiles set excluido_em = now() where id = k_arquivado;
+  update public.profiles set excluido_em = now() where id in (k_arquivado, k_plat_arq);
   perform set_config('estoque.gestao_usuarios', 'off', true);
 
   -- ===========================================================================================
@@ -287,7 +298,7 @@ begin
       ('P2', k_admin_a,    format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'admin'),
       ('P2', k_admin_a,    format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
       ('P2', k_oper_a,     format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'operador'),
-      ('P2', k_dev_a,      format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'dev'),
+      ('P2', k_dev_a,      format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'admin'),   -- F69B: era dev (membership dev)
       ('P2', k_dev_a,      format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
       ('P2', k_admin_b,    format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
       ('P2', k_admin_b,    format('public.papel_na_empresa(%L::uuid)', v_emp_b), 'admin'),
@@ -299,11 +310,14 @@ begin
       ('P2', k_plataforma, format('public.papel_na_empresa(%L::uuid)', k_emp_c), '∅'),
       ('P2', k_inativo,    format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
       ('P2', k_arquivado,  format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
+      -- F69B: a plataforma ARQUIVADA não é dev em empresa nenhuma
+      ('P2', k_plat_arq,   format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
+      ('P2', k_plat_arq,   format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
       -- P3 — as três derivadas, POR EMPRESA (a hierarquia estrita, e o dev = dev membro OU plataforma)
       ('P3', k_admin_a,    format('public.e_admin_na(%L::uuid)', v_emp_a),       'true'),
       ('P3', k_admin_a,    format('public.e_admin_na(%L::uuid)', v_emp_b),       'false'),
       ('P3', k_admin_a,    format('public.e_dev_na(%L::uuid)', v_emp_a),         'false'),
-      ('P3', k_dev_a,      format('public.e_dev_na(%L::uuid)', v_emp_a),         'true'),
+      ('P3', k_dev_a,      format('public.e_dev_na(%L::uuid)', v_emp_a),         'false'),   -- F69B: era true (membership dev)
       ('P3', k_dev_a,      format('public.e_dev_na(%L::uuid)', v_emp_b),         'false'),
       ('P3', k_plataforma, format('public.e_dev_na(%L::uuid)', v_emp_b),         'true'),
       ('P3', k_plataforma, format('public.e_admin_na(%L::uuid)', v_emp_b),       'true'),
@@ -314,6 +328,15 @@ begin
       ('P3', k_oper_b,     format('public.pode_escrever_na(%L::uuid)', v_emp_b), 'true'),
       ('P3', k_oper_b,     format('public.e_admin_na(%L::uuid)', v_emp_b),       'false'),
       ('P3', k_inativo,    format('public.pode_escrever_na(%L::uuid)', v_emp_a), 'false'),
+      -- F69B: a plataforma é dev e escreve em toda empresa que EXISTE; arquivada ou em empresa inexistente, não
+      ('P3', k_plataforma, format('public.e_dev_na(%L::uuid)', v_emp_a),         'true'),
+      ('P3', k_plataforma, format('public.pode_escrever_na(%L::uuid)', v_emp_a), 'true'),
+      ('P3', k_plataforma, format('public.e_dev_na(%L::uuid)', k_emp_c),         'false'),
+      ('P3', k_plataforma, format('public.e_admin_na(%L::uuid)', k_emp_c),       'false'),
+      ('P3', k_plataforma, format('public.pode_escrever_na(%L::uuid)', k_emp_c), 'false'),
+      ('P3', k_plat_arq,   format('public.e_dev_na(%L::uuid)', v_emp_a),         'false'),
+      ('P3', k_plat_arq,   format('public.e_admin_na(%L::uuid)', v_emp_b),       'false'),
+      ('P3', k_plat_arq,   format('public.pode_escrever_na(%L::uuid)', v_emp_a), 'false'),
       -- P4 — pode_escrever_unidade: a filial é DAQUELA empresa ANTES do cargo; o admin alcança a filial desativada
       ('P4', k_admin_a,    format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_a, v_fa1),   'true'),
       ('P4', k_admin_a,    format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_a, v_fa_in), 'true'),
@@ -328,6 +351,12 @@ begin
       ('P4', k_consultor,  format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_b, v_fb),    'false'),
       ('P4', k_plataforma, format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_b, v_fb),    'true'),
       ('P4', k_plataforma, format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_a, v_fb),    'false'),
+      -- F69B: a plataforma alcança toda filial de toda empresa (a desativada inclusive); a empresa inexistente e a
+      -- plataforma arquivada fecham
+      ('P4', k_plataforma, format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_a, v_fa1),   'true'),
+      ('P4', k_plataforma, format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_a, v_fa_in), 'true'),
+      ('P4', k_plataforma, format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', k_emp_c, v_fa1),   'false'),
+      ('P4', k_plat_arq,   format('public.pode_escrever_unidade(%L::uuid, %s::smallint)', v_emp_b, v_fb),    'false'),
       -- P5 — pode_escrever_filial responde pela EMPRESA DA FILIAL (o defeito da ficha: dev/admin em qualquer filial)
       ('P5', k_admin_a,    format('public.pode_escrever_filial(%s::smallint)', v_fa1),   'true'),
       ('P5', k_admin_a,    format('public.pode_escrever_filial(%s::smallint)', v_fa_in), 'true'),
@@ -337,11 +366,19 @@ begin
       ('P5', k_oper_b,     format('public.pode_escrever_filial(%s::smallint)', v_fa1),   'false'),
       ('P5', k_plataforma, format('public.pode_escrever_filial(%s::smallint)', v_fb),    'true'),
       ('P5', k_consultor,  format('public.pode_escrever_filial(%s::smallint)', v_fb),    'false'),
+      ('P5', k_plataforma, format('public.pode_escrever_filial(%s::smallint)', v_fa1),   'true'),   -- F69B
+      ('P5', k_plat_arq,   format('public.pode_escrever_filial(%s::smallint)', v_fb),    'false'),  -- F69B
       -- P6 — o PISO: o cargo MAIS FORTE entre as memberships ativas (só pareado em policy)
       ('P6', k_admin_a,    'public.papel_atual()',   'admin'),
       ('P6', k_oper_b,     'public.papel_atual()',   'operador'),
       ('P6', k_consultor,  'public.papel_atual()',   'admin'),
-      ('P6', k_plataforma, 'public.papel_atual()',   'dev'),
+      ('P6', k_plataforma, 'public.papel_atual()',   'dev'),   -- F69B: pelo ramo da plataforma, sem membership
+      ('P6', k_plataforma, 'public.e_admin()',       'true'),
+      ('P6', k_plataforma, 'public.pode_escrever()', 'true'),
+      ('P6', k_dev_a,      'public.papel_atual()',   'admin'),   -- F69B: era dev
+      ('P6', k_plat_arq,   'public.papel_atual()',   '∅'),
+      ('P6', k_plat_arq,   'public.e_admin()',       'false'),
+      ('P6', k_plat_arq,   'public.pode_escrever()', 'false'),
       ('P6', k_inativo,    'public.papel_atual()',   '∅'),
       ('P6', k_arquivado,  'public.papel_atual()',   '∅'),
       ('P6', k_admin_b,    'public.e_admin()',       'true'),
@@ -378,7 +415,7 @@ begin
          coalesce(string_agg(right(pessoa::text, 2) || ':' || expr || '=' || obtido || '(esperado ' || esperado || ')', ' ')
                     filter (where obtido is distinct from esperado), '')
     into v_cnt, v_univ, v_lista from f67_grade where rot = 'P3';
-  if pg_temp.assert_zero_de('P3 e_admin_na, e_dev_na e pode_escrever_na derivam do cargo naquela empresa (dev = membro dev OU plataforma)' ||
+  if pg_temp.assert_zero_de('P3 e_admin_na, e_dev_na e pode_escrever_na derivam do cargo naquela empresa (dev = a plataforma; nenhum membro é dev)' ||
        case when v_cnt > 0 then ' — fora: ' || v_lista else '' end, v_cnt, v_univ) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 

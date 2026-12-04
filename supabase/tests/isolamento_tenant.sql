@@ -311,7 +311,7 @@ declare
   -- =======================================================================
   -- F67 — A ESCRITA DA DIREÇÃO B, AS CINCO RPCs DE CONTA E AS DESTRUTIVAS (seções 10g-b, 10k, 10l; prefixo f67a)
   -- =======================================================================
-  k_dev_a      uuid := '00000000-f67a-4000-8000-0000000000d8';  -- dev SÓ em A, SEM plataforma (a 13/11-1: o dev da A não destrói a B)
+  k_dev_a      uuid := '00000000-f67a-4000-8000-0000000000d8';  -- F69B: admin SÓ em A (era dev só de A; não há mais dev de empresa — o dev é a plataforma, sem membership)
   v_r          text;
   v_res        text;
   v_atv_a      uuid;
@@ -623,8 +623,7 @@ begin
   perform pg_temp.plantar_cargo(k_consultor, 'admin');                        -- admin em A…
   perform pg_temp.plantar_cargo(k_consultor, 'consulta', true, v_emp_b);      -- …e consulta em B
   perform pg_temp.plantar_cargo(k_inativo, 'operador');                       -- ativo, por ora (9e)
-  perform pg_temp.plantar_cargo(k_plataforma, 'dev');
-  insert into public.plataforma_admins (profile_id) values (k_plataforma);
+  perform pg_temp.plantar_plataforma(k_plataforma);                           -- F69B: a plataforma NÃO é membro (nenhuma membership)
   select id into v_m_cons_a from public.membros where profile_id = k_consultor and empresa_id = v_emp_a;
   select id into v_m_cons_b from public.membros where profile_id = k_consultor and empresa_id = v_emp_b;
   select id into v_m_oper_b from public.membros where profile_id = k_oper_b and empresa_id = v_emp_b;
@@ -644,9 +643,10 @@ begin
   -- ---------------------------------------------------------------
   -- 9a/9b/9c — AS TRÊS FUNÇÕES DE EMPRESA, pessoa a pessoa, nas duas direções: cada uma
   --      devolve EXATAMENTE as empresas certas (nem a menos, nem a de fora).
-  --        empresas_do_membro   : admin_a={A} · oper_b={B} · consultor={A,B} · plataforma={A}
+  --        empresas_do_membro   : admin_a={A} · oper_b={B} · consultor={A,B} · plataforma={A,B} (F69B: todas, sem membership)
   --        empresas_de_escrita  : admin_a={A} · oper_b={B} · consultor={A}   (consulta não escreve)
-  --        empresas_de_admin    : admin_a={A} · oper_b={}  · consultor={A}   (operador não administra)
+  --        empresas_de_admin    : admin_a={A} · oper_b={}  · consultor={A}   (operador não administra) · plataforma={A,B}
+  --        (9b: plataforma em empresas_de_escrita e empresas_de_admin = {A,B})
   -- ---------------------------------------------------------------
   v_ruins := 0; v_rotulos := '';
   for v_txt, v_esp in
@@ -664,7 +664,7 @@ begin
       when 'admin_a' then v_emp_a::text
       when 'oper_b' then v_emp_b::text
       when 'consultor' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
-      else v_emp_a::text end;
+      else array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',') end;  -- plataforma = {A,B} (F69B: não é membro, vê todas)
     if v_estado is distinct from v_antes then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' ' || v_txt;
     end if;
@@ -675,22 +675,26 @@ begin
 
   v_ruins := 0; v_rotulos := '';
   for v_txt, v_esp in
-    select * from (values ('admin_a', k_admin_a::text), ('oper_b', k_oper_b::text), ('consultor', k_consultor::text)) as p(nome, id)
+    select * from (values ('admin_a', k_admin_a::text), ('oper_b', k_oper_b::text), ('consultor', k_consultor::text), ('plataforma', k_plataforma::text)) as p(nome, id)
   loop
     perform set_config('request.jwt.claims', json_build_object('sub', v_esp, 'role', 'authenticated')::text, true);
     set local role authenticated;
     v_estado := array_to_string(array(select x::text from public.empresas_de_escrita() x order by 1), ',');
     v_depois := array_to_string(array(select x::text from public.empresas_de_admin() x order by 1), ',');
     reset role;
-    if v_estado is distinct from (case v_txt when 'oper_b' then v_emp_b::text else v_emp_a::text end) then
+    if v_estado is distinct from (case v_txt when 'oper_b' then v_emp_b::text
+         when 'plataforma' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
+         else v_emp_a::text end) then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' escrita:' || v_txt || '=' || coalesce(v_estado, '');
     end if;
-    if v_depois is distinct from (case v_txt when 'oper_b' then '' else v_emp_a::text end) then
+    if v_depois is distinct from (case v_txt when 'oper_b' then ''
+         when 'plataforma' then array_to_string(array(select x::text from unnest(array[v_emp_a, v_emp_b]) x order by 1), ',')
+         else v_emp_a::text end) then
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' admin:' || v_txt || '=' || coalesce(v_depois, '');
     end if;
   end loop;
-  if pg_temp.assert_zero_de('9b empresas_de_escrita()/empresas_de_admin(): consulta não escreve, operador não administra, nenhuma empresa de fora' ||
-       case when v_ruins > 0 then ' —' || v_rotulos else '' end, v_ruins, 6) then
+  if pg_temp.assert_zero_de('9b empresas_de_escrita()/empresas_de_admin(): consulta não escreve, operador não administra, nenhuma empresa de fora; a plataforma (sem membership) tem as duas' ||
+       case when v_ruins > 0 then ' —' || v_rotulos else '' end, v_ruins, 8) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ---------------------------------------------------------------
@@ -727,9 +731,18 @@ begin
   if v_cnt <> v_n_fil_a or v_refs <> 0 then
     v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' consultor(' || v_cnt || ' pares, ' || v_refs || ' fora de A)';
   end if;
+  -- plataforma (F69B, sem membership): TODAS as filiais de A e de B, e só elas
+  perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*), count(*) filter (where u.empresa_id not in (v_emp_a, v_emp_b))
+    into v_cnt, v_refs from public.unidades_de_escrita() u;
+  reset role;
+  if v_cnt <> (select count(*) from public.filiais f where f.empresa_id in (v_emp_a, v_emp_b)) or v_refs <> 0 then
+    v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' plataforma(' || v_cnt || ' pares, ' || v_refs || ' fora de A e B)';
+  end if;
   -- e o par nunca é "filial de uma empresa com a outra empresa", para ninguém: os pares são
   -- capturados na sessão da pessoa e conferidos como postgres (que enxerga todas as filiais)
-  for v_esp in select unnest(array[k_admin_a, k_oper_b, k_consultor])::text loop
+  for v_esp in select unnest(array[k_admin_a, k_oper_b, k_consultor, k_plataforma])::text loop
     perform set_config('request.jwt.claims', json_build_object('sub', v_esp, 'role', 'authenticated')::text, true);
     set local role authenticated;
     v_estado := (select string_agg(u.empresa_id::text || ':' || u.filial_id::text, ',')
@@ -743,8 +756,8 @@ begin
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-cruzado(' || v_esp || ')';
     end if;
   end loop;
-  if pg_temp.assert_zero_de('9d unidades_de_escrita() nunca devolve par de filial de outra empresa, nas duas direções' ||
-       case when v_ruins > 0 then ' —' || v_rotulos else '' end, v_ruins, 6) then
+  if pg_temp.assert_zero_de('9d unidades_de_escrita() nunca devolve par de filial de outra empresa, nas duas direções; a plataforma recebe todas as filiais de A e B' ||
+       case when v_ruins > 0 then ' —' || v_rotulos else '' end, v_ruins, 8) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ---------------------------------------------------------------
@@ -1104,7 +1117,7 @@ begin
   --   10g-b   — F67: o admin só da B escrevendo na A (ativos, movimentações, lançamentos, termos) é recusado e a A fica
   --             intacta; o par legítimo, na B, passa.
   --   10k     — F67: as CINCO RPCs de conta, nas duas direções e com o par legítimo (a empresa como 1º parâmetro).
-  --   10l     — F67: as DESTRUTIVAS — o dev só da A não destrói nada da B; a plataforma destrói, com a trilha na empresa
+  --   10l     — F67: as DESTRUTIVAS — o admin só da A não destrói nada da B; a plataforma destrói, com a trilha na empresa
   --             ALVO (decisão 13/11-1 do Johnny: "dev sou só eu").
   --   10i/10j — O JOIN DAS rel_*: duas empresas com o MESMO código de motivo; para o membro das duas, o relatório por
   --             motivo e o resumo não duplicam (0179). Sem o par no join, duplicam (10j, a prova de que o cenário acusa).
@@ -1448,7 +1461,7 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   values (k_dev_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f67.dev.a@wap.ind.br',
           '', now(), now(), now());
-  perform pg_temp.plantar_cargo(k_dev_a, 'dev');                                   -- dev SÓ em A, sem plataforma
+  perform pg_temp.plantar_cargo(k_dev_a, 'admin');                                 -- F69B: admin SÓ em A (não há mais dev de empresa)
   perform pg_temp.plantar_cargo(k_novo, 'operador');                               -- o alvo da A
   v_ruins := 0; v_rotulos := '';
   for v_r, v_uid_p, v_expr, v_txt in
@@ -1466,7 +1479,7 @@ begin
       ('b-status-A',    k_admin_b, format('public.definir_status_usuario(%L::uuid, %L::uuid, false)', v_emp_a, k_novo),                'Esta ação é restrita a administradores.'),
       -- o vínculo com filial de OUTRA empresa (o admin da A, na A, apontando a filial da B)
       ('a-vinculo-fb',  k_admin_a, format('public.definir_vinculos_usuario(%L::uuid, %L::uuid, array[%s]::smallint[])', v_emp_a, k_novo, v_fb), 'Esta filial pertence a outra empresa.'),
-      -- o dev SÓ da A não age sobre a conta de quem é só da B (nem com a empresa B, nem com a A)
+      -- o admin SÓ da A (ex-dev, F69B) não age sobre a conta de quem é só da B (nem com a empresa B, nem com a A)
       ('dev-sessoes-B', k_dev_a,   format('public.encerrar_sessoes_usuario(%L::uuid, %L::uuid)', v_emp_b, k_oper_b),                   'Esta ação é restrita a administradores.'),
       ('dev-apagar-A',  k_dev_a,   format('public.apagar_usuario(%L::uuid, %L::uuid)', v_emp_a, k_oper_b),                             'Este usuário não pertence a esta empresa.'),
       -- o membro das duas (consultor: admin da A, consulta da B) não age na B
@@ -1513,12 +1526,12 @@ begin
   perform set_config('request.jwt.claims', '', true);
   select count(*) into v_cnt from public.membros where profile_id = k_oper_b and empresa_id = v_emp_b and papel = 'consulta';
   if v_cnt <> 1 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-b-nao-gravou'; end if;
-  if pg_temp.assert_zero_de('10k as cinco RPCs de conta: o admin da A não troca cargo, status, vínculo, sessão nem apaga conta de quem é só da B (e vice-versa), o vínculo com filial de outra empresa é recusado, o dev só da A não alcança a conta da B — e os pares legítimos passam' ||
+  if pg_temp.assert_zero_de('10k as cinco RPCs de conta: o admin da A não troca cargo, status, vínculo, sessão nem apaga conta de quem é só da B (e vice-versa), o vínculo com filial de outra empresa é recusado, o admin só da A (ex-dev) não alcança a conta da B — e os pares legítimos passam' ||
        case when v_ruins > 0 then ' — fora:' || v_rotulos else '' end, v_ruins, 19) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- 10m — F67: A TRAVA DO ÚLTIMO ADMINISTRADOR É POR EMPRESA. O admin da B é o ÚNICO de nível administrador da B — a A
-  -- ter administradores (o admin, o dev e o consultor da A) não o torna rebaixável. Contada em todas as empresas, a trava
+  -- ter administradores (o admin, o ex-dev — agora admin — e o consultor da A; F69B: a A não tem mais dev, e a plataforma não conta em empresa alguma) não o torna rebaixável. Contada em todas as empresas, a trava
   -- deixaria rebaixar o último admin da B e trancaria /admin para ela. O par: na A sobra outro, e a resposta é sim.
   v_ruins := 0; v_rotulos := '';
   if public.existe_outro_admin_ativo(k_admin_b, v_emp_b) is distinct from false then
@@ -1531,7 +1544,7 @@ begin
        case when v_ruins > 0 then ' — fora:' || v_rotulos else '' end, v_ruins, 2) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
-  -- 10l — F67: AS DESTRUTIVAS. O dev só da A (membro dev da A, SEM plataforma) não destrói nada da B — nem informando a
+  -- 10l — F67: AS DESTRUTIVAS. O admin só da A (F69B: ex-dev da A, agora admin; a plataforma é a única que destrói) não destrói nada da B — nem informando a
   -- empresa B (não é dev lá), nem informando a A com a linha ou a filial da B (registro/filial de outra empresa). A
   -- plataforma ("dev sou só eu", 13/11-1) destrói na B, e a trilha grava a empresa ALVO.
   select md5(string_agg(x, ',' order by x)) into v_md5_x0
@@ -1544,14 +1557,14 @@ begin
   for v_r, v_expr, v_txt in
     select * from (values
       ('apagar-ativo-B',       format('public.apagar_ativo(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F67'')', v_emp_b, v_pb->>'ativos'),                       'Esta operação é restrita ao cargo Desenvolvedor.'),
-      ('apagar-ativo-A',       format('public.apagar_ativo(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'ativos'),                       'Este registro pertence a outra empresa.'),
-      ('apagar-mov-A',         format('public.apagar_movimentacao(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'movimentacoes'),         'Este registro pertence a outra empresa.'),
-      ('apagar-item-A',        format('public.apagar_item(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'itens'),                      'Este registro pertence a outra empresa.'),
-      ('forcar-estado-A',      format('public.forcar_estado_ativo(%L::uuid, %L::uuid, ''defasado'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'ativos'),          'Este registro pertence a outra empresa.'),
-      ('forcar-saldo-filialB', format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F67'')', v_emp_a, v_pa->>'itens', v_pb->>'filiais'), 'Esta filial pertence a outra empresa.'),
-      ('forcar-saldo-itemB',   format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F67'')', v_emp_a, v_pb->>'itens', v_pa->>'filiais'), 'Este registro pertence a outra empresa.'),
-      ('previa-filialB',       format('public.previa_reset(%L::uuid, ''acervo'', %s::smallint)', v_emp_a, v_pb->>'filiais'),                                               'Esta filial pertence a outra empresa.'),
-      ('reset-filialB',        format('public.resetar_acervo(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F67'', ''x'', ''{}''::jsonb)', v_emp_a, v_pb->>'filiais'), 'Esta filial pertence a outra empresa.'),
+      ('apagar-ativo-A',       format('public.apagar_ativo(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'ativos'),                       'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('apagar-mov-A',         format('public.apagar_movimentacao(%L::uuid, %L::uuid, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'movimentacoes'),         'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('apagar-item-A',        format('public.apagar_item(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'itens'),                      'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('forcar-estado-A',      format('public.forcar_estado_ativo(%L::uuid, %L::uuid, ''defasado'', ''justificativa ficticia F67'')', v_emp_a, v_pb->>'ativos'),          'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('forcar-saldo-filialB', format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F67'')', v_emp_a, v_pa->>'itens', v_pb->>'filiais'), 'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('forcar-saldo-itemB',   format('public.forcar_saldo_item(%L::uuid, %s::smallint, %s::smallint, 5, ''justificativa ficticia F67'')', v_emp_a, v_pb->>'itens', v_pa->>'filiais'), 'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('previa-filialB',       format('public.previa_reset(%L::uuid, ''acervo'', %s::smallint)', v_emp_a, v_pb->>'filiais'),                                               'Esta operação é restrita ao cargo Desenvolvedor.'),
+      ('reset-filialB',        format('public.resetar_acervo(%L::uuid, %s::smallint, ''x'', ''justificativa ficticia F67'', ''x'', ''{}''::jsonb)', v_emp_a, v_pb->>'filiais'), 'Esta operação é restrita ao cargo Desenvolvedor.'),
       ('reset-itens-B',        format('public.resetar_itens(%L::uuid, null, ''x'', ''justificativa ficticia F67'', ''x'', ''{}''::jsonb)', v_emp_b),                      'Esta operação é restrita ao cargo Desenvolvedor.'),
       ('previa-B',             format('public.previa_reset(%L::uuid, ''acervo'', null)', v_emp_b),                                                                         'Esta operação é restrita ao cargo Desenvolvedor.')
     ) as t(r, expr, frase)
@@ -1573,17 +1586,16 @@ begin
           union all select to_jsonb(l)::text from public.lancamentos_item l where l.empresa_id = v_emp_b
           union all select to_jsonb(i)::text from public.itens i where i.empresa_id = v_emp_b) as s;
   if v_md5_x1 is distinct from v_md5_x0 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' a-B-mudou'; end if;
-  -- os pares: o dev da A força o estado de um ativo DA A; a plataforma força o da B — e a trilha grava a empresa ALVO.
+  -- os pares: a plataforma força o estado de um ativo da A e de um da B — e a trilha grava a empresa ALVO.
   -- Dois ativos PRÓPRIOS (o da fixture segue para o 10i, que precisa dele no estado de antes).
   insert into public.ativos (patrimonio, service_tag, categoria, filial_id, origem, empresa_id)
   values (null, 'F67FORCA', 'notebook', (v_pa->>'filiais')::smallint, 'cadastro', v_emp_a) returning id into v_atv_a;
   insert into public.ativos (patrimonio, service_tag, categoria, filial_id, origem, empresa_id)
   values (null, 'F67FORCB', 'notebook', (v_pb->>'filiais')::smallint, 'cadastro', v_emp_b) returning id into v_atv_b;
-  perform set_config('request.jwt.claims', json_build_object('sub', k_dev_a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
   begin
     execute format('select public.forcar_estado_ativo(%L::uuid, %L::uuid, ''defasado'', ''justificativa ficticia F67'')', v_emp_a, v_atv_a);
-  exception when others then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-dev-A(' || left(sqlstate || ': ' || sqlerrm, 80) || ')'; end;
-  perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
+  exception when others then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-plataforma-A(' || left(sqlstate || ': ' || sqlerrm, 80) || ')'; end;
   begin
     execute format('select public.forcar_estado_ativo(%L::uuid, %L::uuid, ''defasado'', ''justificativa ficticia F67'')', v_emp_b, v_atv_b);
   exception when others then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-plataforma-B(' || left(sqlstate || ': ' || sqlerrm, 80) || ')'; end;
@@ -1592,9 +1604,9 @@ begin
    where e.acao = 'estado_forcado' and e.autor = k_plataforma and e.empresa_id = v_emp_b;
   if v_cnt <> 1 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' trilha-sem-a-empresa-alvo(' || v_cnt || ')'; end if;
   select count(*) into v_cnt from public.eventos_admin e
-   where e.acao = 'estado_forcado' and e.autor = k_dev_a and e.empresa_id = v_emp_a;
-  if v_cnt <> 1 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' trilha-do-dev-A(' || v_cnt || ')'; end if;
-  if pg_temp.assert_zero_de('10l as destrutivas: o dev só da A não destrói nada da B (nem pela empresa B, nem pela A com a linha ou a filial da B), a B fica intacta, e a plataforma destrói na B com a trilha gravando a empresa alvo' ||
+   where e.acao = 'estado_forcado' and e.autor = k_plataforma and e.empresa_id = v_emp_a;
+  if v_cnt <> 1 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' trilha-da-plataforma-A(' || v_cnt || ')'; end if;
+  if pg_temp.assert_zero_de('10l as destrutivas: o admin só da A (F69B: não há dev de empresa) não destrói nada da B (nem pela empresa B, nem pela A com a linha ou a filial da B), a B fica intacta, e a plataforma destrói na A e na B com a trilha gravando a empresa alvo' ||
        case when v_ruins > 0 then ' — fora:' || v_rotulos else '' end, v_ruins, 16) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 

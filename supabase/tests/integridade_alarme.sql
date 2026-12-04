@@ -168,6 +168,10 @@ declare
   k_desativado uuid := gen_random_uuid();  -- ativo = false (parte B)
   k_operador7  uuid := gen_random_uuid();  -- cenário 7 (operador_sem_filial)
   k_conta5     uuid := gen_random_uuid();  -- cenário 5 (conta_sem_perfil)
+  k_operador7b uuid := gen_random_uuid();  -- cenário 7c (operador sem filial numa SEGUNDA empresa)
+  k_membro_b   uuid := gen_random_uuid();  -- b1c (membro ativo SÓ da empresa B lê o resumo)
+  k_plat_arq   uuid := gen_random_uuid();  -- b4b (plataforma com o perfil arquivado)
+  v_emp_b      uuid;                        -- empresa B fictícia (7c, b1c)
 
   -- Filiais fictícias, isoladas por cenário (evita contaminar um cenário com
   -- o efeito colateral de outro dentro da mesma transação).
@@ -197,21 +201,34 @@ begin
   -- O trigger `handle_new_user` já criou os quatro perfis (papel default 'operador').
   -- F69: depois da contração o gatilho cria SÓ o perfil; a membership que ele criava vem do helper
   perform pg_temp.vinculo_de_fixture(k_autor);
-  perform pg_temp.vinculo_de_fixture(k_dev);
   perform pg_temp.vinculo_de_fixture(k_consulta);
   perform pg_temp.vinculo_de_fixture(k_desativado);
 
-  -- Plantar um DEV exige o caminho oficial: `profiles_guarda_dev` (0073) recusa a
-  -- concessão do cargo até para o postgres. Mesmo idioma de `f36_detentor.sql`.
-  perform set_config('estoque.gestao_usuarios', 'on', true);
-  perform pg_temp.plantar_cargo(k_dev, 'dev');
-  perform set_config('estoque.gestao_usuarios', 'off', true);
+  -- F69B: o "dev" é a PLATAFORMA — linha em plataforma_admins, SEM membership (o CHECK membros_sem_cargo_dev da 0230
+  -- recusa plantar_cargo(x, 'dev')). k_dev, por isso, NÃO ganha vinculo_de_fixture. k_plat_arq é uma segunda conta de
+  -- plataforma, com o perfil ARQUIVADO no cenário b4b.
+  perform pg_temp.plantar_plataforma(k_dev);
 
   -- `consulta` e `ativo=false` NÃO tocam `papel = 'dev'` em lado nenhum da
   -- transição — `profiles_guarda_dev` deixa passar sem GUC nenhum. F62: o cargo e o
   -- status são plantados em membros pelos ajudantes de _asserts.sql.
   perform pg_temp.plantar_cargo(k_consulta, 'consulta');
   perform pg_temp.plantar_status(k_desativado, false);
+
+  -- F69B: uma SEGUNDA empresa fictícia e as contas que vivem nela (7c, b1c) e a plataforma de perfil arquivado (b4b)
+  insert into public.empresas (slug, nome) values ('f69b-alarme-b', 'Empresa B fictícia da F69B') returning id into v_emp_b;
+  insert into auth.users (id, instance_id, aud, role, email,
+                          encrypted_password, email_confirmed_at, created_at, updated_at)
+  values
+    (k_operador7b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'f69b.operador.b@wap.ind.br', '', now(), now(), now()),
+    (k_membro_b,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'f69b.membro.b@wap.ind.br', '', now(), now(), now()),
+    (k_plat_arq,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'f69b.plataforma.arq@wap.ind.br', '', now(), now(), now());
+  perform pg_temp.vinculo_de_fixture(k_membro_b, v_emp_b);
+  perform pg_temp.plantar_cargo(k_membro_b, 'consulta', true, v_emp_b);
+  perform pg_temp.plantar_plataforma(k_plat_arq);
 
   insert into public.filiais (empresa_id, slug, nome) values (public.empresa_legada(), 'zzf55a', 'ZZF55 Filial Teste A') returning id into v_fa;
   insert into public.filiais (empresa_id, slug, nome) values (public.empresa_legada(), 'zzf55b', 'ZZF55 Filial Teste B') returning id into v_fb;
@@ -546,8 +563,22 @@ begin
     else
       v_falhas := v_falhas + 1;
     end if;
+
+    -- 7c (F69B): o núcleo conta o operador ativo sem vínculo de filial em TODA empresa (antes: só a legada).
+    -- O operador da empresa B, sem nenhum operador_filiais, soma +1.
+    perform pg_temp.vinculo_de_fixture(k_operador7b, v_emp_b);
+    perform pg_temp.plantar_cargo(k_operador7b, 'operador', true, v_emp_b);
+    select total into v_depois from public.checagens_integridade_nucleo()
+     where chave = 'operador_sem_filial';
+    if pg_temp.assert_zero_de(
+         '7c operador_sem_filial conta também o operador ativo sem vínculo da empresa B (delta +1)',
+         case when v_depois = v_depois2 + 1 then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+    end if;
   exception when others then
-    v_falhas := v_falhas + 2;
+    v_falhas := v_falhas + 3;
     raise warning '✗ 7 cenário operador_sem_filial falhou inesperadamente (% %)', sqlstate, sqlerrm;
   end;
 
@@ -875,6 +906,47 @@ begin
     raise warning '✗ b1 falhou inesperadamente (% %)', sqlstate, sqlerrm;
   end;
 
+  -- b1c (F69B) — a PLATAFORMA (sem membership) lê o resumo, e o membro ativo SÓ da empresa B também.
+  declare
+    v_dev_pares  text[];
+    v_plat_pares text[];
+    v_b_pares    text[];
+  begin
+    set local role authenticated;
+    perform set_config('request.jwt.claims', json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
+    select coalesce(array_agg(chave || ':' || total::text order by chave), array[]::text[])
+      into v_dev_pares from public.dev_checagens_integridade();
+    select coalesce(array_agg(chave || ':' || total::text order by chave), array[]::text[])
+      into v_plat_pares from public.checagens_integridade_resumo();
+    reset role;
+
+    set local role authenticated;
+    perform set_config('request.jwt.claims', json_build_object('sub', k_membro_b, 'role', 'authenticated')::text, true);
+    select coalesce(array_agg(chave || ':' || total::text order by chave), array[]::text[])
+      into v_b_pares from public.checagens_integridade_resumo();
+    reset role;
+
+    if pg_temp.assert_zero_de(
+         'b1c a plataforma (sem membership) lê checagens_integridade_resumo(): os mesmos treze pares de dev_checagens_integridade()',
+         case when coalesce(array_length(v_plat_pares, 1), 0) = 13 and v_plat_pares = v_dev_pares then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+    end if;
+
+    if pg_temp.assert_zero_de(
+         'b1d o membro ativo só da empresa B lê checagens_integridade_resumo(): os mesmos treze pares',
+         case when coalesce(array_length(v_b_pares, 1), 0) = 13 and v_b_pares = v_dev_pares then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+    end if;
+  exception when others then
+    reset role;
+    v_falhas := v_falhas + 2;
+    raise warning '✗ b1c/b1d falhou inesperadamente (% %)', sqlstate, sqlerrm;
+  end;
+
   -- b2 — o resumo RECUSA anon e authenticated SEM sub no JWT, as duas com 42501.
   declare
     v_st1 text;
@@ -997,6 +1069,53 @@ begin
     reset role;
     v_falhas := v_falhas + 1;
     raise warning '✗ b4 falhou inesperadamente (% %)', sqlstate, sqlerrm;
+  end;
+
+  -- b4b (F69B) — a plataforma com o perfil ARQUIVADO (excluido_em) é recusada nas duas portas, com 42501.
+  declare
+    v_st4 text;
+    v_st5 text;
+  begin
+    -- profiles_guarda_dev (0228) protege também a conta da plataforma: arquivar exige a janela oficial de gestão
+    perform set_config('estoque.gestao_usuarios', 'on', true);
+    update public.profiles set excluido_em = now() where id = k_plat_arq;
+    perform set_config('estoque.gestao_usuarios', 'off', true);
+
+    set local role authenticated;
+    perform set_config('request.jwt.claims', json_build_object('sub', k_plat_arq, 'role', 'authenticated')::text, true);
+    begin
+      perform public.checagens_integridade_resumo();
+      v_st4 := 'sem_erro';
+    exception when others then
+      v_st4 := sqlstate;
+    end;
+    begin
+      perform public.dev_checagens_integridade();
+      v_st5 := 'sem_erro';
+    exception when others then
+      v_st5 := sqlstate;
+    end;
+    reset role;
+
+    if pg_temp.assert_zero_de('b4b plataforma com o perfil arquivado é recusada com 42501 em checagens_integridade_resumo()',
+         case when v_st4 = '42501' then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+      raise warning 'b4b sqlstate obtido (resumo): %', v_st4;
+    end if;
+
+    if pg_temp.assert_zero_de('b4c plataforma com o perfil arquivado é recusada com 42501 em dev_checagens_integridade()',
+         case when v_st5 = '42501' then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+      raise warning 'b4c sqlstate obtido (dev): %', v_st5;
+    end if;
+  exception when others then
+    reset role;
+    v_falhas := v_falhas + 2;
+    raise warning '✗ b4b/b4c falhou inesperadamente (% %)', sqlstate, sqlerrm;
   end;
 
   -- ===========================================================================
