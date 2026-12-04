@@ -1,266 +1,278 @@
-# RELATÓRIO F69B — A plataforma fora de `membros` · **BLOQUEADA: a F69 não fechou**
+# RELATÓRIO F69B — A plataforma fora de `membros` (v1.79.0)
 
-*01/12/2026 · ordem: [`docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`](prompts/F69B-plataforma-fora-de-membros-ultracode.md)
-· plano: [`PLAN-F69B.md`](PLAN-F69B.md) · branch `f69b-plataforma-fora-de-membros` (empurrada, **sem PR**) · versão: nenhuma
-(continua `1.78.0`) · migrations: nenhuma.*
+*04/12/2026 · ordem: [`docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`](prompts/F69B-plataforma-fora-de-membros-ultracode.md)
+· plano: [`PLAN-F69B.md`](PLAN-F69B.md) · ata: [`DECISOES.md`](DECISOES.md) (2026-12-04 · F69B) · branch
+`f69b-plataforma-fora-de-membros` · PR de código [#110](https://github.com/vmatusita/ti-wap-inventory-control/pull/110) ·
+migrations `0224`–`0229` (expansão, ADITIVA) e `0230` (contração, DESTRUTIVA) · evidências: [`f69b-evidencias/`](f69b-evidencias/).*
 
-Esta run parou onde a ordem manda parar. A F69 ainda estava aberta às 13:44: a `0223` fora dos dois bancos, sem o PR de
-documentação nem a tag `v1.78.0`, e com trabalho da F69 sem commit no checkout principal. A regra de bloqueio diz: *"Não comece a
-Frente C. Entregue só o `PLAN-F69B.md` com o censo"*.
-
-**O que foi entregue:**
-- o plano completo: os 15 fatos remedidos, as quatro tabelas-verdade, as vinte decisões e a ordem de apply e de rollback;
-- uma revisão adversarial do plano;
-- os instrumentos do "antes" validados nos dois bancos.
-
-**O que não foi feito:** nenhuma linha de código, de migration ou de teste; nenhuma escrita em banco; nenhuma versão, nenhum PR.
-
-> **O que muda para quem opera a WAP:** nada. Nada foi aplicado.
+> **Estado:** ⟨G: o estado no fim da run — expansão nos dois bancos, merge, deploy, janela, simulação, contração, Parte B, tag⟩
 >
-> **O que esta run descobriu e que muda a fase:** o app de hoje lê a membership da conta logada (`getOperador`). Tirar a
-> membership das contas da plataforma sem trocar antes o app expulsaria o Johnny para "acesso desativado". O plano põe o
-> `getOperador` novo no deploy e espera 12 h antes da contração.
+> **O que muda para quem opera a WAP:** as duas contas do suporte do sistema deixam de ser usuários da empresa (somem de
+> Administração › Usuários depois da contração); o cargo Desenvolvedor não é mais oferecido ao convidar ou editar; o histórico
+> continua mostrando quem fez cada registro, inclusive o suporte; a WAP precisa manter um Administrador próprio (tem 2 ativos).
+> Para todas as outras contas, a visão do sistema é a mesma — medida conta a conta (§6).
+
+A plataforma (`plataforma_admins` + o perfil vivo) passa a ler e escrever como dev em toda empresa **sem membership**: o ramo
+`e_plataforma()` entra no piso, nos quatro conjuntos e na leitura de perfis; a trava do último administrador conta só o `admin`
+da empresa; o cargo dev sai da gestão por empresa; a observabilidade deixa de chamar `empresa_legada()`. Nenhuma das 62 policies
+muda de texto. A contração tira as 2 memberships e os 6 vínculos das contas da plataforma, com o backup antes (8 chaves em 42
+pares de `backups_migration`), e põe o CHECK `membros_sem_cargo_dev` e os dois gatilhos que impedem a volta.
 
 ---
 
 # 1. O ROTEIRO DO JOHNNY — o que ficou com você
 
-## 1.0 Primeiro: fechar a F69 (na sessão dela, não aqui)
+## 1.1 A sua conferência (depois da contração)
 
-A F69B só começa com a F69 fechada. Na sessão **"Fase F69 identidade e governança multiempresa"** (ociosa, esperando a janela):
+1. Entre com a sua conta do dia a dia e use o sistema como sempre: uma movimentação, os relatórios, a área `/dev` e a Zona
+   destrutiva (só abrir; nada de executar). Você é a plataforma: o cargo que aparece é Desenvolvedor.
+2. Abra a ficha de um ativo antigo: o seu nome continua nas movimentações que você fez.
+3. Em Administração › Usuários: as mesmas pessoas de antes, **sem as suas 2 contas**. Em "Convidar usuário", o cargo
+   Desenvolvedor não aparece; ao editar alguém, também não.
+4. Abra `/api/saude`: `1.79.0` e o commit do merge. No dia seguinte, confira a execução agendada da Parte B do `saude.yml`: a
+   deriva sem pendente e as 13 checagens nos números travados (`backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 56
+   · detentor_em_estado_sem_dono 1`, as outras 0 — o #84 continua vermelho por esses dados, como antes da fase).
+5. `git diff v1.78.0 v1.79.0 --stat`. **Devem aparecer:** `supabase/migrations/0224_*` a `0230_*` e `migrations.lock.json`;
+   `supabase/rollback/F69B-1-desfaz-contracao.sql` e `F69B-2-desfaz-expansao.sql` (o rollback ficou em DUAS partes — decisão 16,
+   não um `F69B-desfaz.sql` só); `supabase/tests/` (`plataforma_sem_membership.sql` novo, `cargo_dev`, `identidade_por_empresa`,
+   `isolamento_tenant`, os catálogos, `f69b_rollback.sql` novo e as duas linhas da F69B nos 12 `f6*_rollback.sql`);
+   `src/lib/queries/admin.ts`, `src/lib/validators/admin.ts`, `src/lib/auth/{acesso,papeis,convite}.ts`,
+   `src/components/admin/**`, `src/lib/types/database.ts`, as travas de mesa; `scripts/seed.ts`, `scripts/db/mutacoes.mjs`,
+   `scripts/f69b/simulacao.mjs`, `registry.ts`, `package.json`, `CHANGELOG.md`, `docs/**`. **Não devem aparecer:** migration
+   antiga alterada; texto de policy; `src/app/r/**` e `publico.ts`; o `CLAUDE.md` da raiz; `.github/workflows/**`;
+   `package-lock.json`; `scripts/smoke/linha-de-base.json`. (`scripts/smoke/persona.ts` não mudou: a persona do smoke é admin, não dev.)
+6. Abra [`f69b-evidencias/`](f69b-evidencias/): a visão conta a conta nas quatro medições (§6), os autores legíveis e as
+   [sabotagens](f69b-evidencias/sabotagens/README.md).
+7. Rode `npm run test` uma vez. Veio errado de forma ampla? Regra dos 2 strikes: depois de duas correções falhas, um prompt novo
+   com o aprendizado, em sessão limpa.
 
-1. **Depois das 23:50 de 01/12** (as 12 h de Skew Protection depois do deploy das 11:50): a contração `0223` no ensaio e depois em
-   produção, com as provas que o `RELATORIO-F69.md` §7.4 prevê.
-2. A Parte B do `saude.yml` disparada à mão.
-3. O PR de documentação da F69: a branch `f69-pos-deploy`, hoje local, com `docs/MATRIZ-REGRAS.md`, `docs/RELATORIO-F69.md`,
-   `docs/f69-evidencias/G/tempo.txt` e as duas evidências novas de `G-apply/`. Mergeado com a tag `v1.78.0` publicada.
+## 1.2 O rollback, se precisar
 
-Nada disso foi feito por esta run (a ordem proíbe).
+**A ordem depende do estado** (RUNBOOK-BANCO, Anexo F69B; ensaiada em `f69b_rollback.sql` e nos 12 roteiros anteriores):
 
-## 1.1 Depois: retomar a F69B
-
-1. Cole **a mesma ordem** (`docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`) numa sessão nova, com a F69 fechada.
-2. A run encontra a branch `f69b-plataforma-fora-de-membros` com este plano e:
-   - a rebaseia na `main` (o conflito esperado é só o fim do `docs/DECISOES.md`, se a F69 tiver acrescentado ata);
-   - remede o fato 1 e refaz o "antes" ([`PLAN-F69B.md`](PLAN-F69B.md) §9);
-   - confere o plano contra o código do dia e segue das Frentes B a G.
-3. Na execução, o que fica com você é o de sempre: entrar com a conta do dia a dia depois da contração e conferir (o roteiro da
-   ordem, a "conferência dele").
-4. Uma arrumação: o checkout principal tem uma cópia **não rastreada** da ordem
-   (`docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`), idêntica à commitada nesta branch (md5 `aeb8fd6f…`). Ela pode ser
-   apagada quando for conveniente. Se ficar, um `git checkout` ou `pull` da branch F69B no checkout principal recusa sobrescrevê-la.
-
-## 1.2 O rollback desta run
-
-**Não há o que desfazer.** Nenhuma migration, nenhuma escrita em banco, nenhum código. A branch tem só `docs/` e não foi mergeada.
-O worktree irmão (`C:\Users\victor.matusita\ti-wap-f69b`) pode ser removido quando a execução não precisar mais dele:
-
-```powershell
-git -C C:\Users\victor.matusita\ti-wap-inventory-control worktree remove ..\ti-wap-f69b
-```
-
-O rollback da FASE, quando ela rodar, está no PLAN §8. **A ordem depende do estado**, e a revisão adversarial a corrigiu (R1,
-crítico).
-
-*Com a contração aplicada*, o app VELHO expulsaria a plataforma. Por isso:
-1. o `F69B-1-desfaz-contracao.sql` pelo SQL do painel (as memberships de volta);
-2. o revert do app e o deploy;
-3. o `F69B-2-desfaz-expansao.sql`;
-4. o `F69-desfaz.sql`, se for o caso.
-
-*Só com a expansão aplicada:* o revert e o deploy, depois a parte 2.
+- **Com a contração aplicada:** (1) `supabase/rollback/F69B-1-desfaz-contracao.sql` pelo SQL do painel (devolve as 2
+  memberships e os 6 vínculos de `backups_migration` e consome os pares) → (2) o revert do PR de código e o deploy → (3)
+  `F69B-2-desfaz-expansao.sql` → (4) o `F69-desfaz.sql`, se for o caso. Nunca "o app primeiro" a partir daqui: o app velho lê a
+  membership e trancaria você fora.
+- **Só com a expansão:** o revert e o deploy → o `F69B-2` → o `F69-desfaz`, se for o caso.
+- O `F69B-2` **recusa** se a plataforma estiver sem membership (rode a parte 1 antes) e se o `F69-desfaz` já tiver rodado (ele
+  vem antes, nunca depois).
 
 ## 1.3 As pendências que continuam suas (das fases anteriores; o passo a passo está nos relatórios da F68B e da F69)
 
-- o cadastro público ligado nos dois projetos (`disable_signup: false`);
-- as senhas dos gestores (as 5 ativas no formato antigo);
-- `VIEW_SESSION_SECRET` na Vercel;
+- o cadastro público ligado nos dois projetos (antes da F73);
+- as senhas dos gestores no formato antigo;
+- `VIEW_SESSION_SECRET` na Vercel (o repositório já não a usa desde a F68B);
 - a issue #103;
-- a issue #84: os dados das 13 checagens, travados em `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 57 ·
-  detentor_em_estado_sem_dono 1`.
+- a issue #84 (os dados das 13 checagens — a Parte B segue vermelha por eles, não pela fase).
 
 ## 1.4 Lembretes
 
-- O próximo prompt depois da F69B é o da **F70**.
-- O diagnóstico do #84 continua como entrega avulsa.
-- O seed com duas empresas continua no backlog (16/11-4).
+- O próximo prompt é o da **F70** (a plataforma na tela, a escolha de empresa, o Consolidado de quem vê mais de uma empresa).
+- O diagnóstico do #84 continua como entrega avulsa. O seed com duas empresas continua no backlog (16/11-4).
 
 ---
 
-# 2. O que esta run entregou, por arquivo
+# 2. O que mudou, por arquivo e por quê
 
-| Arquivo | O quê |
-|---|---|
-| `docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md` | a ordem, commitada como veio (estava sem commit no checkout principal) |
-| `docs/PLAN-F69B.md` | o gabarito da fase: o bloqueio (§0); os 15 fatos (§1); as tabelas-verdade das FUNÇÕES (§2: 48 do censo + 1 nova), das POLICIES (§3: as 62 por família), do APP (§4) e das TRAVAS (§5); as divergências (§6); as vinte decisões (§7); a ordem de apply e de rollback (§8); o "antes" e as réguas (§9); os portões (§10); o fora (§11); a revisão (§12) |
-| `docs/f69b-evidencias/instrumentos.sql` | os blocos (1)–(7): o catálogo, o censo das funções, o censo das policies, as identidades, a autoria e os autores legíveis, as 13 checagens, a **visão conta a conta** |
-| `docs/f69b-evidencias/censo/bancos-01-12.txt` | a saída dos blocos nos dois bancos (só contagem, cargo, nome e texto de esquema, hash) |
-| `docs/f69b-evidencias/censo/classificador-0230-rascunho.txt` | o classificador real sobre um rascunho de mesa da forma da contração: `DESTRUTIVA`, 0 problemas |
-| `docs/f69b-evidencias/censo/codigo-*.md` | as 7 leituras do código (funções de acesso, gestão, observabilidade, app, roteiros, documentos, doc oficial), como material de origem do plano |
-| `docs/f69b-evidencias/revisao/plano.md` | a revisão adversarial do plano (4 lentes + o cético) |
-| `docs/DECISOES.md` | a ata do bloqueio (a)–(e) |
-| `docs/RELATORIO-F69B.md` | este relatório |
-
-Ficaram de fora, para a execução, os índices: `docs/README.md` e a linha da F69B em `docs/prompts/README.md`, que ainda diz "sem
-prompt". Eles ficam perto do que o PR de documentação da F69 vai mexer, e mexer agora só criaria conflito.
-
----
-
-# 3. Os números MEDIDOS × o cabeçalho da ordem
-
-A tabela completa está no [`PLAN-F69B.md`](PLAN-F69B.md) §1. As divergências:
-
-| Fato | O cabeçalho | Medido |
+| Onde | O quê | Por quê |
 |---|---|---|
-| 1 | F69 aberta às 13:40 | **igual às 13:44–13:50**: é o bloqueio |
-| 5 | termos 14 (uma coluna) | os termos têm **2** colunas de autoria (`gerado_por` 14/344, `atualizado_por` 1/29) |
-| 6 | 9 funções com `empresa_legada()` | 9 no texto com comentários; `empresas_com_modelo_de_termo` só a **comenta** e carrega o **literal**: chamam de fato 8 hoje, 7 depois da `0223` |
-| 8 | — | **48** funções citam o vocabulário da fase; `e_dev()` não existe (só em comentário) |
-| 9 | `e_admin()` em 24 policies | **20** (o 24 é o de `empresas_de_admin`) |
-| 12 | o app só conta com a membership na trava, nos cargos, no convite, na paleta e no seed | **o `getOperador` lê `membros`** e expulsa a plataforma sem membership; `persona.ts` não cria dev |
-| — | "as 8 linhas em `backups_migration`" | 8 linhas apagadas, guardadas em **42 pares** por coluna (2 × 6 + 6 × 5), o contrato da F63 |
-| — | — | `backups_migration` está vazia nos dois bancos; o classificador **reprova** o bloco canônico de backup antes de DELETE; `plantar_cargo(x,'dev')` aparece em 18 pontos de 11 roteiros |
+| `0224_plataforma_sem_membership.sql` | `e_plataforma()` = `plataforma_admins` + perfil não arquivado, sem `membros`, sem `empresa_legada()` | decisão 1 |
+| `0225_piso_e_conjuntos_da_plataforma.sql` | o ramo `where public.e_plataforma()` em `papel_atual` (dev ANTES da membership), `empresas_do_membro/de_escrita/de_admin`, `unidades_de_escrita`; os ramos de membership byte a byte | decisão 01/12-4 e 2 |
+| `0226_perfis_da_plataforma_legiveis.sql` | `perfis_de_colegas()` com o ramo da plataforma (lê todos) e o ramo 3 (todo membro ativo lê os perfis da plataforma, arquivados inclusive) | decisão 01/12-6 e 3 |
+| `0227_ultimo_admin_sem_a_plataforma.sql` | `existe_outro_admin_ativo(uuid, uuid)` sem default, só `admin` ativo da empresa, escopo NULL → `false` | decisão 01/12-5 e 4 |
+| `0228_cargo_dev_da_plataforma.sql` | `exigir_gestao_de`/`vincular_conta` recusam o pedido `'dev'` e o alvo de plataforma (42501, frases próprias); `profiles_guarda_dev` trata a plataforma como dev | decisão 5 |
+| `0229_observabilidade_sem_legada.sql` | as cinco funções de checagem e de ledger sem chamar `empresa_legada()` | decisão 6 |
+| `0230_contracao_plataforma_fora_de_membros.sql` | backup em pares + DELETE das 2 memberships e 6 vínculos num `do`; CHECK `membros_sem_cargo_dev`; `membros_guarda_dev` e `plataforma_admins_fora_de_membros` sob trava advisory | decisão 9 |
+| `supabase/rollback/F69B-1…`, `F69B-2…` | o rollback em duas partes, idempotente nos dois estados; a parte 2 recusa fora de ordem | decisão 16, revisão R1 e contracao-3 |
+| `supabase/tests/plataforma_sem_membership.sql` | P0–P11 com duas empresas fictícias e a plataforma sem membership (74 asserções na mesa) | as provas da fase |
+| os roteiros reescritos | `cargo_dev`, `cargo_por_empresa`, `identidade_por_empresa`, `isolamento_tenant` (o 10l com a plataforma), os catálogos, `f69b_rollback.sql` e os 12 `f6*_rollback.sql` | o modelo sem membership |
+| `src/lib/auth/acesso.ts` | `getOperador` lê o cargo por `papel_na_empresa(empresaDaOperacao())`, a membership só para os vínculos do operador | o app velho expulsaria a plataforma sem membership (fato 12) |
+| `src/lib/auth/papeis.ts`, `validators/admin.ts`, `auth/convite.ts`, `components/admin/**` | `CARGOS_CONCEDIVEIS` no seletor, no schema e no convite; as guardas puras = a `0228` para qualquer autor; a trava só com `admin`; a linha do suporte com as ações desligadas na janela | decisões 5, 4 e o app |
+| `src/lib/queries/admin.ts` | `idsDeAdminsAtivos` = `.eq('papel', 'admin')` | a terceira camada da trava |
+| `src/lib/actions/erros.ts`, `supabase/erros-do-banco.ts` | as três frases da plataforma, a mais específica primeiro | revisão app-2 |
+| `src/lib/ajuda/conteudo/**` | os cargos da empresa, a conta do suporte, a ressalva da janela | revisão app-6 |
+| `scripts/seed.ts` | sem persona de plataforma | decisão 10 / revisão app-1 |
+| `scripts/db/mutacoes.mjs` | 12 mutações novas, 17 reapontadas, 4 retiradas por equivalência; teto 225 | decisão 15 |
+| `scripts/f69b/simulacao.mjs` | a simulação da contração num `do` desfeito, com a visão conta a conta dentro | decisão 9 |
+| as travas de mesa | `legada-no-sql`, `ultimo-admin-tres-camadas`, `cargos-concediveis`, `contracao-f69b`, `rollback-f69b`, `acesso-cargo` e as reescritas | as travas da §5 do PLAN |
+| `docs/**` | o PLAN §14, a ata, o ADR-002 §23, a MATRIZ R-ACC-179–183, o Anexo F69B do RUNBOOK, o inventário de leituras, a ficha F69B reescrita, os aninhados | critério 18 |
+
+`src/lib/types/database.ts` mudou 2 linhas (a assinatura nova de `existe_outro_admin_ativo` sem o opcional) ⟨G: o
+`db:types:diff` do CI⟩.
+
+---
+
+# 3. Os números MEDIDOS × a ficha
+
+| | A ficha / o plano | Medido |
+|---|---|---|
+| funções de `public` · definer | 133 · 81 → 134 · 82 (a nova `plataforma_admins_fora_de_membros`) | antes: 133 · 81 nos dois bancos · depois da expansão ⟨G⟩ · depois da contração ⟨G⟩ |
+| policies | 62, nenhuma muda de texto | antes `4b479600…` nos dois · depois ⟨G⟩ |
+| memberships · vínculos (produção) | 17 → 15 · 25 → 19 | antes 17 · 25 · depois ⟨G⟩ |
+| `backups_migration` | 0 → 42 pares, 8 chaves | antes 0 · depois ⟨G⟩ |
+| injetor | 217 → N | **225** (217 − 4 + 12), quarentena 2 de 227, o lote inteiro detectado na mesa ⟨G: o CI⟩ |
+| `integridade_tenant` L4 | +8 (as funções da fase) | ⟨G: o CI⟩ |
+| a suíte | > 9.300 | **298 arquivos · 9.509 testes** (12:20–12:22) |
+| roteiros e asserções do CI | — | ⟨G: o CI⟩ |
+| a régua da lista de usuários | n 14 → 12, k4 `2c042470…` → `3de1f4ec…` | ⟨G⟩ |
 
 ---
 
 # 4. As decisões
 
-As vinte da fase estão em [`PLAN-F69B.md`](PLAN-F69B.md) §7. A ata desta run (o bloqueio e os cinco pontos que a medição mudou)
-está em `DECISOES.md`, "F69B (bloqueio)". As decisões do Johnny aplicadas no desenho:
-- 01/12-4: a plataforma é dev em toda empresa;
-- 01/12-5: ela não conta na trava;
-- 01/12-6: o nome dela é legível por todo membro ativo;
-- herdadas: 13/11-1, 13/11-2, 13/11-3, F55, F63 e F67.
+As decisões do Johnny (01/12-4, 01/12-5, 01/12-6) e as vinte da fase, com o "como ficou" de cada uma, estão na ata
+([`DECISOES.md`](DECISOES.md), 2026-12-04 · F69B). As mudanças de desenho da execução são as (a)–(g) da ata e as (g)–(j) do
+[PLAN §14](PLAN-F69B.md): os ramos de membership byte a byte; `plantar_cargo` intocado; a ACL das recriadas; o `search_path ''`;
+a classe parcial `P`; o seed sem plataforma; a ordem do rollback executável; as guardas puras iguais à `0228`; as provas da
+revisão.
+
+# 5. As tabelas-verdade
+
+No [PLAN-F69B.md](PLAN-F69B.md): §2 as funções (17 que mudam + 1 nova; as 31 que não mudam, com o porquê), §3 as 62 policies por
+família, §4 o app, §5 as travas. Nenhuma linha sem destino.
 
 ---
 
-# 5. A revisão adversarial do plano
+# 6. A visão conta a conta, os autores legíveis e a régua da lista
 
-A rodada está no [`PLAN-F69B.md`](PLAN-F69B.md) §12, e o arquivo completo em [`f69b-evidencias/revisao/plano.md`](f69b-evidencias/revisao/plano.md).
+O instrumento é o bloco (7) de [`instrumentos.sql`](f69b-evidencias/instrumentos.sql): um `do` read-only que termina em
+`raise`, as claims de cada conta viva, o vetor (cargo, plataforma, os conjuntos, a classe do que cada tabela mostra, `ileg`).
 
-**Os números.** 4 lentes (opus) mais um cético (opus), pelo SHA `c017494a`: **55 achados** (crítica 2 · alta 6 · média 24 · baixa 23, com sobreposição entre lentes). O cético **manteve os 8** críticos e altos.
+| medição | produção | ensaio |
+|---|---|---|
+| antes (04/12 10:42–10:43) | 14 contas · `5ef44fe0…` · `ileg` 0 em todas | 5 contas · `a12e3b48…` · `ileg` 0 |
+| depois da expansão | ⟨G⟩ | ⟨G⟩ |
+| na simulação da contração | ⟨G⟩ | — |
+| depois da contração | ⟨G⟩ | ⟨G⟩ |
 
-**A disposição.** **53 corrigidos** no plano, 1 **parcial** (o número exato do teto do injetor, que depende do texto das migrations) e 1 **registrado sem adotar** (revogar o DML do service role em `plataforma_admins`: o seed local precisa dele).
+A plataforma de fixture no ensaio (decisão 8; o ensaio não tem plataforma): ⟨G⟩
+([`G-ensaio/fixture-plataforma.sql`](f69b-evidencias/G-ensaio/fixture-plataforma.sql)).
 
-**O achado que mais pesa (R1/F1):** a regra genérica da ordem, "reverter o app primeiro", trancaria o Johnny fora a partir do estado contraído. Agora o rollback começa pelo banco quando a contração estiver aplicada.
+A régua da lista de usuários (o instrumento da F69, a página no ar com a conta do smoke): ⟨G⟩.
 
-**O segundo (R2/F2):** o rollback agora consome os pares de backup. Sem isso, reaplicar a contração dava 23505 e o `F63-desfaz` ficava preso.
+# 7. A contração
 
-**O que a revisão mudou na contração:** a parte destrutiva e a simulação passaram a ser blocos `do` únicos, e foram medidas de novo no classificador real (0 problemas).
+⟨G: a janela (o deploy, a Skew Protection, o T0 e o T1), a simulação, o apply no ensaio (0 linhas) e em produção (2 + 6 linhas,
+42 pares), o catálogo depois, a visão conta a conta de novo⟩
 
----
+# 8. O conferidor, o smoke, as 13 checagens, as sabotagens e a contagem final
 
-# 6. A visão conta a conta — o instrumento, validado
-
-O bloco (7) de [`instrumentos.sql`](f69b-evidencias/instrumentos.sql) roda como `authenticated`, com as claims de cada conta viva,
-numa transação `read only` que termina em `raise exception`. Ele mede, por conta, o cargo, os conjuntos, a classe do que a conta
-enxerga em 23 tabelas e 2 buckets, e os autores ilegíveis. Saem só cargos, classes, contagens e hashes.
-
-| | contas | md5 | histograma | `ileg` |
-|---|---|---|---|---|
-| PRODUÇÃO (13:54:57) | 14 | `1952c7cd…` | plataforma 2 (`dev`, tudo `T`) · admin 2 · operador 5 (`ue` 1 ou 2) · consulta 5 | **0 em todas** |
-| ENSAIO (13:54:36) | 5 | `a12e3b48…` | inativas 2 (tudo `0`/`v`) · admin 1 · operador 1 · consulta 1 | 0 em todas |
-
-**Isto não é o "antes" do apply.** É a validação do instrumento e a linha de comparação. O "antes" é refeito na execução, com a
-`0223` já aplicada.
-
-**O que a validação mostrou:**
-- a 1ª versão classificava a tabela vazia como `T`; agora ela sai como `v`;
-- `storage.termos` é parcial para todas as contas (344 legíveis; o bucket tem arquivo sem linha, a checagem `arquivo_termo_orfao`);
-- `pc=17` para toda conta viva de produção: o histograma da F69 continua.
-
----
-
-# 7. A tabela de tempo (01/12/2026, horário de Brasília)
-
-| passo | quando |
-|---|---|
-| a ordem colada; o fato 1 medido (git, ledger dos dois bancos) → o bloqueio | 13:44 – 13:47 |
-| o worktree `../ti-wap-f69b` e a branch | 13:47 |
-| o censo dos bancos (catálogo, funções, policies, identidades, autoria, 13 checagens, advisors) | 13:48 – 13:51 |
-| o censo do código (workflow de 7 leitores, em paralelo) | 13:52 – 14:07 |
-| a visão conta a conta escrita e validada (ensaio 13:53 e 13:54; produção 13:54) | 13:52 – 13:55 |
-| o `PLAN-F69B.md` | 14:01 – 14:09 |
-| o commit do plano (`c017494a`) | 14:09 |
-| a revisão adversarial do plano (4 lentes + o cético) | 14:10 – 14:39 |
-| as correções do plano (as 55, aplicadas e anotadas), as 2 medições extras no classificador real (o bloco canônico antes de DELETE reprova; a forma `do` passa), as colunas e a coluna congelada medidas em produção | 14:12 – 14:42 |
-| o relatório, a ata, o commit e o push da branch (sem PR) | 14:42 – 14:40 |
-
-Suíte completa: **0** vezes (nenhum código mudou). CI: **0** execuções (sem PR; o CI roda em `pull_request` e em push na `main`).
+- **O conferidor** (`scripts/formas/conferir.mts`, só contagens): ensaio ⟨G⟩ · produção ⟨G⟩.
+- **O smoke** (`scripts/smoke/smoke-prod.mjs`): com o banco novo e o app velho ⟨G⟩ · depois do deploy ⟨G⟩ · depois da contração ⟨G⟩.
+- **As 13 checagens:** antes `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 56 · detentor_em_estado_sem_dono 1`,
+  as outras 0 · depois ⟨G⟩.
+- **Os advisors:** antes, segurança igual nos dois (WARN de authenticated 49) · depois ⟨G⟩ (esperado igual: a função nova não é
+  executável por `authenticated`).
+- **As sabotagens A–J**, com a saída real: [`f69b-evidencias/sabotagens/`](f69b-evidencias/sabotagens/README.md). A–H pelo
+  injetor (todas DETECTADAS, cada uma pelo cenário nomeado); I numa cópia do `supabase/` fora do repositório (`f69b_rollback`
+  vermelho em rb4) — **mais fraca que a da ordem**: só o `created_at` da membership restaurada vem do literal, o resto da linha
+  ainda lê o backup; o detector é o mesmo; J os 13 roteiros de rollback verdes, salvo as falhas de ambiente da mesa.
+- **A contagem final:** testes 298 arquivos · 9.509 casos; injetor 225 (era 217), quarentena 2; roteiros e asserções do CI ⟨G⟩.
 
 ---
 
-# 8. O estado de repouso — se o projeto parar aqui
+# 9. A revisão adversarial da execução
 
-Nada muda no sistema. A F69 fica com a expansão aplicada e a contração pendente, que é o estado de repouso da própria F69, escrito
-no relatório dela. A F69B fica como um plano numa branch sem PR.
+Quatro frentes (app, banco, contração, provas) sobre o SHA do injetor. Achado a achado na ata. **Corrigidos:** app-1 (o seed),
+app-2 (a ordem das frases), app-4/app-5 (as guardas puras = `0228`; `MSG_SO_DEV_GERE_DEV` fora), app-6 (a Ajuda), app-7 (os
+documentos citados existem no SHA congelado), banco-1/provas-6 (P3k–P3q), contracao-3 (a ordem do rollback executável),
+contracao-5 (a nota da retenção), provas-4 (as sabotagens com saída), provas-5 (a P11d e a mutação 225), provas-8 (a camada 2
+da trava), provas-9/10/11/13.
 
-Se a F69B nunca rodar:
-- as 2 contas da plataforma continuam membros dev da WAP;
-- a trava do último administrador continua contando-as;
-- o cargo Desenvolvedor continua concedível por quem é dev.
-
-Tudo isso é o comportamento de hoje, sem risco novo.
-
-Se o plano envelhecer (o código andar), a execução o remede antes de seguir (PLAN §13).
-
----
-
-# 9. O que este relatório NÃO prova
-
-- **Nada da F69B no sistema:** nenhuma migration, nenhum código, nenhum teste existe. As vinte decisões são de desenho, não de
-  execução. A revisão adversarial leu o plano, não código novo.
-- **Que o instrumento da visão sai igual depois da expansão.** Ele foi validado no estado de hoje, não comparado entre dois estados.
-- **Que a `0230` de verdade passa no classificador.** O que foi medido é um RASCUNHO de mesa da forma inteira, com o
-  classificador real: `DESTRUTIVA`, 0 problemas
-  ([`censo/classificador-0230-rascunho.txt`](f69b-evidencias/censo/classificador-0230-rascunho.txt)). A migration é escrita
-  na execução e medida de novo.
-- **Que os números da suíte e do CI no fim da F69** (292 · 9.376, 71 roteiros, 217 mutações) ainda são esses: não foram rodados.
-- **A régua da lista de usuários:** não foi remedida (precisa do instrumento da página com a sessão do smoke).
-- **Os advisors de desempenho:** não remedidos (os últimos são os da F69).
-- **Os dados do #84:** nada.
+**Não corrigidos nesta ordem**, com o porquê:
+- **banco-2** — a primeira empresa nova nasce sem admin próprio: é a F73 (o piloto), fora do escopo.
+- **banco-3** — write-skew: duas sessões que rebaixam, ao mesmo tempo, os dois últimos admins de uma empresa podem passar as
+  duas (cada uma vê o outro admin). Pré-existente (a trava da F22 tem a mesma forma); fechar pede trava por empresa nas três
+  RPCs, fora do escopo. Backlog.
+- **banco-4** — o risco de deadlock entre os dois gatilhos da `0230` com a trava advisory em ordens diferentes: os dois pegam a
+  MESMA chave `(hashtext('plataforma_membership'), hashtext(profile_id))` antes de olhar a outra tabela, então a ordem é a mesma
+  por conta; o residual é só o de duas contas na mesma transação. Registrado.
+- **banco-5/app-3** — apagar um admin INATIVO não passa pela trava (ele não é "admin ativo"): o comportamento de antes, mantido.
+- **contracao-1** — a prova do rollback é circular (o roteiro planta o que restaura); a sabotagem I compensa em parte.
+- **contracao-6, provas-7, provas-12** — notas de redação e de cobertura sem efeito no comportamento; a ata as lista.
 
 ---
 
-# 10. Pendências e backlog nomeado
-
-- **Da própria F69B (a execução):** as Frentes B a G inteiras, a partir do PLAN; os índices `docs/README.md` e
-  `docs/prompts/README.md`; a ata das vinte decisões.
-- **F70:**
-  - a plataforma na tela: onde ela se vê, a escolha de empresa e a lista das contas de plataforma;
-  - o Consolidado de quem vê mais de uma empresa;
-  - os leitores de filiais sem `empresa_id`, que, para a plataforma, vão ler toda empresa quando houver a segunda.
-- **F71:** as frases do `CLAUDE.md` da raiz que a F69B vai envelhecer (a hierarquia de cargos por empresa, "Só o dev:", `e_dev()`,
-  "dev/admin escrevem em todas as filiais").
-- **F72:** o piso com o ramo da plataforma (a revogação precisa preservá-lo).
-- **F73:**
-  - a primeira empresa nova com um admin próprio;
-  - o resumo de integridade por empresa (com duas empresas, o resumo é do sistema).
-- **Avulsos:** o diagnóstico do #84; o seed com duas empresas (16/11-4).
-- **Backlog** (das fases anteriores, sem mudança):
-  - derrubar `profiles.papel`/`ativo`;
-  - a corrida do ban entre duas empresas (F70);
-  - `listUsers` em `scripts/seed.ts` e `scripts/import/guard.ts`;
-  - os caminhos sem `.max()` e os pares de tetos da F66B;
-  - `movimentacoes.itens_faltantes`;
-  - o `savepoint` por linha na RPC do import;
-  - a paginação keyset;
-  - o WARN `multiple_permissive_policies` de `pendencias_item`;
-  - a retenção dos backups antigos;
-  - a fila da montagem pela porta.
-- **Novos (do censo desta run):**
-  - o `'dev'` morto em `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario` depois do CHECK;
-  - a frase "do sistema" na mensagem da trava (melhor "da empresa");
-  - uma regra do classificador que EXIJA o backup em CTE antes de DELETE em migration DESTRUTIVA (um aperto, não um afrouxamento).
-
----
-
-# 11. Os 23 critérios, autoverificados
+# 10. Os 23 critérios, autoverificados
 
 | # | Critério | Estado |
 |---|---|---|
-| 2 | `PLAN-F69B.md` anterior ao primeiro commit que toca `supabase/`/`src/`/`scripts/` | ✅ no sentido trivial: o plano está em `c017494a` e nenhum commit desta run toca código. As tabelas-verdade e as vinte decisões estão lá |
-| 3 | o "antes" nos dois bancos | ⚠️ parcial: os instrumentos foram validados e a linha de comparação foi tirada; o "antes" do apply é refeito na execução (a `0223` muda o catálogo) |
-| 22 | nenhum dado real | ✅ nas evidências só há contagem, cargo, nome e texto de esquema e hash. O único uuid é a constante da empresa legada, que está no código. O único e-mail é o da persona fictícia `seed.dev` do seed. Ninguém abriu o `.env.local` |
-| 23 | este relatório no padrão, com o roteiro no topo, a tabela de tempo, o estado de repouso e o "NÃO prova" | ✅ |
-| 1, 4–21 | lint/test/build/CI; migrations; a plataforma; a trava; o cargo dev; a legada; nada muda para a WAP; a simulação; os advisors; o rollback; o injetor; `database.ts`; a tela; os documentos; as dependências; a versão e a tag; as sabotagens | ⏸ **não iniciados: bloqueio** (a F69 aberta). Nenhum foi marcado como feito |
+| 1 | lint, test, typecheck, build, contraste, verificar:actions; o CI | ✅ na mesa (12:20–12:28: 9.509 testes, lint, typecheck, build, contraste, `verificar:actions` VERDE) · ⟨G: o CI⟩ |
+| 2 | o PLAN anterior ao primeiro commit de código | ✅ o PLAN em `db778a10`/`cadc73f1`; o primeiro commit de código é `aa91573a` (as travas vermelhas) |
+| 3 | o "antes" nos dois bancos | ✅ [`antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt) (10:41–10:44), refeito logo antes de cada apply ⟨G⟩ |
+| 4 | as migrations a partir da `0224`, classe, rollback, `db:lock`, as recriações autorizadas | ✅ 6 ADITIVA + 1 DESTRUTIVA, 0 problemas no classificador; o lock no mesmo commit de cada uma |
+| 5 | a plataforma sem membership nos dois bancos | ⟨G⟩ |
+| 6 | o que a plataforma vê | ✅ no CI/mesa (P2/P3, duas empresas) · ⟨G: produção⟩ |
+| 7 | o nome da plataforma | ✅ no CI/mesa (P4) · ⟨G: `ileg` em produção⟩ |
+| 8 | a trava do último admin | ✅ as três camadas (`ultimo-admin-tres-camadas.test.ts`), P5a–P5d, P11d, `cargo_dev` 5d/7f; a WAP com 2 admins ativos |
+| 9 | o cargo dev | ✅ a tela, o convite e a edição (`cargos-concediveis.test.ts`, fotos); as RPCs (P6, P7); o cargo de navegação da plataforma `'dev'` (`acesso-cargo.test.ts`) |
+| 10 | a legada | ✅ `legada-no-sql.test.ts`, `definer_sem_tenant.sql` 4c · ⟨G: os dois bancos; a conta do smoke lê o resumo⟩ |
+| 11 | nada mudou para a WAP | ⟨G⟩ |
+| 12 | a simulação | ⟨G⟩ |
+| 13 | advisors e paridade | ⟨G⟩ |
+| 14 | o rollback | ✅ em DUAS partes (decisão 16), ensaiado na mesa (`f69b_rollback.sql` 15 asserções, os 12 anteriores verdes salvo o ambiente) · ⟨G: o CI⟩ |
+| 15 | o injetor | ✅ decisão 15 na ata; 225, quarentena 2 de 227 (< ⅓) · ⟨G: o CI⟩ |
+| 16 | `database.ts` e `db:types:diff` | ✅ 2 linhas, só a assinatura da fase · ⟨G: o diff no CI⟩ |
+| 17 | a tela | ✅ só o seletor de cargo e a linha do suporte; fotos fictícias antes/depois em [`F-tela/`](f69b-evidencias/F-tela/) |
+| 18 | os documentos | ✅ o PLAN, a ata, o ADR-002 §23, a MATRIZ, o RUNBOOK, os aninhados, a ajuda, os índices, a ficha F69B |
+| 19 | nenhuma dependência; os intocáveis | ✅ `package-lock.json`, `.github/workflows/**`, o `CLAUDE.md` da raiz e a porta pública fora do diff; `plataforma_admins` e as 15 memberships intocadas ⟨G: conferido depois da contração⟩ |
+| 20 | a versão e a tag | ✅ `1.79.0`, CHANGELOG e registry · ⟨G: a tag⟩ |
+| 21 | as sabotagens com saída real | ✅ [`sabotagens/`](f69b-evidencias/sabotagens/README.md) (a I mais fraca, declarada) |
+| 22 | nenhum dado real | ✅ até aqui: só contagem, cargo, nome e texto de esquema e hash; a única conta nomeada é a fixture fictícia; ninguém abriu o `.env.local` |
+| 23 | este relatório no padrão | ✅ o roteiro no topo, a tabela de tempo, o estado de repouso e o "NÃO prova" |
+
+---
+
+# 11. A tabela de tempo (04/12/2026, horário de Brasília)
+
+| passo | quando |
+|---|---|
+| a F69 fechada remedida (o fato 1) | 10:25 |
+| o rebase da branch na `main` (`04f6cd8d`) | 10:26 |
+| o "antes" nos dois bancos; o md5 esperado | 10:41 – 10:45 |
+| as Frentes B a E (as travas vermelhas, as 7 migrations, os roteiros, o app) — workflow | 10:40 – 11:08 (commits 11:07–11:08) |
+| a Frente F (as fotos fictícias) | – 11:16 |
+| o injetor (as mutações da fase) | – 11:34 |
+| a revisão adversarial da execução (4 frentes) | 11:10 – 11:52 |
+| as correções da revisão (app, a ordem do rollback, as provas SQL e as sabotagens em paralelo) | 11:55 – 12:19 |
+| os documentos e a versão | 12:20 |
+| a suíte completa (1ª e única vez sobre o código congelado) · lint · build · typecheck · contraste · actions | 12:20 – 12:28 |
+| o push, o PR #110 (rascunho), o CI sobre `2856c0a5` | 12:25 – ⟨G⟩ |
+| ⟨G: o ensaio, a produção, o merge, o deploy, a janela, a simulação, a contração, a Parte B, o PR de docs, a tag⟩ | |
+
+A suíte completa rodou **1** vez; o CI ⟨G⟩ vezes.
+
+---
+
+# 12. O estado de repouso — se o projeto parar aqui por dois meses
+
+⟨G: escrito no estado final⟩ Depois da contração: a plataforma fora de `membros` (o CHECK e os dois gatilhos impedem a volta); a
+WAP com os 2 admins dela; ninguém mais concede dev (só migration, Anexo F69B); os 42 pares em `backups_migration` por no mínimo
+90 dias; nada agendado por esta fase.
+
+# 13. O que este relatório NÃO prova
+
+- Que o Johnny usou o app logado como plataforma depois da contração: a prova foi pela visão conta a conta, com as claims; o
+  login real é a conferência dele (§1.1).
+- Que uma segunda empresa real funciona: provado no CI e na mesa, com fixtures (A e B fictícias).
+- Que o custo do ramo da plataforma continua baixo com o dobro do dado: medido com o volume de hoje ⟨G: a régua⟩.
+- Nada sobre os dados do #84.
+- Que a sabotagem I cobre um rollback 100% por literal: a versão rodada troca só o `created_at` (o README diz).
+- Que o write-skew da trava do último admin (banco-3) não acontece: não foi fechado nesta ordem.
+
+# 14. Pendências e backlog nomeado
+
+- **F70**: a plataforma na tela (onde ela se vê, a escolha de empresa, a lista das contas de plataforma); o Consolidado de quem vê
+  mais de uma empresa; os leitores de filiais sem `empresa_id`.
+- **F71**: as frases do `CLAUDE.md` da raiz (a hierarquia de cargos, "Só o dev:", `e_dev()`, o visualizador, os domínios).
+- **F72**: o piso com o ramo da plataforma.
+- **F73**: a primeira empresa nova com admin próprio (banco-2); o resumo de integridade por empresa.
+- **O diagnóstico do #84** (entrega avulsa); **o seed com duas empresas** (16/11-4).
+- **Desta fase:** o write-skew da trava do último admin (banco-3); apagar admin inativo (banco-5/app-3); revogar o DML do
+  `service_role` em `plataforma_admins`; o código morto do `'dev'` em `apagar_usuario`, `definir_papel_usuario` e
+  `definir_status_usuario`; a sabotagem I completa.
+- **Backlog** (das fases anteriores, sem mudança): derrubar `profiles.papel`/`ativo`; a corrida do ban entre duas empresas (F70);
+  `listUsers` em `scripts/seed.ts` e `scripts/import/guard.ts`; os caminhos sem `.max()` e os pares de tetos da F66B;
+  `movimentacoes.itens_faltantes`; o `savepoint` por linha na RPC do import; a paginação keyset; o WARN
+  `multiple_permissive_policies` de `pendencias_item`; a retenção dos backups antigos; a fila da montagem pela porta.
