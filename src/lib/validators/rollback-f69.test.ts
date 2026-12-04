@@ -112,18 +112,26 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
     const sql = lf(readFileSync(join(DIR_TESTES, arquivo), 'utf8'))
     return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
   }
-  const ROTEIROS = readdirSync(DIR_TESTES).filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f)).sort()
+  const ROTEIROS = readdirSync(DIR_TESTES).filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f69b_rollback.sql').sort()
 
-  it('os roteiros f62…f68b e o da própria F69 são os que o disco tem', () => {
+  it('os roteiros f62…f68b e o da própria F69 são os que o disco tem (o da F69B tem a sua trava, rollback-f69b.test.ts)', () => {
     expect(ROTEIROS).toEqual([
       'f62_rollback.sql', 'f63_rollback.sql', 'f64_rollback.sql', 'f65_rollback.sql', 'f66_rollback.sql', 'f66b_rollback.sql',
       'f67_rollback.sql', 'f67b_rollback.sql', 'f67c_rollback.sql', 'f68_rollback.sql', 'f68b_rollback.sql', 'f69_rollback.sql',
     ])
   })
 
-  it.each(ROTEIROS)('%s: todo F68B-desfaz é IMEDIATAMENTE precedido do F69-desfaz, e o F69-desfaz é o primeiro rollback', (arquivo) => {
+  it.each(ROTEIROS)('%s: todo F68B-desfaz é IMEDIATAMENTE precedido do F69-desfaz, e todo F69-desfaz das duas partes da F69B', (arquivo) => {
     const inclui = inclusoes(arquivo)
-    expect(inclui.indexOf('F69-desfaz'), `${arquivo}: o F69-desfaz não é o primeiro rollback do roteiro`).toBe(0)
+    // F69B (04/12/2026): a F69B fica por cima da F69 — as duas partes (F69B-1, F69B-2) são o primeiro rollback e vêm
+    // IMEDIATAMENTE antes de cada F69-desfaz (rollback-f69b.test.ts confere o resto)
+    expect(inclui[0], `${arquivo}: o F69B-1-desfaz-contracao não é o primeiro rollback do roteiro`).toBe('F69B-1-desfaz-contracao')
+    const f69 = inclui.map((x, i) => (x === 'F69-desfaz' ? i : -1)).filter((i) => i >= 0)
+    expect(f69.length, `${arquivo}: não roda o F69-desfaz`).toBeGreaterThan(0)
+    for (const i of f69) {
+      expect(inclui[i - 2], `${arquivo}: o F69B-1 não precede o F69-desfaz na posição ${i}`).toBe('F69B-1-desfaz-contracao')
+      expect(inclui[i - 1], `${arquivo}: o F69B-2 não precede o F69-desfaz na posição ${i}`).toBe('F69B-2-desfaz-expansao')
+    }
     const b = inclui.map((x, i) => (x === 'F68B-desfaz' ? i : -1)).filter((i) => i >= 0)
     expect(b.length, `${arquivo}: não roda o F68B-desfaz`).toBeGreaterThan(0)
     for (const i of b) expect(inclui[i - 1], `${arquivo}: o F69-desfaz não precede o F68B-desfaz na posição ${i}`).toBe('F69-desfaz')

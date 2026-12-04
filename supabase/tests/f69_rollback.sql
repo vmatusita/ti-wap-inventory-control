@@ -133,6 +133,8 @@ select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
        set_config('f69rb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 select set_config('f69rb.depois1', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_depois1', pg_temp.f69_objetos()::text, true),
@@ -168,6 +170,8 @@ begin
 end $$;
 
 -- de novo (idempotente)
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 select set_config('f69rb.depois2', pg_temp.f69_impressao(), true),
        set_config('f69rb.linhas_depois2', pg_temp.f69_linhas(), true);
@@ -188,12 +192,24 @@ select set_config('f69rb.ate_0217', pg_temp.f69_impressao(), true);
 \ir ../migrations/0221_leitura_de_perfis_por_colega.sql
 \ir ../migrations/0222_handle_new_user_le_dominios.sql
 \ir ../migrations/0223_contracao_handle_new_user.sql
+-- F69B (04/12/2026): a cadeia inteira tem a F69B por cima — ela sai ANTES do F69-desfaz (os \ir do F69B-1/F69B-2 acima) e
+-- volta aqui (expansão 0224–0229, contração 0230; sem plataforma plantada, a 0230 não apaga nem grava par algum): o "antes"
+-- é o da cadeia inteira e a reaplicação o devolve byte a byte.
+\ir ../migrations/0224_plataforma_sem_membership.sql
+\ir ../migrations/0225_piso_e_conjuntos_da_plataforma.sql
+\ir ../migrations/0226_perfis_da_plataforma_legiveis.sql
+\ir ../migrations/0227_ultimo_admin_sem_a_plataforma.sql
+\ir ../migrations/0228_cargo_dev_da_plataforma.sql
+\ir ../migrations/0229_observabilidade_sem_legada.sql
+\ir ../migrations/0230_contracao_plataforma_fora_de_membros.sql
 select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_reaplicado', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.linhas_reaplicado', pg_temp.f69_linhas(), true),
        set_config('f69rb.ledger_depois', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o estado SÓ A EXPANSÃO (rb7): 0218–0222 sem a 0223 (o handle_new_user ainda cria a membership); o desfaz devolve a mesma impressão
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../migrations/0218_empresa_dominios.sql
 \ir ../migrations/0219_contas_por_empresa.sql
@@ -201,6 +217,8 @@ select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
 \ir ../migrations/0221_leitura_de_perfis_por_colega.sql
 \ir ../migrations/0222_handle_new_user_le_dominios.sql
 select set_config('f69rb.n_so_expansao', pg_temp.f69_objetos()::text, true);
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 select set_config('f69rb.depois_so_expansao', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_depois_so_expansao', pg_temp.f69_objetos()::text, true),

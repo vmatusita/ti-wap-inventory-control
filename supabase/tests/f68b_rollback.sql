@@ -133,6 +133,8 @@ select set_config('f68brb.antes', pg_temp.f68b_impressao(), true),
        set_config('f68brb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois1', pg_temp.f68b_impressao(), true),
@@ -141,6 +143,8 @@ select set_config('f68brb.depois1', pg_temp.f68b_impressao(), true),
        set_config('f68brb.senhas_depois1', pg_temp.f68b_senhas(), true);
 
 -- de novo (idempotente)
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois2', pg_temp.f68b_impressao(), true);
@@ -169,6 +173,8 @@ select set_config('f68brb.pecas_da_0025', pg_temp.f68b_impressao_pecas(), true);
 insert into public.senha_tentativas (ip, tentativas, janela_fim) values ('203.0.113.7', 1, now() - interval '1 day');
 select set_config('f68brb.n_so_expansao', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_so_expansao', pg_temp.f68b_pecas()::text, true);
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 select set_config('f68brb.depois_so_expansao', pg_temp.f68b_impressao(), true),
@@ -190,6 +196,15 @@ delete from public.senha_tentativas where ip = '203.0.113.7';
 \ir ../migrations/0221_leitura_de_perfis_por_colega.sql
 \ir ../migrations/0222_handle_new_user_le_dominios.sql
 \ir ../migrations/0223_contracao_handle_new_user.sql
+-- F69B (04/12/2026): e a F69B por cima (sai ANTES, nos \ir do F69B-1/F69B-2 acima); reaplicá-la (expansão 0224–0229 e
+-- contração 0230) devolve o catálogo de antes. Sem plataforma plantada a 0230 não apaga nada e não grava par algum.
+\ir ../migrations/0224_plataforma_sem_membership.sql
+\ir ../migrations/0225_piso_e_conjuntos_da_plataforma.sql
+\ir ../migrations/0226_perfis_da_plataforma_legiveis.sql
+\ir ../migrations/0227_ultimo_admin_sem_a_plataforma.sql
+\ir ../migrations/0228_cargo_dev_da_plataforma.sql
+\ir ../migrations/0229_observabilidade_sem_legada.sql
+\ir ../migrations/0230_contracao_plataforma_fora_de_membros.sql
 select set_config('f68brb.reaplicado', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_reaplicado', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_reaplicado', pg_temp.f68b_pecas()::text, true),

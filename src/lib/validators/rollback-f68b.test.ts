@@ -99,7 +99,8 @@ describe('os roteiros de rollback das fases anteriores rodam o da F68B primeiro 
     (fase) => {
       const inclui = inclusoes(fase)
       // F69 (01/12/2026): a F69 fica por cima da F68B — o F69-desfaz é o primeiro e o F68B-desfaz vem logo depois (rollback-f69.test.ts)
-      expect(inclui.indexOf('F68B-desfaz'), `${fase}: o F68B-desfaz não vem logo depois do F69-desfaz (o primeiro rollback do roteiro)`).toBe(1)
+      // F69B (04/12/2026): o F69B-1/F69B-2 vêm antes do F69-desfaz (rollback-f69.test.ts); o F68B-desfaz segue logo depois do F69-desfaz
+      expect(inclui[inclui.indexOf('F68B-desfaz') - 1], `${fase}: o F68B-desfaz não vem logo depois do F69-desfaz`).toBe('F69-desfaz')
       const f68 = inclui.map((x, i) => (x === 'F68-desfaz' ? i : -1)).filter((i) => i >= 0)
       expect(f68.length, `${fase}: não roda o F68-desfaz`).toBeGreaterThan(0)
       // o f68_rollback roda o F68-desfaz duas vezes (a idempotência): só o PRIMEIRO precisa da F68B antes
