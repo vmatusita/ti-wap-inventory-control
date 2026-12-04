@@ -1,0 +1,65 @@
+F69B — FRENTE G, PASSO 5: O ENSAIO (sgmvldiizsrjbxzzpmhh), 04/12/2026, horário de Brasília. Pelo MCP da Supabase.
+Instrumentos: docs/f69b-evidencias/instrumentos.sql — (1), (1b), (6), (7) com v_alvo 'ensaio'. Só contagem, cargo, nome e
+texto de esquema, configuração e hash.
+
+O "ANTES" REFEITO (12:33–12:35), logo antes do primeiro apply
+  rótulo do banco                  desenvolvimento · ledger 220, o último contracao_handle_new_user (a 0223 da F69)
+  funções de public · definer      133 · 81
+  (1b) as 116 fora da fase         503480b5286ec329c372d52d84076576 (= o "antes" de 10:41: a régua reconstruída é a mesma)
+  as 17 a recriar                  prosrc e comentário = antes/corpos-vivos.txt, as 17 + 17
+  policies                         62 · 4b47960002a1d5c030801e850a5af8e8
+  CHECK em membros                 nenhum · gatilhos de identidade: profiles_guarda_dev, operador_filiais_deriva_membership,
+                                   membros_guarda_dev
+  identidades                      5 memberships · 5 vínculos · plataforma_admins 0 · backups_migration 0
+  (6) as 13 checagens              operador_sem_filial 1 · as outras doze 0
+  (7) a visão conta a conta        5 contas · 23 tabelas + 2 buckets · 15 FKs de autor · md5 a12e3b48e2154d7f9df6433f94f15e19
+                                   (= 10:43 e = 01/12) · parciais {} · ileg 0 em todas · histograma: 2 inativas (tudo 0/v),
+                                   1 admin (tudo T), 1 operador, 1 consulta
+  advisors de segurança            INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                   WARN authenticated_security_definer_function_executable 49 · WARN auth_leaked_password_protection 1
+
+A EXPANSÃO, UMA A UMA (apply_migration, o texto do arquivo colado; depois de cada uma, o (1b) e as policies)
+  versão no ledger       name                              as recriadas: md5(prosrc) · md5(comentário) = md5-esperado.txt
+  20261204124130  plataforma_sem_membership        e_plataforma 99785673… · 3a1f258a…                               ✓
+  20261204124211  piso_e_conjuntos_da_plataforma   papel_atual 2ae86edc… · d394876f…; empresas_do_membro ad30c2d1… ·
+                                                   df65f1aa…; empresas_de_escrita 5e3026b2… · 496c6b1b…;
+                                                   empresas_de_admin 8b8aaadf… · ef2d8c79…; unidades_de_escrita
+                                                   ad370c7c… · 9bb3926e…; search_path '' nas cinco; a ACL de antes  ✓
+  20261204124240  perfis_da_plataforma_legiveis    perfis_de_colegas 5ca3d78a… · 096fca35…                          ✓
+  20261204124308  ultimo_admin_sem_a_plataforma    existe_outro_admin_ativo 3f58b132… · c1eb86f9…; argumentos
+                                                   'p_excluindo uuid, p_escopo uuid' (sem DEFAULT); ACL {postgres}  ✓
+  20261204124412  cargo_dev_da_plataforma          exigir_gestao_de ad8e85b6… · 87beee0b…; vincular_conta 382b59ca… ·
+                                                   8cd53d4f…; profiles_guarda_dev b20ddb3b… · 04536074…             ✓
+  20261204124525  observabilidade_sem_legada       dev_checagens_integridade 459a0df7… · f625b2f5…;
+                                                   ultima_migracao_aplicada 9e454df0… · cddceab5…;
+                                                   checagens_integridade_resumo f4c79a48… · 75fb56b8…;
+                                                   ledger_de_migracoes 241a6201… · 1eeec965…;
+                                                   checagens_integridade_nucleo 5ba6f0a6… · 802690d7…               ✓
+  depois de CADA uma: 133 · 81; as 116 fora da fase 503480b5… (inalteradas); as 62 policies 4b479600… (inalteradas)
+  depois da última: ledger 226; nenhuma função de public CHAMA empresa_legada() (a única citação é o comentário do
+  literal em empresas_com_modelo_de_termo, permanente pela decisão 7); as 13 checagens = as de antes (operador_sem_filial 1)
+
+A PROVA VIVA (12:46)
+  (7) a visão conta a conta     5 contas · md5 a12e3b48e2154d7f9df6433f94f15e19 = a de antes · as 5 posições iguais ·
+                                parciais {} · divergência 0
+  a plataforma de FIXTURE       G-ensaio/fixture-plataforma.sql — um `do` que termina SEMPRE em raise (nada fica):
+                                a conta fictícia + a linha em plataforma_admins, SEM membership (membership_da_fixture 0)
+    como a fixture              e_plataforma true · papel_atual dev · papel_na_empresa(WAP) dev · e_admin true ·
+                                pode_escrever true · empresas_do_membro/de_escrita/de_admin 1/1/1 · unidades_de_escrita 6 ·
+                                perfis_de_colegas 6 · lê perfis 6, ativos 1606, movimentações 3245, membros 5 = os totais
+                                do dono (6 perfis com a fixture, 1606, 3245, 5)
+    como o admin da WAP         lê o perfil da plataforma: true (o ramo 3 de perfis_de_colegas) · e_plataforma false ·
+                                papel_atual admin
+    a trava do último admin     existe_outro_admin_ativo(o admin, WAP) = false — o ensaio tem 1 admin e a plataforma
+                                NÃO conta (decisão 01/12-5)
+    depois                      plataforma_admins 0 · a conta da fixture não existe · 5 perfis · 5 memberships
+  notify pgrst, 'reload schema'  12:46
+  o conferidor (--alvo=ensaio, SHA 6fc1363d)   249 pontos · 88.226 linhas · 0 recusadas · com_erro 2 · reprovados 3 —
+                                IGUAL ao da F69 (G-apply/conferidor-ensaio-depois.json): os 2 erros são as duas RPCs de
+                                admin (senhas-acesso, contas-da-empresa) recusando a conta do smoke (consulta) com 42501
+                                → G-ensaio/conferidor-ensaio.json
+  os advisors (12:48)           segurança: INFO rls_enabled_no_policy 8 · WARN anon 2 · WARN authenticated 49 · WARN senha
+                                vazada 1 — IGUAIS · desempenho: unindexed_foreign_keys 38 · no_primary_key 1 · unused_index 35
+                                · multiple_permissive_policies 1 — IGUAIS
+  o conector da Supabase caiu UMA vez na leitura dos advisors (12:47, "server isn't responding" e "Connection closed"):
+  leitura, nada a desfazer; voltou na tentativa seguinte.

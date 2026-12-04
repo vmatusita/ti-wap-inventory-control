@@ -38,6 +38,37 @@ select
  (select name from supabase_migrations.schema_migrations order by version desc limit 1) as ledger_ultimo_nome,
  current_setting('server_version') as pg, now() as medido_em;
 
+-- (1b) as funções FORA DA FASE — a mesma linha TSV do (1), sem as 17 que a fase recria e sem a nova da 0230: o md5 tem de
+--      ficar o mesmo do "antes" (503480b5…, 116 funções) depois de CADA apply. Escrito na run de execução (04/12, 12:40) a
+--      partir da descrição do "antes"; reproduz o 503480b5… medido às 10:41 antes de qualquer apply (a prova de que é a
+--      mesma régua). E o md5(prosrc) + md5(comentário) das 17 recriadas, para comparar com md5-esperado.txt.
+with r as (select rolname, oid from pg_roles where rolname in ('anon','authenticated','service_role')),
+fase(nome) as (values ('e_plataforma'),('papel_atual'),('empresas_do_membro'),('empresas_de_escrita'),('empresas_de_admin'),
+  ('unidades_de_escrita'),('perfis_de_colegas'),('existe_outro_admin_ativo'),('exigir_gestao_de'),('vincular_conta'),
+  ('profiles_guarda_dev'),('dev_checagens_integridade'),('ultima_migracao_aplicada'),('checagens_integridade_resumo'),
+  ('ledger_de_migracoes'),('checagens_integridade_nucleo'),('membros_guarda_dev'),('plataforma_admins_fora_de_membros')),
+f as (
+  select p.proname as nome, pg_get_function_identity_arguments(p.oid) as args, p.prosecdef as sd, md5(p.prosrc) as m,
+         left(md5(pg_get_functiondef(p.oid)), 10) as d, p.proacl, p.proowner, p.oid
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f'
+),
+l as (
+  select concat_ws(E'\t', f.nome, f.args, f.sd, f.m, f.d,
+    (exists (select 1 from aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x where x.privilege_type = 'EXECUTE' and x.grantee = (select oid from r where rolname='anon')))::int,
+    (exists (select 1 from aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x where x.privilege_type = 'EXECUTE' and x.grantee = (select oid from r where rolname='authenticated')))::int,
+    (exists (select 1 from aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x where x.privilege_type = 'EXECUTE' and x.grantee = (select oid from r where rolname='service_role')))::int,
+    (exists (select 1 from aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x where x.privilege_type = 'EXECUTE' and x.grantee = 0))::int) as linha, f.nome, f.args
+  from f
+)
+select
+ (select count(*) from l where nome not in (select nome from fase)) as fora_n,
+ (select md5(string_agg(linha, E'\n' order by nome, args)) from l where nome not in (select nome from fase)) as fora_md5,
+ (select jsonb_object_agg(f.nome, jsonb_build_object('prosrc', md5(p.prosrc), 'coment', md5(coalesce(obj_description(p.oid, 'pg_proc'), '')),
+          'sd', p.prosecdef, 'acl', p.proacl::text))
+    from fase f join pg_proc p on p.proname = f.nome join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public') as fase,
+ now() as medido_em;
+
 -- (2) o censo das FUNÇÕES (fatos 6 a 8): toda função de public cujo corpo cita o vocabulário da fase, com o que cita e os
 --     gatilhos que a usam. Só nome, assinatura e rótulo. (Rodado em produção às 13:48; a forma do ensaio é a mesma — o
 --     md5 do TSV de funções é o mesmo nos dois bancos, (1).)

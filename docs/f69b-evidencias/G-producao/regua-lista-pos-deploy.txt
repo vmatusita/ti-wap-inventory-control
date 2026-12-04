@@ -1,0 +1,7 @@
+F69B — A RÉGUA DA LISTA DE USUÁRIOS DEPOIS DO DEPLOY (scripts/f69/regua-pagina-usuarios.mts --parcial), produção, só leitura
+A página /admin/usuarios do app no ar (1.79.0) com a sessão da conta do smoke; sai só o tamanho e os md5. 04/12/2026 13:20 -03.
+Esperado: n 14 e k4 2c0424705d526f329904f9e36237617e (= o antes, antes/antes-04-12.txt) — a contração é que leva a n 12, k4 3de1f4ec…
+
+{"parciais":{"k1":"bba85df8b6c242bb305141b83cad3caa","k2":"2265ccde73c4239455d9258e7c7403f2","k3":"b63f5aeb00402cc1310e563e68ee0a61","k4":"2c0424705d526f329904f9e36237617e","k5":"9b161fdac4bf7c803af43bff74fba58b","k6":"de0ea382634abccf29268b36a1a2550b"},"alvo":"producao","ref":"pbtjcalbmepmrqzprusb","pagina":"/admin/usuarios","versao_no_ar":"1.79.0","caminho":"o do app no ar","n":14,"regua":"de0ea382634abccf29268b36a1a2550b","regua_com_vinculos":"97232ca8c17031b54e92febf887f050c","medido_em":"2026-12-04T16:20:03.817Z"}
+
+→ n 14 · k4 2c0424705d526f329904f9e36237617e = o antes. (A 1ª medição, logo depois do deploy, deu o mesmo e não foi gravada; esta é a regravação.)

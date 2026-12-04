@@ -1,0 +1,14 @@
+MESA PGlite · 1633 ativos · 4059 movimentações (fictícios) · N=15 intercalado · régua: p50 depois − antes ≤ max(20%, 0,5 ms) e a mesma forma
+admin_comum.ativos.F0            p50 antes 3.282 · depois 4.893 ms · Δ +1.611 (limite +0.656) ACIMA · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+admin_comum.ativos.F4            p50 antes 4.020 · depois 5.170 ms · Δ +1.150 (limite +0.804) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+admin_comum.movimentacoes.F0     p50 antes 6.767 · depois 8.024 ms · Δ +1.257 (limite +1.353) ok · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+admin_comum.movimentacoes.F4     p50 antes 6.786 · depois 8.111 ms · Δ +1.325 (limite +1.357) ok · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+operador.ativos.F0               p50 antes 3.645 · depois 4.545 ms · Δ +0.900 (limite +0.729) ACIMA · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+operador.ativos.F4               p50 antes 3.717 · depois 5.045 ms · Δ +1.328 (limite +0.743) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+operador.movimentacoes.F0        p50 antes 5.857 · depois 7.256 ms · Δ +1.399 (limite +1.171) ACIMA · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+operador.movimentacoes.F4        p50 antes 6.199 · depois 7.544 ms · Δ +1.345 (limite +1.240) ACIMA · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+plataforma.ativos.F0             p50 antes 3.169 · depois 4.681 ms · Δ +1.512 (limite +0.634) ACIMA · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+plataforma.ativos.F4             p50 antes 4.221 · depois 5.932 ms · Δ +1.711 (limite +0.844) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+plataforma.movimentacoes.F0      p50 antes 6.622 · depois 8.027 ms · Δ +1.405 (limite +1.324) ACIMA · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+plataforma.movimentacoes.F4      p50 antes 7.085 · depois 8.591 ms · Δ +1.506 (limite +1.417) ACIMA · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+células fora da régua: 10 de 12

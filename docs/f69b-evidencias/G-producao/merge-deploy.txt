@@ -1,0 +1,16 @@
+F69B — O MERGE, O DEPLOY E A CONFERÊNCIA PÓS-DEPLOY (04/12/2026), só leitura
+
+o portão (passo 6 da ordem), antes do merge: a expansão em produção com o smoke 0 falha, o conferidor 0 recusadas, as 13
+  checagens iguais e a visão conta a conta igual (producao-04-12.txt). Sem rollback.
+o merge: PR #110 tirado do rascunho e mesclado às 16:03:42 UTC (13:03 -03) — merge 0d1bf94222b46bffed0ccbc14ab50733413f3a97,
+  com os dois checks verdes no HEAD 6fc1363d (verificar ✓, banco-sem-docker ✓; mergeStateStatus CLEAN) — merge normal, sem
+  --admin. SHA de código congelado: 5828c87a (depois dele, só docs/**).
+o deploy de produção na Vercel (list_deployments/get_deployment, só leitura): dpl_HrZE22fxiDAy4W8jE1ndKDYdy46M, commit
+  0d1bf942, criado 16:03:48 UTC, build 16:03:50, pronto (READY) às 16:04:28 UTC = 13:04:28 -03 — o T0 da janela da contração.
+  O anterior (1.78.0, 04f6cd8d, dpl_vxk1Vy1x…) fica como candidato a rollback.
+/api/saude (16:06:11 UTC): {"ok":true,"versao":"1.79.0","commit":"0d1bf94","banco":"ok"} → a v1.79.0 e o commit do merge.
+
+A JANELA DA CONTRAÇÃO (decisão 7 do PLAN): 12 h da Skew Protection depois do deploy pronto — o app 1.78.0 lê a membership da
+plataforma (getOperador) e uma instância velha servida depois da contração expulsaria a plataforma. A janela fecha às
+01:04:28 -03 de 05/12 (04:04:28 UTC). Timer em segundo plano (sleep 43260) iniciado às 16:06 UTC. Depois dela: a contração no
+ensaio, a simulação em produção (logo antes), a contração em produção.

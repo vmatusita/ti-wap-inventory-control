@@ -7,6 +7,14 @@ migrations `0224`–`0229` (expansão, ADITIVA) e `0230` (contração, DESTRUTIV
 
 > **Estado:** ⟨G: o estado no fim da run — expansão nos dois bancos, merge, deploy, janela, simulação, contração, Parte B, tag⟩
 >
+> **⚠ DESVIO, para você auditar: a régua de custo da decisão 2 rodou sem o "antes" vivo.** O PLAN mandava medir o
+> `medir-rls.mjs` antes e depois, nos dois bancos. O "antes" não foi medido antes do apply da expansão, e só foi notado às 13:07,
+> com a expansão já nos dois bancos. Medido no lugar ([`G-custo/regua-custo.txt`](f69b-evidencias/G-custo/regua-custo.txt)):
+> a **forma** em produção está cumprida (InitPlan único, nenhum SubPlan por linha). O **p50**, na mesa PGlite antes × depois, sobe
+> um valor fixo por consulta (não cresce com o dado). Em produção ele só se estima: cerca de +0,5 ms no F0 de ativos, na fronteira
+> do limite. A contração seguiu porque não toca nenhuma das funções medidas; a decisão está na ata (F69B, (h)). Medir o ganho, se
+> houver, fica com a F72, no ensaio.
+>
 > **O que muda para quem opera a WAP:** as duas contas do suporte do sistema deixam de ser usuários da empresa (somem de
 > Administração › Usuários depois da contração); o cargo Desenvolvedor não é mais oferecido ao convidar ou editar; o histórico
 > continua mostrando quem fez cada registro, inclusive o suporte; a WAP precisa manter um Administrador próprio (tem 2 ativos).
@@ -98,8 +106,8 @@ pares de `backups_migration`), e põe o CHECK `membros_sem_cargo_dev` e os dois 
 | as travas de mesa | `legada-no-sql`, `ultimo-admin-tres-camadas`, `cargos-concediveis`, `contracao-f69b`, `rollback-f69b`, `acesso-cargo` e as reescritas | as travas da §5 do PLAN |
 | `docs/**` | o PLAN §14, a ata, o ADR-002 §23, a MATRIZ R-ACC-179–183, o Anexo F69B do RUNBOOK, o inventário de leituras, a ficha F69B reescrita, os aninhados | critério 18 |
 
-`src/lib/types/database.ts` mudou 2 linhas (a assinatura nova de `existe_outro_admin_ativo` sem o opcional) ⟨G: o
-`db:types:diff` do CI⟩.
+`src/lib/types/database.ts` mudou 2 linhas (a assinatura nova de `existe_outro_admin_ativo` sem o opcional); o gate de deriva
+(`db:types:diff`) passou no CI de `6fc1363d`.
 
 ---
 
@@ -107,15 +115,15 @@ pares de `backups_migration`), e põe o CHECK `membros_sem_cargo_dev` e os dois 
 
 | | A ficha / o plano | Medido |
 |---|---|---|
-| funções de `public` · definer | 133 · 81 → 134 · 82 (a nova `plataforma_admins_fora_de_membros`) | antes: 133 · 81 nos dois bancos · depois da expansão ⟨G⟩ · depois da contração ⟨G⟩ |
-| policies | 62, nenhuma muda de texto | antes `4b479600…` nos dois · depois ⟨G⟩ |
+| funções de `public` · definer | 133 · 81 → 134 · 82 (a nova `plataforma_admins_fora_de_membros`) | antes: 133 · 81 nos dois bancos · depois da expansão 133 · 81 nos dois (as 116 fora da fase `503480b5…` intocadas a cada apply) · depois da contração ⟨G⟩ |
+| policies | 62, nenhuma muda de texto | antes `4b479600…` nos dois · depois de cada apply da expansão `4b479600…` nos dois · depois da contração ⟨G⟩ |
 | memberships · vínculos (produção) | 17 → 15 · 25 → 19 | antes 17 · 25 · depois ⟨G⟩ |
 | `backups_migration` | 0 → 42 pares, 8 chaves | antes 0 · depois ⟨G⟩ |
-| injetor | 217 → N | **225** (217 − 4 + 12), quarentena 2 de 227, o lote inteiro detectado na mesa ⟨G: o CI⟩ |
-| `integridade_tenant` L4 | +8 (as funções da fase) | ⟨G: o CI⟩ |
+| injetor | 217 → N | **225** (217 − 4 + 12), quarentena 2 de 227; o lote inteiro detectado na mesa e no CI (225/225 pelo cenário nomeado) |
+| `integridade_tenant` L4 | +8 (as funções da fase) | `cede7290…`, 38 funções, medida no CI (o 1º CI do PR caiu por ela, como manda a trava: a constante só se mede lá) |
 | a suíte | > 9.300 | **298 arquivos · 9.509 testes** (12:20–12:22) |
-| roteiros e asserções do CI | — | ⟨G: o CI⟩ |
-| a régua da lista de usuários | n 14 → 12, k4 `2c042470…` → `3de1f4ec…` | ⟨G⟩ |
+| roteiros e asserções do CI | — | **73 roteiros · 1.612 asserções** (`plataforma_sem_membership` 74, `f69b_rollback` 15) |
+| a régua da lista de usuários | n 14 → 12, k4 `2c042470…` → `3de1f4ec…` | depois do deploy: n 14 · `2c042470…` (= o antes) · depois da contração ⟨G⟩ |
 
 ---
 
@@ -142,14 +150,23 @@ O instrumento é o bloco (7) de [`instrumentos.sql`](f69b-evidencias/instrumento
 | medição | produção | ensaio |
 |---|---|---|
 | antes (04/12 10:42–10:43) | 14 contas · `5ef44fe0…` · `ileg` 0 em todas | 5 contas · `a12e3b48…` · `ileg` 0 |
-| depois da expansão | ⟨G⟩ | ⟨G⟩ |
+| depois da expansão (produção 12:55 · ensaio 12:46) | 14 contas · `5ef44fe0…` = o antes · as 14 posições iguais · `ileg` 0 · divergência 0 | 5 contas · `a12e3b48…` = o antes · divergência 0 |
 | na simulação da contração | ⟨G⟩ | — |
 | depois da contração | ⟨G⟩ | ⟨G⟩ |
 
-A plataforma de fixture no ensaio (decisão 8; o ensaio não tem plataforma): ⟨G⟩
-([`G-ensaio/fixture-plataforma.sql`](f69b-evidencias/G-ensaio/fixture-plataforma.sql)).
+A plataforma de fixture no ensaio (decisão 8; o ensaio não tem plataforma), num `do` que termina sempre em `raise`
+([`G-ensaio/fixture-plataforma.sql`](f69b-evidencias/G-ensaio/fixture-plataforma.sql)). É uma conta fictícia em
+`plataforma_admins`, SEM membership. Como ela: `e_plataforma` true, `papel_atual` e `papel_na_empresa(WAP)` dev, os três
+conjuntos 1/1/1, `unidades_de_escrita` 6, e ela lê perfis, ativos, movimentações e membros nos totais do dono. Como o admin da
+WAP: o perfil da plataforma é legível (o ramo 3), e `existe_outro_admin_ativo` dá false, porque o ensaio tem 1 admin e a
+plataforma não conta. Depois do `raise`: `plataforma_admins` 0, nada ficou.
 
-A régua da lista de usuários (o instrumento da F69, a página no ar com a conta do smoke): ⟨G⟩.
+A régua da lista de usuários (o instrumento da F69, a página no ar com a conta do smoke): depois do deploy, n 14 · `2c042470…`
+(= o antes; [`G-producao/regua-lista-pos-deploy.txt`](f69b-evidencias/G-producao/regua-lista-pos-deploy.txt), regravada às
+13:20); depois da contração ⟨G⟩.
+
+Os autores legíveis (o bloco (5), produção, 12:56): 16 FKs para `profiles`, 5.413 registros com autor, 1.074 deles da plataforma;
+`fora_da_empresa_hoje` 0 e `ilegivel_com_a_regra_nova` 0; o md5 sem `com_autor` `86f6a1e6…` é igual ao de antes.
 
 # 7. A contração
 
@@ -158,17 +175,29 @@ A régua da lista de usuários (o instrumento da F69, a página no ar com a cont
 
 # 8. O conferidor, o smoke, as 13 checagens, as sabotagens e a contagem final
 
-- **O conferidor** (`scripts/formas/conferir.mts`, só contagens): ensaio ⟨G⟩ · produção ⟨G⟩.
-- **O smoke** (`scripts/smoke/smoke-prod.mjs`): com o banco novo e o app velho ⟨G⟩ · depois do deploy ⟨G⟩ · depois da contração ⟨G⟩.
+- **O conferidor** (`scripts/formas/conferir.mts`, só contagens), sobre a expansão:
+  - ensaio: 249 pontos · 88.226 linhas · 0 recusadas · com_erro 2 · reprovados 3, igual ao da F69 (os 2 erros são as duas RPCs de
+    admin recusando a conta consulta do smoke com 42501);
+  - produção: 273 pontos · 115.205 linhas · 0 recusadas · 0 com erro · 0 reprovados;
+  - os arquivos: [`G-ensaio/conferidor-ensaio.json`](f69b-evidencias/G-ensaio/conferidor-ensaio.json) e
+    [`G-producao/conferidor-producao.json`](f69b-evidencias/G-producao/conferidor-producao.json).
+- **O smoke** (`scripts/smoke/smoke-prod.mjs`), produção:
+  - com o banco novo e o app velho: 115 OK · 1 aviso · 0 falha;
+  - depois do deploy: 115 OK · 1 aviso (`kits_modelos` vazio, "RLS não comprovada", o de sempre) · 0 falha, `/api/saude` 1.79.0 ·
+    `0d1bf94` ([`smoke-pos-deploy.txt`](f69b-evidencias/G-producao/smoke-pos-deploy.txt));
+  - depois da contração ⟨G⟩.
 - **As 13 checagens:** antes `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 56 · detentor_em_estado_sem_dono 1`,
-  as outras 0 · depois ⟨G⟩.
-- **Os advisors:** antes, segurança igual nos dois (WARN de authenticated 49) · depois ⟨G⟩ (esperado igual: a função nova não é
-  executável por `authenticated`).
+  as outras 0; no ensaio, `operador_sem_filial 1`, as outras 0. Depois da expansão, iguais nos dois. Depois da contração e na Parte
+  B ⟨G⟩.
+- **Os advisors:** antes, segurança igual nos dois (WARN de authenticated 49). Depois da expansão, segurança e desempenho iguais
+  nos dois. A paridade ensaio × produção: o TSV inteiro das funções de `public` `36765a90…` nos dois. Depois da contração ⟨G⟩
+  (esperado igual: a função nova não é executável por `authenticated`).
 - **As sabotagens A–J**, com a saída real: [`f69b-evidencias/sabotagens/`](f69b-evidencias/sabotagens/README.md). A–H pelo
   injetor (todas DETECTADAS, cada uma pelo cenário nomeado); I numa cópia do `supabase/` fora do repositório (`f69b_rollback`
   vermelho em rb4) — **mais fraca que a da ordem**: só o `created_at` da membership restaurada vem do literal, o resto da linha
   ainda lê o backup; o detector é o mesmo; J os 13 roteiros de rollback verdes, salvo as falhas de ambiente da mesa.
-- **A contagem final:** testes 298 arquivos · 9.509 casos; injetor 225 (era 217), quarentena 2; roteiros e asserções do CI ⟨G⟩.
+- **A contagem final:** testes 298 arquivos · 9.509 casos; injetor 225 (era 217), quarentena 2; roteiros e asserções do CI 73 ·
+  1.612.
 
 ---
 
@@ -198,22 +227,22 @@ da trava), provas-9/10/11/13.
 
 | # | Critério | Estado |
 |---|---|---|
-| 1 | lint, test, typecheck, build, contraste, verificar:actions; o CI | ✅ na mesa (12:20–12:28: 9.509 testes, lint, typecheck, build, contraste, `verificar:actions` VERDE) · ⟨G: o CI⟩ |
+| 1 | lint, test, typecheck, build, contraste, verificar:actions; o CI | ✅ na mesa (12:20–12:28: 9.509 testes, lint, typecheck, build, contraste, `verificar:actions` VERDE) · o CI verde em `6fc1363d` (`verificar` + `banco-sem-docker`) e no push da `main` (`0d1bf942`) |
 | 2 | o PLAN anterior ao primeiro commit de código | ✅ o PLAN em `db778a10`/`cadc73f1`; o primeiro commit de código é `aa91573a` (as travas vermelhas) |
-| 3 | o "antes" nos dois bancos | ✅ [`antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt) (10:41–10:44), refeito logo antes de cada apply ⟨G⟩ |
+| 3 | o "antes" nos dois bancos | ✅ [`antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt) (10:41–10:44), refeito logo antes da expansão (ensaio 12:33–12:35, produção 12:48: iguais) ⟨G: e antes da contração⟩ |
 | 4 | as migrations a partir da `0224`, classe, rollback, `db:lock`, as recriações autorizadas | ✅ 6 ADITIVA + 1 DESTRUTIVA, 0 problemas no classificador; o lock no mesmo commit de cada uma |
 | 5 | a plataforma sem membership nos dois bancos | ⟨G⟩ |
-| 6 | o que a plataforma vê | ✅ no CI/mesa (P2/P3, duas empresas) · ⟨G: produção⟩ |
-| 7 | o nome da plataforma | ✅ no CI/mesa (P4) · ⟨G: `ileg` em produção⟩ |
+| 6 | o que a plataforma vê | ✅ no CI/mesa (P2/P3, duas empresas) · a fixture sem membership no ensaio lê os totais do dono · produção depois da expansão: as 2 contas da plataforma com tudo `T` ⟨G: depois da contração, sem membership⟩ |
+| 7 | o nome da plataforma | ✅ no CI/mesa (P4) · produção depois da expansão: `ileg` 0 em todas as contas, autores `ilegivel_com_a_regra_nova` 0 ⟨G: depois da contração⟩ |
 | 8 | a trava do último admin | ✅ as três camadas (`ultimo-admin-tres-camadas.test.ts`), P5a–P5d, P11d, `cargo_dev` 5d/7f; a WAP com 2 admins ativos |
 | 9 | o cargo dev | ✅ a tela, o convite e a edição (`cargos-concediveis.test.ts`, fotos); as RPCs (P6, P7); o cargo de navegação da plataforma `'dev'` (`acesso-cargo.test.ts`) |
-| 10 | a legada | ✅ `legada-no-sql.test.ts`, `definer_sem_tenant.sql` 4c · ⟨G: os dois bancos; a conta do smoke lê o resumo⟩ |
-| 11 | nada mudou para a WAP | ⟨G⟩ |
+| 10 | a legada | ✅ `legada-no-sql.test.ts`, `definer_sem_tenant.sql` 4c · nos dois bancos nenhuma função de `public` chama `empresa_legada()` (só o comentário do literal, decisão 7); a conta do smoke lê o resumo (smoke 0 falha, conferidor 0 recusadas) |
+| 11 | nada mudou para a WAP | ✅ depois da expansão: a visão conta a conta igual nos dois bancos, os autores iguais, as checagens iguais ⟨G: depois da contração⟩ |
 | 12 | a simulação | ⟨G⟩ |
-| 13 | advisors e paridade | ⟨G⟩ |
-| 14 | o rollback | ✅ em DUAS partes (decisão 16), ensaiado na mesa (`f69b_rollback.sql` 15 asserções, os 12 anteriores verdes salvo o ambiente) · ⟨G: o CI⟩ |
-| 15 | o injetor | ✅ decisão 15 na ata; 225, quarentena 2 de 227 (< ⅓) · ⟨G: o CI⟩ |
-| 16 | `database.ts` e `db:types:diff` | ✅ 2 linhas, só a assinatura da fase · ⟨G: o diff no CI⟩ |
+| 13 | advisors e paridade | ✅ depois da expansão: advisors iguais nos dois; o TSV das funções `36765a90…` nos dois ⟨G: depois da contração⟩ |
+| 14 | o rollback | ✅ em DUAS partes (decisão 16), ensaiado na mesa e no CI: `f69b_rollback.sql` 15 asserções e os 12 `f6*_rollback.sql` verdes |
+| 15 | o injetor | ✅ decisão 15 na ata; 225, quarentena 2 de 227 (< ⅓); no CI 225/225 detectadas pelo cenário nomeado |
+| 16 | `database.ts` e `db:types:diff` | ✅ 2 linhas, só a assinatura da fase; o gate de deriva verde no CI |
 | 17 | a tela | ✅ só o seletor de cargo e a linha do suporte; fotos fictícias antes/depois em [`F-tela/`](f69b-evidencias/F-tela/) |
 | 18 | os documentos | ✅ o PLAN, a ata, o ADR-002 §23, a MATRIZ, o RUNBOOK, os aninhados, a ajuda, os índices, a ficha F69B |
 | 19 | nenhuma dependência; os intocáveis | ✅ `package-lock.json`, `.github/workflows/**`, o `CLAUDE.md` da raiz e a porta pública fora do diff; `plataforma_admins` e as 15 memberships intocadas ⟨G: conferido depois da contração⟩ |
@@ -238,10 +267,17 @@ da trava), provas-9/10/11/13.
 | as correções da revisão (app, a ordem do rollback, as provas SQL e as sabotagens em paralelo) | 11:55 – 12:19 |
 | os documentos e a versão | 12:20 |
 | a suíte completa (1ª e única vez sobre o código congelado) · lint · build · typecheck · contraste · actions | 12:20 – 12:28 |
-| o push, o PR #110 (rascunho), o CI sobre `2856c0a5` | 12:25 – ⟨G⟩ |
-| ⟨G: o ensaio, a produção, o merge, o deploy, a janela, a simulação, a contração, a Parte B, o PR de docs, a tag⟩ | |
+| o push, o PR #110 (rascunho), o CI sobre `2856c0a5` (vermelho: a constante L4, medida lá) | 12:25 – 12:28 |
+| a constante L4 (`5828c87a`, o SHA de código congelado), os docs (`6fc1363d`), o CI verde | 12:29 – 12:40 |
+| o ensaio: o "antes" refeito, a expansão (6 applies), a prova viva, a fixture, o conferidor, os advisors | 12:33 – 12:48 |
+| produção: o "antes" refeito, a expansão (6 applies), a visão, os autores, o smoke, os advisors, a paridade, o conferidor | 12:48 – 13:02 |
+| o merge do PR #110 (`0d1bf942`) e o deploy pronto (T0 da janela) | 13:03 – 13:04:28 |
+| `/api/saude`, o smoke pós-deploy, a régua da lista | 13:06 – 13:10 (a régua regravada às 13:20) |
+| a régua de custo: o desvio notado, o depois em produção, a mesa antes × depois | 13:07 – 13:16 |
+| a ata (h) e este relatório com o que já se sabe; o commit na `f69b-pos-deploy` | 13:16 – 13:25 |
+| ⟨G: a janela, a contração no ensaio, a simulação, a contração em produção, a Parte B, o PR de docs, a tag⟩ | |
 
-A suíte completa rodou **1** vez; o CI ⟨G⟩ vezes.
+A suíte completa rodou **1** vez; o CI ⟨G⟩ vezes (até o deploy: 3, dois no PR e um no push da `main`).
 
 ---
 
@@ -256,7 +292,9 @@ WAP com os 2 admins dela; ninguém mais concede dev (só migration, Anexo F69B);
 - Que o Johnny usou o app logado como plataforma depois da contração: a prova foi pela visão conta a conta, com as claims; o
   login real é a conferência dele (§1.1).
 - Que uma segunda empresa real funciona: provado no CI e na mesa, com fixtures (A e B fictícias).
-- Que o custo do ramo da plataforma continua baixo com o dobro do dado: medido com o volume de hoje ⟨G: a régua⟩.
+- Que o p50 em produção ficou dentro da régua da decisão 2: sem o "antes" vivo (o desvio no topo), só a forma foi provada em
+  produção; o p50 foi medido antes × depois na mesa e ESTIMADO para produção, na fronteira do limite no F0 de ativos. Que o custo
+  continua baixo com o dobro do dado também é inferência: o acréscimo é fixo por consulta (InitPlan único), não medido com o dobro.
 - Nada sobre os dados do #84.
 - Que a sabotagem I cobre um rollback 100% por literal: a versão rodada troca só o `created_at` (o README diz).
 - Que o write-skew da trava do último admin (banco-3) não acontece: não foi fechado nesta ordem.

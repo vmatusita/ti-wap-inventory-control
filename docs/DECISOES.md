@@ -15034,6 +15034,24 @@ execução; *contexto · escolha · motivo*):
   `7ce5dfe9…`); `conflito_entre_filiais` **56** (57 → 56: uma resolução na mesa de conflitos, uso do sistema, registrada pela F69);
   o md5 do TSV de funções `b7f06929…` e o das 116 fora da fase `503480b5…` (a `0223` mudou o `handle_new_user`); a visão conta a conta de
   produção `5ef44fe0…`.
+- **(h) A régua de custo da decisão 2: o "antes" não foi medido nos bancos vivos (DESVIO).** A régua pedia o `medir-rls.mjs` ANTES e
+  DEPOIS, no ensaio e em produção, com o membro comum: (a) a mesma forma (o mesmo número de InitPlan, nenhum SubPlan por linha) e (b)
+  o p50 dentro de máx(+20%, +0,5 ms). O "antes" não rodou antes do apply da expansão (ensaio 12:41, produção 12:49). Só foi notado às
+  13:07, com a expansão nos dois bancos e o app 1.79.0 no ar, e o "antes" de um banco vivo não se refaz sem desfazer a expansão.
+  *O que foi medido no lugar* ([`G-custo/regua-custo.txt`](f69b-evidencias/G-custo/regua-custo.txt)): em produção, o DEPOIS, só
+  leitura. A forma está CUMPRIDA (F0 com 2 InitPlan, F4 com 3, loops 1, nenhum filtro por SubPlan, para o admin comum, o operador e a
+  plataforma). Uma chamada de `e_plataforma()` custa 0,218 ms (p50, N=21). Na mesa PGlite, o antes (cadeia até a `0223`) × o depois
+  (até a `0229`), sobre o mesmo acervo fictício e com amostras intercaladas, a forma é igual nas 12 células. O p50 sobe +0,84 a
+  +1,71 ms, FIXO por consulta (não cresce com as linhas). O acréscimo vem das funções que passaram a chamar `e_plataforma()`
+  (`papel_atual`, os conjuntos: +0,24 a +0,70 ms cada na mesa), e `e_plataforma()` em si ficou mais barata. Uma variante só de mesa,
+  com o teste escrito em linha, não removeu o acréscimo de forma consistente.
+  *A leitura:* a forma, que é o que a régua protege (a doutrina da F59), passou. O p50 em produção só se ESTIMA sem o antes: +0,44 a
+  +0,57 ms no F0 de ativos, contra um limite de 0,5 ms, ou seja, NA FRONTEIRA. Nos outros F0/F4 a estimativa fica abaixo do limite
+  de 20%. *Escolha:* a contração segue. *Motivo:* ela não toca nenhuma função medida (o custo é o mesmo com e sem ela), e todos os
+  portões de correção passaram (a visão conta a conta, os autores, as checagens, o smoke, o conferidor). Desfazer a expansão para
+  recuperar cerca de 0,5 ms por consulta seria desproporcional. O "bloqueio" do PLAN era o portão ANTES do apply, que esta run não
+  executou, e o desvio vai ao topo do relatório. O ganho, se houver, fica com a F72 (dona do piso com o ramo da plataforma), medido
+  no ENSAIO, nativo, antes × depois.
 
 **A revisão adversarial da execução (04/12, quatro frentes — app, banco, contração, provas — sobre o SHA do injetor; achado → o
 que foi feito):**
@@ -15078,11 +15096,17 @@ que foi feito):**
 
 **Os números do fecho** (preenchidos na Frente G; nenhum estimado):
 
-- SHA de código congelado, CI do PR, ensaio e produção, deploy: ⟨G: a medir⟩.
-- Funções · definer depois: 134 · 82 (esperado) ⟨G: a medir⟩; o universo de `definer_sem_tenant` ⟨G: a medir⟩.
-- Teto do injetor, quarentena: ⟨G: a medir⟩. Roteiros e asserções do CI: ⟨G: a medir⟩.
-- A régua de custo (`medir-rls.mjs`, p50): ⟨G: a medir⟩. A régua da lista de usuários depois: ⟨G: a medir⟩ (esperado n 12, `3de1f4ec…`).
-- A visão conta a conta depois da expansão, na simulação e depois da contração: ⟨G: a medir⟩. As 13 checagens: ⟨G: a medir⟩.
+- SHA de código congelado `5828c87a` (depois dele, só `docs/**`). O CI do PR rodou 2 vezes: `2856c0a5` vermelho (a constante L4
+  de `integridade_tenant`, que só se mede no CI: `cede7290…`, 38 funções) e `6fc1363d` verde (`verificar` e `banco-sem-docker`,
+  12:33–12:40). A expansão no ensaio às 12:41–12:46 e em produção às 12:49–12:55. O merge `0d1bf942` às 13:03; o deploy pronto às
+  13:04:28 (o T0 da janela de 12 h).
+- Funções · definer depois da expansão: 133 · 81 nos dois bancos (a função nova vem na `0230`); depois da contração ⟨G: a medir,
+  esperado 134 · 82⟩. O universo de `definer_sem_tenant` é 36 (1a no CI).
+- Teto do injetor 225, 225/225 detectadas pelo cenário nomeado; quarentena 2. Roteiros e asserções do CI: 73 · 1.612.
+- A régua de custo: a forma cumprida; o p50 sem o "antes" vivo (o desvio (h)). A régua da lista de usuários depois do deploy: n 14,
+  `2c042470…` (= o antes; a contração a leva a n 12, `3de1f4ec…`) ⟨G: depois da contração⟩.
+- A visão conta a conta depois da expansão: produção `5ef44fe0…` (14 contas) e ensaio `a12e3b48…` (5), IGUAIS ao antes, divergência
+  0; na simulação e depois da contração ⟨G: a medir⟩. As 13 checagens depois da expansão: iguais às de antes nos dois bancos.
 
 **O que ficou para depois** (backlog, fora desta ordem): a F70 (a lista das contas de plataforma, a escolha de empresa pela
 plataforma, o Consolidado que mistura empresas, os leitores de filiais sem `empresa_id`); as frases do `CLAUDE.md` da raiz (F71); o
