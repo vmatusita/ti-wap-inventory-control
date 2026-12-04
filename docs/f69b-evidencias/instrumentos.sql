@@ -192,6 +192,7 @@ declare
   v_ileg   bigint;
   v_vet    text;
   v_vets   text[] := '{}';
+  v_parc   jsonb := '{}';
 begin
   perform set_config('transaction_read_only', 'on', true);
   v_rotulo := public.rotulo_de_ambiente();
@@ -252,12 +253,20 @@ begin
     for v_k in 1 .. coalesce(array_length(v_tabs, 1), 0) loop
       execute format('select count(*) from public.%I', v_tabs[v_k]) into v_n;
       v_vet := v_vet || '|' || v_tabs[v_k] || '=' ||
-               case when v_tot[v_k] = 0 then 'v' when v_n = v_tot[v_k] then 'T' when v_n = 0 then '0' else v_n::text end;
+               case when v_tot[v_k] = 0 then 'v' when v_n = v_tot[v_k] then 'T' when v_n = 0 then '0' else 'P' end;
+      if v_tot[v_k] <> 0 and v_n <> v_tot[v_k] and v_n <> 0 then
+        v_parc := jsonb_set(v_parc, array[v_tabs[v_k]],
+                  (select jsonb_agg(distinct x) from jsonb_array_elements(coalesce(v_parc -> v_tabs[v_k], '[]'::jsonb) || to_jsonb(v_n)) x));
+      end if;
     end loop;
     for v_k in 1 .. coalesce(array_length(v_bkts, 1), 0) loop
       select count(*) into v_n from storage.objects o where o.bucket_id = v_bkts[v_k];
       v_vet := v_vet || '|storage.' || v_bkts[v_k] || '=' ||
-               case when v_btot[v_k] = 0 then 'v' when v_n = v_btot[v_k] then 'T' when v_n = 0 then '0' else v_n::text end;
+               case when v_btot[v_k] = 0 then 'v' when v_n = v_btot[v_k] then 'T' when v_n = 0 then '0' else 'P' end;
+      if v_btot[v_k] <> 0 and v_n <> v_btot[v_k] and v_n <> 0 then
+        v_parc := jsonb_set(v_parc, array['storage.' || v_bkts[v_k]],
+                  (select jsonb_agg(distinct x) from jsonb_array_elements(coalesce(v_parc -> ('storage.' || v_bkts[v_k]), '[]'::jsonb) || to_jsonb(v_n)) x));
+      end if;
     end loop;
     v_ileg := 0;
     for v_k in 1 .. coalesce(array_length(v_fktab, 1), 0) loop
@@ -278,5 +287,6 @@ begin
     'md5', md5(array_to_string(v_vets, E'\n')),
     'posicoes', (select jsonb_agg(left(md5(v), 8) order by o) from unnest(v_vets) with ordinality as u(v, o)),
     'histograma', (select jsonb_object_agg(h.v, h.n) from (select v, count(*) as n from unnest(v_vets) as v group by v) as h),
+    'parciais', v_parc,
     'medido_em', now());
 end $f69b$;

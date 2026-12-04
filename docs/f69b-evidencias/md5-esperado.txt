@@ -1,0 +1,78 @@
+F69B — o md5 ESPERADO (do arquivo, LF) do prosrc e do comentário de cada função das migrations 0224–0230, para provar depois do
+apply pelo MCP que o corpo vivo é byte a byte o do arquivo. Gerado por: node scripts/f69/md5-esperado.mjs 0224 0225 0226 0227 0228 0229 0230
+(da raiz), em 04/12/2026 10:45 -03, sobre os arquivos do commit da migration.
+
+{
+ "0224:e_plataforma": {
+  "prosrc_md5": "99785673dcf5938fcbc5988b50ad84c3",
+  "comentario_md5": "3a1f258acba6b8c9b426160553900e3b"
+ },
+ "0225:papel_atual": {
+  "prosrc_md5": "2ae86edc36e779c1d8c5873bba53cf51",
+  "comentario_md5": "d394876ff05b61b5e2f97b575f190d24"
+ },
+ "0225:empresas_do_membro": {
+  "prosrc_md5": "ad30c2d1905a21da73df9aaaf29bddd3",
+  "comentario_md5": "df65f1aa9f26fb8bf421c5eca9d88ed0"
+ },
+ "0225:empresas_de_escrita": {
+  "prosrc_md5": "5e3026b25291604f8d011338c8c2b97d",
+  "comentario_md5": "496c6b1bfa5e047f7ec7d63364d77bb5"
+ },
+ "0225:empresas_de_admin": {
+  "prosrc_md5": "8b8aaadf7964cf789490d7c44e1f8ba1",
+  "comentario_md5": "ef2d8c7974eaab6dd974e75aa05a1e6c"
+ },
+ "0225:unidades_de_escrita": {
+  "prosrc_md5": "ad370c7cd8302ec03e87177e3fb0598e",
+  "comentario_md5": "9bb3926ec1d219b85abdad73e32b8b67"
+ },
+ "0226:perfis_de_colegas": {
+  "prosrc_md5": "5ca3d78a5c90a3f4bc136e953e484fa2",
+  "comentario_md5": "096fca35330b0a9e8f4adf2ce71f330e"
+ },
+ "0227:existe_outro_admin_ativo": {
+  "prosrc_md5": "3f58b1325e7bd0a84b40526d87f9f3b3",
+  "comentario_md5": "c1eb86f92c839042ba0b0d19af3a37ed"
+ },
+ "0228:exigir_gestao_de": {
+  "prosrc_md5": "ad8e85b65a5f2f9e5f18edd2c3bec83b",
+  "comentario_md5": "87beee0b8539e1ce722bfa3c0b1fec41"
+ },
+ "0228:vincular_conta": {
+  "prosrc_md5": "382b59cae14ba9ff0c85b45e717a98ee",
+  "comentario_md5": "8cd53d4f97f55468cacc0e0433310dde"
+ },
+ "0228:profiles_guarda_dev": {
+  "prosrc_md5": "b20ddb3ba823974b5e31f5ec8960e898",
+  "comentario_md5": "04536074d44c78357bb2b4a1207077b0"
+ },
+ "0229:dev_checagens_integridade": {
+  "prosrc_md5": "459a0df7637e4b25b1596a089f02ce6d",
+  "comentario_md5": "f625b2f57e985552024be7afb1b17c0b"
+ },
+ "0229:ultima_migracao_aplicada": {
+  "prosrc_md5": "9e454df0619267b1253acbc84019d39a",
+  "comentario_md5": "cddceab5eeb4fed0578f705a1a512e99"
+ },
+ "0229:checagens_integridade_resumo": {
+  "prosrc_md5": "f4c79a48ef8a631a74f9398f82a8e7bf",
+  "comentario_md5": "75fb56b8c17b127381cd3d3a42d363c3"
+ },
+ "0229:ledger_de_migracoes": {
+  "prosrc_md5": "241a6201cc5f72d68b2694f056688b90",
+  "comentario_md5": "1eeec9653c250de4387bb767c0b7823d"
+ },
+ "0229:checagens_integridade_nucleo": {
+  "prosrc_md5": "5ba6f0a6a9d0702daac21f30b72153a0",
+  "comentario_md5": "802690d7a96a51b70e3fdf09997b1ace"
+ },
+ "0230:membros_guarda_dev": {
+  "prosrc_md5": "467107f342802eb0f4ea1cacc58b9c6e",
+  "comentario_md5": "ec53e87c0e8f4a76faf55e37f3110dd5"
+ },
+ "0230:plataforma_admins_fora_de_membros": {
+  "prosrc_md5": "73a40e8a48c1fc432bbf458d8cd5b1b3",
+  "comentario_md5": "4ef18c0d9743de4e5429996f829895ef"
+ }
+}

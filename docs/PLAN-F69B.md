@@ -922,3 +922,37 @@ a contradisse, e foi a revisão que ligou as duas pontas.
 1. Confere o §0. Fechada a F69: rebaseia esta branch na `main`, remede o fato 1 e refaz o §9.
 2. Confere este plano contra o código do dia. Tudo o que mudou entra no §1, como divergência.
 3. Frentes B → G, como a ordem.
+
+---
+
+## 14. A execução (04/12/2026) — o fato 1 e as mudanças de desenho
+
+**O fato 1, remedido às 10:25.** A F69 fechou:
+- a `0223` está nos dois bancos (ledger 207 em produção e 220 no ensaio; `handle_new_user` `7ce5dfe9…`);
+- o PR #109 foi mergeado (`04f6cd8d`), com a tag `v1.78.0` publicada nesse commit;
+- o checkout principal voltou à `main`.
+
+Esta branch foi rebaseada em `04f6cd8d`. O único conflito foi o fim do `DECISOES.md`, e as duas atas ficaram. O "antes" de
+verdade é [`f69b-evidencias/antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt). Os corpos vivos das 17 funções
+batem com o disco, byte a byte ([`antes/corpos-vivos.txt`](f69b-evidencias/antes/corpos-vivos.txt)).
+
+**As mudanças de desenho da execução** (a ata da F69B as registra):
+- **(a) Os ramos de membership ficam BYTE A BYTE.** As funções só GANHAM o ramo da plataforma (`union … where
+  public.e_plataforma()`; o `papel_atual` por `coalesce`). O `'dev'` continua nas listas da membership, como código morto
+  depois do CHECK. *Motivo:* com isso, as âncoras exatas das mutações seguem únicas e o rollback é trivial. O ramo da
+  plataforma continua carregando o peso onde a prova acontece: no CI, depois da `0230`, nenhuma membership dev pode existir.
+  A decisão 2 dizia "o `'dev'` sai das listas", e isto a substitui.
+- **(b) `plantar_cargo` não muda.** Depois da `0230`, `plantar_cargo(x,'dev')` falha pelo CHECK, e o helper novo é
+  `pg_temp.plantar_plataforma(pessoa)`. Dentro de um roteiro que rodou o `F69B-1`, o próprio `plantar_cargo(x,'dev')` planta a
+  membership dev da plataforma (é o helper que o R8 pedia). Ele dispensa o `plantar_membership_dev_da_plataforma` da decisão 16.
+- **(c) A ACL das recriadas.** O `revoke`/`grant` de cada função recriada por `create or replace` repete EXATAMENTE o da
+  migration de origem, o que é no-op nos três bancos: o `service_role` que os bancos vivos herdaram pelo default ACL em 6 delas
+  fica como está, e a impressão dos rollbacks não muda. O revoke dos quatro papéis vai onde há DROP (`existe_outro_admin_ativo`)
+  e na função nova.
+- **(d) O `search_path ''`** nas recriadas que tinham `public`: `papel_atual`, `existe_outro_admin_ativo`, `exigir_gestao_de`,
+  `profiles_guarda_dev`, `dev_checagens_integridade`, `ultima_migracao_aplicada`, `checagens_integridade_resumo` e
+  `checagens_integridade_nucleo`. Os corpos foram conferidos: só nomes qualificados e casts nativos.
+- **(e) A classe parcial `P`** da visão conta a conta (R08) já está no instrumento (7). Medido: `storage.termos` andou de 344 para
+  351 entre 01/12 e 04/12, e só a classe `P` não acusaria essa deriva como divergência.
+- **(f) As 7 migrations no classificador real:** 6 ADITIVA e 1 DESTRUTIVA, 0 problemas cada. Na mesa PGlite, a cadeia inteira
+  aplica (229 migrations).
