@@ -2049,7 +2049,7 @@ export type Database = {
         Returns: undefined
       }
       existe_outro_admin_ativo: {
-        Args: { p_escopo?: string; p_excluindo: string }
+        Args: { p_escopo: string; p_excluindo: string }
         Returns: boolean
       }
       filial_da_empresa: {

@@ -103,6 +103,8 @@ $f$;
 
 -- F68B (30/11/2026): a F68B (as leituras da porta e a contração) sai PRIMEIRO — o ensaio da F68 parte da cadeia até a
 -- 0212 (com as duas peças da 0025 de pé), que é o estado que o F68-desfaz.sql pressupõe (rollback-f68b.test.ts)
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 

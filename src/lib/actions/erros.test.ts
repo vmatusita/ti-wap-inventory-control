@@ -367,6 +367,30 @@ describe('as guardas do tenant (F65 · 0173): frases próprias, antes dos ramos 
   })
 })
 
+// F69B (04/12/2026) — as três recusas 42501 da plataforma (0228, 0230), com as frases REAIS dos `raise`. A do "não pode ser
+// membro" contém "conta do suporte do sistema": o ramo dela vem antes (revisão adversarial app-2).
+describe('a plataforma fora de membros (F69B · 0228/0230): três frases próprias, nenhuma engolida pela outra', () => {
+  const GERIDA = 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.'
+  const DEV = 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
+  const MEMBRO = 'A conta do suporte do sistema não pode ser membro de uma empresa.'
+
+  it('cada frase do banco vira a SUA frase (o 42501 genérico não as engole)', () => {
+    expect(traduzErroBanco(GERIDA, '42501')).toBe(GERIDA)
+    expect(traduzErroBanco(DEV, '42501')).toBe(DEV)
+    expect(traduzErroBanco(MEMBRO, '42501')).toBe(MEMBRO)
+  })
+
+  it('as sem acento também casam', () => {
+    expect(traduzErroBanco('O cargo Desenvolvedor nao se concede a usuarios de uma empresa.', '42501')).toBe(DEV)
+    expect(traduzErroBanco('A conta do suporte do sistema nao pode ser membro de uma empresa.', '42501')).toBe(MEMBRO)
+  })
+
+  it('nenhuma cai no fallback (não loga)', () => {
+    for (const m of [GERIDA, DEV, MEMBRO]) traduzErroBanco(m, '42501')
+    expect(spyErro).not.toHaveBeenCalled()
+  })
+})
+
 // F66B (12/11/2026) — o 23514 de um teto de comprimento do BANCO. A mensagem é a do Postgres, no formato medido no PG 17
 // (`new row for relation "<t>" violates check constraint "<nome>"`, INSERT e UPDATE; o roteiro
 // comprimento_comportamento.sql a captura de verdade, M1). Nenhum valor real: só nomes de esquema.

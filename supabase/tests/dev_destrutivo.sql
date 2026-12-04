@@ -228,10 +228,10 @@ begin
 
   -- Plantar um DEV exige o caminho oficial: `profiles_guarda_dev` (0073) recusa a concessão do
   -- cargo mesmo para o postgres.
-  perform set_config('estoque.gestao_usuarios', 'on', true);
+  -- F69B: o "dev" é a PLATAFORMA (plataforma_admins, sem membership) — o CHECK membros_sem_cargo_dev
+  -- recusa plantar_cargo(x, 'dev'). Conta nova: o handle_new_user cria só o perfil.
   update public.profiles set primeiro_nome = 'Dev', sobrenome = 'de Teste' where id = k_dev;
-  perform pg_temp.plantar_cargo(k_dev, 'dev');
-  perform set_config('estoque.gestao_usuarios', 'off', true);
+  perform pg_temp.plantar_plataforma(k_dev);
 
   -- Os BACKUPS que as RPCs de reset exigem: um por recorte, cada um sob o seu prefixo, todos
   -- existindo de verdade no bucket privado.

@@ -347,11 +347,12 @@ begin
       end if;
     end loop;
 
-    -- a trava do último administrador (sem escopo: a legada, nas duas fases)
+    -- a trava do último administrador. F69B: a assinatura perdeu o DEFAULT do escopo (0227) — a empresa vai explícita (a legada, v_emp)
+    -- — e o oráculo conta SÓ o cargo admin da empresa, como a 0227 (a plataforma não é membro; 'dev' deixou de contar)
     v_esp := exists (select 1 from public.membros m join public.profiles p on p.id = m.profile_id
-                      where m.empresa_id = v_emp and m.papel in ('dev', 'admin') and m.ativo
+                      where m.empresa_id = v_emp and m.papel = 'admin' and m.ativo
                         and p.excluido_em is null and m.profile_id <> v_uid);
-    if public.existe_outro_admin_ativo(v_uid) is distinct from v_esp then
+    if public.existe_outro_admin_ativo(v_uid, v_emp) is distinct from v_esp then
       v_div_ultimo := v_div_ultimo + 1;
     end if;
 

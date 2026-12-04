@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { Constants } from '@/lib/types/database'
 import { DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/dominios-email'
-import { eAdmin, eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
+import { CARGOS_CONCEDIVEIS, eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { SLUGS_RESERVADOS } from '@/lib/unidades/slugs'
 
@@ -27,7 +27,11 @@ export const conviteSchema = z.object({
 // redigitada aqui: vem de `validarVinculosDoPapel` em auth/papeis.ts, a fonte única que
 // o formulário do cliente também usa. Assim o client e o server nunca divergem de texto
 // nem de critério — o que divergiu no passado sempre foi a regra duplicada, não a chamada.
-export const papelSchema = z.enum(Constants.public.Enums.papel_usuario)
+//
+// F69B — o cargo `dev` NÃO se concede a usuário de empresa: o schema aceita só `CARGOS_CONCEDIVEIS`
+// (admin, operador, consulta). A mesma recusa existe no banco (0228, `exigir_gestao_de`; 0230, CHECK).
+export const MSG_DEV_NAO_SE_CONCEDE = 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
+export const papelSchema = z.enum(CARGOS_CONCEDIVEIS, { error: MSG_DEV_NAO_SE_CONCEDE })
 
 // Ordena e desduplica: o payload vem de checkboxes, e um id repetido estouraria a PK de
 // `operador_filiais` no insert. O teto existe só para não aceitar array absurdo de um
@@ -122,20 +126,16 @@ export const encerrarSessoesSchema = z.object({
 // instante) o banco não impede — é aceito e registrado; a janela é de milissegundos numa
 // equipe de dezenas de pessoas, e o remédio (promover alguém por SQL) existe.
 //
-// ⚠⚠ QUEM DE FATO PROTEGE A INVARIANTE "sempre sobra 1 admin ativo" É A PRIMEIRA TRAVA, NÃO A
-// SEGUNDA. Pelos chamadores de hoje (`editarUsuario`/`definirStatusUsuario`, que passam por
-// `exigirAdmin` antes de ler `idsDeAdminsAtivos()`), o AUTOR está sempre na lista de admins
-// ativos — e o ramo do último admin só é avaliado quando o alvo NÃO é o autor. Logo
-// `existeOutroAdminAtivo` encontra sempre pelo menos o autor, e MSG_ULTIMO_ADMIN é
-// **inalcançável por esse caminho**: rebaixar outra pessoa nunca pode zerar os admins, porque
-// quem rebaixa é um deles.
+// ⚠⚠ QUEM DE FATO PROTEGE A INVARIANTE "sempre sobra 1 admin ativo" É A PRIMEIRA TRAVA PARA O AUTOR ADMINISTRADOR; A
+// SEGUNDA PASSOU A TER CASO REAL NA F69B. Quando quem age é um administrador DA EMPRESA, ele mesmo está na lista de
+// admins ativos e o ramo do último admin só é avaliado com o alvo diferente do autor — então `existeOutroAdminAtivo`
+// encontra sempre ao menos o autor. Mas a conta da PLATAFORMA (o suporte do sistema) age em qualquer empresa SEM ser
+// membro dela e portanto NÃO está na lista (que conta só o cargo 'admin' ativo da empresa): para ela, rebaixar ou
+// desativar o único Administrador da empresa zeraria a lista, e MSG_ULTIMO_ADMIN é ALCANÇÁVEL. É a camada 1 das três
+// que contam o mesmo conjunto {admin} (esta, `idsDeAdminsAtivos` e `existe_outro_admin_ativo` no banco, 0227);
+// `ultimo-admin-tres-camadas.test.ts` as mantém iguais.
 //
-// A trava fica de propósito, como defesa em profundidade para um chamador FUTURO que não
-// esteja atrás de `exigirAdmin` (script de manutenção, action nova, tarefa agendada) — a
-// leitura é uma linha indexada e barata. O que NÃO se deve fazer é ler o teste dela como prova
-// de que a invariante está protegida hoje: ele monta um estado (`autorId` fora de
-// `adminsAtivosIds`) que a action não consegue produzir. Ver o teste
-// "o caso REAL da action" em admin.test.ts.
+// As duas leituras são de TEMPO DE VERIFICAÇÃO (a lista é lida na hora, nunca de cache nem do cliente).
 
 export type AlvoUsuario = {
   id: string
@@ -150,30 +150,31 @@ export const MSG_AUTO_DESATIVACAO =
 export const MSG_ULTIMO_ADMIN =
   'Este é o último administrador ativo do sistema. Promova outra pessoa a Administrador antes de rebaixar ou desativar este acesso.'
 
-// F22 — a negativa da proteção do 4º cargo, do lado do app. A trava de verdade é a guarda
-// `exigir_gestao_de()` das RPCs (0074) mais a rede `profiles_guarda_dev` (0073); esta função
-// existe para que a pessoa leia uma frase em pt-BR em vez de um SQLSTATE.
-export const MSG_SO_DEV_GERE_DEV =
-  'Só um Desenvolvedor pode conceder o cargo Desenvolvedor ou alterar quem já o tem.'
+// F69B — a conta do SUPORTE DO SISTEMA (a plataforma) não é gerida por empresa nenhuma, nem pela própria plataforma: a
+// mesma frase da guarda `exigir_gestao_de()` (0228). Substitui a negativa da F22 ("Só um Desenvolvedor pode conceder o
+// cargo Desenvolvedor ou alterar quem já o tem", MSG_SO_DEV_GERE_DEV), que era do modelo em que o dev era membro e geria
+// outro dev — revisão adversarial app-5, 04/12/2026. A trava de verdade continua no banco; esta é a frase em pt-BR.
+export const MSG_CONTA_DA_PLATAFORMA = 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.'
 export const MSG_SO_DEV_APAGA =
   'Só um Desenvolvedor pode apagar uma conta de usuário.'
 
 // O par (cargo, status) que conta como "administrador ativo" — o mesmo predicado que
-// `existe_outro_admin_ativo()` usa no banco (0074).
+// `existe_outro_admin_ativo()` usa no banco (0227): SÓ o cargo 'admin', ativo.
 //
-// ⚠ F22: era `papel === 'admin' && ativo`. Agora é NÍVEL administrador, porque o dev alcança
-// tudo que o admin alcança — com a igualdade, um sistema cujo único acesso administrativo
-// fosse um dev acharia que tem ZERO administradores e a trava do último admin barraria
-// operações legítimas; e, no sentido inverso, promover alguém a dev não satisfaria a
-// invariante. Decisão registrada em docs/DECISOES.md.
+// ⚠ F69B: voltou à igualdade. Na F22 era NÍVEL administrador (admin OU dev) porque o dev era membro e contava na trava;
+// a plataforma saiu de `membros`, o dev não conta mais (e `papel === 'dev'` nem existe numa empresa). Decisão em
+// docs/PLAN-F69B.md §7.
 function eAdminAtivo(papel: PapelUsuario, ativo: boolean): boolean {
-  return eAdmin(papel) && ativo
+  return papel === 'admin' && ativo
 }
 
-// Quem MEXE num dev (ou concede o cargo) precisa ser dev. Espelha a guarda
-// `exigir_gestao_de()` (0074): alvo dev OU cargo pedido dev → exige e_dev().
-function tocaDev(alvoPapel: PapelUsuario, novoPapel: PapelUsuario | null): boolean {
-  return eDev(alvoPapel) || (novoPapel !== null && eDev(novoPapel))
+// F69B — espelha a guarda `exigir_gestao_de()` da 0228, na MESMA ordem e para QUALQUER autor (o dev incluído):
+// o alvo com o cargo dev numa empresa é a conta do suporte (só existe na janela antes da 0230) → não é gerida por empresa;
+// o cargo pedido dev → não se concede. Devolve a frase que recusa, ou null.
+function recusaDoCargoDev(alvoPapel: PapelUsuario, novoPapel: PapelUsuario | null): string | null {
+  if (eDev(alvoPapel)) return MSG_CONTA_DA_PLATAFORMA
+  if (novoPapel !== null && eDev(novoPapel)) return MSG_DEV_NAO_SE_CONCEDE
+  return null
 }
 
 // Sobra algum OUTRO admin ativo além do alvo? A lista vem do banco (ids de perfis com
@@ -191,16 +192,19 @@ export function validarTrocaDePapel(args: {
   novoPapel: PapelUsuario
   adminsAtivosIds: readonly string[]
 }): string | null {
-  const { autorId, autorPapel, alvo, novoPapel, adminsAtivosIds } = args
-  // F22 — a proteção do cargo dev vem ANTES de tudo: nem "cargo igual" escapa dela, porque
-  // um admin não deve sequer receber a confirmação silenciosa de uma gravação sobre um dev.
-  if (tocaDev(alvo.papel, novoPapel) && !eDev(autorPapel)) return MSG_SO_DEV_GERE_DEV
+  const { autorId, alvo, novoPapel, adminsAtivosIds } = args
+  // A recusa do cargo dev vem ANTES de tudo (F22; F69B: para qualquer autor): nem "cargo igual" escapa dela, porque
+  // ninguém deve receber a confirmação silenciosa de uma gravação sobre a conta do suporte. O `autorPapel` segue no
+  // contrato dos argumentos (a action o passa) — a regra da 0228 não depende dele.
+  // A ordem é a da 0228: o PRÓPRIO acesso primeiro (nem o dev se autoedita), depois a conta do suporte, depois o cargo pedido.
+  if (novoPapel !== alvo.papel && alvo.id === autorId) return MSG_AUTO_REBAIXAMENTO
+  const recusaDev = recusaDoCargoDev(alvo.papel, novoPapel)
+  if (recusaDev) return recusaDev
   // Cargo igual não é mudança: quem edita só as FILIAIS não deve tropeçar na trava de cargo.
   // (Para o alvo = o próprio autor isto vale apenas no papel: a lista de usuários desabilita o
   // botão "Editar" da própria linha, então o único efeito alcançável seria limpar os vínculos
   // mortos do backfill — e nem esse a UI oferece hoje.)
   if (novoPapel === alvo.papel) return null
-  if (alvo.id === autorId) return MSG_AUTO_REBAIXAMENTO
   if (
     eAdminAtivo(alvo.papel, alvo.ativo) &&
     !eAdminAtivo(novoPapel, alvo.ativo) &&
@@ -220,14 +224,16 @@ export function validarStatusDeUsuario(args: {
   novoAtivo: boolean
   adminsAtivosIds: readonly string[]
 }): string | null {
-  const { autorId, autorPapel, alvo, novoAtivo, adminsAtivosIds } = args
-  // F22 — desativar OU reativar um dev é privativo do dev. Vem antes do "nada mudou",
-  // pelo mesmo motivo da troca de cargo.
-  if (tocaDev(alvo.papel, null) && !eDev(autorPapel)) return MSG_SO_DEV_GERE_DEV
+  const { autorId, alvo, novoAtivo, adminsAtivosIds } = args
+  // Desativar OU reativar a conta do suporte não é de empresa nenhuma (F69B, 0228 — antes, F22: privativo do dev). Vem
+  // antes do "nada mudou", pelo mesmo motivo da troca de cargo.
+  // A ordem é a da 0228: o PRÓPRIO acesso primeiro (desligar a si mesmo), depois a conta do suporte.
+  if (!novoAtivo && alvo.ativo && alvo.id === autorId) return MSG_AUTO_DESATIVACAO
+  const recusaDev = recusaDoCargoDev(alvo.papel, null)
+  if (recusaDev) return recusaDev
   if (novoAtivo === alvo.ativo) return null
   // Reativar nunca é perigoso — só o caminho que DESLIGA passa pelas travas.
   if (novoAtivo) return null
-  if (alvo.id === autorId) return MSG_AUTO_DESATIVACAO
   if (
     eAdminAtivo(alvo.papel, alvo.ativo) &&
     !existeOutroAdminAtivo(alvo.id, adminsAtivosIds)

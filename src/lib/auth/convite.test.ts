@@ -15,7 +15,6 @@ import {
   MSG_CONTA_DA_PLATAFORMA,
   type RespostaConta,
 } from '@/lib/auth/convite'
-import { MSG_SO_DEV_GERE_DEV } from '@/lib/validators/admin'
 
 // A TRAVA DO LINK DE ACESSO (F69 · Frente B · decisões 5, 6 e 01/12-1 do Johnny).
 //
@@ -49,9 +48,11 @@ describe('decidirConvite — a tabela-verdade do convite', () => {
   it('a busca falhou → recusa (falha fechada)', () => {
     expect(decidirConvite(null, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_BUSCA_FALHOU })
   })
-  it('cargo dev pedido por quem não é dev desta empresa → recusa', () => {
-    expect(decidirConvite(nova, 'dev')).toEqual({ caminho: 'recusar', mensagem: MSG_SO_DEV_GERE_DEV })
-    expect(decidirConvite({ ...nova, souDevAqui: true }, 'dev').caminho).toBe('convidar')
+  it('cargo dev pedido → recusa SEMPRE, inclusive pela plataforma e por dev desta empresa (F69B)', () => {
+    const frase = { caminho: 'recusar', mensagem: 'O cargo Desenvolvedor não se concede a usuários de uma empresa.' }
+    expect(decidirConvite(nova, 'dev')).toEqual(frase)
+    expect(decidirConvite({ ...nova, souDevAqui: true }, 'dev')).toEqual(frase)
+    expect(decidirConvite({ ...nova, souPlataforma: true, souDevAqui: true }, 'dev')).toEqual(frase)
   })
   it('conta nova com domínio aceito aqui → convidar (link de convite + vínculo)', () => {
     expect(decidirConvite(nova, 'operador')).toEqual({ caminho: 'convidar' })
@@ -60,9 +61,11 @@ describe('decidirConvite — a tabela-verdade do convite', () => {
     const d = decidirConvite({ ...nova, dominioAceitoAqui: false }, 'operador')
     expect(d.caminho).toBe('recusar')
   })
-  it('conta da plataforma → recusa, salvo a plataforma', () => {
-    expect(decidirConvite({ ...base, alvoPlataforma: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
-    expect(decidirConvite({ ...base, alvoPlataforma: true, souPlataforma: true }, 'operador').caminho).toBe('link')
+  it('conta da plataforma → recusa SEMPRE, nem a plataforma a gere (F69B)', () => {
+    const frase = { caminho: 'recusar', mensagem: 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.' }
+    expect(MSG_CONTA_DA_PLATAFORMA).toBe(frase.mensagem)
+    expect(decidirConvite({ ...base, alvoPlataforma: true }, 'operador')).toEqual(frase)
+    expect(decidirConvite({ ...base, alvoPlataforma: true, souPlataforma: true }, 'operador')).toEqual(frase)
   })
   it('conta apagada (perfil arquivado) → recusa', () => {
     expect(decidirConvite({ ...base, perfilArquivado: true }, 'operador').caminho).toBe('recusar')
@@ -73,9 +76,10 @@ describe('decidirConvite — a tabela-verdade do convite', () => {
     expect(d.caminho).toBe('link')
     expect(d.caminho === 'link' && d.aviso).toBeTruthy()
   })
-  it('alvo dev desta empresa → só um dev desta empresa gera o link', () => {
-    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_SO_DEV_GERE_DEV })
-    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador').caminho).toBe('link')
+  it('alvo com o cargo dev nesta empresa (a conta do suporte, só na janela antes da 0230) → recusa para TODOS, o dev incluído', () => {
+    // F69B (app-5): a conta do suporte não é gerida por empresa (a frase da 0228). Na F22, "só um dev desta empresa gera o link".
+    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
+    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
   })
   it('conta desta E de outra empresa → link RECUSADO, salvo a plataforma (01/12-1)', () => {
     expect(decidirConvite({ ...base, temOutraEmpresa: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DE_OUTRA_EMPRESA })

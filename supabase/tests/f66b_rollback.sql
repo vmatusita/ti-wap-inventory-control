@@ -43,6 +43,8 @@ $f$;
 
 -- F68 (19/11/2026): a cadeia inteira tem a F68 por cima, e ela acrescenta três CHECK em public (sessoes_visualizador e
 -- porta_tentativas) — ela sai ANTES da medição (rollback-f68.test.ts).
+\ir ../rollback/F69B-1-desfaz-contracao.sql
+\ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
 \ir ../rollback/F68B-desfaz.sql
 \ir ../rollback/F68-desfaz.sql

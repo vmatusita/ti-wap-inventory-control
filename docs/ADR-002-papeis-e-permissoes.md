@@ -877,3 +877,108 @@ empresa B mexer na conta de alguém da A: o link de B assume a senha de quem é 
 - **A leitura de `empresa_dominios` pela API** e qualquer policy nela.
 - **Gatilho de UPDATE em `auth.users`**, console de SQL, função com tabela/coluna como parâmetro.
 - **Escrita de identidade em produção fora das migrations** (nenhum convite, link, ban ou conta foi criada na fase).
+
+## 23. Emenda — A plataforma como lugar próprio, fora de `membros` (F69B — 04/12/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md`; plano `docs/PLAN-F69B.md`; regras
+R-ACC-179 a R-ACC-188 da `docs/MATRIZ-REGRAS.md`; decisões 01/12-4, 01/12-5 e 01/12-6 do Johnny). Emenda aos §15 a §17 e §22: o
+cargo era POR EMPRESA (`membros`) e a plataforma, "o Johnny" (13/11-1), era um membro dev da WAP que a F62 copiou para
+`plataforma_admins`. Faltava dar à plataforma um lugar que não fosse uma empresa.
+
+### 23.1 Contexto
+
+Enquanto houve uma empresa, "membro dev da WAP" e "a plataforma" eram a mesma coisa, e funcionava. Com duas, a forma antiga
+quebra de três jeitos. **(a)** Uma conta que é membro da empresa A não é membro da B: para operar B, a plataforma teria de ser
+membro das duas, e cada empresa nova exigiria uma membership nova, no cadastro de um cliente, para uma conta que não é de
+cliente nenhum. **(b)** O cargo dev aparece na lista de usuários da empresa e conta na trava do último administrador: o admin da
+empresa B veria a conta do Johnny como "usuário dele" e poderia tentar rebaixá-la ou apagá-la. **(c)** `e_plataforma()` exigia a
+membership ativa na empresa legada, e 7 funções de observabilidade dependiam da legada: a plataforma não podia sair da WAP sem
+perder o acesso ao sistema todo.
+
+### 23.2 Decisão
+
+1. **A plataforma é um lugar próprio: uma linha em `plataforma_admins` e um perfil não arquivado.** Não é membro de empresa nenhuma
+   e o banco impede que seja (R-ACC-179): o CHECK `membros_sem_cargo_dev`, a guarda de `membros` e o gatilho simétrico, com a
+   mesma trava por conta contra a corrida entre as duas tabelas. `e_plataforma()` decide só por isso (R-ACC-180).
+2. **Ela é `dev` em TODA empresa** (01/12-4). O cargo dev que a plataforma exerce é o de NAVEGAÇÃO; o cargo POR EMPRESA, o que
+   `membros` guarda e a tela oferece, são três (`admin`, `operador`, `consulta`). O ramo `where public.e_plataforma()` do piso
+   e dos quatro conjuntos de empresa dá a ela todas as empresas e todas as filiais; as 62 policies não mudam de texto, porque o
+   ramo mora DENTRO das funções que elas já chamam (a forma F59 não muda) (R-ACC-181).
+3. **Ela NÃO conta na trava do último administrador** (01/12-5). A trava existe para a empresa não ficar sem quem a administre. A
+   plataforma administra o sistema, não a empresa; se ela contasse, uma empresa poderia ficar só com a plataforma, sem
+   administrador próprio, e nenhum cliente teria quem o representasse. Conta só o `admin` ativo, nas três camadas, e o escopo
+   nulo recusa (R-ACC-183).
+4. **O nome dela é PÚBLICO para os membros** (01/12-6): todo membro ativo de qualquer empresa lê o perfil de toda conta de
+   `plataforma_admins`, arquivada inclusive (R-ACC-182). O histórico de uma empresa mostra "quem fez" (movimentação, termo,
+   anotação, trilha), e a plataforma é autora de muitas dessas linhas (872 das 4.038 movimentações de produção). Se o nome fosse
+   privado, o histórico mostraria um autor em branco justamente para as ações mais sensíveis (reset, import, correção). O que a
+   decisão expõe é pouco: o nome de duas contas de suporte, e só o perfil (a plataforma não tem linha em `membros`, então cargo e vínculo não existem para ler).
+5. **O cargo dev não se concede por empresa, e a conta da plataforma não é gerida por empresa — nem por ela mesma**
+   (R-ACC-184). Conceder e tirar a plataforma é por migration, com a prova conta a conta (RUNBOOK, Anexo F69B). "Ninguém age
+   sobre o próprio acesso, nem o dev" ganhou o par "nenhuma empresa gere a conta da plataforma".
+6. **A observabilidade lê o sistema** (R-ACC-185): nenhuma função de `public` chama `empresa_legada()` depois da `0229`; sobra
+   o literal em duas permanentes.
+7. **Expandir, esperar, contrair** (13/11-2). A expansão (`0224`–`0229`) entra com as memberships dev ainda no lugar e é inerte
+   para quem opera; o app novo lê o cargo da plataforma por `papel_na_empresa` e funciona nos dois estados; só depois do deploy,
+   de 12 h de Skew Protection e de uma simulação limpa em produção entra a contração (`0230`), com backup por coluna das 8 linhas
+   (R-ACC-186, R-ACC-187).
+8. **O rollback tem DUAS partes e começa pelo banco** (R-ACC-188). O inverso exato do apply "expansão → deploy → contração" é
+   "desfazer a contração → revert e deploy → desfazer a expansão". A ordem genérica "o app primeiro" tranca a plataforma fora a
+   partir do estado contraído.
+
+### 23.3 Como funciona por baixo
+
+- `0224` `e_plataforma`; `0225` `papel_atual`, `empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin`,
+  `unidades_de_escrita`; `0226` `perfis_de_colegas`; `0227` `existe_outro_admin_ativo` (sem default); `0228` `exigir_gestao_de`,
+  `vincular_conta`, `profiles_guarda_dev`; `0229` as cinco de observabilidade; `0230` a contração, `membros_guarda_dev` e
+  `plataforma_admins_fora_de_membros`. Todas `security definer`, `search_path = ''`; a função nova é de gatilho, sem EXECUTE para
+  ninguém.
+- **O ramo é `union`, não `union all`**, e a membership fica byte a byte: na expansão a membership dev e o ramo da plataforma
+  devolvem a mesma WAP, e a visão conta a conta não muda. Depois da `0230`, o CHECK torna o `'dev'` das listas de membership
+  inalcançável (código morto, fora do escopo).
+- **A forma F59** (a doutrina da F66): o ramo não tem coluna, é filtro pseudoconstante; a função é avaliada uma vez por statement
+  (InitPlan). O custo novo para o membro comum é uma chamada a `e_plataforma()` (duas chaves primárias) por InitPlan; a régua é
+  p50 dentro de +20% ou +0,5 ms.
+- **`existe_outro_admin_ativo` falha FECHADO.** Escopo nulo dá `false` (nunca NULL, que faria o `if … and not … then raise`
+  falhar aberto). Isto emenda a R-ACC-51, que era do mundo do default legado.
+- **A contração** é um único `do` (o CI aplica em autocommit): a trava das duas tabelas, a janela oficial, o backup + apagar num
+  CTE de um comando só, e duas pós-condições. A trilha é `backups_migration` e a ata: a migration não tem sessão, então não há autor
+  para `eventos_admin`.
+- **Por que a contração é migration separada, e a guarda de `membros` nela.** Se o CHECK e o gatilho nascessem na expansão, o
+  rollback teria de devolver as memberships dev ANTES de desfazer as guardas, o que inverte a ordem da regra 10.
+
+### 23.4 Por que assim — as alternativas descartadas
+
+- **A conta do dia a dia continuar membro da WAP como admin e só a outra virar plataforma:** descartada (01/12-4). Ela perderia o
+  cargo dev e a "dev sou só eu" (13/11-1) ficaria pela metade.
+- **A plataforma valer como administrador de toda empresa na trava:** descartada (01/12-5). Deixaria uma empresa sem admin próprio.
+- **O nome da plataforma legível só onde ela é autora de alguma linha:** descartada (01/12-6). É mais restrito, mas mais caro no
+  banco: a policy de `profiles` passaria a perguntar, por empresa e por autor, se a plataforma escreveu ali.
+- **O conjunto da plataforma "nenhuma empresa até a F70 escolher":** descartada. A plataforma, que opera a WAP hoje, ficaria sem
+  ler nada no instante da contração.
+- **Manter o `'dev'` fora das listas de membership agora (a decisão 2 do plano):** substituída. As funções só GANHAM o ramo da
+  plataforma; as âncoras das mutações seguem únicas e o rollback é trivial.
+- **Um CHECK que olhe `plataforma_admins`:** impossível (CHECK não lê outra tabela, manual do PG 17); por isso os dois gatilhos.
+- **O `F69B-desfaz.sql` único, com "o app primeiro":** descartado pela revisão adversarial. Tranca a plataforma fora (o app velho lê
+  a membership).
+- **O bloco canônico de backup da F63 antes do `DELETE`:** o classificador o reprova ("bloco de backup sem o comando que ele
+  protege"); afrouxar o classificador é proibido. O CTE de um comando só, dentro do `do`, passa.
+
+### 23.5 Consequências
+
+- **Positivas:** as duas contas somem da lista de usuários e da trava; uma empresa nova não precisa de membership para a plataforma
+  operá-la; o admin de uma empresa não alcança a conta do suporte por nenhuma tela ou RPC; o histórico continua mostrando quem foi; a
+  observabilidade não depende mais de uma empresa.
+- **Negativas / custo:** (a) a plataforma só se concede e se tira por migration (sem tela, de propósito); (b) toda empresa precisa de
+  um admin próprio: a primeira empresa nova nasce com um (F73); (c) o resumo de integridade é do sistema, e com duas empresas um
+  membro de A veria os totais de B (só contagem; F73); (d) quem recriar `papel_atual` ou uma função de conjunto precisa manter o
+  ramo da plataforma (a F72 em especial); (e) o DML do `service_role` em `plataforma_admins` não foi revogado (backlog).
+
+### 23.6 O que **não** foi criado, de propósito
+
+- **A tela da plataforma:** a lista das contas, a escolha de empresa, a marca "suporte do sistema" (F70).
+- **Botão ou RPC para conceder ou tirar a plataforma.** Console de SQL, função com tabela/coluna como parâmetro.
+- **Uma segunda empresa real, o resumo por empresa, o primeiro admin de empresa nova** (F73).
+- **A revogação do piso** (F72, que precisa preservar o ramo da plataforma) e as frases do `CLAUDE.md` da raiz (F71).
+- **A limpeza do código morto** do `'dev'` em `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`.
+- **Escrita de identidade em produção além da `0230`** e da simulação desfeita: nenhum convite, vínculo, link ou ban foi criado.

@@ -3,7 +3,7 @@
 -- =============================================================
 -- POR QUE ELE EXISTE
 --
--- O sistema tem 69 funções `security definer` (48 quando este arquivo nasceu na
+-- O sistema tem 82 funções `security definer` (48 quando este arquivo nasceu na
 -- F48; as três da 0138/F55, a da 0148, as seis da 0150, as sete da F62 e as cinco por
 -- empresa da F67, menos o `e_dev()` que a F67 derruba, fecham a conta — o histórico
 -- está no comentário de `k_secdef`) — cada uma roda com o privilégio do
@@ -54,7 +54,7 @@ declare
   v_secdef boolean;
 
   -- -----------------------------------------------------------------------
-  -- A TABELA-VERDADE — as 69 `security definer` de `public`, classificadas (eram 51
+  -- A TABELA-VERDADE — as 82 `security definer` de `public`, classificadas (eram 51
   -- na medição abaixo; a 0148 trouxe uma, a 0150 trouxe seis, a F62 trouxe sete e a F67
   -- trouxe cinco e tirou uma, cada uma com o motivo).
   -- Medidas em 10/09/2026 sobre as migrations 0001→0138 (eram 48 até a 0137; a
@@ -229,7 +229,12 @@ declare
     --   · perfis_de_colegas (sem parâmetro)  — o conjunto de perfis que a policy de profiles lê (os colegas de empresa de
     --     quem lê): precisa do dono pelo mesmo ciclo 42P17 das funções de conjunto da F62.
     'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa', 'vincular_conta',
-    'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas'
+    'definir_situacao_na_empresa', 'conferir_troca_de_email', 'perfis_de_colegas',
+    -- F69B (0230, dezembro/2026) — UMA, 82 no total: `plataforma_admins_fora_de_membros`, a função do GATILHO que recusa
+    -- tornar suporte do sistema (plataforma_admins) quem é membro de uma empresa. Lê `membros` inteira (fora da RLS) sob a
+    -- trava por conta compartilhada com `membros_guarda_dev` — precisa do dono, como a irmã. Gatilho: fechada nos quatro papéis
+    -- (`revoke all … from public, anon, authenticated, service_role`), sem EXECUTE para ninguém; só o gatilho a alcança.
+    'plataforma_admins_fora_de_membros'
   ];
 
   -- -----------------------------------------------------------------------

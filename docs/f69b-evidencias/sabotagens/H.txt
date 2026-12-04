@@ -1,0 +1,6 @@
+Sabotagem H — a legada de volta numa função de observabilidade
+Comando (do diretório do repositório): node <mesa>/rodar.mjs mutar --repo <repo> --carregar <mesa>/base-0230.tgz --ids f69b-observabilidade-volta-a-legada
+Roteiro vermelho = mutação DETECTADA = sucesso.
+
+✓ f69b-observabilidade-volta-a-legada — DETECTADA (4c vermelho)
+1 mutação(ões); 0 problema(s)

@@ -6,15 +6,15 @@
 --   I1      o MESMO e-mail com cargos diferentes em A e em B (papel_na_empresa, pode_escrever_unidade);
 --   I2–I7   a busca por e-mail (conta_por_email) e a lista de contas (contas_da_empresa): só o desta empresa, de outra só
 --           o booleano; quem não é admin da empresa leva 42501 (nunca "vazio": vazio seria indistinguível de "não há");
---   I8–I15  o vínculo (vincular_conta): o domínio DA EMPRESA do convite, o cargo dev (I12, numa conta SEM vínculo — o
---           caminho do INSERT), o perfil arquivado (I13), a conta da plataforma (I13b), as filiais (I15, num
+--   I8–I15  o vínculo (vincular_conta): o domínio DA EMPRESA do convite, o cargo dev (I12, a frase "não se concede a usuários", numa conta SEM vínculo — o
+--           caminho do INSERT), o perfil arquivado (I13), a conta da plataforma (I13b: nem a plataforma a vincula, 42501), as filiais (I15, num
 --           e-mail que B ACEITA — o domínio não pode recusar antes), a autoproteção, a membership que já existe; o "tinha
 --           vínculo ativo" que decide tirar o ban (I11b: só vínculo INATIVO noutra empresa → "não tinha") e o "é também de
 --           outra empresa" lido sob a trava (o app não gera link);
 --   I16–I20 a situação (definir_situacao_na_empresa): desativar em A não fecha B; o "tem vínculo ativo" que decide o ban;
---           a trava do último administrador POR EMPRESA (a plataforma conta onde é membro — 12/11-3);
+--           a trava do último administrador POR EMPRESA (F69B: a plataforma NÃO conta; o admin único trava);
 --   I21     as senhas por empresa, com o formato, sem o hash; a plataforma lista qualquer empresa (B, onde ela NÃO é membro);
---   I22     a troca de e-mail: dev da empresa; conta de outra empresa só a plataforma; domínio da empresa; e-mail livre;
+--   I22     a troca de e-mail: só a plataforma (F69B: não há dev de empresa); domínio da empresa; e-mail livre;
 --           I22b quem é só de A não confere troca em B (42501);
 --   I23     a leitura de perfis por COLEGA: quem é só de A não lê B; o colega desativado continua legível; quem não é
 --           membro ativo de nada não lê nada;
@@ -43,7 +43,7 @@ declare
   k_so_a       constant uuid := '00000000-f690-4000-8000-0000000000a3';  -- operador só em A, e-mail @stefanini.com (B aceita)
   k_so_a2      constant uuid := '00000000-f690-4000-8000-0000000000a4';  -- consulta só em A, e-mail @wap.ind.br (B NÃO aceita)
   k_misto      constant uuid := '00000000-f690-4000-8000-0000000000a5';  -- admin em A e consulta em B
-  k_plataforma constant uuid := '00000000-f690-4000-8000-0000000000a6';  -- a plataforma (dev em A, como as contas do Johnny)
+  k_plataforma constant uuid := '00000000-f690-4000-8000-0000000000a6';  -- a plataforma: SÓ em plataforma_admins, sem membership (F69B)
   k_admin_b    constant uuid := '00000000-f690-4000-8000-0000000000b1';
   k_b_inativo  constant uuid := '00000000-f690-4000-8000-0000000000b2';  -- membro DESATIVADO de B (o colega que já saiu)
   k_dev_b      constant uuid := '00000000-f690-4000-8000-0000000000b3';
@@ -52,7 +52,7 @@ declare
   k_nova       constant uuid := '00000000-f690-4000-8000-0000000000c2';
   k_livre_b    constant uuid := '00000000-f690-4000-8000-0000000000c3';  -- conta SEM vínculo, e-mail de B (I12)
   k_arquivada  constant uuid := '00000000-f690-4000-8000-0000000000c4';  -- perfil arquivado, e-mail de B (I13)
-  k_plat_b     constant uuid := '00000000-f690-4000-8000-0000000000c5';  -- conta da plataforma com e-mail que B aceita (I13b)
+  k_plat_b     constant uuid := '00000000-f690-4000-8000-0000000000c5';  -- 2ª conta da plataforma (sem membership), e-mail que B aceita (I13b, I23)
   k_orfa2      constant uuid := '00000000-f690-4000-8000-0000000000c6';  -- conta sem vínculo, e-mail de B (I15)
   k_inativa    constant uuid := '00000000-f690-4000-8000-0000000000c7';  -- só vínculo INATIVO, em A; e-mail de B (I11b)
   k_a_arq      constant uuid := '00000000-f690-4000-8000-0000000000a7';  -- colega de A com o perfil ARQUIVADO (I25)
@@ -63,6 +63,8 @@ declare
   v_fb     smallint;
   v_err    text;
   v_n      bigint;
+  v_p      bigint;
+  v_msg    text;
   v_m      bigint;
   r        record;
   v_tinha  boolean;
@@ -88,20 +90,19 @@ begin
     ) as x(id, email);
   -- as memberships, explícitas (o gatilho contraído não cria nenhuma)
   perform pg_temp.plantar_cargo(k_admin_a, 'admin', true, v_emp_a);
-  perform pg_temp.plantar_cargo(k_dev_a, 'dev', true, v_emp_a);
+  perform pg_temp.plantar_cargo(k_dev_a, 'admin', true, v_emp_a);  -- F69B: não há mais dev de empresa; o ex-dev vira admin
   perform pg_temp.plantar_cargo(k_so_a, 'operador', true, v_emp_a);
   perform pg_temp.plantar_cargo(k_so_a2, 'consulta', true, v_emp_a);
   perform pg_temp.plantar_cargo(k_misto, 'admin', true, v_emp_a);
   perform pg_temp.plantar_cargo(k_misto, 'consulta', true, v_emp_b);
-  perform pg_temp.plantar_cargo(k_plataforma, 'dev', true, v_emp_a);
-  insert into public.plataforma_admins (profile_id) values (k_plataforma);
+  perform pg_temp.plantar_plataforma(k_plataforma);  -- F69B: a plataforma NÃO é membro de empresa nenhuma
   perform pg_temp.plantar_cargo(k_admin_b, 'admin', true, v_emp_b);
   perform pg_temp.plantar_cargo(k_b_inativo, 'operador', false, v_emp_b);
-  perform pg_temp.plantar_cargo(k_dev_b, 'dev', true, v_emp_b);
+  perform pg_temp.plantar_cargo(k_dev_b, 'admin', true, v_emp_b);
   perform pg_temp.plantar_cargo(k_so_b, 'consulta', true, v_emp_b);
   perform pg_temp.plantar_cargo(k_inativa, 'operador', false, v_emp_a);
   perform pg_temp.plantar_cargo(k_a_arq, 'consulta', false, v_emp_a);
-  insert into public.plataforma_admins (profile_id) values (k_plat_b);
+  perform pg_temp.plantar_plataforma(k_plat_b);
   update public.profiles set excluido_em = now() where id in (k_arquivada, k_a_arq);
   -- a trilha de A com autores colegas (o critério 9): o admin, o colega que será desativado em I16 e o de perfil arquivado
   insert into public.eventos_admin (empresa_id, acao, autor, alvo, detalhe)
@@ -228,17 +229,17 @@ begin
   -- de dev do vínculo e, atrás dela, a de definir_vinculos_usuario (exigir_gestao_de: alvo dev só por dev) — medido: sem a
   -- primeira, a segunda segura o I12
   v_err := null;
-  begin perform public.vincular_conta(v_emp_b, k_livre_b, 'dev', '{}'::smallint[]); exception when others then v_err := sqlstate; end;
-  if v_err = '42501' and not exists (select 1 from public.membros m where m.profile_id = k_livre_b) then
+  begin perform public.vincular_conta(v_emp_b, k_livre_b, 'dev', '{}'::smallint[]); exception when others then v_err := sqlstate; v_msg := sqlerrm; end;
+  if v_err = '42501' and v_msg like '%não se concede a usuários%' and not exists (select 1 from public.membros m where m.profile_id = k_livre_b) then
     v_err := null;
     begin perform public.vincular_conta(v_emp_b, k_admin_b, 'consulta', '{}'::smallint[]); exception when others then v_err := sqlstate; end;
     if v_err = '42501' then
-      v_ok := v_ok + 1; raise notice '✓ I12 o admin (não dev) não concede dev a uma conta sem vínculo; ninguém se vincula a si mesmo (42501)';
+      v_ok := v_ok + 1; raise notice '✓ I12 o cargo dev não se concede a usuários de uma empresa (42501, a frase da 0228); ninguém se vincula a si mesmo (42501)';
     else
       v_falhas := v_falhas + 1; raise warning '✗ I12 o vínculo de si mesmo passou (sqlstate %)', coalesce(v_err, 'nenhum');
     end if;
   else
-    v_falhas := v_falhas + 1; raise warning '✗ I12 o admin de B concedeu o cargo dev pelo vínculo (sqlstate %)', coalesce(v_err, 'nenhum');
+    v_falhas := v_falhas + 1; raise warning '✗ I12 o vínculo com cargo dev: sqlstate % msg %', coalesce(v_err, 'nenhum'), v_msg;
   end if;
 
   v_err := null;
@@ -249,8 +250,8 @@ begin
     v_falhas := v_falhas + 1; raise warning '✗ I13 o vínculo aceitou um perfil arquivado (sqlstate %)', coalesce(v_err, 'nenhum');
   end if;
 
-  -- a conta da PLATAFORMA (com um e-mail que B aceita — o domínio não recusa antes): o admin de B não a vincula; a
-  -- plataforma, sim (o controle positivo)
+  -- a conta da PLATAFORMA (com um e-mail que B aceita — o domínio não recusa antes): F69B INVERTEU o controle
+  -- positivo: nem o admin de B nem a própria plataforma a vinculam (42501, 0228); nenhuma membership nasce
   v_err := null;
   begin perform public.vincular_conta(v_emp_b, k_plat_b, 'consulta', '{}'::smallint[]); exception when others then v_err := sqlstate; end;
   if v_err = '42501' and not exists (select 1 from public.membros m where m.profile_id = k_plat_b) then
@@ -258,10 +259,10 @@ begin
     v_err := null;
     begin perform public.vincular_conta(v_emp_b, k_plat_b, 'consulta', '{}'::smallint[]); exception when others then v_err := sqlstate; end;
     perform set_config('request.jwt.claims', json_build_object('sub', k_admin_b, 'role', 'authenticated')::text, true);
-    if v_err is null and exists (select 1 from public.membros m where m.profile_id = k_plat_b and m.empresa_id = v_emp_b) then
-      v_ok := v_ok + 1; raise notice '✓ I13b a conta da plataforma: o admin de B não a vincula (42501); a plataforma vincula';
+    if v_err = '42501' and not exists (select 1 from public.membros m where m.profile_id = k_plat_b) then
+      v_ok := v_ok + 1; raise notice '✓ I13b a conta da plataforma não se vincula a empresa: 42501 para o admin de B e também para a plataforma (F69B inverteu)';
     else
-      v_falhas := v_falhas + 1; raise warning '✗ I13b a plataforma não vinculou a própria conta da plataforma (sqlstate %)', coalesce(v_err, 'nenhum');
+      v_falhas := v_falhas + 1; raise warning '✗ I13b a plataforma vinculou a própria conta da plataforma (sqlstate %)', coalesce(v_err, 'nenhum');
     end if;
   else
     v_falhas := v_falhas + 1; raise warning '✗ I13b o admin de B vinculou a conta da plataforma (sqlstate %)', coalesce(v_err, 'nenhum');
@@ -318,17 +319,20 @@ begin
     v_falhas := v_falhas + 1; raise warning '✗ I19 o admin de A desativou em B (sqlstate %)', coalesce(v_err, 'nenhum');
   end if;
 
-  -- a trava do último administrador, POR EMPRESA: a plataforma (admin em qualquer empresa) não desativa o único admin
-  -- ativo de B (o dev de B conta como administrador — a mesma conta de existe_outro_admin_ativo)
+  -- a trava do último administrador, POR EMPRESA (F69B): a plataforma NÃO conta (não é membro) e o admin único trava.
+  -- Com o outro admin de B (k_dev_b) desativado, k_admin_b é o único admin ATIVO de B: nem a plataforma o desativa
   perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
-  perform pg_temp.plantar_cargo(k_dev_b, 'dev', false, v_emp_b);
+  perform pg_temp.plantar_cargo(k_dev_b, 'admin', false, v_emp_b);
   v_err := null;
   begin perform public.definir_situacao_na_empresa(v_emp_b, k_admin_b, false); exception when others then v_err := sqlstate; end;
-  perform pg_temp.plantar_cargo(k_dev_b, 'dev', true, v_emp_b);
-  if v_err = '42501' and public.existe_outro_admin_ativo(k_admin_a, v_emp_a) then
-    v_ok := v_ok + 1; raise notice '✓ I20 a trava do último administrador vale POR EMPRESA (B fica com o seu)';
+  v_tem := public.existe_outro_admin_ativo(k_admin_b, v_emp_b);    -- sem o 2º admin ativo: a plataforma não conta, não há outro
+  perform pg_temp.plantar_cargo(k_dev_b, 'admin', true, v_emp_b);
+  v_tinha := public.existe_outro_admin_ativo(k_admin_b, v_emp_b);  -- com o 2º admin ativo, há
+  if v_err = '42501' and not v_tem and v_tinha and public.existe_outro_admin_ativo(k_admin_a, v_emp_a) then
+    v_ok := v_ok + 1; raise notice '✓ I20 a trava do último administrador vale POR EMPRESA: a plataforma não conta e o admin único trava (B fica com o seu)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ I20 o último administrador de B foi desativado (sqlstate %)', coalesce(v_err, 'nenhum');
+    v_falhas := v_falhas + 1; raise warning '✗ I20 trava do último administrador: sqlstate %, outro admin sem o 2º (esperado false) %, com o 2º (esperado true) %',
+      coalesce(v_err, 'nenhum'), v_tem, v_tinha;
   end if;
 
   -- ---------------------------------------------------------------- I21 as senhas por empresa
@@ -356,62 +360,61 @@ begin
   end if;
 
   -- ---------------------------------------------------------------- I22 a troca de e-mail
+  -- F69B: não há dev de empresa — o cargo dev é ser a plataforma. O admin de B (mesmo o de uma conta só de B) recebe 42501;
+  -- a plataforma confere, inclusive a conta que também é de A; o domínio é o de B; o e-mail é livre
   perform set_config('request.jwt.claims', json_build_object('sub', k_dev_b, 'role', 'authenticated')::text, true);
   v_err := null;
-  begin perform public.conferir_troca_de_email(v_emp_b, k_misto, 'f69.misto.novo@empresa-b.test'); exception when others then v_err := sqlstate; end;
+  begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo2@empresa-b.test'); exception when others then v_err := sqlstate; end;
   if v_err = '42501' then
+    perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
     v_err := null;
-    begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo@wap.ind.br'); exception when others then v_err := sqlstate; end;
-    if v_err = '22023' then
-      v_err := null;
-      begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.admin.b@empresa-b.test'); exception when others then v_err := sqlstate; end;
-      if v_err = '23505' then
-        v_err := null;
-        begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo@empresa-b.test'); exception when others then v_err := sqlstate; end;
-        perform set_config('request.jwt.claims', json_build_object('sub', k_admin_b, 'role', 'authenticated')::text, true);
-        begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo2@empresa-b.test'); v_err := coalesce(v_err, '') || 'admin-passou'; exception when others then null; end;
-        perform set_config('request.jwt.claims', json_build_object('sub', k_plataforma, 'role', 'authenticated')::text, true);
-        begin perform public.conferir_troca_de_email(v_emp_b, k_misto, 'f69.misto.novo@empresa-b.test'); exception when others then v_err := coalesce(v_err, '') || 'plataforma-' || sqlstate; end;
-        if v_err is null then
-          v_ok := v_ok + 1; raise notice '✓ I22 a troca de e-mail: só o dev da empresa; conta de outra empresa só a plataforma; o domínio de B; o e-mail livre';
-        else
-          v_falhas := v_falhas + 1; raise warning '✗ I22 a troca de e-mail: %', v_err;
-        end if;
-      else
-        v_falhas := v_falhas + 1; raise warning '✗ I22 a troca para um e-mail já usado não foi recusada (sqlstate %)', coalesce(v_err, 'nenhum');
-      end if;
+    begin perform public.conferir_troca_de_email(v_emp_b, k_misto, 'f69.misto.novo@empresa-b.test'); exception when others then v_err := 'plataforma-' || sqlstate; end;
+    if v_err is null then
+      begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo@wap.ind.br'); v_err := 'dominio-passou';
+      exception when others then if sqlstate <> '22023' then v_err := 'dominio-' || sqlstate; end if; end;
+    end if;
+    if v_err is null then
+      begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.admin.b@empresa-b.test'); v_err := 'usado-passou';
+      exception when others then if sqlstate <> '23505' then v_err := 'usado-' || sqlstate; end if; end;
+    end if;
+    if v_err is null then
+      begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.novo@empresa-b.test'); exception when others then v_err := 'livre-' || sqlstate; end;
+    end if;
+    if v_err is null then
+      v_ok := v_ok + 1; raise notice '✓ I22 a troca de e-mail: só a plataforma (o admin de B leva 42501); a conta de outra empresa também; o domínio de B; o e-mail livre';
     else
-      v_falhas := v_falhas + 1; raise warning '✗ I22 a troca para um domínio que B não aceita passou (sqlstate %)', coalesce(v_err, 'nenhum');
+      v_falhas := v_falhas + 1; raise warning '✗ I22 a troca de e-mail pela plataforma: %', v_err;
     end if;
   else
-    v_falhas := v_falhas + 1; raise warning '✗ I22 o dev de B trocou o e-mail de uma conta que também é de A (sqlstate %)', coalesce(v_err, 'nenhum');
+    v_falhas := v_falhas + 1; raise warning '✗ I22 o admin de B conferiu a troca de e-mail (sqlstate %)', coalesce(v_err, 'nenhum');
   end if;
 
   perform set_config('request.jwt.claims', json_build_object('sub', k_dev_a, 'role', 'authenticated')::text, true);
   v_err := null;
   begin perform public.conferir_troca_de_email(v_emp_b, k_so_b, 'f69.so.b.outro@empresa-b.test'); exception when others then v_err := sqlstate; end;
   if v_err = '42501' then
-    v_ok := v_ok + 1; raise notice '✓ I22b o dev só de A não confere a troca de e-mail de um membro de B (42501)';
+    v_ok := v_ok + 1; raise notice '✓ I22b o admin só de A não confere a troca de e-mail de um membro de B (42501)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ I22b o dev de A conferiu a troca de e-mail em B (sqlstate %)', coalesce(v_err, 'nenhum');
+    v_falhas := v_falhas + 1; raise warning '✗ I22b o admin de A conferiu a troca de e-mail em B (sqlstate %)', coalesce(v_err, 'nenhum');
   end if;
 
   -- ---------------------------------------------------------------- I23 a leitura de perfis por colega
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin_b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  select count(*) filter (where p.id in (k_admin_a, k_dev_a, k_so_a2, k_plataforma)),
-         count(*) filter (where p.id in (k_admin_b, k_b_inativo, k_dev_b, k_so_b, k_misto, k_orfa, k_so_a, k_inativa, k_plat_b))
-    into v_n, v_m from public.profiles p;
+  select count(*) filter (where p.id in (k_admin_a, k_dev_a, k_so_a2)),
+         count(*) filter (where p.id in (k_admin_b, k_b_inativo, k_dev_b, k_so_b, k_misto, k_orfa, k_so_a, k_inativa)),
+         count(*) filter (where p.id in (k_plataforma, k_plat_b))
+    into v_n, v_m, v_p from public.profiles p;
   perform set_config('role', 'none', true);
-  if v_n = 0 and v_m = 9 then
-    v_ok := v_ok + 1; raise notice '✓ I23 quem é só de B não lê perfis de quem é só de A; lê os 9 colegas de B, o desativado e o próprio inclusive';
+  if v_n = 0 and v_m = 8 and v_p = 2 then
+    v_ok := v_ok + 1; raise notice '✓ I23 quem é só de B não lê perfis de quem é só de A; lê os 8 colegas de B (o desativado e o próprio inclusive) e os 2 perfis da plataforma (o ramo 3: o suporte é legível a todo membro ativo)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ I23 a leitura de perfis de quem é só de B: % de A, % de B (esperado 0 e 9)', v_n, v_m;
+    v_falhas := v_falhas + 1; raise warning '✗ I23 a leitura de perfis de quem é só de B: % de A, % de B, % da plataforma (esperado 0, 8 e 2)', v_n, v_m, v_p;
   end if;
   -- quem não é membro ativo de nada não lê nada (nem o próprio perfil)
   perform set_config('request.jwt.claims', json_build_object('sub', k_b_inativo, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  select count(*) into v_n from public.profiles p where p.id in (k_admin_a, k_admin_b, k_b_inativo, k_misto);
+  select count(*) into v_n from public.profiles p where p.id in (k_admin_a, k_admin_b, k_b_inativo, k_misto, k_plataforma);
   perform set_config('role', 'none', true);
   if v_n = 0 then
     v_ok := v_ok + 1; raise notice '✓ I23b quem não é membro ativo de empresa nenhuma não lê perfil nenhum';

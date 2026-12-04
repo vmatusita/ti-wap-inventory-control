@@ -51,6 +51,19 @@
 -- ainda gravam `profiles.papel/ativo` são
 -- exceções NOMEADAS da varredura (`-- F62/cargo-congelado: <rótulo>`).
 --
+-- F69B (04/12/2026) — O DEV É A PLATAFORMA, NÃO UM MEMBRO. As duas contas "dev" deste roteiro (`k_dev`, `k_dev2`) são
+-- contas do SUPORTE DO SISTEMA: linha em `plataforma_admins` (`pg_temp.plantar_plataforma`, em conta NOVA) e NENHUMA
+-- membership. Desde a 0230 o CHECK `membros_sem_cargo_dev` recusa `plantar_cargo(x, 'dev')`. O que mudou de sentido:
+--   · 1a–1h, 3c, 3d: a plataforma opera como dev (o piso `papel_atual()` e os conjuntos da 0225), sem membership
+--   · 2 (admin e service role): a conta de plataforma é intocável pela `plataforma_admins` (RPC: 42501 "suporte do
+--     sistema"; `profiles_guarda_dev` pela linha da plataforma); a rede de `membros` agora recusa membership para a
+--     plataforma (2i-membros), o cargo dev (2h-membros, 2h-check, 2j-ter) e o gatilho simétrico (2j-quater)
+--   · 3a/3b: CONCEDER dev e GERIR uma conta de plataforma por RPC são RECUSADOS (42501) — nem a plataforma os faz
+--   · 5d: a plataforma NÃO conta na trava do último administrador (decisão 01/12-5: cada empresa mantém um admin seu)
+--   · 7e/7f/7g: `existe_outro_admin_ativo(uuid, uuid)` SEM default; escopo NULL → false (falha fechada, declarado no
+--     PLAN-F69B §5 antes da migration 0227)
+--   · 8b/8c: a proteção vale para a conta de plataforma SEM a coluna congelada em dev e SEM membership
+--
 -- Ao final, uma linha em `_cargo_dev_resumo` com os contadores — é assim que se lê o
 -- resultado pelo MCP, que engole NOTICE/WARNING.
 -- =============================================================
@@ -130,9 +143,12 @@ declare
   v_falhas    int  := 0;
   v_msgs      text := '';
   v_n         int;
+  v_n2        int;
   v_papel     text;
   v_txt       text;
   v_bool      boolean;
+  v_bool_vazia boolean;
+  v_emp_5d    uuid;
   -- F48 — as duas metades do "o delete mirou o ALVO" do cenário 3d.
   v_sessoes_alvo  bigint;
   v_sessoes_outro bigint;
@@ -177,14 +193,12 @@ begin
   perform pg_temp.plantar_cargo(k_vitima,   'operador');
   insert into public.operador_filiais (usuario_id, filial_id) values (k_operador, v_f1);
 
-  -- ⚠ Plantar um DEV já exige o caminho oficial: `membros_guarda_dev` (0153), espelho de
-  -- `profiles_guarda_dev` (0073), recusa a concessão do cargo mesmo para o postgres — o
-  -- ajudante abre a janela, e a 2h-membros é a prova de que a rede está armada.
-  perform pg_temp.plantar_cargo(k_dev,  'dev');
-  perform pg_temp.plantar_cargo(k_dev2, 'dev');
-  -- `k_dev2` é como os devs de HOJE: a cópia da F62 os levou para `membros`, mas a coluna
-  -- congelada de `profiles` também diz 'dev' — é o estado que a 2i-legado mede. (`k_dev` fica
-  -- como um dev promovido DEPOIS da F62: só a membership diz 'dev'.)
+  -- F69B: o "dev" é a PLATAFORMA — linha em plataforma_admins, sem membership (o CHECK membros_sem_cargo_dev da 0230
+  -- recusa o cargo dev em membros, e o gatilho da plataforma recusa quem já é membro: contas NOVAS, só com o perfil).
+  perform pg_temp.plantar_plataforma(k_dev);
+  perform pg_temp.plantar_plataforma(k_dev2);
+  -- `k_dev2` ainda tem a coluna congelada de `profiles` dizendo 'dev' (como as contas de antes da F62) — é o estado que
+  -- a 2i-legado mede. `k_dev` fica só com a linha em plataforma_admins: nada mais o identifica como dev (a 2i/8b/8c).
   -- (com a marca `estoque.cargo_congelado`: desde a 0158, a guarda de profiles recusa
   -- gravar a coluna congelada pela janela sem ela — a 8d prova)
   perform set_config('estoque.gestao_usuarios', 'on', true);
@@ -238,6 +252,16 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1z; ';
     raise warning '✗ 1z papel=% e_dev=% e_admin=% pode_escrever=%',
       v_papel, public.e_dev_na(public.empresa_legada()), public.e_admin(), public.pode_escrever();
+  end if;
+
+  -- 1z-bis. F69B: o cargo veio do PISO da plataforma, não de membership — as duas contas não têm nenhuma, e a
+  --         plataforma é reconhecida (sem isto, o 1z poderia estar verde por uma membership esquecida na fixture).
+  --         (a contagem de memberships é feita como postgres, logo depois do `reset role` desta seção)
+  if public.e_plataforma() then
+    v_ok := v_ok + 1; raise notice '✓ 1z-bis e_plataforma() = true para a conta dev (o cargo vem do piso da plataforma)';
+  else
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '1z-bis; ';
+    raise warning '✗ 1z-bis e_plataforma() = false para a conta dev';
   end if;
 
   -- 1a. catálogo de admin (policy e_admin) — o ganho da redefinição
@@ -340,6 +364,15 @@ begin
 
   reset role;
 
+  -- 1z-ter. F69B: como postgres (sem RLS), nenhuma das duas contas dev tem membership — nem a legada.
+  select count(*) into v_n from public.membros where profile_id in (k_dev, k_dev2);
+  if v_n = 0 then
+    v_ok := v_ok + 1; raise notice '✓ 1z-ter as duas contas dev (plataforma) não têm membership em empresa nenhuma';
+  else
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '1z-ter; ';
+    raise warning '✗ 1z-ter a plataforma tem % membership(s) (esperado 0)', v_n;
+  end if;
+
   -- =========================================================================
   -- 2 — O DEV É INTOCÁVEL POR QUEM ESTÁ ABAIXO
   -- =========================================================================
@@ -353,7 +386,12 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '2a_ADMIN_PROMOVEU_DEV; ';
     raise warning '✗ 2a ADMIN CONCEDEU o cargo dev (deveria ser recusado)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2a admin recusado ao conceder dev (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 2a admin recusado ao conceder dev (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2a_ERRO_ERRADO; ';
+      raise warning '✗ 2a recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 2b. admin NÃO rebaixa um dev
@@ -362,7 +400,12 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '2b_ADMIN_REBAIXOU_DEV; ';
     raise warning '✗ 2b ADMIN REBAIXOU um dev (deveria ser recusado)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2b admin recusado ao rebaixar dev (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 2b admin recusado ao rebaixar dev (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2b_ERRO_ERRADO; ';
+      raise warning '✗ 2b recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 2c. admin NÃO desativa um dev
@@ -371,7 +414,12 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '2c_ADMIN_DESATIVOU_DEV; ';
     raise warning '✗ 2c ADMIN DESATIVOU um dev (deveria ser recusado)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2c admin recusado ao desativar dev (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 2c admin recusado ao desativar dev (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2c_ERRO_ERRADO; ';
+      raise warning '✗ 2c recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 2d. admin NÃO apaga um dev
@@ -380,7 +428,12 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '2d_ADMIN_APAGOU_DEV; ';
     raise warning '✗ 2d ADMIN APAGOU um dev (deveria ser recusado)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2d admin recusado ao apagar dev (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 2d admin recusado ao apagar dev (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2d_ERRO_ERRADO; ';
+      raise warning '✗ 2d recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 2e. admin NÃO mexe nos vínculos de um dev
@@ -389,7 +442,12 @@ begin
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '2e_ADMIN_MEXEU_VINCULO_DEV; ';
     raise warning '✗ 2e ADMIN alterou os vínculos de um dev (deveria ser recusado)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2e admin recusado ao mexer em vínculo de dev (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 2e admin recusado ao mexer em vínculo de dev (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2e_ERRO_ERRADO; ';
+      raise warning '✗ 2e recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 2f. admin NÃO encerra sessões (nem de um dev, nem de ninguém — a ação é privativa do dev)
@@ -517,30 +575,72 @@ begin
     end if;
   end;
 
+  -- 2h-check. F69B: por trás do gatilho, o CHECK `membros_sem_cargo_dev` (0230): mesmo com a janela de gestão aberta
+  --           (o gatilho deixa passar o caminho oficial), o cargo dev não grava em membros (23514).
   begin
-    update public.membros set papel = 'operador'
-     where profile_id = k_dev and empresa_id = public.empresa_legada();
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-membros_REBAIXOU_DEV; ';
-    raise warning '✗ 2i-membros SERVICE ROLE rebaixou um dev por UPDATE direto em membros';
+    perform set_config('estoque.gestao_usuarios', 'on', true);
+    update public.membros set papel = 'dev'
+     where profile_id = k_admin and empresa_id = public.empresa_legada();
+    perform set_config('estoque.gestao_usuarios', 'off', true);
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2h-check_GRAVOU_DEV; ';
+    raise warning '✗ 2h-check o cargo dev gravou em membros pela janela de gestão (o CHECK não segurou)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2i-membros service role recusado ao rebaixar dev em membros (%)', sqlstate;
+    perform set_config('estoque.gestao_usuarios', 'off', true);
+    if sqlstate = '23514' then
+      v_ok := v_ok + 1; raise notice '✓ 2h-check o CHECK membros_sem_cargo_dev recusa o cargo dev mesmo pela janela (23514)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2h-check_ERRO_ERRADO; ';
+      raise warning '✗ 2h-check recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
+  -- 2i-membros. F69B: a conta da PLATAFORMA não pode virar membro — nem pelo service role, nem pela janela (era: o
+  --             rebaixamento da membership dev; a plataforma não tem mais membership para rebaixar).
   begin
-    update public.membros set ativo = false
-     where profile_id = k_dev and empresa_id = public.empresa_legada();
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-bis-membros_DESATIVOU_DEV; ';
-    raise warning '✗ 2i-bis-membros SERVICE ROLE desativou um dev por UPDATE direto em membros';
+    insert into public.membros (empresa_id, profile_id, papel) values (public.empresa_legada(), k_dev, 'operador');
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-membros_PLATAFORMA_VIROU_MEMBRO; ';
+    raise warning '✗ 2i-membros SERVICE ROLE criou membership para a conta da plataforma';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2i-bis-membros service role recusado ao desativar dev em membros (%)', sqlstate;
+    if sqlstate = '42501' and sqlerrm like '%suporte do sistema%' then
+      v_ok := v_ok + 1; raise notice '✓ 2i-membros service role recusado ao dar membership à plataforma (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-membros_ERRO_ERRADO; ';
+      raise warning '✗ 2i-membros recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
+  -- 2i-bis-membros. A MESMA recusa com a janela de gestão aberta (o caminho oficial das RPCs): o gatilho da 0230 recusa
+  --                 a plataforma ANTES de olhar a janela (era: a desativação da membership dev).
   begin
-    delete from public.membros where profile_id = k_dev;
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-membros_APAGOU_DEV; ';
-    raise warning '✗ 2j-membros SERVICE ROLE apagou a membership de um dev';
+    perform set_config('estoque.gestao_usuarios', 'on', true);
+    insert into public.membros (empresa_id, profile_id, papel, ativo) values (public.empresa_legada(), k_dev2, 'admin', true);
+    perform set_config('estoque.gestao_usuarios', 'off', true);
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-bis-membros_JANELA_PASSOU; ';
+    raise warning '✗ 2i-bis-membros a janela de gestão deixou criar membership para a plataforma';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 2j-membros service role recusado ao apagar a membership de um dev (%)', sqlstate;
+    perform set_config('estoque.gestao_usuarios', 'off', true);
+    if sqlstate = '42501' and sqlerrm like '%suporte do sistema%' then
+      v_ok := v_ok + 1; raise notice '✓ 2i-bis-membros mesmo com a janela de gestão, a plataforma não vira membro (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2i-bis-membros_ERRO_ERRADO; ';
+      raise warning '✗ 2i-bis-membros recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
+  end;
+
+  -- 2j-membros. Sem membership não há o que apagar: o DELETE direto não alcança linha da plataforma (era: a recusa de
+  --             apagar a membership de um dev) — e as tentativas acima não deixaram nenhuma.
+  begin
+    delete from public.membros where profile_id in (k_dev, k_dev2);
+    get diagnostics v_n = row_count;
+    if v_n = 0 then
+      v_ok := v_ok + 1; raise notice '✓ 2j-membros a plataforma não tem membership: o DELETE direto não alcança linha nenhuma';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-membros_HAVIA_MEMBERSHIP; ';
+      raise warning '✗ 2j-membros o DELETE alcançou % membership(s) da plataforma (esperado 0)', v_n;
+    end if;
+  exception when others then
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-membros; ';
+    raise warning '✗ 2j-membros o DELETE de membros levantou (%) %', sqlstate, sqlerrm;
   end;
 
   -- 2j-ter: nascer JÁ dev (numa empresa fictícia B — a legada já tem a membership) e
@@ -559,13 +659,19 @@ begin
       v_ok := v_ok + 1; raise notice '✓ 2j-ter service role recusado ao inserir membership já dev (%)', sqlstate;
     end;
 
+    -- 2j-quater. F69B: o gatilho SIMÉTRICO (plataforma_admins_fora_de_membros, 0230) — tornar plataforma quem já é
+    --            membro é recusado (era: mover a membership dev para outra empresa).
     begin
-      update public.membros set empresa_id = v_empresa_b
-       where profile_id = k_dev and empresa_id = public.empresa_legada();
-      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-quater_MOVEU_DEV; ';
-      raise warning '✗ 2j-quater SERVICE ROLE moveu a membership de um dev para outra empresa';
+      insert into public.plataforma_admins (profile_id) values (k_consulta);
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-quater_MEMBRO_VIROU_PLATAFORMA; ';
+      raise warning '✗ 2j-quater SERVICE ROLE tornou plataforma uma conta que é membro de empresa';
     exception when others then
-      v_ok := v_ok + 1; raise notice '✓ 2j-quater service role recusado ao mover a membership de um dev (%)', sqlstate;
+      if sqlstate = '42501' and sqlerrm like '%é membro de uma empresa%' then
+        v_ok := v_ok + 1; raise notice '✓ 2j-quater service role recusado ao tornar plataforma quem é membro (42501)';
+      else
+        v_falhas := v_falhas + 1; v_msgs := v_msgs || '2j-quater_ERRO_ERRADO; ';
+        raise warning '✗ 2j-quater recusado por outro motivo (%) %', sqlstate, sqlerrm;
+      end if;
     end;
 
     -- PAR POSITIVO: a rede de membros não trava membership COMUM (senão travaria a tabela).
@@ -581,21 +687,35 @@ begin
     end;
   end;
 
-  -- 5d. A trava do ÚLTIMO administrador conta o dev junto: com dois devs e um admin no banco,
-  -- `existe_outro_admin_ativo()` tem de enxergar os devs. Se ela ignorasse o cargo novo, um
-  -- sistema cujo único acesso administrativo fosse um dev se acharia sem administrador nenhum.
+  -- 5d. F69B: A PLATAFORMA NÃO CONTA na trava do ÚLTIMO administrador (decisão 01/12-5: cada empresa mantém um
+  -- administrador próprio). Com duas contas de plataforma ativas e um só admin (k_admin) na empresa legada,
+  -- `existe_outro_admin_ativo(k_admin, legada)` tem de dar FALSE — se contasse a plataforma, daria true e a empresa
+  -- poderia ficar sem administrador seu (era: "conta os devs", asserção que esta INVERTE).
   --
   -- ⚠ ELA RODA AQUI, COMO POSTGRES, e não junto das outras autoproteções da seção 5: a
   -- migration 0078 revogou o EXECUTE de `authenticated` nesta função (ela só é chamada de
   -- DENTRO das RPCs de gestão, que são definer e executam como o dono). Chamá-la com papel
   -- simulado daria "permission denied" — que não é o que esta asserção quer medir. O estado
   -- das fixtures neste ponto é o mesmo da seção 5.
-  select public.existe_outro_admin_ativo(k_admin) into v_bool;
-  if v_bool then
-    v_ok := v_ok + 1; raise notice '✓ 5d existe_outro_admin_ativo() conta os devs (nível administrador)';
+  -- O esperado vem do banco: há OUTRO admin ativo de perfil vivo na legada? (num banco novo, não; num povoado, pode
+  -- haver). O que a asserção separa é a plataforma: ela é contada por plataforma_admins, nunca por membership.
+  select count(*) into v_n
+    from public.membros m join public.profiles p on p.id = m.profile_id
+   where m.empresa_id = public.empresa_legada() and m.papel = 'admin' and m.ativo
+     and p.excluido_em is null and m.profile_id <> k_admin;
+  select count(*) into v_n2
+    from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id
+   where pa.profile_id in (k_dev, k_dev2) and p.excluido_em is null;
+  select public.existe_outro_admin_ativo(k_admin, public.empresa_legada()) into v_bool;
+  -- o controle que não depende do povoamento do banco: uma empresa SEM nenhum admin (criada aqui, desfeita no rollback) só
+  -- pode dar false — se a trava contasse a plataforma, daria true mesmo com o banco vazio de outros admins
+  insert into public.empresas (slug, nome) values ('f69b-cd-5d-sem-admin', 'Empresa sem admin (5d, F69B)') returning id into v_emp_5d;
+  v_bool_vazia := public.existe_outro_admin_ativo(k_admin, v_emp_5d);
+  if v_n2 = 2 and v_bool is not distinct from (v_n > 0) and v_bool_vazia is false then
+    v_ok := v_ok + 1; raise notice '✓ 5d existe_outro_admin_ativo() NÃO conta a plataforma (duas contas ativas, % outro(s) admin(s) da empresa → %)', v_n, v_bool;
   else
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '5d_DEV_NAO_CONTA; ';
-    raise warning '✗ 5d existe_outro_admin_ativo() ignorou os devs — a trava do último admin contaria errado';
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '5d_PLATAFORMA_CONTOU; ';
+    raise warning '✗ 5d a trava do último admin contou a plataforma: % contas de plataforma, % outro(s) admin(s), resposta % (empresa sem admin: %)', v_n2, v_n, v_bool, v_bool_vazia;
   end if;
 
   -- 5e. E as duas auxiliares NÃO estão mais expostas na API (0078). Medir aqui é barato e
@@ -620,36 +740,37 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
 
-  -- 3a. dev CONCEDE o cargo dev
+  -- 3a. F69B: nem a PLATAFORMA concede o cargo dev por RPC — o cargo Desenvolvedor é concedido só por migration
+  --     (era: "dev CONCEDE o cargo dev"). 42501 pela frase da decisão 5, e o cargo do alvo NÃO muda.
   begin
     perform public.definir_papel_usuario(public.empresa_legada(), k_operador, 'dev');
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '3a_CONCEDEU_DEV; ';
+    raise warning '✗ 3a a plataforma CONCEDEU o cargo dev por RPC (deveria ser recusado)';
+  exception when others then
     select m.papel::text into v_papel from public.membros m
      where m.profile_id = k_operador and m.empresa_id = public.empresa_legada();
-    if v_papel = 'dev' then
-      v_ok := v_ok + 1; raise notice '✓ 3a dev CONCEDE o cargo dev';
+    if sqlstate = '42501' and sqlerrm like '%O cargo Desenvolvedor não se concede a usuários de uma empresa.%'
+       and v_papel = 'operador' then
+      v_ok := v_ok + 1; raise notice '✓ 3a conceder o cargo dev por RPC é recusado (42501), o alvo continua operador';
     else
-      v_falhas := v_falhas + 1; v_msgs := v_msgs || '3a_NAO_GRAVOU; ';
-      raise warning '✗ 3a concessão não gravou: papel ficou %', v_papel;
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '3a; ';
+      raise warning '✗ 3a recusa errada ao conceder dev: (%) % — papel do alvo: %', sqlstate, sqlerrm, coalesce(v_papel, '<nulo>');
     end if;
-  exception when others then
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '3a; ';
-    raise warning '✗ 3a dev recusado ao conceder dev (%) %', sqlstate, sqlerrm;
   end;
 
-  -- 3b. dev REBAIXA outro dev (o que acabou de promover volta a operador)
+  -- 3b. F69B: a PLATAFORMA não gere a conta de outra plataforma por RPC — rebaixar o "outro dev" é recusado (42501, "suporte
+  --     do sistema"; era: "dev REBAIXA outro dev"). A conta continua sem membership e na plataforma.
   begin
-    perform public.definir_papel_usuario(public.empresa_legada(), k_operador, 'operador');
-    select m.papel::text into v_papel from public.membros m
-     where m.profile_id = k_operador and m.empresa_id = public.empresa_legada();
-    if v_papel = 'operador' then
-      v_ok := v_ok + 1; raise notice '✓ 3b dev REBAIXA outro dev';
-    else
-      v_falhas := v_falhas + 1; v_msgs := v_msgs || '3b_NAO_GRAVOU; ';
-      raise warning '✗ 3b rebaixamento não gravou: papel ficou %', v_papel;
-    end if;
+    perform public.definir_papel_usuario(public.empresa_legada(), k_dev2, 'operador');
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '3b_REBAIXOU_DEV; ';
+    raise warning '✗ 3b a plataforma REBAIXOU outra conta de plataforma por RPC (deveria ser recusado)';
   exception when others then
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '3b; ';
-    raise warning '✗ 3b dev recusado ao rebaixar outro dev (%) %', sqlstate, sqlerrm;
+    if sqlstate = '42501' and sqlerrm like '%suporte do sistema%' then
+      v_ok := v_ok + 1; raise notice '✓ 3b rebaixar/gerir outra conta de plataforma por RPC é recusado (42501)';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '3b; ';
+      raise warning '✗ 3b recusa errada ao rebaixar a outra conta de plataforma: (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 3c. dev DESATIVA um não-dev
@@ -973,39 +1094,48 @@ begin
   end if;
   reset role;
 
-  -- 8b. O DEV PROMOVIDO DEPOIS DA F62 CONTINUA PROTEGIDO. O dev promove `k_alvo` (hoje
-  --     operador, desde a 2g-bis) a dev — pela RPC, que grava só a membership; a coluna
-  --     congelada dele fica no default. Um administrador tenta desativá-lo: recusado, porque
-  --     `exigir_gestao_de` lê o cargo do alvo em `membros`. Se ele voltasse a ler
-  --     `profiles.papel`, o admin passaria.
+  -- 8b. F69B: A CONTA DE PLATAFORMA SEM A COLUNA CONGELADA EM DEV E SEM MEMBERSHIP CONTINUA PROTEGIDA (era: o dev
+  --     promovido depois da F62, que só a membership identificava; agora só a linha em `plataforma_admins` identifica
+  --     `k_dev`). Pré-condição medida: a coluna congelada dele NÃO diz 'dev'. Um administrador tenta desativá-lo pela RPC:
+  --     recusado (42501, "suporte do sistema") — se a guarda voltasse a ler a coluna congelada ou a membership, o admin
+  --     passaria, e o Postgres diria "Usuário não encontrado." (P0002), não o 42501 da plataforma.
+  select p.papel::text into v_txt from public.profiles p where p.id = k_dev;  -- F62/cargo-congelado: 8b-fixture
+  if v_txt is distinct from 'dev' then
+    v_ok := v_ok + 1; raise notice '✓ 8b-fixture a conta de plataforma k_dev não tem a coluna congelada em dev (papel=%): só plataforma_admins a identifica', v_txt;
+  else
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8b-fixture; ';
+    raise warning '✗ 8b-fixture a coluna congelada de k_dev já diz dev — 8b/8c não provariam a guarda por plataforma_admins';
+  end if;
   set local role authenticated;
-  perform set_config('request.jwt.claims',
-    json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
-  begin
-    perform public.definir_papel_usuario(public.empresa_legada(), k_alvo, 'dev');
-  exception when others then
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8b_FIXTURE; ';
-    raise warning '✗ 8b o dev não conseguiu promover o alvo (%) %', sqlstate, sqlerrm;
-  end;
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_admin, 'role', 'authenticated')::text, true);
   begin
-    perform public.definir_status_usuario(public.empresa_legada(), k_alvo, false);
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8b_ADMIN_DESATIVOU_DEV_NOVO; ';
-    raise warning '✗ 8b ADMIN desativou um dev promovido depois da F62 (a guarda leu o cargo congelado)';
+    perform public.definir_status_usuario(public.empresa_legada(), k_dev, false);
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8b_ADMIN_DESATIVOU_PLATAFORMA; ';
+    raise warning '✗ 8b ADMIN desativou uma conta de plataforma (a guarda não a reconheceu por plataforma_admins)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 8b admin recusado ao desativar um dev promovido depois da F62 (%)', sqlstate;
+    if sqlstate = '42501' and sqlerrm like '%suporte do sistema%' then
+      v_ok := v_ok + 1; raise notice '✓ 8b admin recusado (42501) ao desativar uma conta de plataforma identificada só por plataforma_admins';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '8b_ERRO_ERRADO; ';
+      raise warning '✗ 8b recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
   reset role;
 
-  -- 8c. E A GUARDA DE `profiles` TAMBÉM O RECONHECE: arquivar a conta dele por fora (o
-  --     `excluido_em`, que continua em profiles) é recusado mesmo para o service role.
+  -- 8c. E A GUARDA DE `profiles` TAMBÉM A RECONHECE: arquivar a conta dela por fora (o `excluido_em`, que continua em
+  --     profiles) é recusado mesmo para o service role — pela linha em plataforma_admins (0228), não pela coluna.
   begin
-    update public.profiles set excluido_em = now() where id = k_alvo;
-    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8c_ARQUIVOU_DEV_NOVO; ';
-    raise warning '✗ 8c SERVICE ROLE arquivou um dev promovido depois da F62 (a guarda de profiles só olhou a coluna congelada)';
+    update public.profiles set excluido_em = now() where id = k_dev;
+    v_falhas := v_falhas + 1; v_msgs := v_msgs || '8c_ARQUIVOU_PLATAFORMA; ';
+    raise warning '✗ 8c SERVICE ROLE arquivou uma conta de plataforma (a guarda de profiles só olhou a coluna congelada e a membership)';
   exception when others then
-    v_ok := v_ok + 1; raise notice '✓ 8c service role recusado ao arquivar um dev promovido depois da F62 (%)', sqlstate;
+    if sqlstate = '42501' then
+      v_ok := v_ok + 1; raise notice '✓ 8c service role recusado (42501) ao arquivar uma conta de plataforma sem coluna dev e sem membership';
+    else
+      v_falhas := v_falhas + 1; v_msgs := v_msgs || '8c_ERRO_ERRADO; ';
+      raise warning '✗ 8c recusado por outro motivo (%) %', sqlstate, sqlerrm;
+    end if;
   end;
 
   -- 8d. A RPC ANTIGA EM VOO NO APPLY DA 0158 NÃO GRAVA EM SILÊNCIO. Ela abre a janela de
@@ -1147,11 +1277,18 @@ begin
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.proname = 'existe_outro_admin_ativo'
      limit 1;
-    if v_qtde = 1 and v_nargs = 2 then
-      v_ok := v_ok + 1; raise notice '✓ 7g existe_outro_admin_ativo é UMA função só, com 2 argumentos (%)', v_args;
+    -- F69B (0227): a função segue UMA só, de 2 argumentos, e agora SEM default no escopo — a chamada de 1 argumento
+    -- deixou de existir (as três RPCs de conta passam sempre a empresa).
+    select pg_get_function_arguments(p.oid)
+      into v_txt
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'existe_outro_admin_ativo'
+     limit 1;
+    if v_qtde = 1 and v_nargs = 2 and v_txt not ilike '%default%' then
+      v_ok := v_ok + 1; raise notice '✓ 7g existe_outro_admin_ativo é UMA função só, com 2 argumentos e SEM default (%)', v_txt;
     else
       v_falhas := v_falhas + 1; v_msgs := v_msgs || '7g_OVERLOAD; ';
-      raise warning '✗ 7g existe_outro_admin_ativo: % função(ões) no catálogo, aridade=% (args=%) — esperado 1 função com 2 argumentos (a de 1 argumento não pode ter sobrado, senão as três chamadas de 1 argumento das RPCs levantariam 42725)', v_qtde, v_nargs, v_args;
+      raise warning '✗ 7g existe_outro_admin_ativo: % função(ões) no catálogo, aridade=% (args=%) — esperado 1 função com 2 argumentos e sem DEFAULT (a empresa é obrigatória)', v_qtde, v_nargs, v_txt;
     end if;
 
     -- 7a. mesmo_escopo_de_gestao EXISTE e devolve TRUE para um alvo real — o par positivo
@@ -1186,20 +1323,25 @@ begin
       raise warning '✗ 7b has_function_privilege(mesmo_escopo_de_gestao) levantou (%) %', sqlstate, sqlerrm;
     end;
 
-    -- 7e. EQUIVALÊNCIA: existe_outro_admin_ativo(alvo) [1 argumento, usa o DEFAULT] e
-    -- existe_outro_admin_ativo(alvo, null) [2 argumentos, escopo EXPLÍCITO null] têm de
-    -- devolver o MESMO valor — é o que prova que as três chamadas de 1 argumento que já
-    -- vivem dentro de definir_papel_usuario/definir_status_usuario/apagar_usuario (0074)
-    -- continuam corretas depois do DROP+CREATE da 0132, sem precisar recriar as três RPCs.
+    -- 7e. F69B: SEM DEFAULT — a chamada de 1 argumento NÃO EXISTE mais (era: a equivalência entre 1 e 2 argumentos, que
+    -- dependia do DEFAULT NULL; o contrato mudou na 0227: o escopo é obrigatório). Prova pela aridade e pelo
+    -- catálogo: nenhum parâmetro com default (pronargdefaults = 0) e a chamada com 1 argumento dá 42883.
     begin
-      select public.existe_outro_admin_ativo(k_admin)       into v_result_1;
-      select public.existe_outro_admin_ativo(k_admin, null) into v_result_2;
-      if v_result_1 = v_result_2 then
-        v_ok := v_ok + 1; raise notice '✓ 7e existe_outro_admin_ativo(alvo) = existe_outro_admin_ativo(alvo, null) = %', v_result_1;
-      else
-        v_falhas := v_falhas + 1; v_msgs := v_msgs || '7e_DIVERGIU; ';
-        raise warning '✗ 7e existe_outro_admin_ativo diverge entre 1 e 2 argumentos: % vs %', v_result_1, v_result_2;
-      end if;
+      select p.pronargdefaults into v_n2
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = 'existe_outro_admin_ativo';
+      begin
+        execute format('select public.existe_outro_admin_ativo(%L::uuid)', k_admin) into v_result_1;
+        v_falhas := v_falhas + 1; v_msgs := v_msgs || '7e_CHAMADA_DE_1_ARG_EXISTE; ';
+        raise warning '✗ 7e existe_outro_admin_ativo(alvo) com 1 argumento ainda executa (devolveu %)', v_result_1;
+      exception when undefined_function then
+        if v_n2 = 0 then
+          v_ok := v_ok + 1; raise notice '✓ 7e existe_outro_admin_ativo não tem default: a chamada de 1 argumento dá 42883 (pronargdefaults = 0)';
+        else
+          v_falhas := v_falhas + 1; v_msgs := v_msgs || '7e_DEFAULT; ';
+          raise warning '✗ 7e a função tem % parâmetro(s) com default', v_n2;
+        end if;
+      end;
     exception when others then
       v_falhas := v_falhas + 1; v_msgs := v_msgs || '7e; ';
       raise warning '✗ 7e existe_outro_admin_ativo levantou (%) %', sqlstate, sqlerrm;
@@ -1254,7 +1396,7 @@ begin
       from public.membros m
       join public.profiles p on p.id = m.profile_id
      where m.empresa_id = public.empresa_legada()
-       and m.papel in ('dev', 'admin') and m.ativo and p.excluido_em is null;
+       and m.papel = 'admin' and m.ativo and p.excluido_em is null;
 
     perform set_config('estoque.gestao_usuarios', 'on', true);
     update public.membros set ativo = false
@@ -1273,7 +1415,7 @@ begin
     -- 7h. Com UM SÓ administrador ativo no banco (k_admin_a), a trava do último admin
     -- CONTINUA travando: existe_outro_admin_ativo() tem de devolver false.
     begin
-      select public.existe_outro_admin_ativo(k_admin_a) into v_bool;
+      select public.existe_outro_admin_ativo(k_admin_a, public.empresa_legada()) into v_bool;
       if v_bool = false then
         v_ok := v_ok + 1; raise notice '✓ 7h existe_outro_admin_ativo(único admin ativo) = false — a trava do último administrador continua travando';
       else
@@ -1296,7 +1438,7 @@ begin
 
     -- 7i. PAR POSITIVO de 7h: com um SEGUNDO admin ativo (k_admin_b), a trava ACEITA.
     begin
-      select public.existe_outro_admin_ativo(k_admin_a) into v_bool;
+      select public.existe_outro_admin_ativo(k_admin_a, public.empresa_legada()) into v_bool;
       if v_bool = true then
         v_ok := v_ok + 1; raise notice '✓ 7i existe_outro_admin_ativo(k_admin_a) = true agora que k_admin_b existe — a trava ACEITA quando há outro';
       else
@@ -1308,19 +1450,17 @@ begin
       raise warning '✗ 7i existe_outro_admin_ativo() levantou (%) %', sqlstate, sqlerrm;
     end;
 
-    -- 7f. ESCOPO NULO NÃO RECUSA TUDO: com os DOIS admins fictícios de 7h/7i no ar, o
-    -- p_escopo EXPLÍCITO null tem de continuar TRUE. Se a guarda estivesse escrita como
-    -- `and coluna = p_escopo` (igualdade crua, em vez da disjunção `p_escopo is null or
-    -- true`), a comparação viraria NULL, o `exists` devolveria false, e ESTA asserção é
-    -- quem denunciaria — silenciosamente, a trava do último administrador passaria a
-    -- recusar TODO rebaixamento/desativação, mesmo havendo outro admin de sobra.
+    -- 7f. F69B (INVERTIDA — declarada no PLAN-F69B §5 ANTES da migration 0227): ESCOPO NULO → FALSE. Com os DOIS admins
+    -- fictícios de 7h/7i no ar (a empresa legada TEM outro admin), o p_escopo EXPLÍCITO null devolve FALSE: sem empresa a
+    -- trava do último administrador recusa (falha fechada) — nunca "true porque há admin em algum lugar" (era: true, o
+    -- escopo nulo não recusava tudo). O par positivo é a 7i, que prova que com a empresa dita a trava aceita.
     begin
       select public.existe_outro_admin_ativo(k_admin_a, null) into v_bool;
-      if v_bool = true then
-        v_ok := v_ok + 1; raise notice '✓ 7f existe_outro_admin_ativo(alvo, escopo=>null) = true — escopo nulo não recusa tudo';
+      if v_bool is not distinct from false then
+        v_ok := v_ok + 1; raise notice '✓ 7f existe_outro_admin_ativo(alvo, escopo=>null) = false — sem empresa a trava recusa (falha fechada)';
       else
-        v_falhas := v_falhas + 1; v_msgs := v_msgs || '7f_ESCOPO_NULO_RECUSOU; ';
-        raise warning '✗ 7f existe_outro_admin_ativo(alvo, null) devolveu false com outro admin existindo — o escopo nulo está recusando tudo';
+        v_falhas := v_falhas + 1; v_msgs := v_msgs || '7f_ESCOPO_NULO_ACEITOU; ';
+        raise warning '✗ 7f existe_outro_admin_ativo(alvo, null) devolveu % com outro admin existindo — o escopo nulo deveria dar false', coalesce(v_bool::text, '<nulo>');
       end if;
     exception when others then
       v_falhas := v_falhas + 1; v_msgs := v_msgs || '7f; ';

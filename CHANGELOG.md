@@ -6,6 +6,29 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 04/12/2026 — F69B · A plataforma fora de `membros` ✅
+
+Fase **F69B** (**v1.79.0**) · **com migrations `0224`–`0229` (a expansão: a plataforma decidida sem membership, o ramo dela
+no piso, nas quatro funções de conjunto e na leitura de perfis, a trava do último administrador só com o admin da empresa,
+o cargo dev fora da gestão por empresa, a observabilidade sem a empresa legada) e `0230` (a contração: as 2 memberships e os
+6 vínculos de filial das contas da plataforma saem, com o backup antes; o CHECK sem o cargo dev)** — **nenhuma policy muda
+de texto; as únicas linhas apagadas são as 8 da contração, guardadas em 42 pares em `backups_migration`** · sem dependência
+nova. As duas contas do suporte do sistema deixaram de ser membros da WAP e passaram a ser só a plataforma: leem e escrevem
+como dev em toda empresa, sem membership. Plano em [`docs/PLAN-F69B.md`](docs/PLAN-F69B.md), ata em
+[`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-04 · F69B), relatório em [`docs/RELATORIO-F69B.md`](docs/RELATORIO-F69B.md).
+
+- 🛰️ **A plataforma é um lugar próprio:** `e_plataforma()` = `plataforma_admins` + perfil vivo, sem `membros` e sem a empresa
+  legada; o piso e os conjuntos ganham o ramo dela (decisão 01/12-4 do Johnny); o banco recusa membership para conta de
+  plataforma e o cargo dev em `membros`.
+- 👤 **O nome do suporte segue legível** por todo membro ativo (decisão 01/12-6): o histórico continua mostrando quem fez.
+- 🔒 **A trava do último administrador conta só o admin da empresa** (decisão 01/12-5), nas três camadas, sem o default
+  legado; escopo nulo falha fechado.
+- 🚫 **O cargo Desenvolvedor sai da gestão por empresa:** a tela, o convite, a edição e o banco não o concedem.
+- 🧭 **O app lê o cargo da conta logada pelo banco** (`getOperador` por `papel_na_empresa`): a plataforma navega sem
+  membership; os outros, como antes.
+- ✅ **Nada muda para quem opera a WAP:** a visão conta a conta igual, a lista de usuários igual menos as 2 contas do suporte,
+  as 62 policies byte a byte, as 13 checagens nos números travados.
+
 ## 01/12/2026 — F69 · Identidade e governança de contas por empresa (com as contas dev ainda em `membros`) ✅
 
 Fase **F69** (**v1.78.0**) · **com migrations `0218`–`0222` (a expansão: a tabela de domínios por empresa, as leituras de

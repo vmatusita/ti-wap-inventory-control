@@ -88,7 +88,8 @@ describe('os roteiros de rollback das fases anteriores rodam o da F68 primeiro (
     // (rollback-f68b.test.ts confere a parte da F68B)
     expect(inclui.indexOf('F68-desfaz'), `${fase}: o F68-desfaz não vem logo depois do F68B-desfaz`).toBe(inclui.indexOf('F68B-desfaz') + 1)
     // F69 (01/12/2026): a F69 fica por cima da F68B — o F69-desfaz é o primeiro e o F68B-desfaz vem logo depois (rollback-f69.test.ts)
-    expect(inclui.indexOf('F68B-desfaz'), `${fase}: o F68B-desfaz não vem logo depois do F69-desfaz (o primeiro rollback do roteiro)`).toBe(1)
+    // F69B (04/12/2026): o F69B-1/F69B-2 vêm antes do F69-desfaz (rollback-f69.test.ts); o F68B-desfaz segue logo depois do F69-desfaz
+    expect(inclui[inclui.indexOf('F68B-desfaz') - 1], `${fase}: o F68B-desfaz não vem logo depois do F69-desfaz`).toBe('F69-desfaz')
   })
 
   it('f62: o SEGUNDO caminho (que começa no F67B-desfaz) também tira a F68 antes', () => {

@@ -14838,3 +14838,256 @@ linha travada; a régua igual pelos dois caminhos. O merge, o deploy, a régua p
   - A Parte B (run 47340720988) deu deriva 0 pendente. Sobram só os 2 achados de dado do #84.
 - **Uma diferença registrada.** `conflito_entre_filiais` caiu de 57 para 56 desde 01/12. É uso do sistema, uma resolução na mesa
   de conflitos registrada na trilha, e não a fase: a contração não toca linha. Nenhuma linha de base foi mexida.
+
+## 2026-12-01 · F69B (bloqueio) · o plano com o censo, sem execução — a F69 não fechou
+
+**Contexto.** A ordem `docs/prompts/F69B-plataforma-fora-de-membros-ultracode.md` foi colada às 13:44 de 01/12, com a F69 no ar
+desde 11:50 e a contração dela (`0223`) esperando a janela de 12 h, que fecha às 23:50. A ordem traz uma regra de bloqueio
+própria: *"A F69 não fechou (a `0223` não está nos dois bancos, ou o PR de documentação da F69 não foi mergeado, ou há trabalho
+da F69 sem commit na árvore). Não comece a Frente C. Entregue só o `PLAN-F69B.md` com o censo"*. As três condições foram medidas
+e valiam ao mesmo tempo:
+- a `0223` fora dos dois ledgers;
+- a tag `v1.78.0` não publicada;
+- a branch `f69-pos-deploy` com três documentos modificados e duas evidências sem commit no checkout principal.
+
+**As decisões desta run.**
+- **(a) Parar na Frente A.** 01/12 · a regra de bloqueio da ordem. *Escolha:* esta run entrega o `PLAN-F69B.md` com o censo (os
+  15 fatos remedidos, as tabelas-verdade das funções, das policies, do app e das travas, as vinte decisões, a ordem das
+  migrations e a do rollback) e os instrumentos do "antes" validados nos dois bancos. Ela não toca `supabase/`, `src/` nem
+  `scripts/`, não abre PR e não escreve em banco. *Motivo:* a F69B parte do estado contraído da F69 (o `handle_new_user` só com o
+  perfil), e a ordem proíbe fechar a F69 por fora da sessão dela.
+- **(b) Um worktree à parte.** 01/12 · o checkout principal guarda o trabalho sem commit da sessão da F69. *Escolha:* a branch
+  `f69b-plataforma-fora-de-membros` nasce de `origin/main` (`d4e8f8f1`) num worktree irmão (`../ti-wap-f69b`); o checkout
+  principal não foi tocado (nem branch, nem stash). *Motivo:* não misturar as duas fases nem arriscar o trabalho da F69.
+- **(c) Os instrumentos do "antes" escritos e validados agora, mas o "antes" refeito na execução.** 01/12 · a `0223` muda o TSV de
+  funções e o md5 do `handle_new_user`; o acervo anda. *Escolha:* o bloco da visão conta a conta e o da autoria rodaram uma vez
+  em cada banco (só leitura, transação `read only` que termina em `raise exception`). Isto valida o instrumento e dá a linha de
+  comparação; o "antes" do apply é refeito com os mesmos blocos. *Motivo:* um instrumento que só se vê funcionar na hora do apply
+  é um risco que se pode tirar hoje.
+- **(d) O desenho, nas vinte decisões do `PLAN-F69B.md` §7.** 01/12 · as decisões do Johnny 01/12-4, 01/12-5 e 01/12-6 fecham o
+  que a ficha deixou em aberto. A medição desta run mudou cinco pontos da ordem:
+  1. o `getOperador` do app de hoje lê `membros` e expulsa a plataforma na contração. Por isso a janela é de **12 h**, e o
+     `getOperador` entra na Frente D;
+  2. o classificador reprova o bloco canônico de backup antes de um DELETE. Por isso a contração faz backup e apaga **num CTE de
+     um comando só**, com pares por coluna;
+  3. as guardas estruturais (o `membros_guarda_dev` reescrito, o gatilho simétrico em `plataforma_admins` e o CHECK sem `'dev'`)
+     vão na **contração**, para o rollback desfazer na ordem inversa;
+  4. `existe_outro_admin_ativo` com escopo NULL dá **false** (falha fechada);
+  5. `empresas_com_modelo_de_termo` carrega o literal e não chama a legada: a catraca tem dois predicados.
+
+  *Motivo:* em cada caso, a medição contra o disco e os bancos ganha da frase escrita (a hierarquia da ordem).
+- **(e) A ata das vinte decisões vai na run de execução.** 01/12 · as decisões estão escritas no PLAN, que é o gabarito. *Escolha:*
+  esta ata registra só o bloqueio e os pontos de desenho que a medição mudou; a ata completa da fase (as vinte, a revisão, o
+  fechamento) vai na execução, no formato da ata da F69. *Motivo:* uma ata de fase escrita antes de a fase acontecer registraria
+  intenção como se fosse fato.
+- **(f) A revisão adversarial do plano.** 01/12, 14:10–14:39 · quatro lentes e um cético (opus), pelo SHA `c017494a`, com 55 achados
+  (crítica 2, alta 6, média 24, baixa 23); o cético manteve os 8 críticos e altos. *Escolha:* 53 corrigidos no PLAN
+  (`docs/f69b-evidencias/revisao/plano.md` dá a disposição de cada um), 1 parcial e 1 não adotado. O mais grave: a ordem de rollback
+  "o app primeiro", que vinha da ordem de serviço como regra genérica, trancaria a plataforma fora a partir do estado contraído. O
+  rollback virou dois arquivos (`F69B-1-desfaz-contracao.sql`, `F69B-2-desfaz-expansao.sql`), e a ordem passou a depender do estado:
+  com a contração aplicada, o banco vem primeiro. *Motivo:* a regra 10 manda o inverso EXATO do apply; e a medição (o `getOperador`
+  lê a membership) ganha da frase genérica.
+- **(g) O que não foi adotado.** 01/12 · *Escolha:*
+  - não revogar o DML do service role em `plataforma_admins` (achado F13): o seed local cria a persona de plataforma pelo client
+    administrativo, e nenhum caminho de `src/` toca a tabela. Backlog: revogar quando o seed escrever pela conexão SQL;
+  - não fixar o número exato do teto do injetor (achado R13): ele depende do texto das migrations, que esta run não escreve. A
+    fórmula está no PLAN, decisão 15.
+
+  *Motivo:* o primeiro quebraria o seed sem ganho real enquanto nada no app escreve a tabela; o segundo seria um número inventado.
+
+
+## 2026-12-04 · F69B (v1.79.0) · a plataforma fora de `membros` (a plataforma lê e escreve como dev em toda empresa, sem membership)
+
+**Contexto.** A ordem [`prompts/F69B-plataforma-fora-de-membros-ultracode.md`](prompts/F69B-plataforma-fora-de-membros-ultracode.md),
+retomada em 04/12/2026 depois de a F69 fechar (a `0223` nos dois bancos, o PR #109 mergeado, a tag `v1.78.0`; a run de 01/12 parou
+no bloqueio e entregou só o plano — ata "F69B (bloqueio)", acima). As duas contas da plataforma saem de `membros`; `e_plataforma()`
+decide só por `plataforma_admins`; o piso e os quatro conjuntos de empresa ganham o ramo da plataforma; o nome dela continua
+legível para todo membro ativo; a trava do último administrador conta só o `admin` da empresa; o cargo dev sai da gestão por empresa; e
+a observabilidade deixa de depender da empresa legada. Plano [`PLAN-F69B.md`](PLAN-F69B.md) (os 15 fatos remedidos, as tabelas-verdade
+das funções, das policies, do app e das travas, as 20 decisões, a ordem de apply e a de rollback); migrations `0224`–`0229` (a
+expansão) e `0230` (a contração, `DESTRUTIVA`); rollback em dois arquivos (`F69B-1-desfaz-contracao.sql`,
+`F69B-2-desfaz-expansao.sql`); evidência em `docs/f69b-evidencias/`; relatório [`RELATORIO-F69B.md`](RELATORIO-F69B.md).
+**O "antes" de verdade** (04/12, 10:41–10:44, com a `0223` nos dois bancos): [`f69b-evidencias/antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt).
+
+**As decisões do Johnny, registradas** (01/12/2026, na conversa que gerou a ordem):
+
+- **(01/12-4) A plataforma faz tudo, em toda empresa.** As duas contas saem de `membros` e a plataforma lê e escreve como dev em
+  qualquer empresa. O dia a dia dele na WAP fica igual; as duas contas somem da lista Administração › Usuários. Descartada: a conta
+  do dia a dia continuar membro da WAP como admin (perdendo o cargo dev) e só a outra virar plataforma.
+- **(01/12-5) A plataforma não conta na trava do último administrador.** Cada empresa mantém um admin próprio; a WAP tem 2 admins
+  ativos. Descartada: a plataforma valer como administrador de toda empresa (deixaria uma empresa sem admin próprio).
+- **(01/12-6) O nome da plataforma é legível por todo membro ativo.** Os perfis de `plataforma_admins` entram no conjunto de
+  leitura de qualquer membro ativo de qualquer empresa. Descartada: só nas empresas em que a plataforma é autora de alguma linha.
+- **Herdadas e aplicadas:** **01/12-1, 01/12-2 e 01/12-3** (a F69: o convite sem link, o ban só sem vínculo ativo, a divisão
+  F69/F69B); **13/11-1** ("dev sou só eu": o cargo dev é só do Johnny, por isso ele sai de `membros` e vira a plataforma);
+  **13/11-2** (expandir e contrair); **13/11-3** (o #84 travado: as 13 checagens não podem subir); a decisão 6 do plano (uma conta,
+  vários vínculos, cargo por empresa); **F55** (a conta do smoke, consulta, lê o resumo de integridade); **F63** (`backups_migration` e
+  o classificador); **F67** (a empresa da operação até a F70; a trilha com a empresa ALVO); **16/11-4** (o seed de duas empresas
+  no backlog; a prova de duas empresas é de fixture no CI).
+
+**As vinte decisões da fase** (o texto inteiro no §7 do plano; aqui o que a execução fixou — data 01/12/2026 no plano, 04/12/2026 na
+execução; *contexto · escolha · motivo*):
+
+1. **A forma da plataforma** — *contexto:* `e_plataforma()` (`0154`) exigia `plataforma_admins` + perfil vivo + membership ativa na
+   legada. *Escolha:* só `plataforma_admins` + perfil não arquivado, sem `membros` e sem `empresa_legada()`; a linha
+   `where pa.profile_id = (select auth.uid())` byte a byte (âncora da mutação). Sai só por migration ou pelo SQL do painel; arquivar o
+   perfil tira o acesso e mantém o nome; o ban do Auth não muda a resposta. *Motivo:* sem isso, a contração derrubaria as 7 funções
+   que a citam.
+2. **O ramo da plataforma no piso e nos conjuntos (01/12-4)** — *Escolha:* `papel_atual()` = `'dev'` se `e_plataforma()`, senão a
+   membership mais forte; os três conjuntos de empresa e `unidades_de_escrita()` ganham `union … where public.e_plataforma()`.
+   A régua do custo, escrita antes de medir: a mesma forma do plano (nenhum SubPlan por linha) e p50 dentro de +20% ou +0,5 ms, medido
+   com `scripts/perf/medir-rls.mjs`. *Motivo:* sem o ramo, o piso daria NULL e os conjuntos vazio; a forma F59 (InitPlan) não muda.
+   **Mudou na execução — ver (a).**
+3. **O nome da plataforma (01/12-6)** — *Escolha:* `perfis_de_colegas()` com três ramos em `union` (os colegas, todos se plataforma,
+   os perfis de `plataforma_admins` se membro ativo de alguma empresa), arquivada inclusive. *Motivo:* o histórico precisa mostrar
+   quem fez; sem a regra, 1.071 linhas de autoria ficariam com autor ilegível.
+4. **A trava do último administrador (01/12-5)** — *Escolha:* `existe_outro_admin_ativo(p_excluindo, p_escopo)` sem default (`drop`
+   + `create`), conta só `admin` ativo com perfil vivo na empresa informada; escopo NULL dá `false` (falha fechada, e emenda a
+   R-ACC-51 de propósito); as três camadas (banco, `eAdminAtivo`, `idsDeAdminsAtivos`) no mesmo commit. *Motivo:* cada empresa mantém
+   um admin próprio; um NULL faria a guarda falhar aberta.
+5. **O cargo dev fora da gestão por empresa** — *Escolha:* `exigir_gestao_de` e `vincular_conta` recusam o alvo em `plataforma_admins`
+   e o cargo `'dev'` (42501, as quatro frases literais fixadas no plano); `profiles_guarda_dev` trata a plataforma como dev; o CHECK
+   `membros_sem_cargo_dev` e o gatilho de `membros` mais o simétrico em `plataforma_admins`, com `pg_advisory_xact_lock` nos dois (a
+   corrida entre duas tabelas é write-skew). `plataforma_admins` continua com DML para o `service_role` (o seed local); revogar fica no
+   backlog. *Motivo:* "dev sou só eu"; o banco é a autoridade e o app dá a mensagem em pt-BR.
+6. **A observabilidade sem a legada** — *Escolha:* `dev_checagens_integridade` e `ultima_migracao_aplicada` por `e_plataforma()`;
+   `checagens_integridade_resumo` e `ledger_de_migracoes` por `e_plataforma()` ou membro ativo de alguma empresa; a peça 7 do núcleo
+   sem a legada. A lista permanente numa fonte só (`legada-permanente.ts`): `CHAMAM_A_LEGADA = []` e `CARREGAM_O_LITERAL` com dois nomes.
+   *Motivo:* a plataforma lê o sistema, não uma empresa; a conta do smoke segue lendo (F55). O resumo por empresa fica para a F73.
+7. **A ordem expandir/contrair e a janela** — *Escolha:* a expansão inteira com as memberships dev no lugar; o merge e o deploy; **12 h**
+   depois do deploy pronto; a simulação; a contração. *Motivo:* o `getOperador` do app velho lê a membership e expulsaria a plataforma
+   (fato 12); as três mudanças de comportamento da expansão (trava só `admin`, pedir dev recusado, alvo de plataforma recusado) estão
+   declaradas e provadas no CI.
+8. **A visão conta a conta** — *Escolha:* o bloco (7) de `instrumentos.sql`, para cada conta viva (as 2 da plataforma inclusive), como
+   `authenticated`, numa transação `read only` que termina em `raise exception`; a classe do que cada conta enxerga (`v`/`T`/`0`/número)
+   em 23 tabelas e 2 buckets, e `ileg`. A classe `P` (parcial) compara `P` com `P`; o número vai à parte (o `storage.termos` andou de 344
+   para 351 entre 01/12 e 04/12). Divergência 0 em todos os momentos. *Motivo:* o acervo anda; a classe, não o número, é o que se compara.
+9. **A simulação e a contração** — *Escolha:* a `0230` é `DESTRUTIVA`, com a parte destrutiva num ÚNICO `do` (a trava das duas
+   tabelas, a janela oficial, o backup e o apagar num CTE de um comando só, duas pós-condições) e o resto no topo (a guarda, a
+   função e o gatilho novos, o CHECK). A simulação em produção é um único `do` gerado do arquivo (`scripts/f69b/simulacao.mjs`),
+   sem `add constraint`, que termina SEMPRE em `raise exception`, com a visão e as 13 checagens no payload. *Motivo:* o CI aplica em
+   autocommit; o classificador reprova o bloco canônico antes de um `DELETE`; o `add constraint` seguraria ACCESS EXCLUSIVE em `membros`.
+   Esperado em produção: 8 linhas em 42 pares (2 × 6 + 6 × 5); `membros` 17 → 15, `operador_filiais` 25 → 19.
+10. **As personas e o seed** — *Escolha:* `seed.dev` nasce plataforma (conta + `plataforma_admins`, sem membership); sai a promoção
+    manual. `persona.ts` não muda (cria o admin do smoke). *Motivo:* a persona dev do smoke não existe; o ensaio continua sem plataforma.
+11. **A lista de usuários e a régua** — *Escolha:* as 2 contas somem da lista sozinhas (não são membros); a régua é o `k4` dos 14
+    menos as 2 (n 12, `3de1f4ec…`) contra a página nova, e a tupla completa no mesmo minuto. *Motivo:* sem tela nova para listar a
+    plataforma (F70).
+12. **Os cargos na tela** — *Escolha:* `CARGOS_CONCEDIVEIS = ['admin','operador','consulta']`, usada pelo seletor, pelo convite e
+    pela edição; `PAPEIS` continua o cargo de navegação. Fotos fictícias da prévia estática. *Motivo:* o dev é navegação, não cargo
+    que se conceda.
+13. **Os catálogos** — *Escolha:* `catalogo_secdef` 81 → 82; `catalogo_policies` não muda (62); `integridade_tenant` L4 com +8 nomes
+    de exclusão; `kit_motivo_da_empresa` C8a com o md5 novo da peça 7; `seguranca_catalogo` com o gatilho novo. Advisors esperados,
+    declarados ANTES: segurança igual (a função nova não é executável por `authenticated`: 49 + 2 + 1 WARN, 8 INFO, 0 ERROR);
+    desempenho igual salvo `unused_index`. *Motivo:* o aviso cresce só por função executável.
+14. **A prova de duas empresas no CI** — *Escolha:* `plataforma_sem_membership.sql` (duas empresas fictícias, uma conta de
+    plataforma sem membership): a plataforma lê e escreve uma tabela por família nas duas; a sessão só de A contra cada função mudada;
+    a trava; as recusas. *Motivo:* "vazio" seria indistinguível de "não há dado".
+15. **O injetor** — *Escolha:* sete mutações novas (m1–m7: o ramo tirado de `empresas_do_membro` e do piso; `perfis_de_colegas` sem o
+    ramo 3 e com todos; a trava contando a plataforma; a guarda de `membros` aceitando a plataforma; a legada de volta numa guarda de
+    observabilidade); as mutações sobre funções recriadas reapontadas no mesmo commit da migration; teto exato (abaixo). *Motivo:*
+    cada classe de trava que nenhum teste de mesa derruba. *Como ficou (04/12):* ONZE novas em vez de sete (a plataforma presa à
+    membership, o cargo dev aceito pelo vínculo e pela gestão, e a conta da plataforma como alvo de RPC entraram além das sete);
+    17 reapontadas sem mudar de defeito; QUATRO retiradas por equivalência medida (o ramo que enfraqueciam ficou inalcançável sem
+    membership dev, ou a peça não existe mais — o porquê no lugar de cada uma); `f67-apagar-ativo-sem-recusa-de-empresa` ia para a
+    quarentena (o ator do 10l, o dev da A, virou admin e é barrado antes pelo cargo) e FICOU no lote: o 10l de
+    `isolamento_tenant.sql` ganhou as oito chamadas da plataforma informando a A com a linha ou a filial da B (as recusas por
+    linha e por filial das cinco destrutivas, que o 10l provava antes da fase). Teto **217 → 224** (217 − 4 + 11), quarentena 2. Depois
+    da revisão adversarial (provas-5): DOZE novas — `f69b-ultimo-admin-conta-o-dev` (a trava contando `m.papel in ('admin', 'dev')`),
+    equivalente depois da `0230` e morta só pela P11d, no estado de expansão —, teto **225** (217 − 4 + 12), quarentena 2 de 227; o
+    lote inteiro DETECTADO na mesa (`f69b-evidencias/E-mutacoes/lote-225-mesa.txt`).
+16. **O rollback e o encadeamento** — *Escolha:* dois arquivos; a ordem depende do estado (com a contração: parte 1 pelo painel → revert
+    e deploy → parte 2 → `F69-desfaz`); a parte 1 consome os pares; a parte 2 recusa se a plataforma estiver sem membership; os 12
+    roteiros `f6*_rollback.sql` rodam as duas partes antes do `F69-desfaz` e reaplicam até a `0230`. *Motivo:* "o app primeiro" tranca a
+    plataforma fora a partir do estado contraído (a revisão adversarial R1, crítico).
+17. **A trilha** — *Escolha:* a contração não grava em `eventos_admin` (a migration não tem sessão nem autor); a trilha é
+    `backups_migration` (8 chaves em 42 pares) e a ata.
+18. **As 13 checagens** — *Escolha:* a contração muda 0 números; a peça 7 sem a legada muda 0 com uma empresa. Medidas dentro do bloco
+    da simulação e de novo depois. *Motivo:* nenhuma das 13 conta membership dev, vínculo de dev ou a plataforma.
+19. **A ficha F69B reescrita** — *Escolha:* no `PLANO-MULTIEMPRESA.md`, com a ficha de origem preservada embaixo, e as notas: F70 (a
+    plataforma na tela), F71 (as frases do `CLAUDE.md` da raiz, só listadas), F72 (o piso com o ramo da plataforma), F73 (a primeira
+    empresa nova nasce com um admin próprio; o resumo por empresa). *Motivo:* o modelo da F68/F69.
+20. **A versão e o registry** — *Escolha:* `1.79.0` (fase → MINOR). Mudanças de operador: as contas do suporte do sistema deixaram de
+    aparecer em Administração › Usuários; o cargo Desenvolvedor deixou de ser oferecido ao convidar ou editar um usuário; o histórico
+    continua mostrando quem fez cada registro, inclusive o suporte; a empresa precisa manter pelo menos um administrador próprio.
+
+**As mudanças de desenho da execução** (o que o plano dizia e o que a medição mudou):
+
+- **(a) Os ramos de membership ficam BYTE A BYTE.** As funções só GANHAM o ramo da plataforma (`union … where public.e_plataforma()`; o
+  `papel_atual` por `coalesce`). O `'dev'` continua nas listas da membership, como código morto depois do CHECK. A decisão 2 dizia "o
+  `'dev'` sai das listas", e isto a substitui. *Motivo:* as âncoras exatas das mutações seguem únicas e o rollback é trivial; o ramo da
+  plataforma carrega o peso onde a prova acontece (no CI, depois da `0230`, nenhuma membership dev pode existir).
+- **(b) `plantar_cargo` não muda.** Depois da `0230`, `plantar_cargo(x,'dev')` falha pelo CHECK, e o helper novo é
+  `pg_temp.plantar_plataforma(pessoa)`. Dentro de um roteiro que rodou o `F69B-1`, o próprio `plantar_cargo(x,'dev')` planta a
+  membership dev da plataforma; isso dispensa o `plantar_membership_dev_da_plataforma` da decisão 16.
+- **(c) A ACL das recriadas.** O `revoke`/`grant` de cada função recriada por `create or replace` repete EXATAMENTE o da migration de
+  origem (no-op nos três bancos): o `service_role` que os bancos vivos herdaram do default ACL em 6 delas fica como está, e a impressão
+  dos rollbacks não muda. O revoke dos quatro papéis vai onde há `drop` (`existe_outro_admin_ativo`) e na função nova.
+- **(d) O `search_path ''`** nas recriadas que tinham `public`: `papel_atual`, `existe_outro_admin_ativo`, `exigir_gestao_de`,
+  `profiles_guarda_dev`, `dev_checagens_integridade`, `ultima_migracao_aplicada`, `checagens_integridade_resumo` e
+  `checagens_integridade_nucleo`. Os corpos foram conferidos: só nomes qualificados e casts nativos.
+- **(e) A classe parcial `P`** da visão conta a conta já está no instrumento (7). Medido: `storage.termos` andou de 344 para 351 entre
+  01/12 e 04/12, e só a classe `P` não acusaria essa deriva como divergência.
+- **(f) As 7 migrations no classificador real:** 6 ADITIVA e 1 DESTRUTIVA, 0 problemas cada. Na mesa PGlite, a cadeia inteira aplica
+  (229 migrations).
+- **(g) Remedidos em 04/12 contra 01/12:** o fato 1 (a F69 fechou: ledger 207 em produção e 220 no ensaio, `handle_new_user`
+  `7ce5dfe9…`); `conflito_entre_filiais` **56** (57 → 56: uma resolução na mesa de conflitos, uso do sistema, registrada pela F69);
+  o md5 do TSV de funções `b7f06929…` e o das 116 fora da fase `503480b5…` (a `0223` mudou o `handle_new_user`); a visão conta a conta de
+  produção `5ef44fe0…`.
+
+**A revisão adversarial da execução (04/12, quatro frentes — app, banco, contração, provas — sobre o SHA do injetor; achado → o
+que foi feito):**
+
+- **app-1 (o seed criava uma plataforma)** — contradizia a decisão 10 e o fato 4 (o ensaio fica SEM plataforma; conceder é só por
+  migration, Anexo F69B do RUNBOOK). A persona e o ramo `plataforma` saíram de `scripts/seed.ts`; o seed não escreve em
+  `plataforma_admins`. Com isso o item do backlog "revogar o DML do `service_role` em `plataforma_admins`" deixa de depender do seed.
+- **contracao-3 (nada impunha a ordem F69B-2 → F69-desfaz)** — o `F69B-2` ganhou, como PRIMEIRA checagem, a recusa
+  `F69B_DESFAZ_2` quando o `F69-desfaz` já rodou (`perfis_de_colegas()` ausente): rodado depois, ele ressuscitaria os corpos de
+  antes da `0224` num banco sem a F69. As passadas "de novo" de `f69_rollback.sql` e `f68b_rollback.sql` e o só-expansão do
+  `f68b` (o banco já desfeito, sem a F69 reaplicada) rodam só o `F69-desfaz`; as travas TS (`rollback-f69.test.ts`,
+  `rollback-f69b.test.ts`) reprovam parte da F69B num banco em que o `F69-desfaz` já rodou sem reaplicar a `0218`+ nem voltar ao
+  savepoint. Mesa: os 13 roteiros de rollback verdes, salvo f67 rb2/rb6 e f67b rb4/rb7 (de ambiente, presentes antes da fase).
+- **app-2 (a frase "não pode ser membro" caía na de "não é gerida")** — a frase da `0230` contém "conta do suporte do sistema";
+  o ramo dela vem antes em `actions/erros.ts`, e `erros.test.ts` confere as três frases reais.
+- **app-4/app-5 (restos do modelo "o dev é membro")** — `decidirConvite` deriva de `CARGOS_CONCEDIVEIS`; as guardas puras
+  (`validarTrocaDePapel`, `validarStatusDeUsuario`, os dois ramos de `convite.ts`) espelham a `exigir_gestao_de()` da `0228` para
+  QUALQUER autor, na ordem dela (o próprio acesso, a conta do suporte, o cargo pedido): `MSG_SO_DEV_GERE_DEV` ("só um Desenvolvedor
+  altera quem já o tem") saiu, a frase é a do banco. A tradução da `0073` em `erros.ts` fica (o banco ainda a pode levantar).
+- **app-6 (a Ajuda)** — "Os quatro cargos" × a tabela de três: a seção virou "Os cargos" e a legenda "os três cargos da empresa"; o
+  "as contas do suporte não aparecem na lista" ganhou a ressalva da janela (antes da `0230` a linha aparece, com as ações desligadas);
+  a página de mensagens manda pedir "ao suporte do sistema", não "a um Desenvolvedor".
+- **provas-8 (a camada 2 da trava das três camadas era um `contains`)** — `ultimo-admin-tres-camadas.test.ts` fixa a cadeia inteira de
+  `idsDeAdminsAtivos` (empresa + `admin` + ativo na mesma consulta; o perfil vivo, como o join do banco), um único filtro de cargo por
+  igualdade, nenhum alargador (`.in`, `.or`, `.neq`…) e a falha fechada.
+- **banco-1/provas-6 (cinco famílias de policy sem célula positiva da plataforma)** — P3k–P3q em `plataforma_sem_membership.sql`.
+- **provas-5 (a variante "conta o dev" da sabotagem E só "equivalente")** — a P11d no estado de expansão e a mutação que só ela mata
+  (decisão 15, teto 225); o PLAN §11b diz "equivalente DEPOIS da `0230`".
+- **provas-9/10/11/13** — recusas pela mensagem exata (P6c, P9d, P10f); P9a com o próprio handler; 9a/9b/9d e 5d robustos ao
+  ambiente (⊇ {A, B}); nenhum caminho com usuário do Windows em `f69b-evidencias/`.
+- **provas-4 (as sabotagens sem saída real)** — `f69b-evidencias/sabotagens/` A–J, com o README. A sabotagem I ficou MAIS FRACA que
+  a da ordem (só o `created_at` da membership restaurada vem de um literal; o resto da linha lê o backup), e o README o declara; o
+  detector é o mesmo (o `valor_anterior` alterado antes do `F69B-1`). O lado TS de E, F e H aponta as travas vermelhas antes da fase
+  (`B-travas/`).
+- **contracao-5 (consumir os pares × a retenção de 90 dias)** — o `F69B-1` CONSOME os pares que devolve (decisão 16), então depois de
+  um rollback a trilha da contração fica só nesta ata e no histórico do git; a regra dos 90 dias (`RUNBOOK-BANCO.md`, a disciplina
+  de backup) vale para os pares NÃO consumidos — sem rollback, os 42 pares ficam ao menos 90 dias depois do apply em produção.
+- **Para o relatório, sem conserto nesta ordem** (cada um com o porquê no `RELATORIO-F69B.md`): banco-2 (a primeira empresa nova sem
+  admin — F73), banco-3 (write-skew entre duas sessões que rebaixam admins diferentes ao mesmo tempo), banco-4 (o risco de deadlock
+  entre os dois gatilhos sob a trava advisory), banco-5/app-3 (apagar um admin INATIVO), contracao-1 (a prova do rollback é
+  circular — o roteiro planta o que restaura), contracao-6, provas-7, provas-12.
+
+**Os números do fecho** (preenchidos na Frente G; nenhum estimado):
+
+- SHA de código congelado, CI do PR, ensaio e produção, deploy: ⟨G: a medir⟩.
+- Funções · definer depois: 134 · 82 (esperado) ⟨G: a medir⟩; o universo de `definer_sem_tenant` ⟨G: a medir⟩.
+- Teto do injetor, quarentena: ⟨G: a medir⟩. Roteiros e asserções do CI: ⟨G: a medir⟩.
+- A régua de custo (`medir-rls.mjs`, p50): ⟨G: a medir⟩. A régua da lista de usuários depois: ⟨G: a medir⟩ (esperado n 12, `3de1f4ec…`).
+- A visão conta a conta depois da expansão, na simulação e depois da contração: ⟨G: a medir⟩. As 13 checagens: ⟨G: a medir⟩.
+
+**O que ficou para depois** (backlog, fora desta ordem): a F70 (a lista das contas de plataforma, a escolha de empresa pela
+plataforma, o Consolidado que mistura empresas, os leitores de filiais sem `empresa_id`); as frases do `CLAUDE.md` da raiz (F71); o
+piso com o ramo da plataforma (F72); a primeira empresa nova com um admin próprio e o resumo de integridade por empresa (F73);
+revogar o DML do `service_role` em `plataforma_admins` (o seed já não escreve nela — app-1; vai na próxima migration que tocar a
+tabela); o código morto do `'dev'` em
+`apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`, e a frase "do sistema" da trava (recriaria 3 RPCs); desligar o
+cadastro público (Johnny, antes da F73); o #84, as senhas dos gestores e a issue #103 (Johnny).

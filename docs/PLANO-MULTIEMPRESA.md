@@ -1815,6 +1815,134 @@ RUNBOOK, Anexo F69.
 
 ### F69B — A plataforma fora de `membros`
 
+*(Ficha REESCRITA pela F69B, 04/12/2026 — executada pela ordem [`prompts/F69B-plataforma-fora-de-membros-ultracode.md`](prompts/F69B-plataforma-fora-de-membros-ultracode.md),
+plano [`PLAN-F69B.md`](PLAN-F69B.md), migrations `0224`–`0229` (a expansão) e `0230` (a contração), versão `1.79.0`,
+relatório [`RELATORIO-F69B.md`](RELATORIO-F69B.md), evidências em [`f69b-evidencias/`](f69b-evidencias/). A ficha de origem foi
+escrita pela F69 em 01/12/2026 e está preservada abaixo como "ficha de origem". As decisões 01/12-4, 01/12-5 e 01/12-6 do
+Johnny fecharam as três coisas que ela deixara em aberto.)*
+
+**Objetivo.** Tirar as duas contas da plataforma de `membros`. A plataforma deixa de ser "membro dev da WAP" e passa a ser só a
+plataforma: lê e escreve como dev em toda empresa, sem membership. As duas contas somem da lista Administração › Usuários, o
+nome delas continua legível no histórico e elas não contam como administrador de empresa nenhuma.
+
+**As decisões do Johnny que fecham a ficha de origem** (as três que ela deixou em aberto):
+
+- **01/12-4 — A plataforma faz tudo, em toda empresa.** O conjunto da plataforma são **todas** as empresas, como dev (o que
+  `papel_na_empresa` já respondia desde a F67). O dia a dia dele na WAP fica igual. Descartada: a conta do dia a dia continuar
+  membro da WAP como admin e só a outra virar plataforma.
+- **01/12-5 — A plataforma não conta na trava do último administrador.** A trava conta só o `admin` da empresa, **nas três
+  camadas** (`existe_outro_admin_ativo` no banco, `eAdminAtivo` na Server Action, `idsDeAdminsAtivos` na UI), **sem o default da
+  empresa legada**: escopo nulo dá `false`, e o chamador recusa (falha fechada). Descartada: a plataforma valer como
+  administrador de toda empresa, o que deixaria uma empresa sem admin próprio.
+- **01/12-6 — O nome da plataforma é legível por todo membro ativo.** Os perfis de `plataforma_admins` entram em
+  `perfis_de_colegas()` para quem é membro ativo de qualquer empresa (arquivados inclusive, como o colega desligado). Descartada:
+  só nas empresas em que a plataforma é autora de alguma linha (mais restrito e mais caro).
+
+**O que entrou** (PLAN-F69B §2 a §8):
+
+- **A forma da plataforma** (`0224`). `e_plataforma()` = linha em `plataforma_admins` + perfil não arquivado. Sem `membros`, sem
+  `empresa_legada()`. Ela sai só por migration ou pelo SQL do painel; arquivar o perfil tira o acesso e mantém o nome legível.
+- **O ramo da plataforma** (`0225`). `papel_atual()` devolve `'dev'` para a plataforma ANTES de olhar a membership;
+  `empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin` e `unidades_de_escrita` ganham `union … where
+  public.e_plataforma()` (todas as empresas e todas as filiais, inclusive as desativadas). Os ramos de membership ficam byte a
+  byte. As 62 policies não mudam de texto: muda o que as funções respondem.
+- **O nome legível** (`0226`). `perfis_de_colegas()` com três ramos em `union`: os colegas, como a `0221`; todos, se quem lê é a
+  plataforma; os perfis da plataforma, se quem lê é membro ativo de alguma empresa.
+- **A trava sem a plataforma** (`0227`). `existe_outro_admin_ativo(uuid, uuid)` por `drop function` + `create or replace`, sem
+  default: conta só `admin` ativo, com conta viva, na empresa informada.
+- **O cargo dev fora da gestão por empresa** (`0228`). `exigir_gestao_de` e `vincular_conta` recusam conceder `'dev'` e recusam a
+  conta de plataforma como alvo, nem a própria plataforma a gere (42501, frases novas); `profiles_guarda_dev` trata a conta de
+  `plataforma_admins` como dev.
+- **A observabilidade sem a legada** (`0229`). `dev_checagens_integridade`, `ultima_migracao_aplicada`,
+  `checagens_integridade_resumo`, `ledger_de_migracoes` e a peça 7 de `checagens_integridade_nucleo` perdem `empresa_legada()`.
+  Depois dela nenhuma função de `public` CHAMA a legada; só duas a carregam como literal, e são permanentes.
+- **A contração** (`0230`, `DESTRUTIVA`, só depois do deploy, da janela de 12 h e da simulação). Apaga as memberships e os
+  vínculos de filial das contas de `plataforma_admins`, com o backup por coluna em `backups_migration` antes, num único bloco
+  `do`. Reescreve `membros_guarda_dev` (recusa membership para conta de plataforma), cria o gatilho simétrico em
+  `plataforma_admins` (recusa tornar plataforma quem é membro) e põe o CHECK `membros_sem_cargo_dev` (`papel <> 'dev'`). Os dois
+  gatilhos tomam a mesma trava por conta (`pg_advisory_xact_lock`) contra a corrida entre as duas tabelas.
+- **O app.** O `getOperador` lê o cargo por `papel_na_empresa` (a mesma fonte das guardas): sem isso, o app expulsaria a
+  plataforma no instante da contração. `CARGOS_CONCEDIVEIS` (admin, operador, consulta) no seletor, no convite e na edição;
+  `PAPEIS` continua o cargo de navegação, com `'dev'`. O seed cria a persona de plataforma sem membership.
+- **O rollback em DOIS arquivos**: `supabase/rollback/F69B-1-desfaz-contracao.sql` e `F69B-2-desfaz-expansao.sql`.
+
+**Os números medidos** (04/12/2026, antes de qualquer apply — [`f69b-evidencias/antes/antes-04-12.txt`](f69b-evidencias/antes/antes-04-12.txt);
+só contagem, cargo, nome de esquema e hash):
+
+| | produção | ensaio |
+|---|---|---|
+| ledger | 207 (a `0223` é a última) | 220 |
+| funções de `public` · `security definer` · executáveis por `anon` | 133 · 81 · 2 | 133 · 81 · 2 |
+| md5 do TSV de funções · das 116 fora da fase | `b7f06929…` · `503480b5…` | iguais |
+| policies · md5 de `qual`/`with_check` | 62 · `4b479600…` | iguais |
+| perfis · contas · memberships | 17 (3 arquivados) · 14 · 17 (dev 2, admin 2+1 inativo, operador 5+2, consulta 5) | 5 · 5 · 5 |
+| `plataforma_admins` · vínculos de filial (os da plataforma) | 2, as duas com membership dev · 25 (6) | 0 · — |
+| dev fora da plataforma · admins ativos da WAP | 0 · 2 | — · 1 |
+| a régua da lista de usuários (`k4`) | n 14 `2c042470…`; sem as 2 da plataforma, n 12 `3de1f4ec…` | — |
+| a visão conta a conta | 14 contas × 23 tabelas + 2 buckets, `5ef44fe0…`, autor ilegível 0 | 5 contas, `a12e3b48…`, autor ilegível 0 |
+| as 13 checagens | `backup_orfao` 12 · `arquivo_termo_orfao` 3 · `conflito_entre_filiais` 56 · `detentor_em_estado_sem_dono` 1 · nove 0 | `operador_sem_filial` 1 · doze 0 |
+| advisors de segurança | 8 INFO · 49 + 2 + 1 WARN · 0 ERROR | iguais |
+
+A contração apaga **8 linhas** (2 memberships e 6 vínculos), guardadas em **42 pares** por coluna (2 × 6 + 6 × 5); `membros` 17 → 15,
+`operador_filiais` 25 → 19, `backups_migration` 0 → 42. Sem a decisão 01/12-6, 1.071 linhas de autoria ficariam com autor
+ilegível; com ela, 0.
+
+Depois dos applies (a preencher no fecho, Frente G): funções · definer 134 · 82 (esperado); o md5 do TSV, o ledger, a visão conta a
+conta, a régua da lista (esperada: a de antes menos as 2, n 12), as 13 checagens, os advisors e o teto do injetor ⟨G: a medir⟩.
+
+**As divergências medidas contra a ficha de origem** (PLAN-F69B §1, §6 e §14):
+
+1. **O `getOperador` lê `membros`** e expulsaria a plataforma na contração. Daí a janela de 12 h depois do deploy (o molde da F67C
+   e da F69) e o `getOperador` no deploy. É o achado maior da fase.
+2. **O rollback é em dois arquivos, e a ordem depende do estado.** A ficha dizia "revert do PR + `F69B-desfaz.sql`". Com a contração
+   aplicada, o app VELHO tranca a plataforma fora; o inverso exato do apply é: desfazer a contração, revert e deploy, desfazer a
+   expansão. A parte 1 consome os pares de `backups_migration` (reaplicar a `0230` repetiria a chave); a parte 2 recusa
+   (`F69B_DESFAZ_2`) se alguma conta de plataforma viva estiver sem membership ativa na legada.
+3. **A contração é um único bloco `do`.** O CI aplica cada arquivo em autocommit (`psql -f` sem `-1`), e o classificador reprova o
+   bloco canônico de backup antes de um `DELETE`: a forma é o CTE de um comando só (backup + apagar), dentro do `do`, com a trava
+   das duas tabelas, a janela oficial e duas pós-condições.
+4. **Os ramos de membership ficam byte a byte** (a decisão 2 dizia "tirar o `'dev'` das listas"): as funções só GANHAM o ramo da
+   plataforma. O `'dev'` das listas fica como código morto depois do CHECK, e as âncoras das mutações seguem únicas.
+5. **A ACL das recriadas repete a da migration de origem** (no-op nos três bancos); o revoke dos quatro papéis vai onde há
+   `drop` (`existe_outro_admin_ativo`) e na função nova. O `search_path ''` entra em oito das recriadas.
+6. **`e_dev()` não existe** desde a F67; `empresas_com_modelo_de_termo` não chama a legada, carrega o literal (a catraca tem dois
+   predicados); `e_admin()` decide 20 policies, não 24; os termos têm duas colunas de autoria; a persona dev do seed é `seed.dev`,
+   não a do smoke.
+7. **O `existe_outro_admin_ativo` perde o default** (a ficha dizia só "sem o default legado"): a assinatura muda, então é
+   `drop` + `create`, e o `db:types:diff` não vê a perda do default (o `database.ts` foi ajustado à mão).
+8. **Mais do que a ficha pedia:** o cargo dev fora da gestão por empresa (a lista concedível, o convite, as RPCs, o CHECK), a
+   recusa estrutural de membership para conta de plataforma (os dois gatilhos), a simulação da contração em produção numa
+   transação desfeita, e a régua "a lista de antes menos 2".
+
+**Não entra.** A escolha da empresa na tela (F70); o piso (F72); a segunda empresa real (F73); conta de plataforma nova; o código
+morto do `'dev'` em `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`, e a frase "do sistema" da trava (backlog);
+revogar o DML do `service_role` em `plataforma_admins` (backlog: quando o seed escrever pela conexão SQL).
+
+**Pronto quando — o estado.** *Entrega real* (preenchida no fecho): SHA de código congelado ⟨G: a medir⟩ e CI verde sobre ele;
+as migrations `0224`–`0229` no ensaio e em produção ⟨G: a medir⟩; o deploy com `/api/saude` em `1.79.0` ⟨G: a medir⟩; a simulação
+da contração sem divergência ⟨G: a medir⟩; a `0230` nos dois bancos ⟨G: a medir⟩. Critérios: a visão conta a conta das 14 contas
+igual antes e depois (divergência 0, as 2 da plataforma inclusive); 0 autor ilegível; a lista de usuários igual à de antes menos
+as 2 linhas; as 13 checagens iguais (o #84 travado); a plataforma lê e escreve nas duas empresas fictícias do CI e um membro de A
+lê o nome dela e não lê perfil de B; a trava recusa rebaixar o único admin; as catracas (a da legada, as três camadas da trava, os
+cargos concedíveis) verdes; o ciclo do rollback aplicado → desfeito → reaplicado verde.
+
+**Trava.** O roteiro novo `supabase/tests/plataforma_sem_membership.sql`; `cargo_dev.sql`, `cargo_por_empresa.sql`,
+`cargo_equivalencia.sql`, `identidade_por_empresa.sql` e `isolamento_tenant.sql` reescritos para a plataforma sem membership
+(`pg_temp.plantar_plataforma`); `catalogo_secdef.sql` (81 → 82), `integridade_tenant.sql` L4, `kit_motivo_da_empresa.sql` C8a;
+`f69b_rollback.sql` e `rollback-f69b.test.ts`; as catracas de mesa `legada-no-sql.test.ts`, a das três camadas da trava e a dos
+cargos concedíveis; as mutações novas do injetor (m1–m7) e a reescrita das que mutavam as funções recriadas.
+
+**Reversão.** A ORDEM depende do estado (RUNBOOK, Anexo F69B). Com a contração aplicada: `F69B-1-desfaz-contracao.sql` pelo SQL
+do painel; revert do PR de código e deploy; `F69B-2-desfaz-expansao.sql`; e só então, se for o caso, o `F69-desfaz.sql`. Só com a
+expansão: revert e deploy, `F69B-2`, e o `F69-desfaz.sql` se for o caso. As duas partes rodam ANTES do `F69-desfaz.sql` em todos
+os roteiros de rollback.
+
+**Notas para as fases seguintes** estão no fim do "Entra" de cada uma (F70 a F73), datadas "Nota F69B, 04/12/2026".
+
+---
+
+*Ficha de origem (escrita pela F69 em 01/12/2026), preservada — HISTÓRICO, superado pela ficha reescrita acima:*
+
 *(Ficha NOVA, escrita pela F69 em 01/12/2026 — a segunda metade da ficha F69 original, pela decisão 01/12-3 do Johnny. Sem
 ordem de serviço ainda: o prompt é próprio, depois da F69 no ar. Cobre a decisão 19 do [`PLAN-F69.md`](PLAN-F69.md).)*
 
@@ -1939,6 +2067,23 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
   `listarFiliaisAdmin(empresaId)` a recorta por `.in('filial', slugs da empresa)` — dois slugs iguais em empresas diferentes a
   juntariam; a view precisa da empresa quando a segunda existir.
 
+- *(Nota F69B, 04/12/2026 — a plataforma na tela.)* A F69B tirou a plataforma de `membros`: ela lê e escreve como dev em TODA
+  empresa (`e_plataforma()`, o ramo dos conjuntos), mas **nenhuma tela a mostra** e nenhuma a deixa escolher uma empresa. (1) **Onde
+  ela se vê.** As duas contas saíram de Administração › Usuários (não são membros) e nenhuma tela as lista. A F70 decide o lugar:
+  a lista das contas de plataforma (só leitura, só para a própria plataforma; a tabela `plataforma_admins` é deny-all, então a leitura
+  é por uma função nomeada, nunca por policy nova) e a marca "suporte do sistema" onde o nome dela aparece no histórico. Conceder
+  ou tirar a plataforma segue sendo só por migration (RUNBOOK, Anexo F69B): a F70 NÃO cria botão para isso. (2) **A escolha de
+  empresa pela plataforma.** Hoje `empresaDaOperacao()` devolve a legada para todos, e a plataforma só opera a WAP pela tela. Com a
+  segunda empresa, `empresas_do_membro()` da plataforma são TODAS as empresas: o seletor da F70 aparece para ela mesmo sem
+  vínculo nenhum, a primeira empresa dela não pode sair da "primeira das membership" (ela não tem), e o cookie continua sendo só
+  seletor, nunca autorização. (3) **O Consolidado que mistura empresas.** Quem vê mais de uma empresa (a plataforma, e qualquer
+  conta compartilhada) abre um "tudo" que, sem recorte de empresa, SOMA empresas; a F70 resolve o recorte da empresa escolhida
+  antes de qualquer agregação. (4) **Os leitores de filiais sem `empresa_id`** (`queries/filiais.ts:35`,
+  `fonte-operador.ts:86`, `recorte-filiais.ts:46`) hoje devolvem as filiais que a sessão enxerga; para a plataforma, `unidades_de_escrita()`
+  e a leitura passam a ser as filiais de TODA empresa quando houver a segunda, e esses três leitores precisam do filtro por
+  empresa. (5) **O `getOperador` já lê o cargo por `papel_na_empresa(empresaDaOperacao())`** (F69B): quando a F70 trocar a empresa
+  da operação pela da sessão, a plataforma continua `dev` em qualquer uma.
+
 **Não entra.** Decomposição dos componentes gigantes. Subdomínio. Reescrita da ajuda.
 
 **Entregas.** `src/lib/empresa/contexto.ts`, `src/components/layout/{marca,seletor-empresa,permissoes,credito-autor}.tsx`, `paleta-comandos.tsx`, `src/app/layout.tsx`, `src/lib/patrimonio.ts`, `.test.tsx` do header e do seletor.
@@ -1998,6 +2143,21 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
   link de acesso de conta compartilhada só a plataforma gera; (6) "Todo logado ATIVO lê tudo" vale para o acervo; a leitura de
   PERFIS é por colega (`perfis_de_colegas()`). Mais as do visualizador da F68/F68B, se ainda houver (ver as notas daquelas fases).
 
+- *(Nota F69B, 04/12/2026 — as frases do `CLAUDE.md` da RAIZ que a F69B deixou velhas; SÓ listadas, o arquivo NÃO foi editado
+  aqui.)* No "Modelo de acesso": (1) "**quatro cargos em hierarquia estrita `dev ⊃ admin ⊃ operador ⊃ consulta`**" — o cargo
+  POR EMPRESA (o que `membros` guarda e o que a tela oferece) são três, `admin ⊃ operador ⊃ consulta`; `dev` é o cargo de
+  NAVEGAÇÃO da plataforma, que não está em `membros` (o CHECK `membros_sem_cargo_dev` o proíbe) e não se concede por tela, convite
+  nem RPC; (2) "**Só o dev:** trocar e-mail, apagar conta, encerrar sessões, conceder/revogar o cargo dev" — conceder ou revogar
+  o cargo dev não existe mais como ação de ninguém: a plataforma se concede e se tira só por migration; e a regra "ninguém age
+  sobre o próprio acesso, nem o dev" ganhou o par "ninguém gere a conta da plataforma por empresa, nem a própria plataforma"; (3)
+  "**`e_dev()`** = só dev" — `e_dev()` não existe desde a F67; o que decide é `e_dev_na(p_empresa)` (dev da empresa OU
+  `e_plataforma()`), e depois da `0230` só a plataforma passa; (4) "**dev/admin escrevem em todas as filiais**" — o ADMIN escreve
+  em todas as filiais da SUA empresa; quem escreve em todas as empresas é a plataforma; (5) "**Todo logado ATIVO lê tudo**" — a
+  plataforma lê tudo de toda empresa pelo ramo `e_plataforma()` dos conjuntos, sem membership; os demais leem a sua empresa; (6)
+  se algum texto de documento citar a trava do último administrador contando o dev (12/11-3), ela agora conta só o `admin` ATIVO
+  da empresa; a plataforma não conta (01/12-5). O nome da plataforma é legível por todo membro ativo (01/12-6), uma
+  exceção à leitura de perfis por colega.
+
 **Não entra.** Reescrever as ~5.900 linhas de conteúdo de `src/lib/ajuda/conteudo/`.
 
 **Entregas.** `docs/ESPECIFICACAO.md`, `docs/PLANEJAMENTO.md`, `docs/ARQUITETURA.md`, `docs/README.md`, `docs/DECISOES.md`, `src/app/(app)/versoes/page.tsx`, `src/lib/versoes/registry.ts`.
@@ -2044,6 +2204,20 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
   `profiles` já não conta; a lista desta fase sai do catálogo de novo. A tabela nova `empresa_dominios` é deny-all (sem policy):
   nada a apagar nela.
 
+- *(Nota F69B, 04/12/2026 — o piso e os conjuntos ganharam o ramo da plataforma.)* O piso `papel_atual()` e as quatro funções de
+  conjunto (`empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin`, `unidades_de_escrita`) trazem, desde a `0225`, um ramo
+  `where public.e_plataforma()` que dá à plataforma TODAS as empresas e TODAS as filiais, sem membership. **A revogação do piso
+  precisa preservá-lo.** Quando esta fase apagar o termo `papel_atual()` redundante das policies, e quando recriar qualquer das
+  cinco funções, três coisas têm de continuar valendo: (1) o ramo `where public.e_plataforma()` em `papel_atual`,
+  `empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin` e `unidades_de_escrita` — e, do mesmo ramo, em `papel_na_empresa`
+  (2º teste), `de_escrita`/`de_admin` e `perfis_de_colegas` (o ramo 2, "todos, se plataforma"); sem ele, a plataforma, que não é
+  membro de nada, fica sem ler uma linha; (2) o piso `papel_atual()` deixa de ser o lugar onde a plataforma é dev: se a F72 o
+  remover de uma policy, a leitura da plataforma passa a depender SÓ do conjunto (`empresas_do_membro()` etc.), que já tem o ramo; o
+  teste de mesa de que a plataforma lê as duas empresas (`plataforma_sem_membership.sql`) é o que prova a troca; (3) o ramo 3 de
+  `perfis_de_colegas()` (os perfis da plataforma para todo membro ativo) não é "piso": é a decisão 01/12-6 e fica. A catraca da
+  F69B (`legada-no-sql.test.ts`) exige que nenhuma dessas funções volte a citar `empresa_legada()`; quem recriar uma delas
+  parte do corpo VIVO (memória "corpo vivo diverge do arquivo"), nunca do arquivo.
+
 **Não entra.** Absolutamente mais nada. Esta fase é deliberadamente a menor possível.
 
 **Entregas.** Migrations `0171`–`0174` (um lote por migration), `supabase/tests/catalogo_policies.sql`, `docs/MATRIZ-REGRAS.md`, ata da janela.
@@ -2086,6 +2260,17 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
   domínio de ALGUMA empresa, então o cadastro público ainda cria perfis sem convite (órfãos, sem vínculo). O convite e o `generateLink` não passam pela
   checagem de `disable_signup` (só o `/signup` passa). (3) **O canário de isolamento** da Parte B pode usar `conta_por_email` e
   `contas_da_empresa` como leitura de "o que cada tenant vê".
+
+- *(Nota F69B, 04/12/2026 — o que a F69B deixou para o piloto.)* (1) **A primeira empresa nova nasce com um admin próprio**
+  (01/12-5). A plataforma não conta na trava do último administrador e não é membro: se a empresa nova nascer só com a plataforma
+  operando, ela não tem NENHUM `admin` e a trava recusa tudo o que mexeria nela (rebaixar, desativar, apagar). O procedimento de
+  nascimento da empresa cria o primeiro admin (conta convidada pela plataforma, `vincular_conta` com cargo `admin`) ANTES de
+  qualquer outra coisa, e o roteiro do piloto confere "a empresa tem 1 admin ativo". O cargo `dev` não se concede a ninguém dela.
+  (2) **O resumo de integridade é do SISTEMA.** `checagens_integridade_resumo()` e `ledger_de_migracoes()` (`0229`) servem a todo
+  membro ativo de qualquer empresa com os totais do sistema inteiro (só contagem, sem amostra); com duas empresas, um membro de A
+  veria os totais de B. Hoje, com uma empresa, é o mesmo número. A F73 decide o "resumo por empresa" (a Parte B do `saude.yml`, a
+  conta do smoke) antes do primeiro cliente real. (3) **A conta da plataforma não é gerida por empresa nenhuma:** o admin do
+  cliente não a vê nem a edita; só a plataforma age sobre o próprio acesso, por migration (RUNBOOK, Anexo F69B).
 
 **Pronto quando.** Um restore por tenant voltou de verdade, uma vez, com termo `.docx` incluído; o segundo cliente opera uma semana e o canário roda sem acusar nada.
 
@@ -2247,7 +2432,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F68 | A porta pública por empresa (as duas funções de anon, a senha no banco, os gerados) | virada | 5 migrations (só expansão) + 2 funções de anon + rotas /r/** |
 | F68B | O relatório ao vivo pela porta pública (a fonte de leitura, 25 pedidos, a projeção, a contração) | virada | 4 migrations de expansão (`0213`–`0216`) + 1 de contração (`0217`) + a montagem em `relatorios/montagem/` |
 | F69 | Identidade e governança de contas por empresa (domínios por empresa, o vínculo no convite, a conta compartilhada, `queries/admin.ts` por empresa, a leitura de perfis por colega) | virada | 5 migrations de expansão (`0218`–`0222`) + 1 de contração (`0223`) + `handle_new_user` em duas etapas + admin |
-| F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`) | virada | funções + policies (expandir/contrair) |
+| F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`, o cargo dev fora da gestão por empresa) | virada | 6 migrations de expansão (`0224`–`0229`) + 1 de contração (`0230`, destrutiva, com backup) + rollback em dois arquivos |
 | F70 | A camada de UI multiempresa | virada | código |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |

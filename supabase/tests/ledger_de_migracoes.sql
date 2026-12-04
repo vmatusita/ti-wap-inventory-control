@@ -50,6 +50,9 @@ begin;
 do $$
 declare
   k_operador uuid := '00000000-f148-4000-8000-000000000001';
+  k_plat     uuid := '00000000-f148-4000-8000-000000000002';  -- F69B: plataforma, SEM membership
+  k_membro_b uuid := '00000000-f148-4000-8000-000000000003';  -- F69B: membro ativo SÓ da empresa B
+  v_emp_b    uuid;
   v_ok       int  := 0;
   v_falhas   int  := 0;
   v_cnt      int;
@@ -67,6 +70,18 @@ begin
   values (k_operador, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
           'f148.operador@wap.ind.br', '', now(), now(), now());
   perform pg_temp.plantar_cargo(k_operador, 'operador');
+
+  -- F69B: a plataforma (linha em plataforma_admins, sem membership) e um membro ativo SÓ de uma empresa B fictícia
+  insert into public.empresas (slug, nome) values ('f69b-ledger-b', 'Empresa B fictícia da F69B') returning id into v_emp_b;
+  insert into auth.users (id, instance_id, aud, role, email,
+                          encrypted_password, email_confirmed_at, created_at, updated_at)
+  values (k_plat,     '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'f69b.ledger.plataforma@wap.ind.br', '', now(), now(), now()),
+         (k_membro_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'f69b.ledger.membro.b@wap.ind.br', '', now(), now(), now());
+  perform pg_temp.plantar_plataforma(k_plat);
+  perform pg_temp.vinculo_de_fixture(k_membro_b, v_emp_b);
+  perform pg_temp.plantar_cargo(k_membro_b, 'consulta', true, v_emp_b);
 
   -- Duas linhas de ledger FICTÍCIAS, com versão maior que qualquer coisa real
   -- hoje — garantem o TOPO da ordenação sem depender do estado real do banco
@@ -95,6 +110,46 @@ begin
     v_falhas := v_falhas + 1;
     raise warning '✗ 1 logado ativo foi RECUSADO (não deveria): % (%)', sqlerrm, sqlstate;
   end;
+
+  -- =========================================================================
+  -- 1b/1c (F69B) — a PLATAFORMA sem membership lê; o membro ativo SÓ da empresa B também
+  -- =========================================================================
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
+  begin
+    select count(*) into v_cnt from public.ledger_de_migracoes();
+    if v_cnt >= 2 then
+      v_ok := v_ok + 1;
+      raise notice '✓ 1b a plataforma (sem membership) lê ledger_de_migracoes() (% linha[s])', v_cnt;
+    else
+      v_falhas := v_falhas + 1;
+      raise warning '✗ 1b a plataforma leu % linha(s) — esperava ao menos as 2 fixtures', v_cnt;
+    end if;
+  exception when others then
+    v_falhas := v_falhas + 1;
+    raise warning '✗ 1b a plataforma foi RECUSADA (não deveria): % (%)', sqlerrm, sqlstate;
+  end;
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', k_membro_b, 'role', 'authenticated')::text, true);
+  begin
+    select count(*) into v_cnt from public.ledger_de_migracoes();
+    if v_cnt >= 2 then
+      v_ok := v_ok + 1;
+      raise notice '✓ 1c o membro ativo só da empresa B lê ledger_de_migracoes() (% linha[s])', v_cnt;
+    else
+      v_falhas := v_falhas + 1;
+      raise warning '✗ 1c o membro da empresa B leu % linha(s) — esperava ao menos as 2 fixtures', v_cnt;
+    end if;
+  exception when others then
+    v_falhas := v_falhas + 1;
+    raise warning '✗ 1c o membro da empresa B foi RECUSADO (não deveria): % (%)', sqlerrm, sqlstate;
+  end;
+  reset role;
 
   -- =========================================================================
   -- 2a — AUTHENTICATED SEM PAPEL (perfil desativado): a GUARDA DE DENTRO recusa

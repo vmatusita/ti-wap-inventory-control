@@ -23,6 +23,18 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.79.0',
+    data: '2026-12-04',
+    fase: 'F69B',
+    titulo: 'As contas do suporte do sistema deixaram de ser usuários da empresa',
+    mudancas: [
+      'As duas contas do suporte do sistema deixaram de aparecer em Administração › Usuários: elas não são usuários da empresa. A contagem "com acesso ativo" cai 2, e as outras pessoas, cargos e filiais continuam iguais.',
+      'O cargo Desenvolvedor deixou de ser oferecido ao convidar ou ao editar um usuário: ele é do suporte do sistema e não se concede a quem trabalha na empresa.',
+      'O histórico continua mostrando quem fez cada registro, inclusive as movimentações, os termos e as anotações feitos pelo suporte do sistema.',
+      'A empresa precisa manter pelo menos um Administrador próprio: rebaixar, desativar ou apagar o último Administrador ativo é recusado, e o suporte do sistema não conta como Administrador da empresa.',
+    ],
+  },
+  {
     versao: '1.78.0',
     data: '2026-12-01',
     fase: 'F69',

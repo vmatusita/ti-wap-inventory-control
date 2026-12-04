@@ -162,6 +162,25 @@ begin
 end;
 $fn$;
 
+-- F69B (0224–0230): a PLATAFORMA não é membro de empresa nenhuma — o cargo dev é ser plataforma.
+--
+--   pg_temp.plantar_plataforma(pessoa)
+--       a pessoa passa a operar a plataforma (linha em plataforma_admins), SEM membership. É o jeito de plantar
+--       "um dev" depois da F69B: desde a 0230 o CHECK membros_sem_cargo_dev recusa `plantar_cargo(x, 'dev')`, e o gatilho
+--       plataforma_admins_fora_de_membros recusa tornar plataforma quem já é membro (plante a plataforma numa conta NOVA,
+--       que o handle_new_user da 0223 cria só com o perfil).
+--   `plantar_cargo(x, 'dev')` continua valendo SÓ num roteiro que rodou o F69B-1-desfaz-contracao.sql (a prova do estado
+--   de EXPANSÃO, com a membership dev da plataforma ainda no lugar): sem o CHECK e com a guarda da 0153 de volta, o ajudante
+--   abre a janela e planta a membership dev.
+create or replace function pg_temp.plantar_plataforma(p_pessoa uuid) returns void
+language plpgsql
+as $fn$
+begin
+  insert into public.plataforma_admins (profile_id) values (p_pessoa)
+  on conflict (profile_id) do nothing;
+end;
+$fn$;
+
 create or replace function pg_temp.perfil_ativo_mais_antigo()
 returns uuid
 language plpgsql

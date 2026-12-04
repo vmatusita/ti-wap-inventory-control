@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.previa.json",
+  "compilerOptions": {
+    "paths": {
+      "@/components/ui/dialog": ["./duble-dialog.tsx"],
+      "@/components/ui/select": ["./duble-select-f69b.tsx"],
+      "@/*": ["../../src/*"],
+      "server-only": ["./vazio-servidor.ts"]
+    }
+  }
+}

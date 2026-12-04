@@ -1,0 +1,47 @@
+F69B — O "ANTES" DOS DOIS BANCOS, 04/12/2026 (10:41–10:44 -03), com a F69 FECHADA (a 0223 nos dois), ANTES de qualquer
+apply da F69B. Pelo MCP da Supabase, SÓ LEITURA. Instrumentos: docs/f69b-evidencias/instrumentos.sql. Só contagem, cargo, nome
+e texto de esquema, configuração e hash.
+
+(1) O CATÁLOGO                              PRODUÇÃO                          ENSAIO
+  ledger                                    207 · último contracao_handle_new_user (0223)   220 · idem
+  funções de public · security definer      133 · 81                          133 · 81
+  md5 do TSV de funções                     b7f0692992b891f81e0e972fbe0f4b21  b7f0692992b891f81e0e972fbe0f4b21
+  md5 das 116 FORA DA FASE (sem as 17       503480b5286ec329c372d52d84076576  503480b5286ec329c372d52d84076576
+    recriadas e a nova)
+  executáveis por anon                      2 (relatorio_publico_abrir, relatorio_publico_dados) — iguais
+  policies (public+storage) · md5           62 · 4b47960002a1d5c030801e850a5af8e8 (os dois)
+  CHECK em membros · gatilhos em plataforma_admins   0 · 0 (os dois)
+  os corpos e os comentários das 17 a recriar: antes/corpos-vivos.txt (vivo = disco, os 17 + 17)
+
+(4) AS IDENTIDADES (produção)
+  17 perfis (3 arquivados) · 14 contas no Auth · 17 memberships: dev 2, admin 2 (+1 inativo), operador 5 (+2 inativos),
+  consulta 5 · plataforma_admins 2 — as 2 com membership (dev) · dev fora da plataforma 0 · 25 vínculos, 6 da plataforma ·
+  admins ATIVOS da WAP 2 · perfis sem membership 0 · backups_migration 0
+  → o portão 0 do PLAN §10 (dev_fora_da_plataforma = 0) vale.
+
+(6) AS 13 CHECAGENS (produção, a linha travada)
+  backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 56 · detentor_em_estado_sem_dono 1 · as outras nove 0
+  (conflito_entre_filiais 57 → 56 desde 01/12: uma resolução na mesa de conflitos — uso do sistema, registrado pela F69)
+
+A RÉGUA DA LISTA DE USUÁRIOS — o k4 (id|cargo|situação|banido, por id; sem último acesso e sem e-mail, que andam com login)
+  os 14 de hoje (profiles vivos × membership na WAP)        n 14 · k4 2c0424705d526f329904f9e36237617e
+    (= o k4 que a F69 mediu na página velha e na nova: 2c042470…)
+  os 14 MENOS as 2 contas de plataforma_admins (o alvo)    n 12 · k4 3de1f4ec9288512d61440c385fb2efc8
+  → depois da contração, a página /admin/usuarios (instrumento da F69, a conta do smoke) tem de dar n 12 e o k4 3de1f4ec…
+
+(7) A VISÃO CONTA A CONTA (o bloco (7) com a classe parcial P — revisão R08)
+  PRODUÇÃO 10:42:56 · 14 contas · 23 tabelas + 2 buckets · 15 FKs de autor · md5 5ef44fe009d6ee00bee4e711894c3140
+    parciais: storage.termos [351] (era 344 em 01/12 — termos novos; a classe P não acusa a deriva, o número vai à parte)
+    histograma: 2 papel=dev/plat=true (tudo T, _bkp T) · 2 admin · 3 operador ue=1 · 2 operador ue=2 · 5 consulta · ileg 0 em TODAS
+    posições: aba35c0d 96915530 0d75624e 96915530 96915530 93fc7cef dddee6f6 aba35c0d 93fc7cef 96915530 dddee6f6 0d75624e 0d75624e 96915530
+  ENSAIO 10:43:25 · 5 contas · md5 a12e3b48e2154d7f9df6433f94f15e19 (= 01/12) · parciais {} · ileg 0
+    2 inativas (tudo 0/v) · 1 admin (tudo T) · 1 operador · 1 consulta
+
+ADVISORS (contagem por nível e nome; 04/12, ~10:45)
+  SEGURANÇA, produção e ensaio IGUAIS: INFO rls_enabled_no_policy 8 (ambiente, backups_migration, empresa_dominios, empresas,
+    plataforma_admins, porta_tentativas, senhas_acesso, sessoes_visualizador) · WARN anon_security_definer_function_executable 2
+    · WARN authenticated_security_definer_function_executable 49 · WARN auth_leaked_password_protection 1 · ERROR 0
+  DESEMPENHO, produção: INFO unindexed_foreign_keys 38 · INFO no_primary_key 1 · INFO unused_index 6 · WARN multiple_permissive_policies 1
+  DESEMPENHO, ensaio:   INFO unindexed_foreign_keys 38 · INFO no_primary_key 1 · INFO unused_index 35 · WARN multiple_permissive_policies 1
+  → esperado depois (declarado ANTES, decisão 13 do PLAN): segurança igual (a função nova não é executável por authenticated:
+    o WARN de authenticated fica em 49); desempenho igual salvo unused_index, que anda sozinho.

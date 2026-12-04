@@ -1,0 +1,8 @@
+Sabotagem F — o cargo dev concedido / a conta da plataforma como alvo de RPC
+Comando (do diretório do repositório): node <mesa>/rodar.mjs mutar --repo <repo> --carregar <mesa>/base-0230.tgz --ids f69b-vinculo-aceita-o-cargo-dev,f69b-gestao-aceita-o-cargo-dev,f69b-gestao-aceita-a-conta-da-plataforma
+Roteiro vermelho = mutação DETECTADA = sucesso.
+
+✓ f69b-vinculo-aceita-o-cargo-dev — DETECTADA (P6a, P6b vermelho)
+✓ f69b-gestao-aceita-o-cargo-dev — DETECTADA (P6d vermelho)
+✓ f69b-gestao-aceita-a-conta-da-plataforma — DETECTADA (P7b vermelho)
+3 mutação(ões); 0 problema(s)

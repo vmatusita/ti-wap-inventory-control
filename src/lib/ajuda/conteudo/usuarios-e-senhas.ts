@@ -1,7 +1,7 @@
 import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import { ACOES_ADMIN, ACAO_ROTULO } from '@/lib/auditoria'
-import { MSG_SO_DEV_APAGA, MSG_SO_DEV_GERE_DEV } from '@/lib/validators/admin'
+import { MSG_DEV_NAO_SE_CONCEDE, MSG_SO_DEV_APAGA } from '@/lib/validators/admin'
 import { verbetesCargo } from '@/lib/ajuda/derivacao'
 import type { PaginaAjuda } from '@/lib/ajuda/tipos'
 
@@ -58,7 +58,7 @@ export const usuariosESenhas: PaginaAjuda = {
     },
     {
       tipo: 'nota',
-      texto: `Use o convite quando a pessoa é da equipe e vai USAR o sistema — registrando (cargos ${PAPEL_ROTULO.dev}, ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.operador}) ou apenas consultando por dentro dele (cargo ${PAPEL_ROTULO.consulta}). Use a senha de acesso para quem é de fora da TI e só precisa acompanhar os números: ela abre os relatórios sem criar conta e é revogável uma a uma. Convidar não é mais "dar acesso a tudo": o cargo é que diz o que a pessoa faz, e você pode mudá-lo depois.`,
+      texto: `Use o convite quando a pessoa é da equipe e vai USAR o sistema — registrando (cargos ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.operador}) ou apenas consultando por dentro dele (cargo ${PAPEL_ROTULO.consulta}). Use a senha de acesso para quem é de fora da TI e só precisa acompanhar os números: ela abre os relatórios sem criar conta e é revogável uma a uma. Convidar não é mais "dar acesso a tudo": o cargo é que diz o que a pessoa faz, e você pode mudá-lo depois.`,
     },
     {
       tipo: 'lista',
@@ -72,7 +72,7 @@ export const usuariosESenhas: PaginaAjuda = {
     {
       tipo: 'paragrafo',
       texto:
-        'Os quatro cargos leem o sistema inteiro — as cinco filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
+        'Todos os cargos leem o sistema inteiro — as cinco filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
     },
     { tipo: 'glossario', badge: 'neutro', itens: verbetesCargo() },
     {
@@ -81,8 +81,8 @@ export const usuariosESenhas: PaginaAjuda = {
         `Na dúvida entre ${PAPEL_ROTULO.operador} e ${PAPEL_ROTULO.admin}, escolha ${PAPEL_ROTULO.operador}: é o cargo de quem trabalha no estoque todo dia. ${PAPEL_ROTULO.admin} é para quem também cuida do cadastro de apoio, das contas e do import — e o sistema funciona bem com poucos.`,
         `${PAPEL_ROTULO.consulta} é para quem acompanha por dentro do sistema sem mexer em nada: gestor da área, alguém em treinamento, auditoria interna. Ele não vê botão de registrar em tela nenhuma.`,
         `${PAPEL_ROTULO.operador} precisa de ao menos uma filial de escrita — a tela não deixa salvar sem nenhuma. Marque as filiais em que a pessoa realmente atua; nas outras ela continua vendo tudo, mas não registra.`,
-        `${PAPEL_ROTULO.dev} é o cargo de quem cuida do sistema por dentro: no estoque ele faz tudo o que um ${PAPEL_ROTULO.admin} faz e, além disso, troca o e-mail de uma conta, apaga uma conta e encerra as sessões de alguém. Só um ${PAPEL_ROTULO.dev} concede esse cargo, e quem tem outro cargo não edita, não desativa e não apaga quem já o tem — na tabela de usuários a linha dessa pessoa aparece com as ações desligadas.`,
-        `${PAPEL_ROTULO.dev}, ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.consulta} não usam a lista de filiais: os dois primeiros escrevem em todas, o último em nenhuma.`,
+        `${PAPEL_ROTULO.dev} é o cargo do suporte do sistema e não se concede a usuários da empresa: ele não aparece na lista de cargos. Nenhuma empresa gere as contas do suporte: elas não aparecem na lista de usuários — se uma linha dessas aparecer na lista de usuários (na passagem para o modelo novo), ela vem com o cargo ${PAPEL_ROTULO.dev} e as ações desligadas, com o aviso "Conta do suporte do sistema".`,
+        `${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.consulta} não usam a lista de filiais: o primeiro escreve em todas, o último em nenhuma.`,
         'Cargo errado não é problema permanente: mudar leva um clique na tabela de usuários e vale no carregamento seguinte de tela da pessoa.',
       ],
     },
@@ -139,10 +139,10 @@ export const usuariosESenhas: PaginaAjuda = {
       titulo: 'Mudar o cargo ou as filiais de escrita',
       itens: [
         'Em Administração › Usuários, use "Editar" na linha da pessoa. O diálogo se chama "Cargo e filiais de escrita" e não mexe em nome nem em e-mail — esses são dela.',
-        `Escolha o "Cargo". Com ${PAPEL_ROTULO.operador} aparece a lista "Filiais de escrita", e ao menos uma tem de estar marcada. ${PAPEL_ROTULO.dev}, ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.consulta} dispensam a lista — os dois primeiros passam a escrever em todas as filiais, o último em nenhuma.`,
-        `O cargo ${PAPEL_ROTULO.dev} não aparece na lista para quem não o tem, e a linha de quem já o tem vem com as ações desligadas: mexer em ${PAPEL_ROTULO.dev} é só de ${PAPEL_ROTULO.dev}. A recusa não é só da tela — abrir o endereço na mão também não passa.`,
+        `Escolha o "Cargo". Com ${PAPEL_ROTULO.operador} aparece a lista "Filiais de escrita", e ao menos uma tem de estar marcada. ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.consulta} dispensam a lista — o primeiro passa a escrever em todas as filiais, o último em nenhuma.`,
+        `O cargo ${PAPEL_ROTULO.dev} não aparece na lista de cargos: ele é do suporte do sistema e não se concede a usuários da empresa. A recusa não é só da tela — abrir o endereço na mão também não passa.`,
         'A mudança vale no próximo carregamento de tela da pessoa: os botões que o cargo novo não permite desaparecem, e os que ele passa a permitir aparecem. Ninguém precisa sair e entrar de novo.',
-        `Você não muda o SEU próprio cargo, e o sistema não deixa o último administrador ativo ser rebaixado — sem essa trava um clique errado trancaria a administração para todo mundo. Contam nessa conta os dois cargos que abrem a Administração (${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.dev}). Nos dois casos a tela recusa e explica o motivo.`,
+        `Você não muda o SEU próprio cargo, e o sistema não deixa o último administrador ativo ser rebaixado — sem essa trava um clique errado trancaria a administração para todo mundo. Nessa conta entra só o cargo ${PAPEL_ROTULO.admin} da empresa: o suporte do sistema não conta. Nos dois casos a tela recusa e explica o motivo.`,
         'Nada do que a pessoa já registrou muda de dono ou desaparece: o histórico é imutável, e o nome dela continua na linha do tempo do que fez.',
       ],
     },
@@ -172,7 +172,7 @@ export const usuariosESenhas: PaginaAjuda = {
     },
     {
       tipo: 'paragrafo',
-      texto: `Na linha de cada pessoa, quem tem o cargo ${PAPEL_ROTULO.dev} vê um botão "⋯" além de "Editar" e "Desativar". Ele abre o grupo "Gestão avançada", com três ações que nenhum outro cargo enxerga: "Alterar e-mail de login…", "Encerrar sessões abertas…" e "Apagar conta…". Quem tem outro cargo não vê o botão, e abrir o endereço na mão também não passa — a resposta é "Esta ação é restrita ao cargo ${PAPEL_ROTULO.dev}." e nada é gravado.`,
+      texto: `Na linha de cada pessoa, o suporte do sistema (cargo ${PAPEL_ROTULO.dev}) vê um botão "⋯" além de "Editar" e "Desativar". Ele abre o grupo "Gestão avançada", com três ações que nenhum outro cargo enxerga: "Alterar e-mail de login…", "Encerrar sessões abertas…" e "Apagar conta…". Quem tem outro cargo não vê o botão, e abrir o endereço na mão também não passa — a resposta é "Esta ação é restrita ao cargo ${PAPEL_ROTULO.dev}." e nada é gravado.`,
     },
     {
       tipo: 'passos',
@@ -210,7 +210,7 @@ export const usuariosESenhas: PaginaAjuda = {
     },
     {
       tipo: 'nota',
-      texto: `Quem tem o cargo ${PAPEL_ROTULO.dev} é intocável para os demais: para quem não tem esse cargo, "Editar" e "Desativar" na linha dele vêm desligados, com a explicação "Gerido por desenvolvedor — só outro ${PAPEL_ROTULO.dev} altera, desativa ou apaga esta conta.". Conceder o cargo é da mesma família: ele nem aparece na lista de cargos de quem não o tem, e forjar o endereço não adianta — a recusa é "${MSG_SO_DEV_GERE_DEV}", e vem antes de qualquer gravação.`,
+      texto: `As contas do suporte do sistema não são geridas por empresa nenhuma: se uma linha dessas aparecer na lista, as ações dela vêm desligadas, com o aviso "Conta do suporte do sistema". Conceder o cargo ${PAPEL_ROTULO.dev} também não é possível: ele nem aparece na lista de cargos, e forjar o endereço não adianta — a recusa é "${MSG_DEV_NAO_SE_CONCEDE}", e vem antes de qualquer gravação.`,
     },
 
     {
@@ -228,7 +228,7 @@ export const usuariosESenhas: PaginaAjuda = {
         'Em qualquer um dos dois, o sistema reconhece que a conta já existe e a tela mostra "Link de acesso gerado", explicando que ao abrir o link a pessoa clica em "Continuar", informa nome e sobrenome e define uma nova senha.',
         'Copie o link e entregue como no convite normal. Na tela seguinte, quem JÁ tinha informado nome e sobrenome os encontra preenchidos e só confere; quem nunca informou (a coluna "Nome" ainda mostra o e-mail dela) encontra os dois campos VAZIOS e precisa preenchê-los para concluir — é o caso de todo mundo que já usava o sistema antes de os dois campos existirem.',
         'O cargo e as filiais de quem já existe NÃO se perdem nem se redefinem por aqui: reenviar o acesso só devolve a senha. Para mudar o cargo, edite a linha da pessoa.',
-        'A linha de quem tem o cargo Desenvolvedor não oferece "Gerar novo link" para quem não é Desenvolvedor — e não é excesso de zelo: quem abre um link de recuperação DEFINE a senha daquela conta.',
+        'As contas do suporte do sistema não oferecem "Gerar novo link" — e não é excesso de zelo: quem abre um link de recuperação DEFINE a senha daquela conta.',
       ],
     },
     {
@@ -316,13 +316,13 @@ export const usuariosESenhas: PaginaAjuda = {
         ],
         [
           'Esta ação é restrita a administradores.',
-          `Você abriu um caminho da Administração com um cargo que não a alcança — ela é dos cargos ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.dev}. Nada foi gravado.`,
+          `Você abriu um caminho da Administração com um cargo que não a alcança — ela é do cargo ${PAPEL_ROTULO.admin}. Nada foi gravado.`,
           `Peça a um ${PAPEL_ROTULO.admin} para fazer, ou para mudar o seu cargo se essa passou a ser a sua função.`,
         ],
         [
-          MSG_SO_DEV_GERE_DEV,
-          `Você tentou dar o cargo ${PAPEL_ROTULO.dev} a alguém, ou mudar o cargo, desativar ou reativar quem já o tem. Nada foi gravado.`,
-          `Só um ${PAPEL_ROTULO.dev} mexe nisso. Peça a quem tem o cargo — mudar o SEU cargo não resolve, porque a recusa é da conta do outro lado.`,
+          MSG_DEV_NAO_SE_CONCEDE,
+          `Você tentou dar o cargo ${PAPEL_ROTULO.dev} a alguém. Ele é do suporte do sistema. Nada foi gravado.`,
+          `Escolha ${PAPEL_ROTULO.admin}, ${PAPEL_ROTULO.operador} ou ${PAPEL_ROTULO.consulta}: o cargo ${PAPEL_ROTULO.dev} não se concede a usuários da empresa.`,
         ],
         [
           MSG_SO_DEV_APAGA,

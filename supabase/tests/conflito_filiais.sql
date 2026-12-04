@@ -162,10 +162,10 @@ begin
   update public.profiles set primeiro_nome = 'Sicrano', sobrenome = 'de Teste' where id = k_consulta;
   perform pg_temp.plantar_cargo(k_consulta, 'consulta');
 
-  perform set_config('estoque.gestao_usuarios', 'on', true);
+  -- F69B: o "dev" é a PLATAFORMA (plataforma_admins, sem membership) — o CHECK membros_sem_cargo_dev
+  -- recusa plantar_cargo(x, 'dev'). Conta nova: o handle_new_user cria só o perfil.
   update public.profiles set primeiro_nome = 'Dev', sobrenome = 'de Teste' where id = k_dev;
-  perform pg_temp.plantar_cargo(k_dev, 'dev');
-  perform set_config('estoque.gestao_usuarios', 'off', true);
+  perform pg_temp.plantar_plataforma(k_dev);
 
   insert into public.operador_filiais (usuario_id, filial_id) values (k_operador, v_f1);
 

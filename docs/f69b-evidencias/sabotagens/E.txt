@@ -1,0 +1,7 @@
+Sabotagem E — a plataforma/o dev que contam na trava do último administrador
+Comando (do diretório do repositório): node <mesa>/rodar.mjs mutar --repo <repo> --carregar <mesa>/base-0230.tgz --ids f69b-ultimo-admin-conta-a-plataforma,f69b-ultimo-admin-conta-o-dev
+Roteiro vermelho = mutação DETECTADA = sucesso.
+
+✓ f69b-ultimo-admin-conta-a-plataforma — DETECTADA (P5a vermelho)
+✓ f69b-ultimo-admin-conta-o-dev — DETECTADA (P11d vermelho)
+2 mutação(ões); 0 problema(s)

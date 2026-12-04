@@ -3,8 +3,9 @@ import {
   MAX_TAMANHO_APELIDO,
   MSG_AUTO_DESATIVACAO,
   MSG_AUTO_REBAIXAMENTO,
+  MSG_CONTA_DA_PLATAFORMA,
+  MSG_DEV_NAO_SE_CONCEDE,
   MSG_SO_DEV_APAGA,
-  MSG_SO_DEV_GERE_DEV,
   MSG_ULTIMO_ADMIN,
   aguardandoPrimeiroAcesso,
   apelidoFilialSchema,
@@ -37,8 +38,8 @@ import {
 const EU = '11111111-1111-4111-8111-111111111111'
 const OUTRO = '22222222-2222-4222-8222-222222222222'
 const TERCEIRO = '33333333-3333-4333-8333-333333333333'
-// F22 — o id de um DESENVOLVEDOR. `idsDeAdminsAtivos()` (queries/admin.ts) passou a contar
-// admin E dev, então ele aparece em `adminsAtivosIds` como qualquer administrador ativo.
+// F22 — o id de um DESENVOLVEDOR. F69B: `idsDeAdminsAtivos()` (queries/admin.ts) conta SÓ o cargo 'admin' da empresa;
+// a conta dev (plataforma) não é membro e nunca aparece em `adminsAtivosIds`.
 const DEV = '44444444-4444-4444-8444-444444444444'
 
 // E-mail fictício do alvo, para a confirmação digitada da exclusão.
@@ -100,34 +101,43 @@ describe('validarTrocaDePapel — ninguém mexe no próprio cargo', () => {
   })
 })
 
-describe('validarTrocaDePapel — só um dev concede ou altera o cargo dev (F22)', () => {
-  it('admin NÃO promove ninguém a Desenvolvedor', () => {
-    expect(
+// F69B (0228, revisão adversarial app-5): o cargo dev é da PLATAFORMA e não é de empresa — a guarda pura espelha a
+// `exigir_gestao_de()` para QUALQUER autor, o dev incluído. Na F22 a regra era "só um dev concede ou altera o cargo dev".
+const AUTORES = ['admin', 'operador', 'consulta', 'dev'] as const
+
+describe('validarTrocaDePapel — o cargo dev não é de empresa (F69B · 0228; na F22, "só o dev concede")', () => {
+  it('NINGUÉM promove a Desenvolvedor — nem o dev (a plataforma): a frase da 0228', () => {
+    for (const autorPapel of AUTORES) {
+      expect(
       validarTrocaDePapel({
         autorId: EU,
-        autorPapel: 'admin',
+        autorPapel: autorPapel,
         alvo: alvo({ id: OUTRO, papel: 'operador' }),
         novoPapel: 'dev',
         adminsAtivosIds: [EU],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
+        autorPapel,
+      ).toBe(MSG_DEV_NAO_SE_CONCEDE)
+    }
   })
 
-  it('admin NÃO rebaixa quem já é Desenvolvedor', () => {
-    expect(
+  it('NINGUÉM mexe na conta do suporte (o cargo dev numa empresa, só na janela antes da 0230) — nem o dev', () => {
+    for (const autorPapel of AUTORES) {
+      expect(
       validarTrocaDePapel({
         autorId: EU,
-        autorPapel: 'admin',
+        autorPapel: autorPapel,
         alvo: alvo({ id: OUTRO, papel: 'dev' }),
         novoPapel: 'admin',
         adminsAtivosIds: [EU, OUTRO],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
+        autorPapel,
+      ).toBe(MSG_CONTA_DA_PLATAFORMA)
+    }
   })
 
-  it('a proteção vem ANTES do "cargo igual": nem editar só as filiais de um dev passa', () => {
-    // Deliberado: um admin não deve sequer receber a confirmação silenciosa de uma gravação
-    // sobre um dev. `novoPapel === alvo.papel` normalmente é no-op — aqui não é.
+  it('a recusa vem ANTES do "cargo igual" e, como na 0228, o alvo antes do cargo pedido', () => {
+    // Deliberado: ninguém deve receber a confirmação silenciosa de uma gravação sobre a conta do suporte.
     expect(
       validarTrocaDePapel({
         autorId: EU,
@@ -136,53 +146,10 @@ describe('validarTrocaDePapel — só um dev concede ou altera o cargo dev (F22)
         novoPapel: 'dev',
         adminsAtivosIds: [EU, OUTRO],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
+    ).toBe(MSG_CONTA_DA_PLATAFORMA)
   })
 
-  it('operador e consulta também esbarram na mesma frase (defesa em profundidade)', () => {
-    // Eles nem chegam aqui pela action (`exigirAdmin` barra antes), mas a função pura é
-    // chamada com o cargo REAL do autor e não pode supor que ele seja administrador.
-    for (const autorPapel of ['operador', 'consulta'] as const) {
-      expect(
-        validarTrocaDePapel({
-          autorId: EU,
-          autorPapel,
-          alvo: alvo({ id: OUTRO, papel: 'operador' }),
-          novoPapel: 'dev',
-          adminsAtivosIds: [EU],
-        }),
-      ).toBe(MSG_SO_DEV_GERE_DEV)
-    }
-  })
-
-  it('o DEV promove alguém a Desenvolvedor', () => {
-    expect(
-      validarTrocaDePapel({
-        autorId: EU,
-        autorPapel: 'dev',
-        alvo: alvo({ id: OUTRO, papel: 'operador' }),
-        novoPapel: 'dev',
-        adminsAtivosIds: [EU],
-      }),
-    ).toBeNull()
-  })
-
-  it('o DEV rebaixa outro Desenvolvedor (sobrando administrador ativo)', () => {
-    expect(
-      validarTrocaDePapel({
-        autorId: EU,
-        autorPapel: 'dev',
-        alvo: alvo({ id: OUTRO, papel: 'dev' }),
-        novoPapel: 'operador',
-        adminsAtivosIds: [EU, OUTRO],
-      }),
-    ).toBeNull()
-  })
-
-  it('promover um admin a dev NÃO cai na trava do último administrador', () => {
-    // `dev` também é nível administrador: a invariante "sobra alguém que alcança /admin"
-    // continua satisfeita. Com `papel === 'admin'` no predicado, esta promoção legítima
-    // seria barrada.
+  it('promover o ÚLTIMO admin a dev: a recusa do cargo vem antes da trava do último administrador', () => {
     expect(
       validarTrocaDePapel({
         autorId: EU,
@@ -191,7 +158,28 @@ describe('validarTrocaDePapel — só um dev concede ou altera o cargo dev (F22)
         novoPapel: 'dev',
         adminsAtivosIds: [OUTRO],
       }),
+    ).toBe(MSG_DEV_NAO_SE_CONCEDE)
+  })
+
+  it('a plataforma como AUTORA segue as travas de qualquer autor: a troca comum passa, o último admin não sai', () => {
+    expect(
+      validarTrocaDePapel({
+        autorId: EU,
+        autorPapel: 'dev',
+        alvo: alvo({ id: OUTRO, papel: 'operador' }),
+        novoPapel: 'admin',
+        adminsAtivosIds: [],
+      }),
     ).toBeNull()
+    expect(
+      validarTrocaDePapel({
+        autorId: EU,
+        autorPapel: 'dev',
+        alvo: alvo({ id: OUTRO, papel: 'admin' }),
+        novoPapel: 'consulta',
+        adminsAtivosIds: [OUTRO],
+      }),
+    ).toBe(MSG_ULTIMO_ADMIN)
   })
 })
 
@@ -214,29 +202,39 @@ describe('validarTrocaDePapel — o sistema nunca fica sem admin ativo', () => {
     ).toBe(MSG_ULTIMO_ADMIN)
   })
 
-  it('um DEV ativo conta como administrador: com ele na lista, rebaixar o admin passa', () => {
-    // F22 — `idsDeAdminsAtivos()` conta admin E dev, e o predicado do último administrador é
-    // de NÍVEL. Se ele voltasse a ser `papel === 'admin'`, um sistema cujo outro acesso
-    // administrativo fosse um Desenvolvedor acharia que tem ZERO administradores e barraria
-    // esta operação legítima.
+  it('a conta do suporte como ALVO sai antes da trava (F69B): a trava do último admin nunca a vê', () => {
+    // O insumo real (`idsDeAdminsAtivos`) nunca traz o dev, e o alvo dev é recusado antes, com a frase da 0228.
     expect(
       validarTrocaDePapel({
         autorId: EU,
-        autorPapel: 'admin',
-        alvo: alvo({ id: OUTRO, papel: 'admin' }),
+        autorPapel: 'dev',
+        alvo: alvo({ id: OUTRO, papel: 'dev' }),
         novoPapel: 'consulta',
-        adminsAtivosIds: [DEV],
+        adminsAtivosIds: [],
       }),
-    ).toBeNull()
+    ).toBe(MSG_CONTA_DA_PLATAFORMA)
     expect(
       validarStatusDeUsuario({
         autorId: EU,
-        autorPapel: 'admin',
+        autorPapel: 'dev',
+        alvo: alvo({ id: OUTRO, papel: 'dev' }),
+        novoAtivo: false,
+        adminsAtivosIds: [],
+      }),
+    ).toBe(MSG_CONTA_DA_PLATAFORMA)
+  })
+
+  it('a plataforma como autora: com o único admin da empresa fora da lista de outros, MSG_ULTIMO_ADMIN é alcançável', () => {
+    // O autor (plataforma) não está na lista; o alvo é o único admin → recusa.
+    expect(
+      validarStatusDeUsuario({
+        autorId: EU,
+        autorPapel: 'dev',
         alvo: alvo({ id: OUTRO, papel: 'admin' }),
         novoAtivo: false,
-        adminsAtivosIds: [DEV],
+        adminsAtivosIds: [OUTRO],
       }),
-    ).toBeNull()
+    ).toBe(MSG_ULTIMO_ADMIN)
   })
 
   it('o caso REAL da action: com o autor na lista, rebaixar OUTRO admin sempre passa', () => {
@@ -335,7 +333,7 @@ describe('validarTrocaDePapel — o sistema nunca fica sem admin ativo', () => {
     ).toBeNull()
   })
 
-  it('rebaixar o ÚLTIMO dev ativo também é recusado — ele é nível administrador', () => {
+  it('rebaixar a conta do suporte NÃO é "rebaixar o último admin": é a recusa da 0228 (F69B)', () => {
     expect(
       validarTrocaDePapel({
         autorId: EU,
@@ -344,7 +342,7 @@ describe('validarTrocaDePapel — o sistema nunca fica sem admin ativo', () => {
         novoPapel: 'consulta',
         adminsAtivosIds: [OUTRO],
       }),
-    ).toBe(MSG_ULTIMO_ADMIN)
+    ).toBe(MSG_CONTA_DA_PLATAFORMA)
   })
 })
 
@@ -426,32 +424,38 @@ describe('validarStatusDeUsuario', () => {
   })
 })
 
-describe('validarStatusDeUsuario — a conta de um dev só o dev liga e desliga (F22)', () => {
-  it('admin não DESATIVA um Desenvolvedor', () => {
-    expect(
+describe('validarStatusDeUsuario — a conta do suporte não é ligada nem desligada por empresa (F69B · 0228; na F22, "só o dev")', () => {
+  it('NINGUÉM desativa a conta do suporte — nem o dev', () => {
+    for (const autorPapel of AUTORES) {
+      expect(
       validarStatusDeUsuario({
         autorId: EU,
-        autorPapel: 'admin',
+        autorPapel: autorPapel,
         alvo: alvo({ id: OUTRO, papel: 'dev' }),
         novoAtivo: false,
         adminsAtivosIds: [EU, OUTRO],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
+        autorPapel,
+      ).toBe(MSG_CONTA_DA_PLATAFORMA)
+    }
   })
 
-  it('admin também não REATIVA um Desenvolvedor — a proteção vale nos dois sentidos', () => {
-    expect(
+  it('nem REATIVA — a recusa vale nos dois sentidos', () => {
+    for (const autorPapel of AUTORES) {
+      expect(
       validarStatusDeUsuario({
         autorId: EU,
-        autorPapel: 'admin',
+        autorPapel: autorPapel,
         alvo: alvo({ id: OUTRO, papel: 'dev', ativo: false }),
         novoAtivo: true,
         adminsAtivosIds: [EU],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
+        autorPapel,
+      ).toBe(MSG_CONTA_DA_PLATAFORMA)
+    }
   })
 
-  it('a proteção vem ANTES do "nada mudou": nem o no-op sobre um dev passa', () => {
+  it('a recusa vem ANTES do "nada mudou": nem o no-op sobre a conta do suporte passa', () => {
     expect(
       validarStatusDeUsuario({
         autorId: EU,
@@ -460,31 +464,7 @@ describe('validarStatusDeUsuario — a conta de um dev só o dev liga e desliga 
         novoAtivo: true,
         adminsAtivosIds: [EU, OUTRO],
       }),
-    ).toBe(MSG_SO_DEV_GERE_DEV)
-  })
-
-  it('o DEV desativa outro Desenvolvedor (sobrando administrador ativo)', () => {
-    expect(
-      validarStatusDeUsuario({
-        autorId: EU,
-        autorPapel: 'dev',
-        alvo: alvo({ id: OUTRO, papel: 'dev' }),
-        novoAtivo: false,
-        adminsAtivosIds: [EU, OUTRO],
-      }),
-    ).toBeNull()
-  })
-
-  it('o DEV reativa outro Desenvolvedor', () => {
-    expect(
-      validarStatusDeUsuario({
-        autorId: EU,
-        autorPapel: 'dev',
-        alvo: alvo({ id: OUTRO, papel: 'dev', ativo: false }),
-        novoAtivo: true,
-        adminsAtivosIds: [EU],
-      }),
-    ).toBeNull()
+    ).toBe(MSG_CONTA_DA_PLATAFORMA)
   })
 })
 
@@ -530,10 +510,8 @@ describe('validarExclusaoDeUsuario — apagar é a única ação irreversível (
     expect(apagar({ alvo: alvo({ id: OUTRO, papel: 'admin' }), adminsAtivosIds: [OUTRO] })).toBe(
       MSG_ULTIMO_ADMIN,
     )
-    // O alvo dev também é nível administrador — mesma trava.
-    expect(apagar({ alvo: alvo({ id: OUTRO, papel: 'dev' }), adminsAtivosIds: [OUTRO] })).toBe(
-      MSG_ULTIMO_ADMIN,
-    )
+    // F69B: o alvo dev NÃO é administrador da empresa — não cai nesta trava (o banco recusa o alvo plataforma à parte).
+    expect(apagar({ alvo: alvo({ id: OUTRO, papel: 'dev' }), adminsAtivosIds: [OUTRO] })).toBeNull()
   })
 
   it('apagar um admin passa quando sobra outra conta administrativa ativa', () => {
@@ -598,17 +576,20 @@ describe('convidarUsuarioSchema — cargo + filiais no convite', () => {
     if (r.success) expect(r.data.filiais).toEqual([1, 3])
   })
 
-  it('dev, admin e consulta passam sem filial nenhuma', () => {
-    // ⚠ O schema aceita `dev` porque ele É um cargo do enum — a recusa de "admin convidando
-    // alguém já como dev" é da ACTION (`convidarUsuario` chama `eDev` antes de gerar o link)
-    // e da RPC `definir_papel_usuario` (0074). O Zod não conhece o cargo de quem pede.
-    for (const papel of ['dev', 'admin', 'consulta'] as const) {
+  it('admin e consulta passam sem filial nenhuma', () => {
+    for (const papel of ['admin', 'consulta'] as const) {
       expect(convidarUsuarioSchema.safeParse({ email, papel, filiais: [] }).success).toBe(true)
     }
   })
 
-  it('dev/admin/consulta COM filiais é recusado (formulário inconsistente)', () => {
-    for (const papel of ['dev', 'admin', 'consulta'] as const) {
+  it('o cargo dev é RECUSADO no convite, com a frase do banco (F69B)', () => {
+    const r = convidarUsuarioSchema.safeParse({ email, papel: 'dev', filiais: [] })
+    expect(r.success).toBe(false)
+    if (!r.success) expect(r.error.issues[0]?.message).toBe('O cargo Desenvolvedor não se concede a usuários de uma empresa.')
+  })
+
+  it('admin/consulta COM filiais é recusado (formulário inconsistente)', () => {
+    for (const papel of ['admin', 'consulta'] as const) {
       expect(convidarUsuarioSchema.safeParse({ email, papel, filiais: [1] }).success).toBe(false)
     }
   })

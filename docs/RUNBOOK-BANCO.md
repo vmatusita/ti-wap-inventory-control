@@ -2501,3 +2501,186 @@ deploy → janela → contrair):
 - Que um domínio de outra empresa possa entrar no formulário de convite antes da F70.
 - Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F69.md` (a expansão em 01/12/2026; a contração em
   04/12/2026, ledger de produção 207).
+
+## Anexo F69B — a plataforma fora de `membros`: conceder, tirar, e o que fazer se ela perder o acesso (04/12/2026)
+
+A F69B tirou as duas contas da plataforma de `membros`. Sete migrations: seis ADITIVAS de EXPANSÃO (`0224`–`0229`: `e_plataforma()`
+sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela legível, a trava do último administrador sem ela, o
+cargo dev fora da gestão por empresa, a observabilidade sem a legada) e uma DESTRUTIVA de CONTRAÇÃO (`0230`: as memberships e os
+vínculos de filial das contas de plataforma saem, com backup; o CHECK e os gatilhos que impedem a volta). As regras são as da
+emenda F69B de `docs/MATRIZ-REGRAS.md` (R-ACC-179 a R-ACC-188); o porquê, o ADR-002 §23; o desenho, as vinte decisões do
+`docs/PLAN-F69B.md` §7. **Nenhuma exceção nova de `anon`**, nenhuma tabela nova. Funções de `public` 133 → 134; `security definer`
+81 → 82 (a função nova é de gatilho, sem EXECUTE para ninguém); o advisor `authenticated_security_definer_function_executable`
+fica em 49.
+
+### Receita (a) — conceder a plataforma a uma conta
+
+**Só por migration.** Nenhuma tela, RPC ou Server Action concede ou tira a plataforma: `exigir_gestao_de` e `vincular_conta`
+recusam a conta de plataforma como alvo e o cargo dev como pedido (R-ACC-184), e `plataforma_admins` é deny-all (RLS ligada, sem
+policy). O cargo dev é só do Johnny (13/11-1): cada conta nova de plataforma é decisão dele, registrada em `DECISOES.md`.
+
+1. **A conta existe.** A conta está no Auth e tem perfil em `profiles` (o gatilho `handle_new_user` o cria). A migration não cria
+   conta: convite e senha são do fluxo de sempre.
+2. **A conta NÃO é membro de empresa nenhuma.** O gatilho de `plataforma_admins` recusa (42501, "Esta conta é membro de uma
+   empresa: tire a membership antes de torná-la do suporte do sistema.") quem tem membership. Se a conta já foi convidada para uma
+   empresa, a membership sai primeiro, na MESMA migration, pelo molde da receita (c) (backup por coluna antes, num comando só), e a
+   migration passa a ser `DESTRUTIVA`. Os vínculos de filial saem antes da membership (a FK é `on delete cascade`).
+3. **Uma migration nova** (numerada, nunca editar uma aplicada) com o `insert` e nada além, quando a conta já está limpa:
+   `insert into public.plataforma_admins (profile_id) values ('<id do perfil>');`. O id vem do banco, conferido no ambiente do
+   apply (nunca um literal copiado de outro ambiente). Cabeçalho `-- classe: ADITIVA` e o rodapé `ROLLBACK`
+   (`delete from public.plataforma_admins where profile_id = '<id>';`, só se a conta não for autora de linha do acervo).
+4. **A prova conta a conta, ANTES do apply em produção.** O bloco (7) de `docs/f69b-evidencias/instrumentos.sql` (a visão conta a
+   conta, como `authenticated`, com as claims de cada conta viva, numa transação `read only` que termina em `raise exception`; só
+   contagem e hash saem). Esperado depois: todas as contas existentes com o MESMO vetor de antes (divergência 0) e a conta nova com
+   `papel_atual = dev`, `e_plataforma = true` e a classe `T` em toda tabela. O banco recusa o alvo errado (`v_alvo` ensaio ×
+   produção). O ensaio primeiro.
+5. **`npm run db:lock`** no commit; `catalogo_secdef.sql` não muda (a conta é dado, não função).
+6. **O que NÃO fazer:** dar o cargo dev por `vincular_conta`, `definir_papel_usuario` ou `insert` em `membros` (o CHECK
+   `membros_sem_cargo_dev` recusa, 23514); apagar o perfil de uma conta de plataforma (o `profiles_guarda_dev` recusa).
+
+### Receita (b) — tirar a plataforma de uma conta, ou arquivá-la
+
+Há dois caminhos, e o primeiro é o normal.
+
+**(1) ARQUIVAR o perfil** (`profiles.excluido_em`). `e_plataforma()` exige o perfil não arquivado, então a conta perde o acesso no
+request seguinte. A linha em `plataforma_admins` FICA: o nome da conta continua legível no histórico (R-ACC-182) e as linhas que
+ela criou não ficam com autor ilegível. O `profiles_guarda_dev` recusa mudar `excluido_em` de conta de plataforma FORA da janela
+oficial; por isso a receita abre a janela `estoque.gestao_usuarios` dentro de um `do` (é a janela que as RPCs de gestão usam, e ela
+fecha no fim da transação). Numa migration nova, ou pelo SQL do painel numa emergência:
+
+```sql
+do $arquivar_plataforma$
+begin
+  perform set_config('estoque.gestao_usuarios', 'on', true);
+  update public.profiles
+     set excluido_em = now()
+   where id = '<id do perfil>' and excluido_em is null;
+  if not found then
+    raise exception 'ARQUIVAR_PLATAFORMA: nenhum perfil vivo com este id';
+  end if;
+  perform set_config('estoque.gestao_usuarios', '', true);
+end
+$arquivar_plataforma$;
+```
+
+Antes: (i) **nunca arquive a ÚNICA conta de plataforma com acesso** — confira que sobra outra com perfil vivo
+(`select count(*) from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id where p.excluido_em is null`
+tem de dar ao menos 1 DEPOIS); (ii) ensaie num `do` que termina em `raise exception` (a transação desfaz). Depois: a visão conta a
+conta, em que a conta arquivada deixa de ser conta viva e as outras ficam iguais; o bloco (5) (autores legíveis) com `ileg` = 0
+para todo membro. O ban ou a remoção da conta no Auth é do painel do Auth do Johnny: o ban impede o login e não muda a resposta de
+`e_plataforma()`. Reativar é o mesmo `do` com `excluido_em = null`.
+
+**(2) APAGAR a linha de `plataforma_admins`.** Tira o acesso E o nome: as linhas de autoria da conta ficam com autor ilegível para
+quem as lê (é a perda que a decisão 01/12-6 existe para evitar). Só se faz quando a conta volta a ser de empresa (a migration cria a
+membership na mesma transação, e o gatilho de `membros` deixa, porque a linha de `plataforma_admins` já saiu) ou quando não há
+autoria (confira por FK com o bloco (5)). Migration nova, ensaio primeiro, a visão conta a conta antes e depois.
+
+### Receita (c) — o molde do DELETE com backup (a forma da `0230`)
+
+O classificador (`scripts/db/classificar-migration.mjs`) exige o bloco canônico da F63 ANTES de UPDATE/upsert/merge e **reprova** o
+mesmo bloco antes de um `DELETE` ("bloco de backup sem o comando que ele protege logo depois"); afrouxar o classificador é
+proibido. A forma que passa (medida, `docs/f69b-evidencias/censo/classificador-0230-rascunho.txt`) é um CTE de UM comando só,
+dentro de UM `do` (o CI aplica cada arquivo em autocommit, `psql -f` sem `-1`):
+
+1. `lock table … in share row exclusive mode` nas tabelas que o `do` apaga (bloqueia ESCRITA concorrente, não leitura);
+2. a janela oficial, se o gatilho de guarda a pede;
+3. `with alvo as (select … <o conjunto W>), copia as (insert into public.backups_migration (migration, tabela, coluna, chave,
+   valor_anterior) select '<o arquivo>', '<a tabela>', c.key, <a chave>, c.value from alvo a, jsonb_each(to_jsonb(a)) c returning 1)
+   delete from <a tabela> where <a chave> in (select … from alvo)` — o conjunto copiado é o conjunto apagado; o alias `c` sem lista
+   de colunas e o `copia` sem lista (as variantes `c(coluna, valor)` e `copia(x)` o classificador lê como chamada de função e marca
+   ILEGÍVEL);
+4. uma **pós-condição** logo depois de cada `delete` ("nada sobrou", `raise` se sobrou), e ao fim a de que os pares gravados =
+   linhas × colunas, com as colunas lidas de `pg_attribute`, nunca de número escrito.
+
+O par é POR COLUNA (o contrato da F63): `chave` = o id da linha (a PK composta com `:` nos vínculos). A retenção mínima é de 90
+dias. O classificador só reconhece par de backup em comando que COMEÇA por `insert into public.backups_migration`, então não
+cobra do CTE o rodapé de restauração: o teste de mesa da forma (`contracao-f69b.test.ts`) cobra o rodapé, o mesmo `W` nos dois CTEs,
+o `lock table` e as pós-condições.
+
+### Receita (d) — a ordem de apply
+
+1. **Portão 0, antes de CADA apply** (expansão e contração, nos dois bancos): `dev_fora_da_plataforma` = 0 (nenhuma membership dev de
+   conta fora de `plataforma_admins`). Sem ele, o ramo da plataforma e o `papel_atual` não são inertes. Não vale: bloqueio.
+2. **O "antes" refeito** logo antes do primeiro apply: o catálogo (funções, md5 do TSV, policies), as identidades, as 13 checagens,
+   a visão conta a conta, a régua da lista de usuários (`k4`), os advisors e `scripts/perf/medir-rls.mjs`
+   (F0/F4, a identidade de um membro comum).
+3. **EXPANSÃO** (`0224` → `0229`), UMA migration por vez, ensaio primeiro e produção depois, com o texto EXATO do arquivo. Depois
+   de cada uma: o `md5(prosrc)` e o do comentário das funções recriadas = os do arquivo (`docs/f69b-evidencias/md5-esperado.txt`);
+   as outras funções e as 62 policies byte a byte. Depois da última: a visão conta a conta de todas as contas vivas (as 2 da
+   plataforma inclusive), divergência 0; os autores legíveis iguais; o smoke; o conferidor com 0 recusadas; as 13 checagens iguais;
+   os advisors. **Três comportamentos mudam na expansão**, todos declarados: a trava conta só `admin`; pedir o cargo dev é
+   recusado; a conta de plataforma como alvo é recusada, inclusive pela plataforma.
+4. **DEPLOY** do app novo (o `getOperador` lê o cargo por `papel_na_empresa`). `/api/saude` com `1.79.0` e o commit do merge.
+5. **A JANELA: 12 h depois do deploy pronto** (a Skew Protection da Vercel). O app VELHO lê a membership da conta logada e expulsaria
+   a plataforma; uma instância velha servida depois da contração faria isso. Os outros usuários não dependem disso.
+6. **A SIMULAÇÃO** em produção, logo antes do apply da `0230`: um único `do` gerado da migration por `scripts/f69b/simulacao.mjs`,
+   que executa os comandos dela, confere o predicado do CHECK em vez de criá-lo (o `add constraint` seguraria ACCESS EXCLUSIVE em
+   `membros` durante a visão inteira), roda a visão conta a conta e as 13 checagens, e termina SEMPRE em `raise exception`, com o
+   resultado no payload. Sem `begin;`/`rollback;`: um único statement é atômico e não deixa a sessão em transação abortada.
+   Divergiu: a contração NÃO entra. O único resíduo é a sequência de `backups_migration` (o `insert` a avança e o rollback não a
+   volta); não muda dado.
+7. **CONTRAÇÃO** (`0230`), ensaio e depois produção. Esperado em produção: `membros` 17 → 15, `operador_filiais` 25 → 19,
+   `backups_migration` 0 → 42 pares (8 chaves); no ensaio, 0 e 0. Depois: o catálogo (o CHECK no lugar, o gatilho novo); a visão
+   conta a conta (divergência 0); a régua da lista de usuários (n 12, igual à de antes menos as 2); as 13 checagens; o smoke; a
+   Parte B do `saude.yml`.
+8. **`npm run db:lock`** em cada commit de migration; os catálogos (`catalogo_secdef.sql` 81 → 82, `integridade_tenant.sql` L4,
+   `kit_motivo_da_empresa.sql` C8a, `migrations-f38.test.ts`) no MESMO commit da migration que os move.
+
+### O rollback da F69B — a ORDEM depende do estado
+
+- **Quando:** o smoke, o conferidor ou a visão conta a conta reprovaram; a plataforma perdeu o acesso; a trava recusa o que não devia.
+  Em produção, antes do diagnóstico.
+- **Por que dois arquivos:** a regra genérica "o revert do app primeiro" TRANCA a plataforma fora a partir do estado contraído: o app
+  velho lê a membership da conta logada e expulsa quem não a tem. O inverso EXATO de "expansão → deploy → contração" é "desfazer a
+  contração → revert e deploy → desfazer a expansão".
+
+**Com a contração aplicada** (o estado final da fase):
+1. `supabase/rollback/F69B-1-desfaz-contracao.sql`, **pelo SQL do painel** (não depende do app). Devolve as memberships e os vínculos
+   A PARTIR de `backups_migration` (o mesmo `id`, que a FK composta dos vínculos exige), tira o CHECK `membros_sem_cargo_dev` e o
+   gatilho simétrico de `plataforma_admins`, devolve o `membros_guarda_dev` ao corpo da `0153` e **consome os pares** (reaplicar a
+   `0230` repetiria a chave `(migration, tabela, coluna, chave)` e daria 23505; o `F63-desfaz` recusa apagar a tabela enquanto houver
+   par). Tudo num `do`, com a pós-condição de que cada chave voltou; se faltar, `raise` (`F69B_DESFAZ_1`) e nada fica. O app NOVO
+   funciona com e sem a membership: este passo não quebra ninguém.
+2. O revert do PR de código e o deploy. O app velho volta a encontrar a membership.
+3. `supabase/rollback/F69B-2-desfaz-expansao.sql`. Devolve o corpo, o `search_path` e o comentário vigentes antes da `0224` de cada uma
+   das 16 funções recriadas (`existe_outro_admin_ativo` por `drop` + `create` COM o default `NULL`). **Ele RECUSA** (`raise
+   exception 'F69B_DESFAZ_2: …'`, nada muda) se alguma conta de `plataforma_admins` com perfil vivo estiver SEM membership ativa na
+   empresa legada: devolver os corpos da `0154` a um banco assim trancaria a plataforma fora. A mensagem manda rodar a parte 1
+   antes. **E recusa também** (a primeira checagem, `F69B_DESFAZ_2: o F69-desfaz.sql já rodou neste banco`) se o `F69-desfaz.sql`
+   já tiver rodado (`perfis_de_colegas()` ausente): rodado depois dele, devolveria os corpos de antes da `0224` a um banco sem a F69.
+4. Só então, se for o caso, o `F69-desfaz.sql` — sempre DEPOIS da parte 2, nunca antes.
+
+**Só com a expansão aplicada** (antes da contração): (1) o revert do PR de código e o deploy, se o app novo já estiver no ar; (2) o
+`F69B-2-desfaz-expansao.sql`; (3) o `F69-desfaz.sql`, se for o caso. A parte 1 é no-op (não há par).
+
+As duas partes são IDEMPOTENTES nos dois estados. As duas rodam ANTES do `F69-desfaz.sql` em todos os roteiros de rollback
+(`f62_rollback.sql` … `f69_rollback.sql`), e a reaplicação deles vai até a `0230`. A passada de idempotência num banco JÁ desfeito
+roda só o `F69-desfaz.sql` (a parte 2 recusaria); `rollback-f69.test.ts` e `rollback-f69b.test.ts` conferem a ordem nos roteiros.
+
+### O que fazer se a plataforma ficar sem acesso
+
+A conta da plataforma não consegue entrar, ou entra e vê "acesso desativado" ou listas vazias. **Antes de qualquer diagnóstico:**
+
+1. **Pelo SQL do painel da Supabase** (não depende do app, do deploy nem de nenhuma conta do sistema), no projeto afetado, rode o
+   `F69B-1-desfaz-contracao.sql` inteiro. Ele devolve a membership dev e os vínculos das contas de plataforma a partir de
+   `backups_migration` e a guarda antiga de `membros`. Com a membership de volta, o app velho e o novo leem a conta de novo.
+2. Se o app no ar é o velho e a contração já estava aplicada, esse passo basta para entrar. Se o app novo está no ar, ele funciona
+   com e sem a membership: o passo não faz mal.
+3. Confira com as contagens: `membros` 15 → 17, `operador_filiais` 19 → 25, `backups_migration` 42 → 0 (as 8 chaves
+   consumidas). Se a contagem de `membros` não voltar, o arquivo recusou: leia a mensagem (`F69B_DESFAZ_1`). A causa mais provável é
+   par ausente em `backups_migration` (retenção apagou, ou a migration nunca rodou neste banco).
+4. Se a plataforma está sem acesso por outro motivo (a linha de `plataforma_admins` sumiu; o perfil foi arquivado por engano):
+   - **perfil arquivado** — reative com a receita (b), "reativar" (o `do` com a janela, `excluido_em = null`);
+   - **linha apagada** — `insert into public.plataforma_admins (profile_id) values ('<id>')` (a receita (a), pelo painel; a conta
+     não pode ter membership);
+   - **a expansão não aplicada num banco e a contração, sim** (não deveria acontecer: a `0230` vem depois): aplique a `0224`–`0229` do
+     arquivo, uma por vez.
+5. Só depois do acesso de volta: o diagnóstico, o registro no topo do relatório e a decisão de refazer a contração com a correção
+   em migration nova.
+
+### O que este anexo NÃO promete
+
+- Que exista tela, RPC ou botão para conceder ou tirar a plataforma (é só migration; a lista das contas de plataforma na tela é da F70).
+- Que o DML do `service_role` em `plataforma_admins` tenha sido revogado: não foi (backlog, quando o seed escrever pela conexão SQL);
+  nenhum caminho de `src/` toca a tabela.
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F69B.md` ⟨G: a medir⟩.

@@ -32,12 +32,10 @@ import { GerarLinkAcesso } from '@/components/admin/usuarios/gerar-link-acesso'
 // então o filtro é em memória: nada de round-trip por tecla digitada. Os diálogos de
 // escrita já eram cliente, então o aninhamento não muda.
 
-// F22 — a frase que a linha de um Desenvolvedor mostra a quem não é dev. Uma conta dev não se
-// edita, não se desativa e não se apaga por fora do próprio cargo: quem recusa é o banco (a
-// rede `profiles_guarda_dev` da 0073 e a guarda `exigir_gestao_de()` das RPCs da 0074), e o
-// botão desabilitado existe só para a recusa não chegar como surpresa depois do clique.
-const BLOQUEIO_DEV =
-  'Gerido por desenvolvedor — só outro Desenvolvedor altera, desativa ou apaga esta conta.'
+// F69B — a linha com o cargo Desenvolvedor é uma CONTA DO SUPORTE DO SISTEMA (a plataforma): ela só aparece aqui durante a
+// janela entre o deploy e a contração do banco (depois, deixa de ser membro e some da lista). Nenhuma ação é oferecida a
+// ninguém sobre ela — o banco recusa o alvo (0228); o botão desabilitado só evita a recusa como surpresa.
+const BLOQUEIO_DEV = 'Conta do suporte do sistema'
 
 // O que a coluna "Filiais de escrita" diz, por cargo. Nível administrador (admin e dev) não
 // tem (nem precisa de) linha em `operador_filiais`; consulta não escreve em lugar nenhum.
@@ -177,9 +175,8 @@ export function UsuariosTabela({
                 const eVoceMesmo = u.id === euId
                 const filiaisTexto = textoFiliais(u.papel, u.vinculos, filiais)
                 const nome = u.nome?.trim() || u.email || 'Sem nome'
-                // Linha de Desenvolvedor olhada por quem não é dev: editar e desativar/reativar
-                // ficam desabilitados com a explicação. Um dev vê a linha de outro dev normal.
-                const bloqueio = eDev(u.papel) && !souDev ? BLOQUEIO_DEV : null
+                // Conta do suporte do sistema (cargo Desenvolvedor): todas as ações desabilitadas, para todos.
+                const bloqueio = eDev(u.papel) ? BLOQUEIO_DEV : null
                 return (
                   <TableRow key={u.id} className={u.ativo ? undefined : 'opacity-60'}>
                     <TableCell className="font-medium">
@@ -261,7 +258,6 @@ export function UsuariosTabela({
                           vinculosAtuais={u.vinculos}
                           filiais={opcoesDoUsuario(u.vinculos, filiais)}
                           eVoceMesmo={eVoceMesmo}
-                          autorEDev={souDev}
                           bloqueio={bloqueio}
                         />
                         <StatusUsuarioAcoes
@@ -284,7 +280,7 @@ export function UsuariosTabela({
                             para o cargo Desenvolvedor: para os demais o menu não existe, em vez
                             de existir desabilitado — não é uma ação bloqueada nesta linha, é uma
                             ação que o cargo deles não tem em linha nenhuma. */}
-                        {souDev && (
+                        {souDev && !bloqueio && (
                           <AcoesDev
                             usuarioId={u.id}
                             nome={nome}

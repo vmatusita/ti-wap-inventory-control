@@ -1,0 +1,20 @@
+F69B · Frente B · as três travas TS NOVAS (cargos-concediveis, ultimo-admin-tres-camadas, legada-no-sql) rodadas sobre o código do
+HEAD 645b401e (sem a fase), numa cópia temporária fora do repositório — 04/12/2026
+Comando: npx vitest run src/lib/auth/cargos-concediveis.test.ts src/lib/validators/ultimo-admin-tres-camadas.test.ts src/lib/validators/legada-no-sql.test.ts
+
+     × é PAPEIS sem o dev, na mesma ordem 9ms
+     × o schema do convite recusa dev com a frase do banco e aceita os concedíveis 14ms
+     × o schema da edição recusa dev com a frase do banco 3ms
+     × decidirConvite recusa dev sempre, até para a plataforma 6ms
+     × o seletor (CargoEFiliais) oferece só CARGOS_CONCEDIVEIS, sem PAPEIS nem autorEDev 27ms
+     × os schemas derivam de CARGOS_CONCEDIVEIS (e não do enum cru do banco) 7ms
+     × conta só o cargo 'admin' da empresa 15ms
+     × não menciona o cargo dev nem a tabela da plataforma 4ms
+     × filtra por .eq('papel', 'admin') e não cita dev 4ms
+     × ('dev', ativo) NÃO conta: desativar/rebaixar um dev nunca é 'o último admin' 1ms
+     × promover o último admin a dev também o tira da contagem (recusa) 2ms
+     × as funções que CHAMAM empresa_legada() no código são exatamente CHAMAM_A_LEGADA 17ms
+     × o espelho em SQL (definer_sem_tenant.sql, 4c) carrega as duas listas, com o texto exato 6ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  3 failed (3)
+      Tests  13 failed | 5 passed (18)

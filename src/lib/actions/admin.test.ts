@@ -153,14 +153,14 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
     expect(CODIGO, 'sobrou uma chamada `.rpc(` direta, fora da porta').not.toMatch(/\.rpc\(/)
   })
 
-  it('o convite também recusa conceder o cargo dev sem ser dev', () => {
-    // O convite é o OUTRO caminho de concessão de cargo: `editarUsuario` recusa promover a
-    // dev, mas convidar alguém JÁ como dev entraria por aqui. A RPC recusaria depois — só que
-    // com a conta já criada no Auth e um link válido na mão do admin.
+  it('o convite recusa o cargo dev para todos (F69B): o schema e a decisão, sem `eDev` na action', () => {
+    // O `papelSchema` só aceita CARGOS_CONCEDIVEIS e `decidirConvite` recusa 'dev' de novo; a antiga guarda
+    // `eDev(papel) && !eDev(aut.papel)` da action virou código morto e saiu.
     const convite = actionsExportadas().find((a) => a.nome === 'convidarUsuario')
     expect(convite, 'convidarUsuario sumiu do módulo').toBeDefined()
-    expect(convite!.corpo).toContain('eDev(')
-    expect(convite!.corpo).toContain('MSG_SO_DEV_GERE_DEV')
+    expect(convite!.corpo).toContain('convidarUsuarioSchema.safeParse(')
+    expect(convite!.corpo).toContain('decidirConvite(')
+    expect(convite!.corpo).not.toContain('eDev(')
   })
 
   // F29/ADM-02b — a ação por linha abriu uma SEGUNDA porta para o mesmo link de
@@ -168,8 +168,9 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
   // checagem, um administrador pegaria o e-mail de um desenvolvedor — que ele lê na
   // própria tabela — e assumiria a conta. É o furo que a F22 fechou no convite.
   // F69 (01/12/2026): a checagem passou a ser a DECISÃO do módulo `convite.ts` sobre a resposta do BANCO
-  // (`contaPorEmail` → `conta_por_email`): a regra do dev (`MSG_SO_DEV_GERE_DEV`) mora lá, junto da regra da conta
-  // compartilhada (01/12-1), e `convite.test.ts` a cobre caso a caso. Aqui, a action tem de passar pelos dois.
+  // (`contaPorEmail` → `conta_por_email`): a regra da conta do suporte (`MSG_CONTA_DA_PLATAFORMA`; na F22 era "só o dev
+  // gere o dev") mora lá, junto da regra da conta compartilhada (01/12-1), e `convite.test.ts` a cobre caso a caso. Aqui, a
+  // action tem de passar pelos dois.
   it('gerar link de acesso repete a trava anti-furo do convite', () => {
     const gerar = actionsExportadas().find((a) => a.nome === 'gerarLinkDeAcesso')
     expect(gerar, 'gerarLinkDeAcesso sumiu do módulo').toBeDefined()

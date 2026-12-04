@@ -1,0 +1,34 @@
+F69B — os corpos VIVOS das 17 funções que a fase recria × o corpo VIGENTE no disco (04/12/2026, ~10:40 -03)
+md5(prosrc) e md5(comentário) de produção (MCP, só catálogo) × o calculado do arquivo vigente (scripts/db/corpo-vigente.mjs
+e o último `comment on function` da cadeia). Os 17 + 17 batem: o F69B-2-desfaz-expansao.sql devolve o texto dos arquivos.
+
+função                         arquivo vigente                       prosrc (vivo = disco)              comentário (vivo = disco)
+e_plataforma                   0154_plataforma_admins                43ff329f39942a130e88c8eb904cf98e   acb032d70f67609493056d5348c6639a
+papel_atual                    0188_piso_cargo_mais_forte            c255f91b7ef7690da1f29bbe98912f16   07f7aed3739bac46a4829fcf860226bb
+empresas_do_membro             0157_funcoes_de_conjunto              ed335359d3d4dd97af820b8a3d7c81a9   acce8e3327eb932aab75eedf57a19042
+empresas_de_escrita            0157_funcoes_de_conjunto              c96f45fb7927fcc1ba8076155d2ffdc3   62079788af141848d03177049094bbf2
+empresas_de_admin              0157_funcoes_de_conjunto              a722d0d70a8aba28a2d50d659411d72f   0ca19774fb3fb8c73415b0e71411d380
+unidades_de_escrita            0157_funcoes_de_conjunto              f5e8f227e523ac45cf925421d984bb33   112e754757b66ceb1a3d913189e7c103
+perfis_de_colegas              0221_leitura_de_perfis_por_colega     214a77226c87de51dd7f8381cc4441a5   4da3b01fc07cceed755c47641df1073c
+existe_outro_admin_ativo       0189_gestao_de_contas_por_empresa     26c0bef08f2f6f6e0310cb6d6414e376   643f96686798ce59e8c8d89381b6236c
+exigir_gestao_de               0189_gestao_de_contas_por_empresa     7a2e6a1f0de87255160a944a0d2472c4   b65172c9de362ecf7e230f424b36734d
+vincular_conta                 0220_vinculo_por_convite              3144da287ce14b9e28e9a825c5faedcc   429badd52a52b9407edf83f232f7b7cb
+profiles_guarda_dev            0158_cargo_em_membros                 1360e89fdba28d86ba93d552609c8dac   1136c8587b58864e0ca33cdcd4effff2
+dev_checagens_integridade      0186 (comentário da 0138)             bbe8bbb0d156f6a4624e7cfff56abd7b   fc8198aba39224550c0706b4f4a0f597
+ultima_migracao_aplicada       0186 (comentário da 0077)             23b4d8f73d3d474abbc325181c1cf008   cff7f3ad604ea35b3385b12c184e4efd
+checagens_integridade_resumo   0186 (comentário da 0138)             22ead8c7bc55f88b1d59b246e306de4d   be1ac9bb43e87d2021b70f108ca21a83
+ledger_de_migracoes            0186 (comentário da 0148)             02d6c303e299e282883983c90c5904c2   e64cd315ef56a29ebcccc90f64b8870b
+checagens_integridade_nucleo   0196 (comentário da 0164)             f11c5846d8ecf1979226b0a0d0d3441e   c22554d0aab51fb0a70d37476f6c45c8
+membros_guarda_dev             0153_membros                          70c7ac5831ba14c1e43dfe678f970a4d   f119eaa00e7019436e9101f9a6d84865
+
+As ACL vivas de produção (proacl), para o rollback e para os revoke/grant das migrations:
+  {postgres, authenticated}                 e_plataforma, perfis_de_colegas, vincular_conta, dev_checagens_integridade,
+                                            checagens_integridade_resumo, ledger_de_migracoes
+  {postgres, authenticated, service_role}   papel_atual, empresas_do_membro, empresas_de_escrita, empresas_de_admin,
+                                            unidades_de_escrita, ultima_migracao_aplicada (o service_role vem do default
+                                            ACL do projeto hospedado — memória F69; o CI não o tem)
+  {postgres}                                existe_outro_admin_ativo, exigir_gestao_de, profiles_guarda_dev,
+                                            membros_guarda_dev, checagens_integridade_nucleo
+  Decisão de execução: nas 16 recriadas por `create or replace` (a ACL é preservada), o revoke/grant repete EXATAMENTE o da
+  migration de origem — no-op nos três bancos, a impressão do rollback igual. O revoke dos quatro papéis vai onde há DROP
+  (existe_outro_admin_ativo) e na função nova.

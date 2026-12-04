@@ -13,7 +13,7 @@ import {
   LEITURA_PAPEL_ATUAL,
   LEITURA_PERFIL_OPERADOR,
 } from '@/lib/queries/formas/auth'
-import { EMPRESA_LEGADA_ID, empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // Fonte única de `DbClient` (reauditoria de 18/09/2026, item AJ — antes também
 // declarado, duplicado, em `queries/relatorios/comum.ts`, que agora reexporta
@@ -157,6 +157,42 @@ async function lerVinculo(
   return { ok: true, pode: data === true }
 }
 
+// Os vínculos de escrita de quem é OPERADOR na empresa: a membership dá o id (`operador_filiais.membro_id`) e
+// só ele os tem — dev/admin/consulta devolvem [] sem tocar em `membros`. 'falha' = não deu para ler a
+// membership de quem o banco diz ser operador: fecha (o mesmo null de sempre). Falha só nos vínculos deixa o
+// escopo vazio, com rastro (o lado seguro).
+async function lerVinculosDoOperador(
+  supabase: DbClient,
+  userId: string,
+  empresa: string,
+  papel: PapelUsuario,
+): Promise<number[] | 'falha'> {
+  if (papel !== 'operador') return []
+  const { data: membroBruto, error: erroMembro } = await supabase
+    .from('membros')
+    .select(LEITURA_MEMBRO_OPERADOR.select)
+    .eq('profile_id', userId)
+    .eq('empresa_id', empresa)
+    .maybeSingle()
+  if (erroMembro) {
+    registrarFalha({ escopo: 'acesso.membro-operador', erro: erroMembro })
+    return 'falha'
+  }
+  const lido = linhaOuFalha(membroBruto, LEITURA_MEMBRO_OPERADOR.forma, LEITURA_MEMBRO_OPERADOR.rotulo)
+  if (!lido.ok) return 'falha'
+  if (!lido.linha) return []
+  const { data, error } = await supabase
+    .from('operador_filiais')
+    .select('filial_id')
+    .eq('membro_id', lido.linha.id)
+  if (error) {
+    registrarFalha({ escopo: 'acesso.vinculos-operador', erro: error })
+    return []
+  }
+  return (data ?? []).map((v) => v.filial_id)
+}
+
+
 // Operador logado (Supabase Auth) COM cargo e filiais de escrita. null quando não há
 // sessão OU o perfil está desativado — nesse segundo caso o efeito é o mesmo de estar
 // deslogado, e é intencional: o layout redireciona para o login.
@@ -183,21 +219,14 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
   } = await supabase.auth.getUser()
   if (!user) return null
 
-  // F62: o que é da CONTA (nome, arquivamento) vem de `profiles`; o CARGO e o STATUS vêm da
-  // membership na empresa legada (`membros`) — `profiles.papel`/`profiles.ativo` congelaram
-  // (decisão iii). É a mesma ponte que `papel_atual()` faz no banco: a empresa legada, nunca o
-  // cargo mais forte entre empresas.
-  const [
-    { data: perfilBruto, error: erroPerfil },
-    { data: membroBruto, error: erroMembro },
-  ] = await Promise.all([
+  // F69B: o que é da CONTA (nome, arquivamento) vem de `profiles`; o CARGO vem de
+  // `papel_na_empresa(empresaDaOperacao())` — a MESMA fonte de `lerPapel`/`exigirDev` (a plataforma, as
+  // contas de `plataforma_admins`, é 'dev' em toda empresa SEM membership; o membro comum, o da membership
+  // ATIVA com o perfil vivo). A membership só é lida aqui para o id dos VÍNCULOS de quem é operador: para
+  // dev/admin eles não importam (o escopo é todas as filiais ATIVAS da empresa) e a plataforma nem tem linha.
+  const [{ data: perfilBruto, error: erroPerfil }, lidoPapel] = await Promise.all([
     supabase.from('profiles').select(LEITURA_PERFIL_OPERADOR.select).eq('id', user.id).maybeSingle(),
-    supabase
-      .from('membros')
-      .select(LEITURA_MEMBRO_OPERADOR.select)
-      .eq('profile_id', user.id)
-      .eq('empresa_id', EMPRESA_LEGADA_ID)
-      .maybeSingle(),
+    lerPapel(supabase),
   ])
 
   // O `error` era DESCARTADO aqui, e falha de leitura virava indistinguível de "desativado":
@@ -205,56 +234,41 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
   // apareceria como revogação em massa, sem rastro. Continua fechando (é o lado seguro), mas
   // agora deixa rastro. O texto que o usuário vê neste caminho não dá para consertar sem mudar
   // a assinatura desta função (~17 chamadores): quem monta mensagem são as GUARDAS, que já
-  // distinguem por MSG_FALHA_AO_CONFERIR.
+  // distinguem por MSG_FALHA_AO_CONFERIR. (`lerPapel` já registrou a sua própria falha.)
   if (erroPerfil) {
     registrarFalha({ escopo: 'acesso.perfil-operador', erro: erroPerfil })
     return null
   }
-  if (erroMembro) {
-    registrarFalha({ escopo: 'acesso.membro-operador', erro: erroMembro })
-    return null
-  }
+  if (!lidoPapel.ok) return null
 
   // A forma errada fecha pelo MESMO caminho do erro de banco acima (registrarFalha já
   // aconteceu dentro da porta) — nenhum `catch` novo, e o mesmo "return null" de sempre.
   const lidoPerfil = linhaOuFalha(perfilBruto, LEITURA_PERFIL_OPERADOR.forma, LEITURA_PERFIL_OPERADOR.rotulo)
   if (!lidoPerfil.ok) return null
-  const lidoMembro = linhaOuFalha(membroBruto, LEITURA_MEMBRO_OPERADOR.forma, LEITURA_MEMBRO_OPERADOR.rotulo)
-  if (!lidoMembro.ok) return null
   const perfil = lidoPerfil.linha
-  const membro = lidoMembro.linha
+  const papel = lidoPapel.papel
 
-  // Sem perfil ou sem membership (não deveria acontecer — o trigger cria as duas), membership
-  // DESATIVADA ou conta APAGADA: fecha. `apagar_usuario` grava `excluido_em` E desativa as
-  // memberships, então o terceiro teste já bastaria; o quarto é cinto e suspensório para o
-  // estado híbrido — arquivado mas com a membership ainda ativa — que um UPDATE manual no
-  // painel produziria: `papel_atual()` no banco já o fecha, e aqui a leitura é direta.
-  if (!perfil || !membro || !membro.ativo || perfil.excluido_em) return null
+  // Sem perfil, sem cargo na empresa (sem sessão, membership DESATIVADA ou ausente e não é a
+  // plataforma) ou conta APAGADA: fecha. `papel_na_empresa` já devolve NULL ao arquivado; o terceiro
+  // teste é cinto e suspensório para o estado híbrido que um UPDATE manual no painel produziria.
+  if (!perfil || !papel || perfil.excluido_em) return null
 
-  const papel = membro.papel
-
-  // Filiais de escrita: admin recebe todas as ATIVAS; operador, as vinculadas; consulta,
-  // nenhuma. As duas leituras são baratas (tabelas de dezenas de linhas) e valem por
-  // request, não por action.
-  const [{ data: ativas, error: erroAtivas }, { data: vinculos, error: erroVinculos }] =
-    await Promise.all([
-      supabase.from('filiais').select('id').eq('ativo', true),
-      supabase.from('operador_filiais').select('filial_id').eq('membro_id', membro.id),
-    ])
+  // Filiais de escrita: admin/dev recebem todas as ATIVAS DA EMPRESA (a plataforma lê toda empresa, então
+  // o filtro de empresa é obrigatório); operador, as vinculadas; consulta, nenhuma. As leituras são baratas
+  // (tabelas de dezenas de linhas) e valem por request, não por action.
+  const empresa = empresaDaOperacao()
+  const [{ data: ativas, error: erroAtivas }, vinculos] = await Promise.all([
+    supabase.from('filiais').select('id').eq('ativo', true).eq('empresa_id', empresa),
+    lerVinculosDoOperador(supabase, user.id, empresa, papel),
+  ])
   // Falha aqui continua FECHANDO (escopo vazio = não escreve em filial nenhuma neste
   // request), mas não pode ser muda: sem o rastro, "o operador perdeu a escrita" e "o
   // banco piscou" seriam indistinguíveis — a mesma razão do `erroPerfil` acima. As
   // guardas das actions não dependem disto: elas releem o vínculo ao vivo.
   if (erroAtivas) registrarFalha({ escopo: 'acesso.filiais-ativas', erro: erroAtivas })
-  if (erroVinculos) {
-    registrarFalha({ escopo: 'acesso.vinculos-operador', erro: erroVinculos })
-  }
+  if (vinculos === 'falha') return null
 
-  const escopoEscrita = escopoDeEscrita(
-    papel,
-    (vinculos ?? []).map((v) => v.filial_id),
-    (ativas ?? []).map((f) => f.id),
-  )
+  const escopoEscrita = escopoDeEscrita(papel, vinculos, (ativas ?? []).map((f) => f.id))
 
   return {
     id: user.id,

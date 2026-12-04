@@ -4,7 +4,10 @@ import type { PapelUsuario } from '@/lib/auth/papeis'
 import { EMPRESA_LEGADA_ID } from '@/lib/auth/empresa-legada'
 
 // F62 (22/09/2026) — `getOperador` passou a ler o CARGO e o STATUS da membership na empresa
-// legada (`membros`), e o que é da CONTA (nome, arquivamento) de `profiles`. A promessa da fase
+// legada (`membros`), e o que é da CONTA (nome, arquivamento) de `profiles`.
+// F69B (04/12/2026) — o CARGO passou a vir de `papel_na_empresa(empresaDaOperacao())` (a mesma fonte de
+// `lerPapel`/`exigirDev`): o harness ganhou o `rpc` e a PLATAFORMA (`plataforma_admins`), que é 'dev' em toda
+// empresa COM ou SEM membership. A membership só é lida para os vínculos de quem é operador. A promessa da fase
 // vale aqui também: para o mesmo estado de acesso, o operador logado recebe EXATAMENTE o que
 // recebia quando tudo morava em `profiles`.
 //
@@ -15,17 +18,19 @@ import { EMPRESA_LEGADA_ID } from '@/lib/auth/empresa-legada'
 // 100% fictícios.
 
 type Linha = Record<string, unknown>
+type Tabela = 'profiles' | 'membros' | 'filiais' | 'operador_filiais'
 type Estado = {
   user: { id: string; email: string } | null
   profiles: Linha[]
   membros: Linha[]
+  plataforma: string[]
   filiais: Linha[]
   operador_filiais: Linha[]
 }
 
 const h = vi.hoisted(() => ({ estado: null as unknown as Estado }))
 
-function consulta(tabela: keyof Omit<Estado, 'user'>) {
+function consulta(tabela: Tabela) {
   const filtros: Record<string, unknown> = {}
   let colunas: string[] = []
   const linhas = () =>
@@ -56,7 +61,22 @@ function consulta(tabela: keyof Omit<Estado, 'user'>) {
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: h.estado.user } }) },
-    from: (t: keyof Omit<Estado, 'user'>) => consulta(t),
+    from: (t: Tabela) => consulta(t),
+    // `papel_na_empresa(p_empresa)`, como o banco o resolve (0185): a plataforma é 'dev' em toda empresa que
+    // existe (sem olhar membership); senão a membership ATIVA daquela empresa, com o perfil não arquivado.
+    rpc: (nome: string, args: { p_empresa: string }) => {
+      const e = h.estado
+      let papel: unknown = null
+      if (nome === 'papel_na_empresa' && e.user) {
+        const perfil = e.profiles.find((p) => p.id === e.user!.id)
+        const m = e.membros.find((x) => x.profile_id === e.user!.id && x.empresa_id === args.p_empresa)
+        if (!perfil || perfil.excluido_em) papel = null
+        else if (e.plataforma.includes(e.user.id)) papel = 'dev'
+        else if (m?.ativo) papel = m.papel
+      }
+      const r = Promise.resolve({ data: papel, error: null })
+      return { returns: () => r }
+    },
   }),
 }))
 vi.mock('@/lib/observabilidade', () => ({ registrarFalha: vi.fn() }))
@@ -80,7 +100,13 @@ function estadoDe(p: { papel: PapelUsuario; ativo: boolean; arquivado: boolean; 
     user: { id: EU, email: 'f62.eu@wap.ind.br' },
     profiles: [{ id: EU, nome: 'Fulano de Teste', excluido_em: p.arquivado ? '2026-09-22T00:00:00Z' : null }],
     membros: [{ id: membro, profile_id: EU, empresa_id: EMPRESA_LEGADA_ID, papel: p.papel, ativo: p.ativo }],
-    filiais: [...FILIAIS_ATIVAS.map((id) => ({ id, ativo: true })), { id: 9, ativo: false }],
+    plataforma: [],
+    // as filiais de OUTRA empresa existem de propósito: a plataforma lê toda empresa e não pode herdá-las
+    filiais: [
+      ...FILIAIS_ATIVAS.map((id) => ({ id, ativo: true, empresa_id: EMPRESA_LEGADA_ID })),
+      { id: 9, ativo: false, empresa_id: EMPRESA_LEGADA_ID },
+      { id: 20, ativo: true, empresa_id: OUTRA_EMPRESA },
+    ],
     operador_filiais: p.vinculos.map((f) => ({ membro_id: membro, usuario_id: EU, filial_id: f })),
   }
 }
@@ -94,7 +120,7 @@ const GRADE = PAPEIS.flatMap((papel) =>
   ),
 )
 
-describe('getOperador — o cargo em membros, o mesmo acesso de antes', () => {
+describe('getOperador — o cargo por papel_na_empresa, o mesmo acesso de antes', () => {
   beforeEach(() => {
     h.estado = estadoDe({ papel: 'consulta', ativo: true, arquivado: false, vinculos: [] })
   })
@@ -116,7 +142,7 @@ describe('getOperador — o cargo em membros, o mesmo acesso de antes', () => {
     expect(await getOperador()).toBeNull()
   })
 
-  it('sem membership na empresa legada (só em outra empresa): null — a ponte responde pela legada', async () => {
+  it('sem membership na empresa legada (só em outra empresa) e sem ser a plataforma: null', async () => {
     const e = estadoDe({ papel: 'admin', ativo: true, arquivado: false, vinculos: [] })
     e.membros = e.membros.map((m) => ({ ...m, empresa_id: OUTRA_EMPRESA }))
     h.estado = e
@@ -130,6 +156,33 @@ describe('getOperador — o cargo em membros, o mesmo acesso de antes', () => {
     const op = await getOperador()
     expect(op?.papel).toBe('consulta')
     expect(op?.escopoEscrita).toEqual([])
+  })
+
+  it('plataforma COM membership (o estado de expansão): dev, todas as filiais ATIVAS da empresa', async () => {
+    const e = estadoDe({ papel: 'consulta', ativo: true, arquivado: false, vinculos: [] })
+    e.plataforma = [EU]
+    h.estado = e
+    const op = await getOperador()
+    expect(op?.papel).toBe('dev')
+    expect([...op!.escopoEscrita].sort()).toEqual(FILIAIS_ATIVAS)
+  })
+
+  it('plataforma SEM membership (depois da contração): dev, todas as filiais ATIVAS da empresa — e não a filial de outra', async () => {
+    const e = estadoDe({ papel: 'consulta', ativo: true, arquivado: false, vinculos: [] })
+    e.membros = []
+    e.plataforma = [EU]
+    h.estado = e
+    const op = await getOperador()
+    expect(op?.papel).toBe('dev')
+    expect([...op!.escopoEscrita].sort()).toEqual(FILIAIS_ATIVAS)
+  })
+
+  it('plataforma com a conta ARQUIVADA: null', async () => {
+    const e = estadoDe({ papel: 'dev', ativo: true, arquivado: true, vinculos: [] })
+    e.membros = []
+    e.plataforma = [EU]
+    h.estado = e
+    expect(await getOperador()).toBeNull()
   })
 
   it('o vínculo é da MEMBERSHIP: vínculo de outra membership não entra no escopo', async () => {

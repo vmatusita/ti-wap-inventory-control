@@ -1,0 +1,33 @@
+Sabotagem I — o F69B-1 recria as membership com o created_at de um LITERAL em vez do valor_anterior de backups_migration (edição SÓ numa cópia de supabase/ fora do repositório)
+Comando: node <mesa>/rodar.mjs roteiros --repo <copia-sabotada> --carregar <mesa>/base-0230.tgz supabase/tests/f69b_rollback.sql --verboso 1
+Roteiro vermelho = a sabotagem foi acusada (esperado: rb4).
+
+NOTICE:  trigger "plataforma_admins_fora_de_membros" for relation "public.plataforma_admins" does not exist, skipping
+NOTICE:  function public.plataforma_admins_fora_de_membros() does not exist, skipping
+NOTICE:  constraint "membros_sem_cargo_dev" of relation "membros" does not exist, skipping
+NOTICE:  trigger "plataforma_admins_fora_de_membros" for relation "public.plataforma_admins" does not exist, skipping
+NOTICE:  function public.plataforma_admins_fora_de_membros() does not exist, skipping
+NOTICE:  constraint "membros_sem_cargo_dev" of relation "membros" does not exist, skipping
+NOTICE:  trigger "plataforma_admins_fora_de_membros" for relation "public.plataforma_admins" does not exist, skipping
+NOTICE:  function public.plataforma_admins_fora_de_membros() does not exist, skipping
+NOTICE:  constraint "membros_sem_cargo_dev" of relation "membros" does not exist, skipping
+NOTICE:  (medição) o catálogo de antes da 0224 (a régua de rb8): colunas:b4b51d567935e4597f46b74e6850179b:266 | funcoes:daf88704bdf9d1e73539d1fb078eadec:133 | gatilhos:362e7f861f71e67a06380689e20d40c2:53 | indices:f630e397e6e275413f0f5620e22a9d6a:111 | policies:487457227243f3d996b9afeb1509de43:62 | restricoes:41562b01149faf9245ac2b0c07b00632:221 | tabelas:e25d38a33c33381e37e7178066bfb371:40
+NOTICE:  ✓ rb0 antes do rollback, os seis objetos da F69B existem (gatilho, função do gatilho, CHECK, guarda de membros pela plataforma, a trava sem DEFAULT, e_plataforma sem membership) (0 de 1 conferidos)
+NOTICE:  ✓ rb1 o plantio (estado de expansão) é 2 memberships dev da plataforma, 6 vínculos e a sonda da plataforma true/dev (0 de 3 conferidos)
+NOTICE:  ✓ rb2 a contração com dado: 8 chaves e 2×colunas(membros) + 6×colunas(operador_filiais) pares em backups_migration, a plataforma sem membership nem vínculo, e e_plataforma()/papel_atual() seguem true/dev (0 de 6 conferidos)
+NOTICE:  ✓ rb3 a contração não toca o operador comum (md5 da membership e dos vínculos) (0 de 1 conferidos)
+WARNING:  ✗ rb4 SABOTAGEM I — a linha restaurada tem o valor_anterior ALTERADO do backup (created_at), o resto da linha é o plantado e a outra conta volta com o created_at de antes: 2 de 6 fora da regra
+NOTICE:  ✓ rb5 os 6 vínculos voltam iguais, o operador segue intacto, os pares foram CONSUMIDOS e a sonda/guarda são as de antes (0 de 6 conferidos)
+NOTICE:  ✓ rb6 depois do F69B-1 o catálogo é o do estado de expansão (a impressão do F69B-1 sem dado), CHECK, gatilho e função do gatilho saíram (sobram só os 2 objetos da expansão) e a guarda de membros é a da 0153 (0 de 2 conferidos)
+NOTICE:  ✓ rb7 rodar o F69B-1 de novo é igual a rodar uma vez (catálogo, linhas e pares) (0 de 4 conferidos)
+NOTICE:  ✓ rb8 depois do F69B-2 o catálogo é o de antes da 0224, reconstruído no próprio banco (F69-desfaz + reaplicação da 0218–0223), e nenhum objeto da F69B sobrou (0 de 2 conferidos)
+NOTICE:  ✓ rb9 rodar o F69B-2 de novo é igual a rodar uma vez (idempotente) (0 de 1 conferidos)
+NOTICE:  ✓ rb10 o comportamento de antes: com a membership e_plataforma()/papel_atual() dão true/dev; sem membership, false/nulo (o predicado da guarda dispara só aí); existe_outro_admin_ativo volta com o DEFAULT (0 de 5 conferidos)
+NOTICE:  ✓ rb11 o ciclo aplicar → desfazer → reaplicar (0224–0230) passa porque os pares foram consumidos, devolve o catálogo da cadeia inteira e grava as 8 chaves de novo (0 de 4 conferidos)
+NOTICE:  ✓ rb12 desfazer de novo devolve as linhas (do segundo backup), consome os pares e o catálogo de antes da 0224 (0 de 5 conferidos)
+NOTICE:  ✓ rb13 plataforma_admins (as duas contas) e o ledger não mudam em passo nenhum do rollback (0 de 4 conferidos)
+NOTICE:  ✓ rb14 o encadeamento F69B-1 → F69B-2 → F69-desfaz devolve a impressão de antes da 0218 (a F68B sai e volta 0213–0217) (0 de 1 conferidos)
+NOTICE:  FIM f69b_rollback: 15 asserções, 1 falhas
+WARNING:  # 1743: aborting transaction 968
+✗ f69b_rollback — 1 falha(s) ; 1 ✗: ✗ rb4 SABOTAGEM I — a linha restaurada tem o valor_anterior ALTERADO do backup (created_at), o resto da linha é o plantado e a outra conta volta com o created_a
+1 roteiro(s), 15 asserções; 1 com problema

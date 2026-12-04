@@ -174,8 +174,8 @@ begin
   perform pg_temp.plantar_cargo(k_admin_a, 'admin');
   perform pg_temp.plantar_cargo(k_oper_a, 'operador');
   perform pg_temp.plantar_cargo(k_cons_a, 'consulta');
-  perform pg_temp.plantar_cargo(k_plat, 'dev');
-  insert into public.plataforma_admins (profile_id) values (k_plat);
+  -- F69B: a plataforma é só a linha em plataforma_admins (sem membership, sem cargo dev em membros)
+  perform pg_temp.plantar_plataforma(k_plat);
   -- os da B: só na B (tira a membership da legada que o handle_new_user plantou)
   delete from public.membros where profile_id in (k_admin_b, k_oper_b, k_cons_b) and empresa_id = v_emp_a;
   perform pg_temp.plantar_cargo(k_admin_b, 'admin', true, v_emp_b);

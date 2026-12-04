@@ -383,7 +383,25 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // administrador comum (I13b), o "tinha" do vínculo ignorando a situação
     // (I11b), o "é também de outra empresa" forjado na busca (I4), a "membership do gatilho" sem a regra do nascimento
     // (E4) e a leitura de perfis só de colegas ativos (I25). 212 + 5 = 217, sem folga.
-    expect(MUTACOES.length).toBeLessThanOrEqual(217)
+    // ⚠ O TETO SUBIU DE 217 PARA 224 NA F69B (04/12/2026; PLAN-F69B, decisão 15), no número EXATO. A plataforma saiu de
+    // `membros` (0224–0230) e o catálogo foi refeito: SAÍRAM QUATRO, por EQUIVALÊNCIA medida na mesa PGlite (o ramo que
+    // enfraqueciam ficou inalcançável: sem membership dev, a guarda comum de gestão não tem "alvo dev" a proteger —
+    // `dev-guarda-de-gestao-aceita-nivel-admin` e `f62-guarda-de-gestao-le-o-cargo-congelado` —; a coalesce(p_escopo, legada) da trava
+    // do último administrador não existe mais — `f52-admin-ativo-volta-a-igualdade-crua` —; e a guarda do vínculo contra a conta
+    // da plataforma é redundante com a rede final de `membros` — `f69-vinculo-aceita-conta-da-plataforma`). A `f67-apagar-ativo-sem-recusa-de-empresa` FICA no lote: o ator do 10l
+    // (o dev da A) virou admin e é barrado antes pelo cargo, então o 10l ganhou as oito chamadas da PLATAFORMA informando a A com a
+    // linha ou a filial da B (as recusas por linha e por filial das cinco destrutivas). ENTRARAM ONZE, uma por classe de trava da fase, cada uma medida DETECTADA na mesa
+    // (docs/f69b-evidencias/): a plataforma presa à membership (P1a), o recorte de leitura e o piso sem o ramo da plataforma
+    // (P3a, P2d), os perfis sem os da plataforma e de todos para o membro comum (P4d, P4e), o último administrador contando a
+    // plataforma (P5a), a rede final de membros aceitando a conta da plataforma (P8a/P8b), o cargo dev aceito pelo vínculo e pela guarda
+    // de gestão (P6a/P6b, P6d), a conta da plataforma como alvo de RPC (P7b) e a observabilidade chamando a empresa legada de novo
+    // (4c). Outras foram REAPONTADAS ao corpo novo sem mudar de defeito (14 trocaram mutarFuncaoSemReplace por mutarFuncao, 3 tiveram a âncora reescrita), e uma (`f62-guarda-de-profiles-
+    // esquece-a-membership`) mudou de fonte (a plataforma no lugar da membership dev). 217 − 4 + 11 = 224, sem folga. Quarentena: 2 de 226.
+    // ⚠ E DE 224 PARA 225 NA REVISÃO ADVERSARIAL DA F69B (04/12/2026), no número EXATO: o P11d (o último administrador com a
+    // membership dev da plataforma ainda em membros, o estado de expansão) ganhou a mutação que o acorda,
+    // `f69b-ultimo-admin-conta-o-dev` (a trava contando `papel in ('admin','dev')`) — equivalente depois da contração, por isso só
+    // o P11d a derruba. 217 − 4 + 12 = 225, sem folga. Quarentena: 2 de 227.
+    expect(MUTACOES.length).toBeLessThanOrEqual(225)
   })
 
   it('os `id` são únicos', () => {
