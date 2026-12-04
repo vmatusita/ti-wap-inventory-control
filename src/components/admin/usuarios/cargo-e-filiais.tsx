@@ -11,10 +11,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  PAPEIS,
+  CARGOS_CONCEDIVEIS,
   PAPEL_DESCRICAO,
   PAPEL_ROTULO,
-  eDev,
   exigeVinculoDeFilial,
 } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
@@ -33,7 +32,6 @@ export function CargoEFiliais({
   filiais,
   onFiliaisChange,
   opcoes,
-  autorEDev,
   desabilitado,
   erro,
 }: {
@@ -48,15 +46,6 @@ export function CargoEFiliais({
    * vínculo em silêncio, porque a action apaga-e-regrava a lista recebida.
    */
   opcoes: readonly FilialOpcao[]
-  /**
-   * F22 — quem está preenchendo este formulário tem o cargo Desenvolvedor?
-   *
-   * Só um dev concede o cargo dev (é a guarda `exigir_gestao_de()` da RPC 0074 e a
-   * `validarTrocaDePapel` do servidor). Um Administrador que visse "Desenvolvedor" na lista
-   * escolheria a opção, mandaria o formulário e levaria uma recusa que a tela não explica —
-   * então a opção simplesmente não existe para ele.
-   */
-  autorEDev: boolean
   desabilitado?: boolean
   /** Mensagem de erro do formulário (a regra do cargo × filiais). */
   erro?: string | null
@@ -64,12 +53,10 @@ export function CargoEFiliais({
   const idCargo = useId()
   const mostrarFiliais = exigeVinculoDeFilial(papel)
 
-  // `p === papel` mantém na lista o cargo que já está selecionado: sem essa ressalva, um
-  // formulário aberto sobre uma conta dev por quem não é dev exibiria o <Select> VAZIO (valor
-  // sem item correspondente) — e a tela mentiria dizendo que a pessoa não tem cargo. Hoje a
-  // lista de usuários não deixa esse caso acontecer (o botão Editar da linha dev vem
-  // desabilitado), e este ramo existe para que continuar assim não dependa disso.
-  const cargosOferecidos = PAPEIS.filter((p) => autorEDev || !eDev(p) || p === papel)
+  // F69B — o seletor oferece SÓ os cargos que uma empresa concede (`CARGOS_CONCEDIVEIS`): o cargo Desenvolvedor é do
+  // suporte do sistema e não se concede, para ninguém. A linha de uma conta de suporte não abre este formulário
+  // (a tabela a desabilita), então não há mais o caso de um cargo selecionado fora da lista.
+  const cargosOferecidos = CARGOS_CONCEDIVEIS
 
   function alternar(id: number, marcado: boolean) {
     onFiliaisChange(

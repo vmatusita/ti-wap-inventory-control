@@ -375,8 +375,14 @@ function ocorrenciasDeEmpresaId(fonte: string): string[] {
  */
 const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> = {
   'src/lib/auth/acesso.ts': {
-    trechos: [".from('membros') .select(LEITURA_MEMBRO_OPERADOR.select) .eq('profile_id', user.id) .eq('empresa_id"],
-    motivo: 'F62: o cargo pela membership na empresa legada (membros)',
+    trechos: [
+      ".from('membros') .select(LEITURA_MEMBRO_OPERADOR.select) .eq('profile_id', userId) .eq('empresa_id",
+      // F69B: o cargo vem de papel_na_empresa (a plataforma não tem membership); as filiais ATIVAS de dev/admin
+      // filtram pela empresa da operação — a plataforma lê toda empresa, então sem o filtro ela receberia todas
+      ".from('filiais').select('id').eq('ativo', true).eq('empresa_id",
+    ],
+    motivo:
+      'F62: a membership na empresa da operação (só para o id dos vínculos do operador, desde a F69B); F69B: as filiais ativas de dev/admin, da empresa da operação',
   },
   'src/lib/queries/admin.ts': {
     trechos: [

@@ -7,7 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { exigirAdmin } from '@/lib/auth/acesso'
 import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 import type { DbClient } from '@/lib/auth/acesso'
-import { PAPEL_ROTULO, eDev } from '@/lib/auth/papeis'
+import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
 import { registrarFalha } from '@/lib/observabilidade'
@@ -52,7 +52,6 @@ import {
   atualizarMotivoSchema,
   validarStatusDeUsuario,
   validarTrocaDePapel,
-  MSG_SO_DEV_GERE_DEV,
 } from '@/lib/validators/admin'
 
 // F21 — TODA action deste arquivo exige ADMIN. Antes havia uma guarda local
@@ -139,11 +138,8 @@ export async function convidarUsuario(input: {
   }
   const { email, papel, filiais } = parsed.data
 
-  // F22 — o convite é o OUTRO caminho de concessão de cargo: convidar alguém JÁ como dev entraria por aqui. O banco
-  // também recusa (o vínculo exige e_dev_na), mas recusar ANTES dá a frase certa.
-  if (eDev(papel) && !eDev(aut.papel)) {
-    return { ok: false, erro: MSG_SO_DEV_GERE_DEV }
-  }
+  // F69B: pedir o cargo dev já não chega aqui (o `papelSchema` só aceita `CARGOS_CONCEDIVEIS`) e `decidirConvite`
+  // recusa de novo; o banco também (0228).
 
   const empresa = empresaDaOperacao() // F67: a da operação até a F70 (a empresa da sessão)
 

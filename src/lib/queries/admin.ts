@@ -82,18 +82,18 @@ export async function listarUsuarios(empresaId: string): Promise<ListaUsuarios> 
   })
 }
 
-// Ids das contas de NÍVEL ADMINISTRADOR ativas NA EMPRESA — insumo das travas de autoproteção (validators/admin.ts).
+// Ids das contas com o cargo ADMINISTRADOR ativas NA EMPRESA — insumo das travas de autoproteção (validators/admin.ts).
 // Lido pelo SERVICE ROLE de propósito: a contagem que decide "isto deixaria a empresa sem administrador?" não pode
 // depender de policy nenhuma. E FALHA FECHADA (throw): se a leitura não vier, a action recusa a gravação.
-// É o conjunto de `existe_outro_admin_ativo(p_excluindo, p_escopo)` com a MESMA empresa; as contas dev CONTAM enquanto
-// forem membros (decisão 12/11-3 do Johnny; a forma muda na F69B).
+// É o conjunto de `existe_outro_admin_ativo(p_excluindo, p_escopo)` (0227) com a MESMA empresa: SÓ o cargo 'admin'. A conta da
+// plataforma não é membro (F69B) e não conta; as três camadas (esta, a trava pura e o banco) contam o mesmo {admin}.
 export async function idsDeAdminsAtivos(empresaId: string): Promise<string[]> {
   const admin = createAdminClient()
   const { data: membros, error } = await admin
     .from('membros')
     .select('profile_id')
     .eq('empresa_id', empresaId)
-    .in('papel', ['admin', 'dev'])
+    .eq('papel', 'admin')
     .eq('ativo', true)
   if (error) throw new Error(`Falha ao conferir os administradores ativos: ${error.message}`)
   const ids = (membros ?? []).map((m) => m.profile_id)

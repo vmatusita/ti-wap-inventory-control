@@ -13,7 +13,7 @@
 
 import { PAPEIS, type PapelUsuario } from '@/lib/auth/papeis'
 import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
-import { MSG_SO_DEV_GERE_DEV } from '@/lib/validators/admin'
+import { MSG_DEV_NAO_SE_CONCEDE, MSG_SO_DEV_GERE_DEV } from '@/lib/validators/admin'
 
 /** A resposta de `conta_por_email(p_empresa, p_email)` (0219), já em camelCase. Uma linha, sempre. */
 export type RespostaConta = {
@@ -82,7 +82,8 @@ export class ErroDeBuscaDeConta extends Error {
 export const MSG_BUSCA_FALHOU = 'Não foi possível conferir esse e-mail agora. Tente de novo em instantes.'
 export const MSG_CONTA_DE_OUTRA_EMPRESA =
   'Esta conta também é usada em outra empresa: o link de acesso dela só pode ser gerado pela plataforma.'
-export const MSG_CONTA_DA_PLATAFORMA = 'Esta conta é da plataforma: só a plataforma gera acesso para ela.'
+// F69B: a conta da plataforma não é gerida por empresa nenhuma — nem por ela mesma (0228).
+export const MSG_CONTA_DA_PLATAFORMA = 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.'
 export const MSG_CONTA_APAGADA = 'Esta conta foi apagada do sistema.'
 export const MSG_SEM_CONTA = 'Esta pessoa não tem conta no sistema. Use "Convidar usuário".'
 export const MSG_NAO_E_DESTA_EMPRESA = 'Esta pessoa não é usuária desta empresa.'
@@ -115,8 +116,8 @@ const recusar = (mensagem: string) => ({ caminho: 'recusar' as const, mensagem }
 /** O caminho do convite (Administração › Usuários › Convidar usuário) para a resposta do banco. */
 export function decidirConvite(resposta: RespostaConta | null, papelPedido: PapelUsuario): DecisaoConvite {
   if (!resposta) return recusar(MSG_BUSCA_FALHOU)
-  // conceder o cargo dev é só de quem é dev nesta empresa (o banco recusa de novo no vínculo)
-  if (papelPedido === 'dev' && !resposta.souDevAqui) return recusar(MSG_SO_DEV_GERE_DEV)
+  // F69B: o cargo dev não se concede a ninguém — nem à plataforma (o banco recusa de novo, 0228)
+  if (papelPedido === 'dev') return recusar(MSG_DEV_NAO_SE_CONCEDE)
 
   if (!resposta.existe) {
     // recusar ANTES de criar a conta: o gatilho aceita o domínio de QUALQUER empresa
@@ -127,7 +128,7 @@ export function decidirConvite(resposta: RespostaConta | null, papelPedido: Pape
   // "domínio não aceito AQUI" ANTES de qualquer frase que revele o estado da conta em outra empresa (plataforma,
   // arquivada, outra empresa): quem não é membro daqui e tem domínio que esta empresa não aceita só ouve isso.
   if (!resposta.membroAqui && !resposta.dominioAceitoAqui) return recusar(msgDominioNaoAceito())
-  if (resposta.alvoPlataforma && !resposta.souPlataforma) return recusar(MSG_CONTA_DA_PLATAFORMA)
+  if (resposta.alvoPlataforma) return recusar(MSG_CONTA_DA_PLATAFORMA)
   if (resposta.perfilArquivado) return recusar(MSG_CONTA_APAGADA)
 
   if (resposta.membroAqui) {
@@ -151,7 +152,7 @@ export function decidirLinkDeAcesso(resposta: RespostaConta | null): DecisaoLink
   if (!resposta.existe || !resposta.contaId) return recusar(MSG_SEM_CONTA)
   // "não é desta empresa" é neutra: vem ANTES das frases que revelam o estado da conta em outra empresa
   if (!resposta.membroAqui) return recusar(MSG_NAO_E_DESTA_EMPRESA)
-  if (resposta.alvoPlataforma && !resposta.souPlataforma) return recusar(MSG_CONTA_DA_PLATAFORMA)
+  if (resposta.alvoPlataforma) return recusar(MSG_CONTA_DA_PLATAFORMA)
   if (resposta.perfilArquivado) return recusar(MSG_CONTA_APAGADA)
   if (resposta.papelAqui === 'dev' && !resposta.souDevAqui) return recusar(MSG_SO_DEV_GERE_DEV)
   if (resposta.temOutraEmpresa && !resposta.souPlataforma) return recusar(MSG_CONTA_DE_OUTRA_EMPRESA)

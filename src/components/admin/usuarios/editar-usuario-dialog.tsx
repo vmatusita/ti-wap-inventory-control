@@ -36,7 +36,6 @@ export function EditarUsuarioDialog({
   vinculosAtuais,
   filiais,
   eVoceMesmo,
-  autorEDev,
   bloqueio,
 }: {
   usuarioId: string
@@ -45,11 +44,9 @@ export function EditarUsuarioDialog({
   vinculosAtuais: readonly number[]
   filiais: readonly FilialOpcao[]
   eVoceMesmo: boolean
-  /** F22 — só um dev vê (e concede) o cargo Desenvolvedor no <Select> de cargo. */
-  autorEDev: boolean
   /**
    * F22 — motivo pelo qual esta linha NÃO pode ser editada por quem está logado (hoje:
-   * a linha é de um Desenvolvedor e o autor não é dev). Preenchido, o botão vem
+   * a linha é de uma conta do suporte do sistema, cargo Desenvolvedor). Preenchido, o botão vem
    * desabilitado com a explicação; o diálogo nem chega a existir. É ergonomia — quem
    * recusa de verdade é a RPC (`exigir_gestao_de`, 0074) e a rede `profiles_guarda_dev`.
    */
@@ -94,7 +91,7 @@ export function EditarUsuarioDialog({
 
   const erroCargo = validarVinculosDoPapel(papel, escolhidas)
 
-  // F22 — linha bloqueada (conta de Desenvolvedor vista por quem não é dev): nem o diálogo
+  // F22 — linha bloqueada (conta do suporte do sistema): nem o diálogo
   // se monta. O `title` nativo não serve aqui — ele não abre por foco de teclado e o botão
   // desabilitado não recebe evento de mouse (`disabled:pointer-events-none`), então a
   // explicação simplesmente não existiria. `Dica` põe a mesma frase num alvo focável.
@@ -169,7 +166,6 @@ export function EditarUsuarioDialog({
           filiais={escolhidas}
           onFiliaisChange={setEscolhidas}
           opcoes={filiais}
-          autorEDev={autorEDev}
           desabilitado={salvando}
           erro={erroCargo}
         />

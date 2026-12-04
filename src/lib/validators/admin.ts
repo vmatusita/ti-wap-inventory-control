@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { Constants } from '@/lib/types/database'
 import { DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/dominios-email'
-import { eAdmin, eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
+import { CARGOS_CONCEDIVEIS, eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { SLUGS_RESERVADOS } from '@/lib/unidades/slugs'
 
@@ -27,7 +27,11 @@ export const conviteSchema = z.object({
 // redigitada aqui: vem de `validarVinculosDoPapel` em auth/papeis.ts, a fonte única que
 // o formulário do cliente também usa. Assim o client e o server nunca divergem de texto
 // nem de critério — o que divergiu no passado sempre foi a regra duplicada, não a chamada.
-export const papelSchema = z.enum(Constants.public.Enums.papel_usuario)
+//
+// F69B — o cargo `dev` NÃO se concede a usuário de empresa: o schema aceita só `CARGOS_CONCEDIVEIS`
+// (admin, operador, consulta). A mesma recusa existe no banco (0228, `exigir_gestao_de`; 0230, CHECK).
+export const MSG_DEV_NAO_SE_CONCEDE = 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
+export const papelSchema = z.enum(CARGOS_CONCEDIVEIS, { error: MSG_DEV_NAO_SE_CONCEDE })
 
 // Ordena e desduplica: o payload vem de checkboxes, e um id repetido estouraria a PK de
 // `operador_filiais` no insert. O teto existe só para não aceitar array absurdo de um
@@ -122,20 +126,16 @@ export const encerrarSessoesSchema = z.object({
 // instante) o banco não impede — é aceito e registrado; a janela é de milissegundos numa
 // equipe de dezenas de pessoas, e o remédio (promover alguém por SQL) existe.
 //
-// ⚠⚠ QUEM DE FATO PROTEGE A INVARIANTE "sempre sobra 1 admin ativo" É A PRIMEIRA TRAVA, NÃO A
-// SEGUNDA. Pelos chamadores de hoje (`editarUsuario`/`definirStatusUsuario`, que passam por
-// `exigirAdmin` antes de ler `idsDeAdminsAtivos()`), o AUTOR está sempre na lista de admins
-// ativos — e o ramo do último admin só é avaliado quando o alvo NÃO é o autor. Logo
-// `existeOutroAdminAtivo` encontra sempre pelo menos o autor, e MSG_ULTIMO_ADMIN é
-// **inalcançável por esse caminho**: rebaixar outra pessoa nunca pode zerar os admins, porque
-// quem rebaixa é um deles.
+// ⚠⚠ QUEM DE FATO PROTEGE A INVARIANTE "sempre sobra 1 admin ativo" É A PRIMEIRA TRAVA PARA O AUTOR ADMINISTRADOR; A
+// SEGUNDA PASSOU A TER CASO REAL NA F69B. Quando quem age é um administrador DA EMPRESA, ele mesmo está na lista de
+// admins ativos e o ramo do último admin só é avaliado com o alvo diferente do autor — então `existeOutroAdminAtivo`
+// encontra sempre ao menos o autor. Mas a conta da PLATAFORMA (o suporte do sistema) age em qualquer empresa SEM ser
+// membro dela e portanto NÃO está na lista (que conta só o cargo 'admin' ativo da empresa): para ela, rebaixar ou
+// desativar o único Administrador da empresa zeraria a lista, e MSG_ULTIMO_ADMIN é ALCANÇÁVEL. É a camada 1 das três
+// que contam o mesmo conjunto {admin} (esta, `idsDeAdminsAtivos` e `existe_outro_admin_ativo` no banco, 0227);
+// `ultimo-admin-tres-camadas.test.ts` as mantém iguais.
 //
-// A trava fica de propósito, como defesa em profundidade para um chamador FUTURO que não
-// esteja atrás de `exigirAdmin` (script de manutenção, action nova, tarefa agendada) — a
-// leitura é uma linha indexada e barata. O que NÃO se deve fazer é ler o teste dela como prova
-// de que a invariante está protegida hoje: ele monta um estado (`autorId` fora de
-// `adminsAtivosIds`) que a action não consegue produzir. Ver o teste
-// "o caso REAL da action" em admin.test.ts.
+// As duas leituras são de TEMPO DE VERIFICAÇÃO (a lista é lida na hora, nunca de cache nem do cliente).
 
 export type AlvoUsuario = {
   id: string
@@ -159,15 +159,13 @@ export const MSG_SO_DEV_APAGA =
   'Só um Desenvolvedor pode apagar uma conta de usuário.'
 
 // O par (cargo, status) que conta como "administrador ativo" — o mesmo predicado que
-// `existe_outro_admin_ativo()` usa no banco (0074).
+// `existe_outro_admin_ativo()` usa no banco (0227): SÓ o cargo 'admin', ativo.
 //
-// ⚠ F22: era `papel === 'admin' && ativo`. Agora é NÍVEL administrador, porque o dev alcança
-// tudo que o admin alcança — com a igualdade, um sistema cujo único acesso administrativo
-// fosse um dev acharia que tem ZERO administradores e a trava do último admin barraria
-// operações legítimas; e, no sentido inverso, promover alguém a dev não satisfaria a
-// invariante. Decisão registrada em docs/DECISOES.md.
+// ⚠ F69B: voltou à igualdade. Na F22 era NÍVEL administrador (admin OU dev) porque o dev era membro e contava na trava;
+// a plataforma saiu de `membros`, o dev não conta mais (e `papel === 'dev'` nem existe numa empresa). Decisão em
+// docs/PLAN-F69B.md §7.
 function eAdminAtivo(papel: PapelUsuario, ativo: boolean): boolean {
-  return eAdmin(papel) && ativo
+  return papel === 'admin' && ativo
 }
 
 // Quem MEXE num dev (ou concede o cargo) precisa ser dev. Espelha a guarda

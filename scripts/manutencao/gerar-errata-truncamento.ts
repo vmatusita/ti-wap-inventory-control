@@ -32,7 +32,6 @@ import { recorteDe } from '../../src/lib/auth/recorte-leitura'
 import { periodoAnterior } from '../../src/lib/relatorios/periodo'
 import type { SnapshotRelatorioV2 } from '../../src/lib/relatorios/tipos'
 import { formatDate } from '../../src/lib/format'
-import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 import type { DbClient } from '../../src/lib/queries/relatorios/comum'
 
 loadEnvLocal()
@@ -264,16 +263,13 @@ async function slugDaFilial(id: number): Promise<string> {
 }
 
 /**
- * Perfil de cargo dev mais antigo e ativo — o autor das erratas. F62: o cargo e a situação
- * vêm da membership da empresa legada (membros); o arquivamento e a data, da conta (profiles).
+ * Perfil dev mais antigo e ativo — o autor das erratas. F69B: o dev é a PLATAFORMA
+ * (plataforma_admins), que não tem membership; o arquivamento e a data vêm da conta (profiles).
  */
 async function devMaisAntigo(): Promise<string> {
   const { data: devs, error } = await client
-    .from('membros')
+    .from('plataforma_admins')
     .select('profile_id')
-    .eq('empresa_id', EMPRESA_LEGADA_ID)
-    .eq('papel', 'dev')
-    .eq('ativo', true)
   if (error) throw new Error('Nenhum perfil dev ativo encontrado para assinar a errata.')
   const ids = (devs ?? []).map((d) => d.profile_id)
   if (ids.length === 0) throw new Error('Nenhum perfil dev ativo encontrado para assinar a errata.')

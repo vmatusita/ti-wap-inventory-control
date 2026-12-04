@@ -21,12 +21,11 @@
 // backfill e nao ha como ver o modelo de acesso funcionando na tela. Essa parte e
 // IDEMPOTENTE (conta existente e reaproveitada), porque `reset` preserva contas.
 //
-// F22 (30/07/2026): entrou o QUARTO cargo, `dev`. Duas consequencias aqui: (1) o tipo do
-// cargo das personas deixou de ser redigitado a mao e passou a derivar do enum do banco;
-// (2) existe uma persona `seed.dev@wap.ind.br` — mas o seed NAO consegue conceder o cargo
-// dev sozinho (trigger `profiles_guarda_dev`, migration 0073), entao ele grava um cargo de
-// fallback, PRESERVA o dev se a conta ja tiver sido promovida, e imprime no fim o SQL da
-// promocao manual. O porque completo esta no bloco "PROMOCAO A DEV", mais abaixo.
+// F22 (30/07/2026): entrou o QUARTO cargo, `dev`. O tipo do cargo das personas deixou de ser
+// redigitado a mao e passou a derivar do enum do banco.
+// F69B (04/12/2026): a persona `seed.dev@wap.ind.br` nasce PLATAFORMA (`plataforma_admins`), sem
+// membership e sem vinculo — a plataforma e dev em toda empresa sem ser membro de nenhuma, e nao
+// ha mais passo manual de promocao. O bloco "A PLATAFORMA", mais abaixo, tem o porque.
 //
 // Uso: `npm run db:seed` (exige as guardas do .env.local — ver scripts/env-guard.ts).
 import { fakerPT_BR as faker } from '@faker-js/faker'
@@ -1161,11 +1160,10 @@ type PerfilSeed = {
   /** Cargo que o SEED consegue gravar sozinho (service role, update direto em `profiles`). */
   papel: PapelSeed
   /**
-   * Cargo PRETENDIDO que o seed NAO tem como conceder — hoje so `dev`. Ver o bloco
-   * "PROMOCAO A DEV" logo abaixo. Presente => o seed grava `papel` como fallback, preserva
-   * o cargo se a conta ja tiver sido promovida a mao, e imprime o SQL da promocao no fim.
+   * F69B: a conta e da PLATAFORMA (`plataforma_admins`), nao de uma empresa — sem membership e sem
+   * vinculo (`papel` so rotula o sumario: a plataforma e dev em toda empresa). Ver "A PLATAFORMA".
    */
-  papelManual?: PapelUsuario
+  plataforma?: true
   ativo: boolean
   /** Slugs das filiais de escrita. Vazio = sem vinculo (falha segura no banco). */
   filiais: string[]
@@ -1174,78 +1172,32 @@ type PerfilSeed = {
 }
 
 // ---------------------------------------------------------------------------
-// PROMOCAO A DEV — por que o seed NAO grava o cargo `dev` (e por que isso esta certo)
+// A PLATAFORMA — por que a persona dev nao e membro de empresa nenhuma (F69B, 04/12/2026)
 // ---------------------------------------------------------------------------
-// A persona `seed.dev@wap.ind.br` existe para dar cara ao 4o cargo em ensaio: a rota /dev,
-// o diagnostico e as tres acoes que so o dev alcanca (trocar e-mail, apagar conta, encerrar
-// sessoes). So que o cargo dela e o UNICO que este script nao consegue conceder — e a razao
-// e uma protecao deliberada, nao um esquecimento:
-//
-//   * `profiles.papel` so o SERVICE ROLE escreve (a 0063 revogou a coluna de `authenticated`
-//     por grant), e o service role e justamente o que o seed usa;
-//   * a 0073 pos um TRIGGER (`profiles_guarda_dev`) que roda para TODO MUNDO, service role
-//     incluso — trigger nao e policy, nao se contorna por ignorar RLS. Ele recusa conceder
-//     `dev` a menos que a transacao declare o GUC `estoque.gestao_usuarios = on`;
-//   * quem declara esse GUC sao as RPCs de gestao (0074), e `definir_papel_usuario` passa
-//     antes por `exigir_gestao_de`, que exige `e_dev()` quando o cargo pedido e dev.
-//     `e_dev()` le `papel_atual()`, que le `auth.uid()` — o token do service role nao
-//     carrega identidade nenhuma, entao ele nunca sera dev. A porta e fechada POR DESENHO;
-//   * e `set_config` nao e exposto como RPC pelo PostgREST, logo daqui tambem nao da para
-//     abrir a janela por fora.
-//
-// As tres portas estao trancadas de proposito, e a saida honesta e nao arrombar nenhuma.
-// Mexer no trigger, dar execute a mais ao service role ou plantar a linha por fora trocaria
-// a seguranca do sistema pela conveniencia de um script de dados ficticios — negocio ruim.
-//
-// F62 (22/09/2026): o cargo saiu de `profiles` e mora em `membros` (por empresa); a mesma
-// protecao vale la — `membros_guarda_dev` (0153) e o espelho de `profiles_guarda_dev`, com a
-// MESMA janela. O raciocinio abaixo continua inteiro; so a tabela mudou (decisao iv: esta e a
-// UNICA mudanca da F62 no seed — as duas empresas ficticias sao da F65).
-//
-// ENTAO O SEED FAZ ASSIM:
-//   1. grava a persona com `papel: 'admin'` — o mais forte que ele alcanca. Ela ja exercita
-//      quase tudo, porque na F22 `e_admin()` significa "NIVEL administrador";
-//   2. avisa, alto e no fim da execucao, que falta UM passo manual, e imprime o SQL pronto
-//      para colar — o mesmo bloco da migration 0076, que abre e fecha a janela do trigger;
-//   3. se a conta JA tiver sido promovida, PRESERVA o cargo dev em vez de rebaixar. Esta e a
-//      segunda metade da armadilha, e e a que morde depois: mandar 'admin' numa linha que e
-//      'dev' cai no primeiro ramo do trigger (papel mudou numa linha dev) e derrubaria o
-//      `npm run db:seed` inteiro, na rodada seguinte, com um 42501 sem contexto.
+// As contas dev do sistema sao a PLATAFORMA (`plataforma_admins`): leem e escrevem como dev em TODA
+// empresa SEM serem membros de nenhuma. Desde a 0230 isso e regra do banco: `membros` recusa o cargo dev
+// (CHECK `membros_sem_cargo_dev`) e recusa membership para conta de plataforma (`membros_guarda_dev`).
+// Entao a persona `seed.dev@wap.ind.br` nasce como PLATAFORMA: o seed cria a conta e insere a linha em
+// `plataforma_admins` pelo client administrativo (a tabela nao tem policy: so o service role escreve) — e NAO
+// cria membership nem vinculo de filial. Acabou o antigo passo manual de promocao (o trigger de cargo dev
+// nao e mais atravessado: nao ha concessao de cargo).
 //
 // Nada disso chega perto de producao: as guardas de scripts/env-guard.ts recusam os refs de
 // producao antes da primeira escrita. Isto e ensaio, e so.
 
-// SQL da promocao manual: copia fiel do bloco da 0076 (mesma janela, aberta e fechada na
-// mesma transacao), so que pelo e-mail da persona ficticia. Roda no SQL Editor do projeto de
-// ENSAIO. Nao vira migration de proposito — conta ficticia nao entra no historico do banco.
-function sqlPromocaoManual(email: string, papel: PapelUsuario): string {
-  return [
-    'do $$',
-    'begin',
-    "  perform set_config('estoque.gestao_usuarios', 'on', true);",
-    '  update public.membros m',
-    `     set papel = '${papel}'`,
-    '   where m.empresa_id = public.empresa_legada()',
-    '     and m.profile_id in (select pr.id from public.profiles pr join auth.users u on u.id = pr.id',
-    `                           where pr.excluido_em is null and lower(u.email) = '${email}');`,
-    "  perform set_config('estoque.gestao_usuarios', 'off', true);",
-    'end $$;',
-  ].join('\n')
-}
 
 const PERFIS_SEED: PerfilSeed[] = [
   {
     email: 'seed.dev@wap.ind.br',
     primeiro_nome: 'Gustavo',
     sobrenome: 'Ficticio',
-    // ⚠ Gravado como admin. O cargo de verdade depende do passo manual acima — ver
-    // "PROMOCAO A DEV". Nao troque para 'dev' aqui achando que resolve: o trigger da 0073
-    // recusa a concessao e o seed morre no meio, sem criar o acervo.
-    papel: 'admin',
-    papelManual: 'dev',
+    // F69B: PLATAFORMA — linha em plataforma_admins, sem membership (ver "A PLATAFORMA"). O 'dev' abaixo
+    // so rotula o sumario; nao e gravado em `membros` (o CHECK membros_sem_cargo_dev o recusaria).
+    papel: 'dev',
+    plataforma: true,
     ativo: true,
-    filiais: [], // dev escreve em todas, como o admin — vinculo nenhum
-    para: 'dev (apos a promocao manual): ve /dev, troca e-mail, apaga conta, encerra sessoes',
+    filiais: [], // a plataforma escreve em todas — vinculo nenhum
+    para: 'plataforma (dev em toda empresa, sem membership): ve /dev, troca e-mail, apaga conta, encerra sessoes',
   },
   {
     email: 'seed.admin@wap.ind.br',
@@ -1308,10 +1260,8 @@ type PerfilCriado = {
   id: string
   perfil: PerfilSeed
   novo: boolean
-  /** Cargo que ficou GRAVADO. Difere de `perfil.papel` quando a promocao manual ja rodou. */
+  /** Cargo que ficou GRAVADO em `membros` (a plataforma nao tem membership: `perfil.papel` rotula). */
   papelGravado: PapelUsuario
-  /** A persona quer `papelManual` e o banco ainda nao a promoveu — sai no aviso do sumario. */
-  promocaoPendente: boolean
 }
 
 // Acoes de auditoria (`eventos_admin`, migration 0065). Vocabulario fechado em
@@ -1417,24 +1367,6 @@ async function garantirPerfisSeed(
       id = data.user.id
     }
 
-    // F22 — cargo EFETIVO desta rodada. So difere de `p.papel` na persona com `papelManual`
-    // (hoje a dev): se ela JA foi promovida a mao, o seed tem de reescrever o MESMO cargo.
-    // Mandar 'admin' numa linha que e 'dev' cai no primeiro ramo do `membros_guarda_dev`
-    // (0153: papel/ativo mudando numa membership dev) e derruba o seed com 42501.
-    // Reescrever igual passa limpo — o trigger so morde quando algo MUDA. Ver "PROMOCAO A DEV".
-    // F62: o cargo e lido e gravado na membership da empresa legada (`membros`).
-    const { data: membroAtual, error: leErr } = await db
-      .from('membros')
-      .select('papel')
-      .eq('profile_id', id)
-      .eq('empresa_id', EMPRESA_LEGADA_ID)
-      .maybeSingle()
-    if (leErr) throw new Error(`Falha ao ler o cargo atual de ${p.email}: ${leErr.message}`)
-    const papelNoBanco = (membroAtual as { papel: PapelUsuario } | null)?.papel ?? null
-    const papelGravado: PapelUsuario =
-      p.papelManual !== undefined && papelNoBanco === p.papelManual ? p.papelManual : p.papel
-    const promocaoPendente = p.papelManual !== undefined && papelGravado !== p.papelManual
-
     // `nome` e coluna GERADA (migration 0057) — escrever nela e erro; grava-se
     // primeiro_nome/sobrenome. O `.select()` no fim nao e enfeite: sem ele, um UPDATE que
     // nao casa linha nenhuma (conta no Auth sem profile — nao deveria acontecer, o trigger
@@ -1445,10 +1377,28 @@ async function garantirPerfisSeed(
       .eq('id', id)
       .select('id')
     if (perfErr) throw new Error(`Falha ao gravar o perfil de ${p.email}: ${perfErr.message}`)
+    if (!perfilGravado || perfilGravado.length === 0) {
+      throw new Error(
+        `A conta ${p.email} existe no Auth mas nao tem perfil — nada foi gravado. ` +
+          'Confira o trigger handle_new_user (cria o perfil) no banco de ensaio.',
+      )
+    }
+
+    if (p.plataforma) {
+      // F69B: a PLATAFORMA — linha em plataforma_admins (idempotente), e NADA em membros/operador_filiais.
+      const { error: plErr } = await db
+        .from('plataforma_admins')
+        .upsert({ profile_id: id }, { onConflict: 'profile_id' })
+      if (plErr) throw new Error(`Falha ao registrar a plataforma ${p.email}: ${plErr.message}`)
+      criados.push({ email: p.email, id: id!, perfil: p, novo: !jaExiste, papelGravado: p.papel })
+      continue
+    }
+
     // F62: o cargo e a situacao, na membership da empresa legada. F69 (01/12/2026): o trigger
     // handle_new_user (0223) cria SO o perfil — a membership nao nasce mais com a conta —, entao
     // o seed a CRIA ou a atualiza (upsert na empresa legada) em vez de so atualizar a que o
     // gatilho criava. O `.select()` pela mesma razao: sem retorno, uma escrita vazia passaria.
+    const papelGravado: PapelUsuario = p.papel
     const { data: membroGravado, error: upErr } = await db
       .from('membros')
       .upsert(
@@ -1456,24 +1406,11 @@ async function garantirPerfisSeed(
         { onConflict: 'empresa_id,profile_id' },
       )
       .select('id')
-    if (upErr) {
-      // 42501 numa persona com cargo manual e quase sempre o trigger da 0073 falando. A
-      // mensagem crua ("Só um desenvolvedor pode…") nao diz o que fazer neste contexto.
-      if (p.papelManual !== undefined) {
-        throw new Error(
-          `Falha ao gravar o perfil de ${p.email}: ${upErr.message}\n` +
-            `Esta persona quer o cargo "${p.papelManual}", que o trigger membros_guarda_dev ` +
-            '(migration 0153) NAO deixa o service role conceder — de proposito. O seed grava ' +
-            `"${p.papel}" e a promocao e manual, no SQL Editor do ENSAIO:\n` +
-            sqlPromocaoManual(p.email, p.papelManual),
-        )
-      }
-      throw new Error(`Falha ao gravar o perfil de ${p.email}: ${upErr.message}`)
-    }
-    if (!perfilGravado || perfilGravado.length === 0 || !membroGravado || membroGravado.length === 0) {
+    if (upErr) throw new Error(`Falha ao gravar a membership de ${p.email}: ${upErr.message}`)
+    if (!membroGravado || membroGravado.length === 0) {
       throw new Error(
-        `A conta ${p.email} existe no Auth mas nao tem perfil/membership — nada foi gravado. ` +
-          'Confira o trigger handle_new_user (cria o perfil) e o upsert da membership no banco de ensaio.',
+        `A conta ${p.email} existe no Auth mas nao tem membership — nada foi gravado. ` +
+          'Confira o upsert da membership no banco de ensaio.',
       )
     }
 
@@ -1497,18 +1434,15 @@ async function garantirPerfisSeed(
       perfil: p,
       novo: !jaExiste,
       papelGravado,
-      promocaoPendente,
     })
   }
 
   console.log(`[seed] perfis ficticios garantidos: ${criados.length} (senha: ${SENHA_PERFIS_SEED})`)
   for (const c of criados) {
     const filiais = c.perfil.filiais.length > 0 ? c.perfil.filiais.join('+') : '—'
-    // O cargo listado e o que FICOU no banco (nao o do array), senao a linha mentiria
-    // depois da promocao manual — que e exatamente quando alguem vem conferir.
-    const pendente = c.promocaoPendente ? `  (falta promover a ${c.perfil.papelManual})` : ''
+    const rotulo = c.perfil.plataforma ? 'plataforma' : c.papelGravado
     console.log(
-      `        ${c.novo ? 'criado ' : 'reusado'}  ${c.papelGravado.padEnd(9)} ${c.perfil.ativo ? 'ativo     ' : 'DESATIVADO'} ${filiais.padEnd(18)} ${c.email}${pendente}`,
+      `        ${c.novo ? 'criado ' : 'reusado'}  ${rotulo.padEnd(10)} ${c.perfil.ativo ? 'ativo     ' : 'DESATIVADO'} ${filiais.padEnd(18)} ${c.email}`,
     )
   }
   return criados
@@ -1727,28 +1661,6 @@ function sumarioPerfis(perfis: PerfilCriado[]) {
   console.log('o botao amarelo do cabecalho (nao existe para consulta) e o seletor de filial')
   console.log('das telas de registro (so as vinculadas). O desativado cai no login.')
   console.log('======================================================\n')
-
-  // F22 — o passo que o seed NAO pode dar sozinho. Vai por ULTIMO e com moldura propria de
-  // proposito: e a unica coisa que fica faltando depois de um seed bem-sucedido, e um aviso
-  // no meio de 60 linhas de sumario e um aviso que ninguem le.
-  const pendentes = perfis.filter((c) => c.promocaoPendente)
-  if (pendentes.length === 0) return
-  console.log('############ FALTA 1 PASSO MANUAL (CARGO DEV) ############')
-  console.log('O cargo `dev` NAO pode ser concedido por este script, e isso e intencional: o')
-  console.log('trigger profiles_guarda_dev (migration 0073) recusa a concessao por qualquer')
-  console.log('caminho que nao declare o contexto oficial — o service role inclusive, que e')
-  console.log('quem o seed usa. A RPC definir_papel_usuario (0074) tambem nao serve aqui:')
-  console.log('ela exige que QUEM CHAMA ja seja dev, e o service role nao tem identidade.')
-  console.log('Entao a persona ficou com o cargo de fallback e a promocao e sua, no SQL Editor')
-  console.log('do projeto de ENSAIO (mesmo bloco da migration 0076 — abre e fecha a janela):')
-  for (const c of pendentes) {
-    const alvo = c.perfil.papelManual as PapelUsuario
-    console.log(`\n-- ${c.email}: ${c.papelGravado} -> ${alvo}`)
-    console.log(sqlPromocaoManual(c.email, alvo))
-  }
-  console.log('\nDepois de rodar, `npm run db:seed` continua funcionando: o script detecta o')
-  console.log('cargo ja promovido e o PRESERVA (rebaixar seria recusado pelo mesmo trigger).')
-  console.log('##########################################################\n')
 }
 
 // ============================ MAIN =============================
@@ -1798,10 +1710,9 @@ async function main() {
   // O AUTOR das movimentacoes e o admin do seed — antes era "o primeiro profile do
   // banco", que dependia da ordem dos ids e podia cair numa conta real do ensaio.
   const perfis = await garantirPerfisSeed(db, filialIdBySlug)
-  // F22: o autor de ~2,4 mil movimentacoes tem de ser uma persona de cargo ESTAVEL — por isso
-  // `papelManual === undefined` exclui a persona dev, cujo cargo muda quando a promocao manual
-  // roda. A autoria e historica e nao deveria depender de um passo opcional ter sido dado.
-  const admin = perfis.find((p) => p.perfil.papel === 'admin' && p.perfil.papelManual === undefined)
+  // F22: o autor de ~2,4 mil movimentacoes tem de ser uma persona de cargo ESTAVEL e MEMBRO de uma
+  // empresa (a autoria e da empresa): o admin do seed — nunca a plataforma (F69B, sem membership).
+  const admin = perfis.find((p) => p.perfil.papel === 'admin' && !p.perfil.plataforma)
   if (!admin) throw new Error('Nenhum perfil admin no seed (PERFIS_SEED sem cargo admin?).')
   const criadoPor = admin.id
 

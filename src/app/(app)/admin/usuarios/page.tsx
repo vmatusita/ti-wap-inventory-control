@@ -98,10 +98,7 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
           {ativos} com acesso ativo
           {usuarios.length > ativos && ` · ${usuarios.length - ativos} desativado(s)`}
         </p>
-        <ConvidarUsuarioDialog
-          filiais={filiais.filter((f) => f.ativo)}
-          euPapel={euPapel}
-        />
+        <ConvidarUsuarioDialog filiais={filiais.filter((f) => f.ativo)} />
       </div>
 
       {/* O `catch {}` vazio de antes escondia a falha do Auth e mostrava e-mail em branco

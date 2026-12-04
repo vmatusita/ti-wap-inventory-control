@@ -11,6 +11,12 @@
 // (migrations 0061/0062/0072), as policies da 0063/0066/0070/0072, a rede `profiles_guarda_dev`
 // (0073) e as RPCs de gestão (0074). Este arquivo é vocabulário e ergonomia — mexeu aqui,
 // confira lá. Ver docs/ADR-002-papeis-e-permissoes.md (§ "Cargo dev — 30/07/2026").
+//
+// F69B (04/12/2026): o `dev` deixou de ser cargo de MEMBRO. Ele é o cargo de navegação da PLATAFORMA (as contas de
+// `plataforma_admins`, sem membership — `papel_atual()`/`papel_na_empresa()` o devolvem a elas pelo ramo
+// `e_plataforma()`), e nenhuma empresa o concede (`CARGOS_CONCEDIVEIS`, abaixo; o CHECK `membros_sem_cargo_dev` no
+// banco). A hierarquia abaixo continua valendo para NAVEGAR; a trava do último administrador conta só o admin da
+// empresa (`eAdminAtivo` em validators/admin.ts; ADR-002 §23).
 
 import type { Database } from '@/lib/types/database'
 // Só tipo: `filtros/filial.ts` importa este módulo em runtime, e o ciclo de TIPO some na
@@ -31,6 +37,12 @@ export type PapelUsuario = Database['public']['Enums']['papel_usuario']
 // INVISÍVEL no formulário. Quem tem cobertura de compilador são os três `Record` abaixo —
 // use-os como checklist ao acrescentar um cargo, e acrescente aqui também.
 export const PAPEIS: readonly PapelUsuario[] = ['dev', 'admin', 'operador', 'consulta'] as const
+
+// F69B — os cargos que uma empresa PODE CONCEDER (a lista que se OFERECE no formulário e se ACEITA nos schemas). O `dev`
+// continua em `PAPEIS` porque é o cargo de NAVEGAÇÃO da plataforma (papel_atual() o devolve a ela), mas NÃO se concede a
+// usuário de empresa: o banco recusa (migrations 0228/0230, CHECK `membros_sem_cargo_dev`). Fonte única — o seletor, o
+// schema do convite, o da edição e a decisão do convite derivam desta constante.
+export const CARGOS_CONCEDIVEIS = ['admin', 'operador', 'consulta'] as const
 
 // Hierarquia como NÚMERO, e não pela ordem do enum, de propósito. No Postgres `dev` é o
 // PRIMEIRO label e portanto o MENOR na comparação de enum (`papel <= 'operador'` = "operador
@@ -56,7 +68,7 @@ export const PAPEL_ROTULO: Record<PapelUsuario, string> = {
 // glossários das páginas de ajuda, e ele passa pelos guardas de linguagem da F20 — nada de
 // jargão de desenvolvedor, nada de promessa de futuro. Escreva na língua do operador.
 export const PAPEL_DESCRICAO: Record<PapelUsuario, string> = {
-  dev: 'Faz tudo o que o Administrador faz e mais: troca o e-mail de uma conta, apaga uma conta de vez, encerra as sessões abertas de alguém e é o único que concede este cargo. Ninguém com outro cargo altera, desativa ou apaga quem é Desenvolvedor.',
+  dev: 'Cargo do suporte do sistema. Não se concede a usuários da empresa.',
   admin: 'Faz tudo: administração (usuários, senhas, filiais, motivos, itens, kits), import de startup e escrita em todas as filiais.',
   operador: 'Registra movimentações, compras, itens, termos e pendências — apenas nas filiais vinculadas a ele.',
   consulta: 'Somente leitura: navega e consulta o sistema inteiro, mas não registra nada.',
@@ -93,8 +105,9 @@ export function eAdmin(papel: PapelUsuario | null | undefined): boolean {
 }
 
 // EXATAMENTE o cargo dev. Espelha `e_dev()` (0072). É o predicado do que só o dev faz:
-// conceder/revogar o cargo dev, agir sobre uma conta dev, trocar e-mail, apagar conta,
-// encerrar sessões e alcançar /dev. Aqui a igualdade É a intenção — não use `papelAtende`.
+// trocar e-mail, apagar conta, encerrar sessões e alcançar /dev. Aqui a igualdade É a intenção — não use
+// `papelAtende`. F69B: só a plataforma é dev, e o cargo dev não se concede nem se revoga pelo app (a plataforma
+// entra e sai por migration, em `plataforma_admins` — RUNBOOK-BANCO, Anexo F69B).
 export function eDev(papel: PapelUsuario | null | undefined): boolean {
   return papel === 'dev'
 }

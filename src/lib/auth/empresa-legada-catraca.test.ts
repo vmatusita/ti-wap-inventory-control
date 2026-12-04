@@ -102,9 +102,9 @@ const CATRACA: Record<string, { legada: number; operacao: number; destino: strin
     destino: 'F70 — apagar conta, encerrar sessões, trocar e-mail (e a trilha deles) na empresa da SESSÃO (a trava do último administrador por empresa)',
   },
   'src/lib/auth/acesso.ts': {
-    legada: 1,
-    operacao: 1,
-    destino: 'F70 — o cargo de navegação (papel_na_empresa) e as filiais do operador (membros) na empresa da SESSÃO',
+    legada: 0,
+    operacao: 2,
+    destino: 'F70 — o cargo de navegação (papel_na_empresa, também o do getOperador: a plataforma não tem membership), as filiais ativas e os vínculos do operador (membros) na empresa da SESSÃO',
   },
   // F69 (01/12/2026) — `queries/admin.ts` saiu da catraca: toda função recebe `empresaId` do CHAMADOR (a allow-list
   // `fronteira-admin.test.ts` exige o parâmetro, sem default). Os chamadores passam a empresa da operação:

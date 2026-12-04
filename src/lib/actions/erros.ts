@@ -467,6 +467,18 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
     return 'Este nome ou apelido já está em uso (por outra filial, ou por esta mesma do outro lado). Atualize a página para ver qual, e tente de novo.'
   }
 
+  // ---- F69B: a plataforma (suporte do sistema) fora de membros (migrations 0228 e 0230) ----
+  // Recusas 42501 com frase própria; precisam vir ANTES do genérico de 42501 logo abaixo.
+  if (casa(m, MSG_SQL.contaDoSuporteDoSistema)) {
+    return 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.'
+  }
+  if (casa(m, MSG_SQL.cargoDevNaoSeConcede)) {
+    return 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
+  }
+  if (casa(m, MSG_SQL.suporteNaoEMembro)) {
+    return 'A conta do suporte do sistema não pode ser membro de uma empresa.'
+  }
+
   // 42501 = insufficient_privilege: cobre tanto "new row violates row-level security
   // policy" (WITH CHECK reprovado) quanto "permission denied for table/column" (o grant de
   // coluna de `profiles`, migration 0063).
