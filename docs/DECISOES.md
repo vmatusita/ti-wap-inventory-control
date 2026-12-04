@@ -14822,3 +14822,19 @@ as leituras de conta em produção ((9): 14 contas); o smoke 115 OK · 0 falha; 
 desativada, a guarda funcionando); os advisors só o declarado (rls_enabled_no_policy 8, authenticated 49); as 13 checagens na
 linha travada; a régua igual pelos dois caminhos. O merge, o deploy, a régua pela página nova, a contração e a Parte B:
 `RELATORIO-F69.md`.
+
+**O fecho (04/12/2026) — a contração, a Parte B, a tag.**
+- **Contexto.** A janela da decisão 4 terminava em 01/12 às 23:50. O temporizador desta sessão não chegou ao fim (a sessão
+  parou) e o fecho retomou em 04/12, a pedido do Johnny.
+- **Escolha.** Aplicar a `0223` direto, ensaio primeiro, depois de remedir as três condições: o deploy 1.78.0 no ar; ~58 h desde
+  o deploy, muito além das 12 h; o instrumento (6) em 0 nos dois bancos, último convite em 19/11.
+- **Motivo.** Nenhuma condição da janela piora com a espera. Nesse intervalo o banco ficou na expansão, o estado seguro com o
+  app novo, e nenhuma conta foi criada em produção desde 01/12.
+- **Medido.**
+  - O `handle_new_user` está em `7ce5dfe9…` nos dois bancos (= o arquivo).
+  - Nada mais mudou: funções sem o handle em `94408fd9…` e policies em `4b479600…`, antes = depois. A paridade fecha em `b7f06929…`.
+  - A prova viva no ensaio deu perfil 1 e membership 0.
+  - Produção segue com as identidades iguais, o smoke em 115 OK · 0 falha e os advisors iguais.
+  - A Parte B (run 47340720988) deu deriva 0 pendente. Sobram só os 2 achados de dado do #84.
+- **Uma diferença registrada.** `conflito_entre_filiais` caiu de 57 para 56 desde 01/12. É uso do sistema, uma resolução na mesa
+  de conflitos registrada na trilha, e não a fase: a contração não toca linha. Nenhuma linha de base foi mexida.

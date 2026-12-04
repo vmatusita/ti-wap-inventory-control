@@ -1,0 +1,63 @@
+F69 — a CONTRAÇÃO (0223 contracao_handle_new_user), ensaio primeiro e depois produção, pelo apply_migration do MCP
+(04/12/2026). Só catálogo, contagem e hash; a prova viva só no ensaio, numa transação que termina em raise (nada fica).
+Nenhuma conta criada em produção para provar.
+
+A JANELA (decisão 4)
+  (a) o deploy pronto: dpl_GngquXaXEuHMfk93iWjPm35psEpC READY 01/12 11:50:14 -03 (3-merge-deploy.txt); /api/saude 1.78.0
+      d4e8f8f também no smoke de hoje (abaixo).
+  (b) a Skew Protection esgotada: o molde da F67C, 12 h depois do deploy = a partir de 01/12 23:50:14 -03. A contração entrou
+      em 04/12 10:02 -03, ~58 h depois do deploy. (O temporizador desta sessão em 01/12 não chegou ao fim — a sessão parou;
+      a contração ficou para a retomada de 04/12, já muito fora da janela.)
+  (c) nenhum convite em voo — o instrumento (6), logo antes de cada apply:
+      ensaio 04/12 10:02:45 → convites_ultimos_30_min 0
+      produção 04/12 10:03:50 → convites_ultimos_30_min 0 (o último convite_gerado/reenviado de produção: 19/11 16:00)
+
+ENSAIO (sgmvldiizsrjbxzzpmhh)
+  ANTES (10:02:45): funções 133 · secdef 81 · fn_md5 15aab129b55f9b64f491f8527e034fee (= o da expansão nos dois bancos) ·
+    sem o handle 94408fd9d75fa2ade23b6cdb627c055d · anon: só as 2 portas · policies 62 · 4b47960002a1d5c030801e850a5af8e8 ·
+    handle_new_user 4ede2da0842433a5cb2327bdc2b4c92b (= 0222) · search_path="" · EXECUTE 0/0/0/0 ·
+    trg_on_auth_user_created:O · ledger 219 · 20261201112403 handle_new_user_le_dominios
+  APPLY 0223 contracao_handle_new_user → success (ledger 20261204100257, 10:02 -03 — a versão do ledger é hora LOCAL)
+  DEPOIS (10:03:11): handle_new_user 7ce5dfe9f82a4e1f6c4156c0bc01f355 (= arquivo 0223, md5-esperado.txt) · NÃO cita
+    public.membros · cria o perfil · lê empresa_dominios · sem comentário (o arquivo não tem) · definer · search_path="" ·
+    EXECUTE 0/0/0/0 · trg_on_auth_user_created:O
+    funções 133 · secdef 81 · fn_md5 b7f0692992b891f81e0e972fbe0f4b21 · sem o handle 94408fd9… (= ANTES: nada mais mudou) ·
+    anon: só as 2 portas · policies 62 · 4b47960002a1d5c030801e850a5af8e8 (= ANTES) · ledger 220
+  A PROVA VIVA (10:03, rotulo_de_ambiente = desenvolvimento; uma conta de domínio aceito e uma de fora em auth.users, tokens
+    em '', transação que termina em raise):
+    F69_CONTRACAO {"perfil_da_conta_nova": 1, "membership_da_conta_nova": 0, "dominio_de_fora": "Login restrito "}
+    → depois da contração a conta nova nasce SÓ com o perfil (na expansão, a mesma prova (8) dava membership 1); o domínio de
+      fora segue recusado pelo gatilho.
+  as 13 checagens (10:03:32): operador_sem_filial 1, as outras 12 em 0 (= antes da fase) · memberships 5 · perfis 5 ·
+    contas 5 · empresa_dominios 3 · perfis sem membership 0 (a prova viva não deixou nada)
+  os advisors de SEGURANÇA (13:03 UTC): ERROR 0 · INFO rls_enabled_no_policy 8 · WARN anon 2 · authenticated 49 ·
+    leaked_password 1 (= os da expansão: a contração não soma advisor)
+
+PRODUÇÃO (pbtjcalbmepmrqzprusb)
+  ANTES (10:03:50): funções 133 · secdef 81 · fn_md5 15aab129b55f9b64f491f8527e034fee · sem o handle 94408fd9… ·
+    anon: só as 2 portas · policies 62 · 4b47960002a1d5c030801e850a5af8e8 · handle_new_user 4ede2da0… (= 0222) ·
+    search_path="" · EXECUTE 0/0/0/0 · trg_on_auth_user_created:O · ledger 206 · 20261201113247 handle_new_user_le_dominios
+    → = o ensaio antes do apply (a paridade da expansão, intacta desde 01/12)
+  APPLY 0223 contracao_handle_new_user → success (ledger 20261204100402, 10:04 -03)
+  DEPOIS (10:04:16): handle_new_user 7ce5dfe9f82a4e1f6c4156c0bc01f355 (= arquivo = ensaio) · NÃO cita public.membros ·
+    cria o perfil · lê empresa_dominios · sem comentário · definer · search_path="" · EXECUTE 0/0/0/0 ·
+    trg_on_auth_user_created:O
+    funções 133 · secdef 81 · fn_md5 b7f0692992b891f81e0e972fbe0f4b21 (= ENSAIO) · sem o handle 94408fd9… (= ANTES) ·
+    anon: só as 2 portas · policies 62 · 4b47960002a1d5c030801e850a5af8e8 (= ANTES = ENSAIO) · ledger 207
+  → A PARIDADE ENSAIO × PRODUÇÃO do catálogo FECHA com a fase inteira: funções b7f0692992b891f81e0e972fbe0f4b21 e policies
+    4b47960002a1d5c030801e850a5af8e8 nos DOIS bancos.
+  as 13 checagens (10:04:16): arquivo_termo_orfao 3 · backup_orfao 12 · conflito_entre_filiais 56 ·
+    detentor_em_estado_sem_dono 1 · as outras 9 em 0
+    (conflito_entre_filiais 57 → 56 desde 01/12: o uso do sistema, não a fase — eventos_admin desde 01/12 11:38:
+     {"ativo_apagado": 1, "conflito_filiais_resolvido": 1}, uma resolução na mesa de conflitos de /pendencias. A contração
+     não toca linha: é só o corpo de uma função.)
+  as identidades (instrumento (2), 10:04): empresas 1 · perfis 17 (3 arquivados) · contas 14 · banidas 0 · nunca entraram 1 ·
+    sem perfil 0 · memberships 17 · 2+ empresas 0 · perfis sem membership 0 · dev 2 · admin 2 (+1 inativo) · operador 5
+    (+2 inativos) · consulta 5 · plataforma 2 · vínculos 25 · empresa_dominios 3 · contas criadas desde 01/12 0 ·
+    eventos_admin 130 (128 + os 2 acima)
+    → as identidades IGUAIS às de 01/12 (antes da fase, depois da expansão e agora)
+  os advisors de SEGURANÇA (13:04 UTC): ERROR 0 · rls_enabled_no_policy 8 · anon 2 · authenticated 49 · leaked_password 1
+    (= o ensaio = os da expansão)
+  o smoke (node scripts/smoke/smoke-prod.mjs, 04/12 ~10:05 -03, o app no ar 1.78.0 · d4e8f8f): 115 OK · 1 aviso
+    (kits_modelos sem kit cadastrado — o de sempre) · 0 n/a · 0 falha (G-apply/smoke-pos-contracao.txt)
+    → o app 1.78.0 com o banco contraído: nada quebrou para quem opera a WAP.

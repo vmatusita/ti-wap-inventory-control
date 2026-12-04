@@ -1,0 +1,34 @@
+F69 — a PARTE B do saude.yml, disparada à mão depois da contração (04/12/2026), só leitura
+
+o disparo: gh workflow run saude.yml -f alvo=producao -f partes=b (13:07:40 UTC = 10:07 -03)
+  run 47340720988 — https://github.com/vmatusita/ti-wap-inventory-control/actions/runs/47340720988
+  conclusão: failure (Parte B · integridade failure · Parte A skipped) — o vermelho é o do #84, não da fase (abaixo)
+
+as linhas do log (os rótulos; nenhuma amostra):
+  [OK   ] sessão aberta com a conta de consulta (conta mascarada)
+  [OK   ] leitura de filiais com sessão (1 linha)
+  [OK   ] leitura de ativos com sessão (1 linha)
+  [OK   ] resumo de integridade: 13 chaves
+  [OK   ] releitura: 2 → 2 achado(s)
+  [FALHA] backup_orfao: passou da linha de base (10 → 12)
+  [FALHA] detentor_em_estado_sem_dono: passou da linha de base (0 → 1)
+  [AVISO] conflito_entre_filiais: hoje 56, base 69 — a linha de base pode DESCER
+  [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0223_contracao_handle_new_user.sql
+  VEREDITO: VERMELHO (2 achado(s)).
+
+a comparação com a execução AGENDADA de antes da contração — run 47101310842 (03/12, 12:00 UTC, Parte B):
+  [FALHA] backup_orfao: passou da linha de base (10 → 12)
+  [FALHA] detentor_em_estado_sem_dono: passou da linha de base (0 → 1)
+  [AVISO] conflito_entre_filiais: hoje 56, base 69 — a linha de base pode DESCER
+  [FALHA] deriva_migrations:pendente:0223_contracao_handle_new_user.sql: … no repositório há 47h sem aparecer no ledger
+          (tolerância: 24h)
+  VEREDITO: VERMELHO (3 achado(s)).
+
+→ a DERIVA fechou: o achado da 0223 pendente sumiu (0 pendente; a mais nova no ledger é a 0223). Os 2 que sobram são os
+  achados de DADO de produção da issue #84 (backup_orfao 12 e detentor_em_estado_sem_dono 1), vermelhos todo dia desde
+  19/10/2026, os mesmos números do "antes" da fase (01/12). Nenhuma linha de base foi mexida.
+
+a Parte A (agendada) segue vermelha por CONFIGURAÇÃO, desde antes da fase: "[FALHA] rpc/relatorio_publico_dados — sem
+  SMOKE_SUPABASE_URL/SMOKE_SUPABASE_ANON_KEY — a recusa da porta não foi conferida" (23 OK · 2 falha) — run 46585402936
+  (01/12 05:46 UTC, antes do deploy da 1.78.0) e run 47300104285 (04/12 08:44 UTC), iguais. É a issue #103 (o env da Parte A),
+  do roteiro do Johnny; o agente não mexe em workflow nem em secret.

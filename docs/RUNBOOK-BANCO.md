@@ -2499,4 +2499,5 @@ deploy → janela → contrair):
 
 - Que o cadastro público esteja desligado (está ligado; é do Johnny, no painel do Auth).
 - Que um domínio de outra empresa possa entrar no formulário de convite antes da F70.
-- Os números de apply, de CI e de deploy da fase: ⟨Frente G⟩ (`RELATORIO-F69.md`).
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F69.md` (a expansão em 01/12/2026; a contração em
+  04/12/2026, ledger de produção 207).
