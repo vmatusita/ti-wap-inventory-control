@@ -1743,9 +1743,12 @@ hash (caminho velho × novo); a leitura de perfis conferida conta a conta; o cen
 LIGADO nos dois projetos (pendência do Johnny: desligar antes do piloto), o `listUsers` do ensaio está quebrado (conta de
 fixture com tokens NULL), e o CI não tinha `banned_until`/`last_sign_in_at`.
 
-**Pronto quando — o estado.** *Entrega real:* ⟨Frente G⟩ (SHA de código congelado, PR, datas e horas dos applies `0218`–`0222`
-no ensaio e em produção, deploy confirmado por `/api/saude` com a versão `1.78.0`, apply da `0223` depois da janela, contagens do
-CI, a régua da lista de usuários depois, o conta a conta depois, a Parte B). Os critérios: a lista de usuários igual por hash,
+**Pronto quando — o estado.** *Entrega real* (`RELATORIO-F69.md`): SHA de código congelado `2b5d658f`, CI verde sobre ele (71
+roteiros, 1509 asserções, o injetor 217/217); [PR #108](https://github.com/vmatusita/ti-wap-inventory-control/pull/108); os
+applies `0218`–`0222` em 01/12/2026, no ensaio às 11:20–11:24 e em produção às 11:29–11:32 -03; o deploy confirmado por
+`/api/saude` com `1.78.0` às 11:50; a `0223` depois da janela, em 04/12/2026, no ensaio às 10:02 e em produção às 10:04; a
+régua da lista de usuários depois (página nova = caminho velho, `bfa107a9…`, n 14); o conta a conta depois (divergência 0); a
+Parte B sem deriva (só o #84). Os critérios: a lista de usuários igual por hash,
 caminho velho × novo (produção `a84105d6…`, n = 14; ensaio `d9ed78f0…`, n = 5); a leitura de perfis igual conta a conta
 (produção 14 contas × 17 perfis, divergência 0); as policies fora de `profiles` byte a byte (`d8fb09cd…`); o smoke, o conferidor e
 as 13 checagens iguais (o #84 travado: `backup_orfao` 12, `detentor_em_estado_sem_dono` 1, `conflito_entre_filiais` 57);

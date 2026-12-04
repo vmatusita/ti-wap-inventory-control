@@ -1,0 +1,28 @@
+F69 — o MERGE, o DEPLOY e a conferência pós-deploy (01/12/2026), só leitura
+
+o merge: PR #108 mesclado às 14:49:29 UTC (11:49 -03) — merge d4e8f8f17a35c3184c1badfe57b7a6c8f411d9c1, com os dois checks
+  verdes no HEAD a594f7ce (run 46670180199: verificar ✓, banco-sem-docker ✓) e o SHA de código congelado 2b5d658f (run
+  46663913433) — merge normal, sem --admin.
+o deploy de produção na Vercel (list_deployments, só leitura): dpl_GngquXaXEuHMfk93iWjPm35psEpC, criado 14:49:35 UTC,
+  commit d4e8f8f1; o anterior (1.77.0, c1a186af) fica como candidato a rollback.
+  pronto (READY) às 14:50:14 UTC = 11:50:14 -03 (get_deployment: ready 1796136614003) — o T0 da janela da contração.
+/api/saude (14:52:38 UTC): {"ok":true,"versao":"1.78.0","commit":"d4e8f8f","banco":"ok"} → a v1.78.0 e o commit do merge.
+
+A RÉGUA DA LISTA DE USUÁRIOS DEPOIS DO DEPLOY — o critério 11 ("igual, caminho velho × caminho novo")
+  a página NOVA (scripts/f69/regua-pagina-usuarios.mts --parcial, a conta do smoke, 1.78.0 no ar, 14:52:58 UTC):
+    n 14 · régua bfa107a9bee01b4d1add40595029810e · com vínculos 7a8e99ff0c3e43dc0ac4e929b5995d05
+    parciais k1 bba85df8… · k2 2265ccde… · k3 b63f5aeb… · k4 2c0424705d526f329904f9e36237617e · k5 2cef24bd… · k6 = a régua
+  no MESMO minuto (11:53:02 -03), numa transação só (os dois na grafia do TS, true/false):
+    (4t) o caminho VELHO em SQL ......... n 14 · bfa107a9bee01b4d1add40595029810e · 7a8e99ff0c3e43dc0ac4e929b5995d05
+    (7t) o caminho NOVO em SQL .......... n 14 · bfa107a9bee01b4d1add40595029810e · 7a8e99ff0c3e43dc0ac4e929b5995d05
+  → a página nova = o caminho velho = o caminho novo, campo a campo.
+  E DIRETO, página × página, sem o último acesso (que muda a cada login): o k4 (id | cargo | situação | banido) da página
+  VELHA às 10:58 (antes/regua-pagina-velha-producao.txt, pares 2 e 3) = 2c0424705d526f329904f9e36237617e = o k4 da página
+  NOVA às 11:52. O último acesso e o e-mail (k5, k6) mudam entre os dois momentos só pelo login das contas (a do smoke
+  inclusive), e por isso se comparam pelo SQL no mesmo minuto (a ponte (4t), provada igual à página velha nos pares 2 e 3).
+o smoke pós-deploy (node scripts/smoke/smoke-prod.mjs, 11:53 -03): 115 OK · 1 aviso (kits_modelos sem kit — o de sempre) ·
+  0 n/a · 0 falha · /api/saude 1.78.0 · d4e8f8f (G-apply/smoke-pos-deploy.txt)
+
+A JANELA DA CONTRAÇÃO (decisão 4): (a) o deploy pronto e /api/saude 1.78.0 — FEITO (11:50:14); (b) a Skew Protection
+esgotada — o molde da F67C, 12 h depois do deploy: a partir de 23:50:14 -03 (02:50:14 UTC de 02/12); (c) nenhum convite em
+voo — eventos_admin com convite_gerado nos últimos 30 minutos = 0, medido logo antes do apply da 0223.

@@ -5,3 +5,9 @@ passo 3 (SHA de código congelado candidato 2b5d658f — o último que toca src/
 passo 4 (CI verde sobre 2b5d658f: verificar + banco-sem-docker, 217/217, 1509 asserções): 14:14:56 UTC = 11:14:56 -03
 passo 5 (ENSAIO: antes refeito 11:19 · 0218–0222 11:20–11:24 · prova viva, advisors, checagens, régua, conferidor até 11:30): 11:28:11
 passo 6 (PRODUÇÃO: antes refeito 11:28 · 0218–0222 11:29–11:32 · conta a conta, (9), smoke, conferidor, advisors, checagens, régua até 11:38): 11:38:22
+passo 7 (ata + relatório parcial commitados a594f7ce; PR #108 fora do rascunho): 11:41:18
+passo 7b (merge do PR #108: d4e8f8f1, 14:49:29 UTC = 11:49 -03): 11:49:39
+passo 8 (deploy READY 11:50:14 · /api/saude 1.78.0 d4e8f8f · régua página nova = (4t) = (7t) 11:53 · smoke 115/0): 11:56:38
+(a janela: o temporizador de 01/12, até 23:51, não chegou ao fim — a sessão parou; a fase retomou em 04/12, já fora da janela)
+passo 9 (A CONTRAÇÃO 0223: (6) = 0 nos dois · ENSAIO apply 10:02:57 + catálogo + prova viva + checagens + advisors · PRODUÇÃO apply 10:04:02 + catálogo + identidades + checagens + advisors · smoke 115/0): 04/12 10:06
+passo 10 (Parte B à mão: run 47340720988, disparo 10:07:40; deriva 0 pendente, só os 2 do #84): 04/12 10:10
