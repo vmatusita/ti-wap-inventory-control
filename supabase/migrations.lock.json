@@ -225,6 +225,7 @@
     "0220_vinculo_por_convite.sql": "af1b055183ece3b27a33e5be6ff27571b9f0cd361efcffeedee7ea513de7a34b",
     "0221_leitura_de_perfis_por_colega.sql": "49d33d8b485136d134597f43b6cff0eb7645fb691fa538272a7e34b34b6f4e00",
     "0222_handle_new_user_le_dominios.sql": "343c6ef7bbbb7546b3d97143c31b7751cade6bc86582edd935f75e5122fa5634",
-    "0223_contracao_handle_new_user.sql": "1f7113c28f6cecec5fa119bfac8de08981fa75975bdc9c6ae73b49cb0d39ba70"
+    "0223_contracao_handle_new_user.sql": "1f7113c28f6cecec5fa119bfac8de08981fa75975bdc9c6ae73b49cb0d39ba70",
+    "0224_plataforma_sem_membership.sql": "753364abb4843ed637cb450381c09ed056d110cf69308fd7e68963fb40556d99"
   }
 }
