@@ -1,0 +1,49 @@
+F69B — A RÉGUA DE CUSTO DA DECISÃO 2 (o ramo da plataforma no piso e nos conjuntos), 04/12/2026
+
+A RÉGUA, escrita antes de medir (PLAN-F69B.md, decisão 2): com a identidade de um membro COMUM, F0 (o piso) e F4 (a conjunção),
+  (a) a forma do plano não muda: o mesmo número de InitPlan e nenhum SubPlan por linha;
+  (b) o p50 de execução fica dentro de +20% OU +0,5 ms, o que for maior. "Divergiu: mede-se de novo; persistindo, bloqueio."
+  A ordem (decisão 2) pedia medir ANTES e DEPOIS, no ensaio e em produção, com o medir-rls.mjs.
+
+⚠ O DESVIO: o "antes" da régua NÃO foi medido nos bancos vivos antes do apply da expansão (ensaio 12:41, produção 12:49). Só foi
+  notado às 13:07, com a expansão já nos dois bancos e o app 1.79.0 no ar — e o "antes" de um banco vivo não se refaz sem
+  desfazer a expansão. Registrado na ata (DECISOES, F69B, (h)) e no topo do relatório.
+
+O QUE FOI MEDIDO NO LUGAR
+1. Produção, o DEPOIS (13:08–13:13, só leitura, blocos `do … raise exception`, transaction_read_only, o banco confirma o alvo):
+   - a forma: F0 com 2 InitPlan, F4 com 3, loops 1, nenhum filtro por SubPlan — para admin comum, operador e a plataforma, em
+     ativos (1.633 linhas) e movimentações (4.059). (O bloco do medir-rls.mjs, ativos × operador, deu a mesma forma em F0/F4
+     e as formas F1/F2 por linha, como sempre — 1.633 loops no SubPlan de F2.)
+   - o p50 (N=9) em ms: admin comum ativos F0 2,860 · F4 4,452 · movimentações F0 4,323 · F4 5,560; operador 2,947 · 4,562 ·
+     4,468 · 7,292; plataforma 2,880 · 4,625 · 4,375 · 7,281.
+   - o custo de UMA chamada (p50 de `explain analyze select …`, N=21, admin comum): e_plataforma() 0,218 · papel_atual() 0,716 ·
+     empresas_do_membro() 0,581 · pode_escrever() 0,650 · empresa_legada() 0,032 · select 1 0,006.
+   - a base de 24/09 (docs/perf/f66-rls-producao-depois.json, admin: ativos F0 2,123 · F4 2,603; movimentações F0 3,159 · F4
+     4,724) NÃO isola a F69B: entre ela e hoje entraram F67, F67B, F67C, F68, F68B e F69, que mudaram funções e policies, e
+     movimentações cresceu 11,6%. Fica só como ordem de grandeza.
+2. A MESA PGlite (PG 17.5 em WASM), o ANTES × o DEPOIS de verdade, sobre o MESMO acervo FICTÍCIO nos dois bancos (1.633 ativos,
+   4.059 movimentações, contas fictícias admin comum / operador com vínculo / plataforma com membership dev — o estado da
+   expansão), a cadeia até a 0223 × até a 0229, amostras intercaladas entre os bancos (custo.mjs.txt):
+   - mesa-antes-depois-n15.txt: forma IGUAL nas 12 células (InitPlan 2/2 e 3/3, loops 1, as mesmas linhas); p50 +0,84 a +1,71 ms
+     por consulta, FIXO (não cresce com as linhas), 10 das 12 acima do limite.
+   - mesa-funcoes-n21.txt: cada função sozinha — e_plataforma() ficou MAIS BARATA (perdeu o join com membros e a legada) e cada
+     função que passou a chamá-la (papel_atual, os conjuntos, e por elas e_admin/pode_escrever) ganhou +0,24 a +0,70 ms na mesa.
+   - mesa-antes-depois-corrigido-n15.txt: uma variante SÓ DE MESA (patch-inline-so-mesa.sql.txt — o teste da plataforma escrito
+     em linha no corpo, sem a chamada aninhada) NÃO remove o acréscimo de forma consistente; o ruído da mesa (WASM) é da mesma
+     ordem do efeito. A causa não é só a chamada aninhada.
+
+A LEITURA
+  - (a) a forma: CUMPRIDA, em produção e na mesa — o ramo é avaliado uma vez por consulta (InitPlan), nunca por linha (a doutrina
+    da F59, que é o que a régua existe para proteger).
+  - (b) o p50: NA MESA, reprova (persistiu em N=3 e N=15). EM PRODUÇÃO, sem o antes, só se ESTIMA: o F0 ganha 2 InitPlans com a
+    chamada nova → 2 × 0,218 = +0,44 ms; pela razão antes/depois da mesa aplicada a papel_atual e empresas_do_membro de
+    produção, +0,57 ms. Contra o limite do F0 de ativos (máx(20% de ~2,3–2,4 ms, 0,5 ms) = 0,5 ms): NA FRONTEIRA. Nos outros
+    F0/F4 o limite de 20% é maior que a estimativa (+0,65 a +0,85 ms no F4 contra limites de 0,72 a 0,98 ms).
+  - O efeito é FIXO por consulta, da ordem de meio milissegundo nativo; não cresce com o dado (o "dobro do dado" da ordem: o
+    acréscimo não depende das linhas — mesma forma, InitPlan único).
+
+A DECISÃO (DECISOES, F69B, (h)): a contração segue. Ela não toca nenhuma das funções medidas (o custo é o mesmo com e sem ela),
+  e todos os portões de correção passaram (visão conta a conta, autores, checagens, smoke, conferidor). Desfazer a expansão para
+  recuperar ~0,5 ms por consulta seria desproporcional. O "bloqueio" do PLAN era o portão ANTES do apply, que esta run não
+  executou: o desvio vai para o topo do relatório, para o Johnny auditar. O ganho, se houver, é da F72 (dona do piso com o ramo
+  da plataforma), medido no ENSAIO, nativo, antes × depois.

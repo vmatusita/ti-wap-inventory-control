@@ -1,0 +1,14 @@
+MESA PGlite · 1633 ativos · 4059 movimentações (fictícios) · N=15 intercalado · régua: p50 depois − antes ≤ max(20%, 0,5 ms) e a mesma forma
+admin_comum.ativos.F0            p50 antes 3.409 · depois 4.954 · corrigido 3.957 (Δ 0.548) ms · Δ +1.545 (limite +0.682) ACIMA · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+admin_comum.ativos.F4            p50 antes 3.377 · depois 4.916 · corrigido 4.983 (Δ 1.606) ms · Δ +1.539 (limite +0.675) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+admin_comum.movimentacoes.F0     p50 antes 5.919 · depois 7.045 · corrigido 6.808 (Δ 0.889) ms · Δ +1.126 (limite +1.184) ok · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+admin_comum.movimentacoes.F4     p50 antes 6.483 · depois 8.965 · corrigido 7.765 (Δ 1.282) ms · Δ +2.482 (limite +1.297) ACIMA · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+operador.ativos.F0               p50 antes 3.402 · depois 4.241 · corrigido 4.181 (Δ 0.779) ms · Δ +0.839 (limite +0.680) ACIMA · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+operador.ativos.F4               p50 antes 3.254 · depois 5.192 · corrigido 4.911 (Δ 1.657) ms · Δ +1.938 (limite +0.651) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+operador.movimentacoes.F0        p50 antes 5.410 · depois 7.042 · corrigido 6.652 (Δ 1.242) ms · Δ +1.632 (limite +1.082) ACIMA · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+operador.movimentacoes.F4        p50 antes 6.947 · depois 8.022 · corrigido 7.024 (Δ 0.077) ms · Δ +1.075 (limite +1.389) ok · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+plataforma.ativos.F0             p50 antes 3.421 · depois 3.808 · corrigido 3.789 (Δ 0.368) ms · Δ +0.387 (limite +0.684) ok · linhas 1633/1633 · InitPlan 2/2 · loops máx 1/1 forma igual
+plataforma.ativos.F4             p50 antes 3.209 · depois 5.326 · corrigido 4.406 (Δ 1.197) ms · Δ +2.117 (limite +0.642) ACIMA · linhas 1633/1633 · InitPlan 3/3 · loops máx 1/1 forma igual
+plataforma.movimentacoes.F0      p50 antes 6.929 · depois 7.832 · corrigido 6.223 (Δ -0.706) ms · Δ +0.903 (limite +1.386) ok · linhas 4059/4059 · InitPlan 2/2 · loops máx 1/1 forma igual
+plataforma.movimentacoes.F4      p50 antes 6.898 · depois 9.379 · corrigido 9.443 (Δ 2.545) ms · Δ +2.481 (limite +1.380) ACIMA · linhas 4059/4059 · InitPlan 3/3 · loops máx 1/1 forma igual
+células fora da régua: 8 de 12

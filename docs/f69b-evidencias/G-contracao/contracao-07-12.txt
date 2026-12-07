@@ -1,0 +1,98 @@
+F69B — FRENTE G, PASSOS 9 E 10: A CONTRAÇÃO (0230), ensaio (sgmvldiizsrjbxzzpmhh) e produção (pbtjcalbmepmrqzprusb),
+07/12/2026, horário de Brasília. Pelo MCP da Supabase. Instrumentos: docs/f69b-evidencias/instrumentos.sql — (1), (1b),
+(4) (só as chaves listadas), (5) (somado, ver a nota), (6), (7). Só contagem, cargo, nome e texto de esquema, configuração e
+hash. Nenhuma linha, id, e-mail ou nome.
+
+Quem rodou: a sessão da F70 (bloqueada pela F69B aberta), por pedido do Johnny no chat ("veja de finalizar f69b para
+continuar essa"). A janela da decisão 7 (12 h de Skew Protection depois do deploy pronto de 04/12 13:04:28) fechou em
+05/12 01:04:28; a contração entrou ~3 dias depois. Produção seguia em 1.79.0 · 0d1bf94 (/api/saude, 13:32).
+
+O TEXTO APLICADO = O ARQUIVO
+  md5 do arquivo (LF)              e90c862d4adc7551dba23bbcee5c905a (11.805 caracteres; commit 04e7b816)
+  md5 do texto colado              e90c862d… medido NO BANCO (select md5($arq0230$…$arq0230$)) antes de cada apply,
+                                   ensaio 13:34 e produção 13:38 — o texto do apply é byte a byte o do arquivo
+  md5 esperado das 2 funções       membros_guarda_dev 467107f3… · ec53e87c…; plataforma_admins_fora_de_membros
+                                   73a40e8a… · 4ef18c0d… (md5-esperado.txt = node scripts/f69/md5-esperado.mjs 0230, refeito hoje)
+
+1. O ENSAIO
+  o "antes" (13:33)                rótulo desenvolvimento · ledger 226, o último observabilidade_sem_legada
+                                   funções 133 · 81 · TSV 36765a90ec6f69e880683d87a8a5d54c · (1b) 116 fora 503480b5… ·
+                                   policies 62 · 4b479600… · gatilhos de identidade: profiles_guarda_dev,
+                                   operador_filiais_deriva_membership, membros_guarda_dev · nenhum CHECK em membros
+                                   identidades: 5 perfis · 5 memberships (admin 1, consulta 1, operador 1, admin_inativo 2)
+                                   · 5 vínculos · plataforma_admins 0 · backups_migration 0 · eventos_admin 11
+                                   (6) 13 checagens: operador_sem_filial 1, as outras 0
+                                   (7) 5 contas · md5 a12e3b48e2154d7f9df6433f94f15e19 (= 04/12) · parciais {}
+  o apply (13:35)                  apply_migration name contracao_plataforma_fora_de_membros → ledger 20261207133508
+  depois (13:35)                   funções 134 · 82 · TSV 04eeaf32f48081ebda8c2cfbb7910a6b · (1b) 116 fora 503480b5… (=) ·
+                                   policies 62 · 4b479600… (=) · as 2 funções da 0230 = o md5 esperado, security definer,
+                                   search_path '', ACL {postgres=X/postgres} · gatilho novo plataforma_admins_fora_de_membros
+                                   (O) · CHECK membros_sem_cargo_dev validado · ledger 227
+                                   0 linhas apagadas: 5 memberships · 5 vínculos · backups_migration 0 · pares da 0230 0
+                                   (6) operador_sem_filial 1, as outras 0 (=)
+                                   (7) 5 contas · md5 a12e3b48… = o antes · as 5 posições iguais · divergência 0
+                                   notify pgrst 13:35:48 · definer executável por authenticated 49, por anon 2 (=)
+
+2. PRODUÇÃO — O "ANTES" REFEITO (13:36), logo antes da simulação
+  catálogo                         rótulo NULL · ledger 213, o último observabilidade_sem_legada · funções 133 · 81 · TSV
+                                   36765a90… (= o do ensaio antes do apply: a paridade) · (1b) 116 fora 503480b5… ·
+                                   policies 62 · 4b479600… · gatilhos: os mesmos 3 · nenhum CHECK em membros
+  (4) identidades                  17 perfis (3 arquivados) · 14 contas · 17 memberships (dev 2, admin 2, consulta 5,
+                                   operador 5, admin_inativo 1, operador_inativo 2) · plataforma_admins 2, as 2 com
+                                   membership dev, 0 com perfil arquivado · dev fora da plataforma 0 · 25 vínculos, 6 deles
+                                   de membership da plataforma · admins ativos da WAP com conta viva 2 · backups_migration 0
+                                   · eventos_admin 130
+  (6) as 13 checagens              backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 56 ·
+                                   detentor_em_estado_sem_dono 1 · as outras nove 0 (= os números travados)
+  (5) os autores                   16 FKs · com_autor 5.430 · da_plataforma 1.074 · fora_da_empresa_hoje 0 · fora_sem_dev
+                                   1.072 · ilegivel_com_a_regra_nova 0
+  (7) a visão conta a conta        14 contas · 23 tabelas + 2 buckets · 15 FKs de autor · md5
+                                   5ef44fe009d6ee00bee4e711894c3140 (= 04/12) · posições aba35c0d 96915530 0d75624e
+                                   96915530 96915530 93fc7cef dddee6f6 aba35c0d 93fc7cef 96915530 dddee6f6 0d75624e 0d75624e
+                                   96915530 · resumo: dev/plat 2 · admin 2 · consulta 5 · operador ue=1 3 · operador ue=2 2 ·
+                                   parciais storage.termos [356] (era 351 em 04/12: termos gerados no intervalo, o total do
+                                   dono andou junto — não é divergência, PLAN §8) · ileg 0 em todas
+
+3. PRODUÇÃO — A SIMULAÇÃO (decisão 9), 13:37:54
+  o texto                          node scripts/f69b/simulacao.mjs --alvo producao (11 comandos da 0230, troca T2, 15.656
+                                   caracteres; simulacao.test.mts 15/15), rodado pelo execute_sql; termina SEMPRE em raise
+  dentro do bloco, depois da 0230  membros 15 · operador_filiais 19 · backups_migration 42 · pares da 0230 42 · chaves 8
+                                   invariante: membros de plataforma 0 · papel dev 0 · dev fora da plataforma 0
+                                   as 13 checagens = as de antes (backup_orfao 12 · arquivo_termo_orfao 3 ·
+                                   conflito_entre_filiais 56 · detentor_em_estado_sem_dono 1 · as outras 0)
+                                   a visão: 14 contas · md5 5ef44fe0… = o antes · as 14 posições iguais · parciais
+                                   storage.termos [356] (=) · ileg 0 · divergência 0 PARA TODAS, as 2 da plataforma inclusive
+                                   (papel=dev · plat=true · pne=dev · em/ee/ea 1/1/1 · ue 6 · pc 17 · tudo T, sem membership)
+  depois do raise (13:38)          membros 17 · vínculos 25 · backups 0 · nenhum gatilho/função nova · a guarda antiga
+                                   (prosrc 70c7ac58…) — nada ficou
+  → o portão da contração: divergência 0. Segue.
+
+4. PRODUÇÃO — A CONTRAÇÃO (13:39)
+  o apply                          apply_migration name contracao_plataforma_fora_de_membros → ledger 20261207133916 (214)
+  o catálogo (13:39)               funções 134 · 82 · TSV 04eeaf32… = O DO ENSAIO (a paridade depois da contração) · (1b) 116
+                                   fora 503480b5… (=) · policies 62 · 4b479600… (=) · as 2 funções = o md5 esperado, security
+                                   definer, search_path '', ACL {postgres=X/postgres} · gatilho plataforma_admins_fora_de_membros
+                                   (O) · CHECK membros_sem_cargo_dev validado
+  as linhas                        membros 17 → 15 (admin 2, consulta 5, operador 5, admin_inativo 1, operador_inativo 2;
+                                   dev 0) · operador_filiais 25 → 19 · backups_migration 0 → 42 pares, 8 chaves (2 em
+                                   public.membros, 6 em public.operador_filiais) · plataforma_admins 2, membros de plataforma
+                                   0 · admins ativos da WAP 2 · eventos_admin 130 (=: a contração não grava trilha, decisão 17)
+  (6) as 13 checagens              = as de antes
+  (7) a visão (13:39:56)           14 contas · md5 5ef44fe0… = o antes · as 14 posições iguais · o mesmo resumo · parciais
+                                   storage.termos [356] · ileg 0 · divergência 0
+  (5) os autores (13:40)           16 FKs · com_autor 5.422 · da_plataforma 1.066 · fora_da_empresa_hoje 1.064 · fora_sem_dev
+                                   1.064 · ilegivel_com_a_regra_nova 0
+                                   a conta: −8 em com_autor e em da_plataforma = as 2 memberships (membros.profile_id) e os
+                                   6 vínculos (operador_filiais.usuario_id) que a contração apagou, todos de autor da
+                                   plataforma; −8 em fora_sem_dev pelo mesmo motivo; fora_da_empresa_hoje 0 → 1.064 = o
+                                   fora_sem_dev (a plataforma deixou de ser membro: era o esperado, e a regra nova a lê).
+                                   Nenhum autor ilegível.
+  notify pgrst, 'reload schema'    13:40:06
+  a régua da lista (13:40)         npx tsx --env-file=.env.local scripts/f69/regua-pagina-usuarios.mts --parcial: a página
+                                   /admin/usuarios do app no ar (1.79.0) com a sessão da conta do smoke → n 12 · k4
+                                   3de1f4ec9288512d61440c385fb2efc8 = O PREVISTO (PLAN: n 14 → 12, k4 2c042470… → 3de1f4ec…)
+                                   → regua-lista-pos-contracao.txt
+  os advisors (13:40)              segurança: INFO rls_enabled_no_policy 8 · WARN anon 2 · WARN authenticated 49 · WARN senha
+                                   vazada 1 — IGUAIS (a função nova não é executável por ninguém) · desempenho:
+                                   unindexed_foreign_keys 38 · no_primary_key 1 · unused_index 6 · multiple_permissive_policies
+                                   1 — IGUAIS · no ensaio, pelo catálogo: definer executável por authenticated 49, por anon 2
