@@ -1,0 +1,38 @@
+F70 — O "ANTES" REFEITO NO ENSAIO (sgmvldiizsrjbxzzpmhh), logo antes do apply das 0231–0234. 07/12/2026, 16:30–16:31
+(horário de Brasília). Pelo MCP da Supabase (execute_sql), só leitura, com os blocos (1), (3) e (4) de
+docs/f70-evidencias/instrumentos.sql. Só contagem, cargo, nome e texto de esquema e hash.
+
+(1) O CATÁLOGO                     idêntico ao "antes" definitivo das 13:55 (antes/antes-07-12.txt §1)
+  funções em public / definer      134 / 82
+  md5 das funções (TSV)            f9e9aa2a36635638d2c299a41c069d99
+  policies / md5                   62 / 4b47960002a1d5c030801e850a5af8e8
+  índices das cinco tabelas        ativos 9 · import_logs 4 · eventos_admin 3 · movimentacoes 14 · lancamentos_item 13
+                                   md5 916a0af4d5e26e7330dd6cb7d75b2b4f
+  v_estoque_atual                  def 7dfa2ed9ceae80605a6090eb1ef262c6 · {security_invoker=true} ·
+                                   colunas filial,categoria,status,total
+  funções ^contexto                0
+  ledger                           227, o último contracao_plataforma_fora_de_membros (a 0230)
+  PostgreSQL                       17.11
+
+(3) AS 13 CHECAGENS (só chave e total)
+                                   operador_sem_filial 1 · as outras doze 0 (= 13:55)
+
+(4) A VISÃO DA EMPRESA CONTA A CONTA
+                                   5 contas · md5 7f842dc68396154e5234536423902962 (= 13:55)
+                                   pne=-|plat=false|em=0|wap=false|fil=0|fa=0|ue=0           2
+                                   pne=admin|plat=false|em=1|wap=true|fil=6|fa=6|ue=6        1
+                                   pne=consulta|plat=false|em=1|wap=true|fil=6|fa=6|ue=0     1
+                                   pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=0     1
+
+→ Nada andou no ensaio desde o "antes" definitivo. Os planos (5) não foram remedidos: o catálogo e os índices são os
+  mesmos, e a régua do ensaio é a da fixture (E-ensaio/prova-viva.txt), não a do acervo do ensaio.
+
+ADVISORS DO ENSAIO (16:41, antes do apply)
+  segurança                        INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                   WARN authenticated_security_definer_function_executable 49 ·
+                                   WARN auth_leaked_password_protection 1
+  desempenho                       INFO unindexed_foreign_keys 38 (entre elas eventos_admin_empresa_id_fkey e
+                                   import_logs_empresa_id_fkey, que os índices da 0232 cobrem) · no_primary_key 1 ·
+                                   unused_index 35 · WARN multiple_permissive_policies 1
+  esperado depois                  authenticated_security_definer_function_executable 49 → 50; unindexed_foreign_keys 38 → 36;
+                                   unused_index pode subir (índice novo sem uso ainda); o resto igual.

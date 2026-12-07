@@ -1,0 +1,33 @@
+F70 — O ACHADO DO TEMPO POR ROTA (fora da fase). 07/12/2026, 17:37 (horário de Brasília). Produção (pbtjcalbmepmrqzprusb).
+Só leitura: dois `do` com transaction_read_only = on, terminados em raise exception (a transação volta); o banco confirmou o
+alvo (rotulo_de_ambiente() nulo). As contas foram resolvidas DENTRO do SQL (a primeira membership ativa de cada cargo, por
+id); nenhum id, nome ou e-mail saiu do banco. EXPLAIN (ANALYZE, FORMAT JSON) de SELECT — nada escreve.
+
+O QUE SE MEDIU
+  As rotas logadas de produção têm a mediana do TTFB em ~4,3–5,0 s, ANTES e DEPOIS da F70 (G-tempo/antes.json,
+  depois.json). Uma rota que só renderiza o layout (/ajuda) também fica em ~4,4 s: o custo está no layout de (app).
+  O layout (src/app/(app)/layout.tsx:121–124) chama, em todo request, contarPendenciasAbertas e contarConflitosAbertos.
+  A segunda (src/lib/queries/conflitos.ts, contarGruposConflito, vista `todas`) faz
+    select count(chave) from v_conflitos_filiais_grupos where empresa = <a escolhida>   (head: true, count: exact)
+
+  consulta (a mesma forma do app)            como                       exec        planejamento
+  count v_conflitos_filiais_grupos           authenticated · operador   2761,5 ms   5,2 ms
+  count v_conflitos_filiais                  authenticated · operador   1960,6 ms   1,1 ms
+  count v_fila_pendencias                    authenticated · operador      8,6 ms   8,8 ms
+  count v_conflitos_filiais_grupos           authenticated · admin      1822,7 ms   0,9 ms
+  count v_conflitos_filiais                  authenticated · admin      1832,3 ms   0,7 ms
+  count v_fila_pendencias                    authenticated · admin         7,4 ms   1,2 ms
+  count v_conflitos_filiais_grupos           o dono (rolbypassrls = t)    43,0 ms   —
+
+  O formato do plano é o mesmo nos três casos (Nested Loop sobre CTE Scan, Sort, Hash Join; nós do plano como authenticated:
+  Result×6 Aggregate×3 ProjectSet×3 CTE Scan×2 Nested Loop×2 Sort×2 Subquery Scan×2 Hash×1 Hash Join×1 Index Only Scan×1
+  Index Scan×1 Seq Scan×1). A diferença de 43 ms → 1,8–2,8 s é da RLS avaliada por linha dentro das views
+  security_invoker — o mesmo plano, ~40–65× mais caro com as policies.
+
+O QUE ISSO É, E O QUE NÃO É
+  - NÃO é da F70: o "antes" (16:38–16:53, o app 1.79.0) já tinha ~4,3 s; a F70 não mexe nas views de conflito nem nas
+    policies (md5 das 62 igual). As consultas da F70 (contexto_da_sessao, ~0,8 ms no ensaio) não aparecem nessa ordem de
+    grandeza.
+  - É o maior pedaço medido do TTFB de toda rota logada (1,8–2,8 s de ~4,3 s). O resto (~1,5 s) não foi decomposto aqui.
+  - Destino: entrega avulsa de desempenho, fora desta ordem (regra 1 do CLAUDE.md). Não se mexe em policy nem em view de
+    conflito na F70 (a ordem proíbe o texto de policy).

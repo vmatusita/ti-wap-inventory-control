@@ -1,0 +1,101 @@
+F70 — O APPLY NO ENSAIO (sgmvldiizsrjbxzzpmhh, PostgreSQL 17.11). 07/12/2026, 16:56–17:03 (horário de Brasília).
+O gate: verificar + banco-sem-docker verdes no PR #112 (run 47902733864, SHA a6944bdb — injetor 229/229, deriva de tipos
+verde). Pelo MCP da Supabase: apply_migration UMA por chamada, com o texto EXATO do arquivo; execute_sql só para leitura e
+para os `do` que terminam em raise exception (a transação volta). Só contagem, cargo, nome e texto de esquema, plano, tempo e
+hash. O "antes" é E-ensaio/antes-refeito.txt (16:30–16:31).
+
+(A) OS QUATRO APPLIES (em ordem; o ledger 227 → 231)
+  0231 contexto_da_sessao           md5(prosrc) ad8b083290b210ef9adf845086f4bb8c = o calculado do arquivo
+                                    md5(comentário) 12e718ea592f1c328991c084b75af6a0 = o calculado do arquivo
+                                    stable · security definer · search_path="" · dono postgres ·
+                                    ACL {postgres=X, authenticated=X} (nada para anon, service_role ou PUBLIC)
+                                    funções 134 → 135 · definer 82 → 83
+  0232 indices_de_lista_por_empresa os cinco no catálogo, com a definição do arquivo:
+                                      movimentacoes_empresa_data_ordem_idx (empresa_id, data DESC, ordem DESC)
+                                      ativos_empresa_atualizado_idx        (empresa_id, updated_at DESC, id)
+                                      lanc_item_empresa_created_idx        (empresa_id, created_at DESC, id DESC)
+                                      eventos_admin_empresa_quando_idx     (empresa_id, quando DESC, id DESC)
+                                      import_logs_empresa_created_idx      (empresa_id, created_at DESC)
+                                    índices por tabela: ativos 9→10 · import_logs 4→5 · eventos_admin 3→4 ·
+                                    movimentacoes 14→15 · lancamentos_item 13→14
+  0233 estoque_atual_com_filial     v_estoque_atual: 5 colunas, a última filial_id smallint · {security_invoker=true} ·
+                                    relacl igual ao de antes · 66 linhas e soma 1606 antes e depois
+  0234 fila_pendencias_com_filial   v_pendencias: 15 colunas, a última filial_id smallint · v_fila_pendencias: 16, a última
+                                    filial_id smallint · {security_invoker=true} nas duas · relacl igual ao de antes ·
+                                    109 e 132 linhas antes e depois · nenhuma linha com filial_id nulo nas duas ·
+                                    md5 dos comentários 0c4b8272… e 9a5d5bf7… = os calculados do arquivo
+  notify pgrst, 'reload schema'     depois do último apply
+
+(B) O CATÁLOGO DE FORA DA FASE (o bloco (1) de instrumentos.sql)
+  md5 das funções sem a nova         f9e9aa2a36635638d2c299a41c069d99 = o "antes" (nenhuma outra função mudou)
+  policies / md5                    62 / 4b47960002a1d5c030801e850a5af8e8 = o "antes" (nenhuma policy mudou)
+
+(C) O CONTEXTO CONTA A CONTA (o bloco (4) com a coluna ctx — scratchpad conta-a-conta-depois.sql, alvo 'ensaio'; o banco
+    confirmou o alvo pelo rotulo_de_ambiente() = 'desenvolvimento')
+  contas                             5
+  md5_vetor_antes                    7f842dc68396154e5234536423902962 = o "antes" (o apply não mudou o vetor)
+  DIVERGÊNCIAS                       0
+  histograma (vetor || ctx)
+    pne=-|plat=false|em=0|wap=false|fil=0|fa=0|ue=0              ||n=0|esc=-|forj=-|pede=-|div=0                 2
+    pne=admin|plat=false|em=1|wap=true|fil=6|fa=6|ue=6           ||n=1|esc=true:admin|forj=true|pede=true|div=0    1
+    pne=consulta|plat=false|em=1|wap=true|fil=6|fa=6|ue=0        ||n=1|esc=true:consulta|forj=true|pede=true|div=0 1
+    pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=0        ||n=1|esc=true:operador|forj=true|pede=true|div=0 1
+  → toda conta com empresa: uma alcançável, a WAP escolhida, o cargo = papel_na_empresa; o uuid forjado cai na WAP;
+    a conta sem empresa: zero linhas.
+
+(D) A PROVA VIVA (scratchpad prova-viva-ensaio.sql, alvo 'ensaio' — UM `do` terminado em raise exception: a fixture, as
+    duas contas fictícias, a membership, a plataforma de fixture, o volume e o analyze VOLTARAM)
+  volume da Beta de fixture          3000 linhas em cada uma das cinco tabelas, os gatilhos LIGADOS, analyze depois
+  P1 a conta das duas empresas       sem p_empresa: 2 alcançáveis, 1 escolhida, a WAP (a primeira), cargos
+     (operador na WAP, admin na      wap:operador,beta:admin, divergência com papel_na_empresa 0 ·
+      Beta)                          pedindo a Beta: 1 escolhida, a Beta, cargo admin (A TROCA) ·
+                                     pedindo a WAP: a WAP · uuid forjado: 1 escolhida, a WAP
+  P2 a plataforma de fixture         2 alcançáveis, cargo dev nas duas, a WAP escolhida sem p_empresa; pedindo a Beta, a Beta
+  P3 o forjado de verdade            cada conta viva pedindo a Beta (que EXISTE e ela não alcança):
+                                       n=1|nesc=1|esc_wap=true|beta=0|igual_sem_p=true   3 (as três com empresa)
+                                       n=0|nesc=0|esc_wap=-|beta=0|igual_sem_p=true      2 (as duas sem empresa)
+                                     → nenhuma linha da Beta; a resposta é IGUAL à de sem p_empresa
+  P4 os planos (como a conta das     Beta (3000 linhas):
+     duas; EXPLAIN format json)        mov     Limit > Result > ProjectSet > Result > Index Scan[movimentacoes_empresa_data_ordem_idx]
+                                       ativos  Limit > Result > ProjectSet > Result > Index Only Scan[ativos_empresa_atualizado_idx]
+                                       lanc    Limit > Result > ProjectSet > Result > Index Only Scan[lanc_item_empresa_created_idx]
+                                       eventos Limit > Result > ProjectSet > Result > Index Only Scan[eventos_admin_empresa_quando_idx]
+                                       import  Limit > Result > ProjectSet > Result > Index Scan[import_logs_empresa_created_idx]
+                                     WAP (o acervo do ensaio): os mesmos cinco esqueletos, no índice novo
+                                     Sort em nenhum dos dez · p4_beta_fora_da_regua 0
+  P5 o custo (média de 200)          contexto_da_sessao (membro)    0,797 ms
+                                     papel_na_empresa (membro)      0,156 ms
+                                     contexto_da_sessao (plataforma) 0,820 ms
+                                     régua do PLAN §6.1: ≤ 2 ms E ≤ papel_na_empresa + 1 ms (1,156 ms) → DENTRO
+  depois do `do`                     empresas 1 · a Beta 0 · filiais 6 · membros 5 · plataforma_admins 0 · contas 5 · as
+                                     contas de fixture 0 · ativos 1606 · movimentacoes 3245 · lancamentos_item 35 ·
+                                     eventos_admin 11 · import_logs 4 — nada da fixture ficou
+
+(E) AS 13 CHECAGENS (só chave e total, 17:00)
+                                     operador_sem_filial 1 · as outras doze 0 = o "antes" e o número travado do ensaio
+
+(F) OS ADVISORS (17:00)
+  segurança                          INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                     WARN authenticated_security_definer_function_executable 50 (49 → 50: a
+                                     contexto_da_sessao, prevista — a definer nova para authenticated) ·
+                                     WARN auth_leaked_password_protection 1
+  desempenho                         INFO unindexed_foreign_keys 36 (38 → 36: eventos_admin_empresa_id_fkey e
+                                     import_logs_empresa_id_fkey cobertas pela 0232) · no_primary_key 1 · unused_index 37
+                                     (35 → 37: lanc_item_empresa_created_idx, eventos_admin_empresa_quando_idx e
+                                     import_logs_empresa_created_idx ainda sem uso registrado — índice novo) ·
+                                     WARN multiple_permissive_policies 1
+  → nenhum advisor NOVO; os números mudaram como o PLAN previa.
+
+(G) O CONFERIDOR DE FORMAS (--alvo=ensaio, SHA a6944bdb, árvore limpa em src/scripts)
+                                     250 pontos · 88.227 linhas · 0 RECUSADAS · com_erro 2 · reprovados 3 →
+                                     E-ensaio/conferidor-ensaio.json
+  os 3 reprovados                    os MESMOS da F69B (f69b-evidencias/G-ensaio/ensaio-04-12.txt) e da F69:
+                                       admin.senhas-acesso · empresa legada        42501 (a conta do smoke no ensaio é consulta)
+                                       admin.contas-da-empresa · empresa legada    42501 (idem)
+                                       itens.saldo-colaborador · (nenhuma célula)  o ensaio não tem colaborador para chamar
+  os pontos novos                    auth.contexto-da-sessao · sem empresa pedida   ok
+                                     auth.contexto-da-sessao · empresa legada       ok
+                                     (sai auth.papel-atual · empresa legada — o descritor que lia o cargo por
+                                     papel_na_empresa: src/lib/queries/formas/auth.ts trocou-o pelo do contexto, 999aed8f)
+
+→ O ensaio com a prova viva limpa: o gate do apply de produção está liberado.

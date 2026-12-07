@@ -1,0 +1,108 @@
+F70 — O APPLY EM PRODUÇÃO (pbtjcalbmepmrqzprusb, PostgreSQL 17.6). 07/12/2026, 17:03–17:13 (horário de Brasília).
+O gate: o ensaio com a prova viva limpa (E-ensaio/ensaio-07-12.txt). Pelo MCP da Supabase: apply_migration UMA por chamada,
+com o texto EXATO do arquivo (o mesmo enviado ao ensaio); execute_sql só para leitura e para os `do` que terminam em raise
+exception, com transaction_read_only. Só contagem, cargo, nome e texto de esquema, plano e hash. Nenhuma escrita em
+produção fora dos quatro applies e do `notify pgrst`.
+
+(0) O "ANTES" REFEITO (17:03, logo antes do primeiro apply) — idêntico ao "antes" definitivo das 13:55 (antes/antes-07-12.txt)
+  funções / definer / md5           134 / 82 / f9e9aa2a36635638d2c299a41c069d99
+  policies / md5                    62 / 4b47960002a1d5c030801e850a5af8e8
+  índices das cinco tabelas         9 · 4 · 3 · 14 · 13 · md5 916a0af4d5e26e7330dd6cb7d75b2b4f
+  v_estoque_atual                   def 7dfa2ed9… · {security_invoker=true} · filial,categoria,status,total · 63 linhas, soma 1634
+  v_pendencias / v_fila_pendencias  def a212e7a9… / a46e0e8c… · 57 / 105 linhas
+  funções ^contexto · ledger        0 · 214 (o último contracao_plataforma_fora_de_membros)
+  as 13 checagens                   backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+                                    detentor_em_estado_sem_dono 1 · as outras nove 0 (= a linha travada)
+  conta a conta (bloco 4)           14 contas · md5 d3691c37a3c5df3eb4074652cf4d2c9a (= 13:55), o mesmo histograma
+  planos (bloco 5)                  iguais aos de 13:55: mov sem Sort; ativos e import Sort > Seq Scan; lanc e eventos
+                                    Incremental Sort > Index Scan
+
+(A) OS QUATRO APPLIES (ledger 214 → 218; versões 20261207170355, …170411, …170425, …170443 — hora local, como sempre)
+  0231 contexto_da_sessao           md5(prosrc) ad8b083290b210ef9adf845086f4bb8c · md5(comentário) 12e718ea592f1c328991c084b75af6a0
+                                    (= os calculados do arquivo = o ensaio) · stable · definer · search_path="" · dono
+                                    postgres · ACL {postgres=X, authenticated=X}
+  0232 indices_de_lista_por_empresa os cinco, com md5(indexdef) iguais aos do ensaio; por tabela 10 · 5 · 4 · 15 · 14
+  0233 / 0234 as três views         filial_id smallint na última coluna (5 / 15 / 16 colunas) · {security_invoker=true} ·
+                                    relacl igual ao de antes · 63/1634 · 57 · 105 linhas — iguais ao "antes" · nenhuma linha
+                                    com filial_id nulo · md5 dos comentários = os calculados do arquivo
+  notify pgrst, 'reload schema'     depois do último apply
+
+(B) O CATÁLOGO DE FORA DA FASE E A PARIDADE COM O ENSAIO
+  funções / definer                 135 / 83
+  md5 das funções sem a nova        f9e9aa2a36635638d2c299a41c069d99 = o "antes" (nenhuma outra função mudou)
+  md5 das funções, todas            b6f2c02f82b2157102fd0eb388796f23 — IGUAL ao do ensaio
+  policies / md5                    62 / 4b47960002a1d5c030801e850a5af8e8 = o "antes" (nenhuma policy mudou)
+  índices das cinco tabelas, md5    066dc178ae149af2e8b4f531572462bf — IGUAL ao do ensaio
+  definição das views (md5)         v_estoque_atual 13994a56… · v_pendencias bc266a50… · v_fila_pendencias e72fc5c9… —
+                                    IGUAIS às do ensaio
+
+(C) O CONTEXTO CONTA A CONTA E O FORJADO (17:05; o banco confirmou o alvo: rotulo_de_ambiente() nulo)
+  contas                            14
+  md5_vetor_antes                   d3691c37a3c5df3eb4074652cf4d2c9a = o "antes" (o apply não mudou o vetor)
+  DIVERGÊNCIAS                      0
+  histograma (vetor || ctx)
+    pne=dev|plat=true|em=1|wap=true|fil=6|fa=6|ue=6          ||n=1|esc=true:dev|forj=true|pede=true|div=0       2
+    pne=admin|plat=false|em=1|wap=true|fil=6|fa=6|ue=6       ||n=1|esc=true:admin|forj=true|pede=true|div=0     2
+    pne=consulta|plat=false|em=1|wap=true|fil=6|fa=6|ue=0    ||n=1|esc=true:consulta|forj=true|pede=true|div=0  5
+    pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=1    ||n=1|esc=true:operador|forj=true|pede=true|div=0  3
+    pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=2    ||n=1|esc=true:operador|forj=true|pede=true|div=0  2
+  → as 14 contas: uma alcançável, a WAP escolhida, o cargo = papel_na_empresa (a plataforma: dev, pelo ramo dela, sem
+    membership); o uuid FORJADO cai na WAP em todas (forj=true); pedindo a WAP, a WAP.
+  o forjado de uma empresa que EXISTE e a conta não alcança: produção tem UMA empresa; a prova é a do ensaio (P3, as 5
+  contas pedindo a Beta de fixture → a WAP, nenhuma linha da Beta) e o roteiro do CI.
+
+(D) OS PLANOS DEPOIS (bloco 5, 17:05 — EXPLAIN sem analyze, como authenticated, uma conta admin/dev da WAP)
+                                    antes (17:03)                                  depois (17:05)
+  mov hoje                          Index Scan[movimentacoes_data_ordem_idx]       igual
+  mov f70 (empresa_id = WAP)        Index Scan[movimentacoes_data_ordem_idx]       Index Scan[movimentacoes_empresa_data_ordem_idx], sem Sort
+  ativos hoje                       Sort > Seq Scan                                Sort > Index Only Scan[ativos_empresa_atualizado_idx]
+  ativos f70                        Sort > Seq Scan                                Index Only Scan[ativos_empresa_atualizado_idx], sem Sort
+  lanc hoje                         Incremental Sort > Index Scan[lanc_item_created_idx]   igual
+  lanc f70                          Incremental Sort > Index Scan[lanc_item_created_idx]   Index Only Scan[lanc_item_empresa_created_idx], sem Sort
+  eventos hoje                      Incremental Sort > Index Scan[eventos_admin_quando_idx] igual
+  eventos f70                       Incremental Sort > Index Scan[eventos_admin_quando_idx] Index Only Scan[eventos_admin_empresa_quando_idx], sem Sort
+  import hoje / f70                 Sort > Seq Scan                                igual (12 linhas: o planejador prefere a varredura)
+  → régua de produção "NÃO PIORA" (nenhum Seq Scan novo, nenhum Sort novo): CUMPRIDA. Quatro das cinco listas da F70 saem
+    do Sort; a de import_logs fica como estava (a régua "índice novo, sem Sort" é a do ensaio com fixture, cumprida lá).
+
+(E) AS 13 CHECAGENS (17:05)         backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+                                    detentor_em_estado_sem_dono 1 · as outras nove 0 = a linha TRAVADA
+  contagens de identidade           empresas 1 · filiais 6 · membros 15 · plataforma_admins 2 · contas 14 (nada mudou)
+
+(F) OS ADVISORS (17:05)
+  segurança                         INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                    WARN authenticated_security_definer_function_executable 50 (49 → 50: a contexto_da_sessao,
+                                    pelo desenho) · WARN auth_leaked_password_protection 1
+  desempenho                        INFO unindexed_foreign_keys 36 (38 → 36) · no_primary_key 1 · unused_index 11 (6 → 11:
+                                    os cinco índices novos, que o app de antes do deploy não consulta) ·
+                                    WARN multiple_permissive_policies 1
+  → nenhum advisor NOVO.
+
+(G) O CONFERIDOR DE FORMAS (--alvo=producao, SHA a6944bdb, árvore limpa em src/scripts)
+                                    274 pontos · 115.546 linhas · 0 RECUSADAS · com_erro 0 · 0 REPROVADOS →
+                                    F-producao/conferidor-producao.json
+  os pontos do contexto             auth.contexto-da-sessao · sem empresa pedida   1 lida · count 1 · 0 recusadas
+                                    auth.contexto-da-sessao · empresa legada       1 lida · count 1 · 0 recusadas
+  sem linha no alvo                 kits.ativos, kits.admin (produção não tem kit cadastrado)
+
+(H) O SMOKE A PARTIR DA BRANCH, CONTRA O APP NO AR (1.79.0) COM O BANCO NOVO (17:09)
+  1ª rodada                         63 OK · 53 avisos · 0 falha → F-producao/smoke-pos-apply-sessao-derrubada.txt
+                                    os 53 avisos são "sessão não aceita" a partir de /movimentacoes: rodei o conferidor EM
+                                    PARALELO com a mesma conta do smoke, e o signOut() global do fim do conferidor
+                                    (scripts/formas/conferir.mts:392) revogou a sessão do smoke no meio da Parte C. Erro de
+                                    procedimento meu, não do sistema; o smoke foi refeito sozinho.
+  2ª rodada (sozinha)               115 OK · 1 aviso · 0 n/a · 0 FALHA → F-producao/smoke-pos-apply.txt
+                                    o aviso é o de sempre (kits_modelos · anon NÃO lê — não há kit para provar a RLS)
+                                    /api/saude: banco ok · versão 1.79.0 · commit 0b6acb6 (o app de antes, com o banco novo:
+                                    a expansão é compatível com o app no ar)
+                                    v_fila_pendencias 105 · v_pendencias 57 · v_estoque_atual 63 — as contagens de antes
+
+(I) OS TIPOS (generate_typescript_types de produção, comparados por md5, sem transcrever)
+  contexto_da_sessao (Functions)    916df0bc… — IGUAL ao de src/lib/types/database.ts
+  v_estoque_atual · v_pendencias ·  IGUAIS (3380813b… · 83ee2f56… · 94202a0c…) ao do repositório, descontada a linha
+   v_fila_pendencias                `ComputedFields: never` que o gerador do MCP põe em 40 blocos e o do CI não põe (forma
+                                    do gerador, não do esquema — a mesma diferença do arquivo inteiro desde a v1.71.2)
+  → o gate de deriva continua sendo o db:types:diff do CI (verde no a6944bdb).
+
+→ Produção com o catálogo, o contexto conta a conta, o forjado, o smoke e o conferidor limpos: o merge está liberado.
+  O PR #112 foi mergeado às 17:13 (merge normal, CLEAN, verificar + banco-sem-docker verdes no a6944bdb) — 5e3ccab2.

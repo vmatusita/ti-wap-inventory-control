@@ -1,0 +1,133 @@
+
+Smoke do Estoque TI WAP — OS-F12 §W5 + OS-F13 §1.4.4 (parte C)
+  app.......: https://ti-wap-inventory-control.vercel.app
+  supabase..: https://pbtjcalbmepmrqzprusb.supabase.co
+  credenciais: presentes (mascaradas)
+  .env.local: 0 variável(is) carregada(s)
+
+PARTE A — sem sessão · https://ti-wap-inventory-control.vercel.app
+  [OK   ] /login — HTTP 200 (pública)
+  [OK   ] / — HTTP 307 → /login
+  [OK   ] /ativos — HTTP 307 → /login
+  [OK   ] /ativos/novo — HTTP 307 → /login
+  [OK   ] /itens — HTTP 307 → /login
+  [OK   ] /itens/historico — HTTP 307 → /login
+  [OK   ] /itens/conferencia — HTTP 307 → /login
+  [OK   ] /movimentacoes — HTTP 307 → /login
+  [OK   ] /movimentacoes/nova — HTTP 307 → /login
+  [OK   ] /pendencias — HTTP 307 → /login
+  [OK   ] /ajuda — HTTP 307 → /login
+  [OK   ] /admin/itens — HTTP 307 → /login
+  [OK   ] /admin/motivos — HTTP 307 → /login
+  [OK   ] /admin/usuarios — HTTP 307 → /login
+  [OK   ] /admin/importar — HTTP 307 → /login
+  [OK   ] /relatorios/acesso — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /relatorios/geral — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /relatorios/gerados — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /r/wap/relatorios/acesso — HTTP 200 (pública)
+  [OK   ] /r/wap/relatorios/gerados — HTTP 307 → /r/wap/relatorios/acesso
+  [OK   ] /r/wap/relatorios/geral — HTTP 307 → /r/wap/relatorios/acesso
+  [OK   ] /r/f68-smoke-inexistente/relatorios/acesso — HTTP 404 (empresa inexistente)
+  [OK   ] /api/saude — banco ok · versao 1.80.0 · commit 5e3ccab
+  [OK   ] rpc/relatorio_publico_dados — HTTP 200 · {"ok": false, "recusa": "sessao"} (a sessão inventada é recusada; nada escrito)
+  [OK   ] rpc/relatorio_publico_dados — HTTP 200 · {"ok": false, "recusa": "sessao"} (a sessão inventada é recusada; nada escrito)
+
+PARTE B — logado · https://pbtjcalbmepmrqzprusb.supabase.co
+  [OK   ] sessão · login — sessão de operador aberta (conta mascarada)
+  [OK   ] ativos · campos do celular (F25) — telefone, imei e pulsus presentes
+  [OK   ] filiais · cidade do termo (F25) — 6 filiais com cidade; nenhuma ativa sem
+  [OK   ] ativos · contagem — 1634 ativos
+  [OK   ] ativos · shape da lista — 11 colunas conferidas (join de filiais ok)
+  [OK   ] movimentacoes · 1 página (30) — 4077 no total · 30 linhas na página · shape ok
+  [OK   ] v_fila_pendencias · contagem (dashboard, selo e /pendencias) — 105 linhas na fila (não-item + itens abertos)
+  [OK   ] v_fila_pendencias · shape — 14 colunas conferidas
+  [OK   ] v_pendencias · contagem (base não-item da fila) — 57 pendências abertas
+  [OK   ] v_pendencias · shape — 11 colunas conferidas
+  [OK   ] filiais · ativas — 6 filiais ativas
+  [OK   ] itens · catálogo ativo — 25 itens ativos
+  [OK   ] rpc rel_saldo_itens_filiais · consolidado — 25 itens no saldo consolidado (nível do total, 6 filiais) · shape ok
+  [OK   ] rpc rel_saldo_itens_filiais · por filial — 25 linhas para 1 filial (+ 25 do nível do total)
+  [OK   ] rpc rel_resumo_filiais · últimos 30 dias — respondeu (39 linha(s))
+  [OK   ] rpc rel_mov_por_mes_filiais · 12 meses — 13 linhas (mês × tipo)
+  [OK   ] v_estoque_atual · por filial — 63 linhas
+  [OK   ] lancamentos_item · contagem — 532 lançamentos
+  [OK   ] termos_gerados · contagem — 357 termos gerados
+  [OK   ] relatorios_gerados · contagem — 15 snapshots
+  [OK   ] profiles · operadores — 17 operadores
+  [OK   ] itens.estoque_minimo (I5) — coluna estoque_minimo legível
+  [OK   ] kits_modelos (M12) · leitura autenticada — 0 kits (leitura de operador ok)
+  [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+  [OK   ] busca do combobox (B2) · devolve resultado — 12 resultado(s) (teto 12) · shape ok
+  [OK   ] lancamentos_item · vínculo com movimentação e pendência (F38) — shape ok · 357 lançamento(s) com vínculo de movimentação
+  [OK   ] rel_saldo_colaborador · a conta por pessoa (F38) — respondeu · 0 linha(s) para a primeira pessoa
+
+PARTE C — rotas do app COM sessão · https://ti-wap-inventory-control.vercel.app
+  [OK   ] / — HTTP 200 (115881 bytes)
+  [OK   ] /ativos — HTTP 200 (409846 bytes)
+  [OK   ] /ativos?filial=1,2 — HTTP 200 (411846 bytes)
+  [OK   ] /ativos?filial=todas — HTTP 200 (411138 bytes)
+  [OK   ] /ativos?filial=abc,99999 — HTTP 200 (411154 bytes)
+  [OK   ] /ativos/novo — HTTP 200 (121484 bytes)
+  [OK   ] /itens — HTTP 200 (312911 bytes)
+  [OK   ] /itens?visao=consolidado — HTTP 200 (312983 bytes)
+  [OK   ] /itens?visao=filiais — HTTP 200 (312971 bytes)
+  [OK   ] /itens/historico — HTTP 200 (235036 bytes)
+  [OK   ] /itens?tipo=saida&de=2026-08-01 — HTTP 307 → /itens/historico?tipo=saida&de=2026-08-01
+  [OK   ] /itens/conferencia — HTTP 200 (143223 bytes)
+  [OK   ] /movimentacoes — HTTP 200 (336569 bytes)
+  [OK   ] /movimentacoes/nova — HTTP 200 (112007 bytes)
+  [OK   ] /pendencias — HTTP 200 (238960 bytes)
+  [OK   ] /pendencias?tipo=conflito — HTTP 200 (387228 bytes)
+  [OK   ] /ajuda — HTTP 200 (149787 bytes)
+  [OK   ] /admin/usuarios — HTTP 200 (180610 bytes)
+  [OK   ] /admin/itens — HTTP 200 (249515 bytes)
+  [OK   ] /admin/colaboradores — HTTP 200 (2083469 bytes)
+  [OK   ] /admin/tipos-item — HTTP 200 (131005 bytes)
+  [OK   ] /admin/kits — HTTP 200 (95901 bytes)
+  [OK   ] /admin/importar — HTTP 200 (158296 bytes)
+  [OK   ] /relatorios/geral — HTTP 200 (477546 bytes)
+  [OK   ] /relatorios/gerados — HTTP 200 (204055 bytes)
+  [OK   ] /ajuda/manual — HTTP 200 (1494342 bytes)
+  [OK   ] /dev — HTTP 200 (77068 bytes)
+  [OK   ] /dev/destrutivo — HTTP 200 (78144 bytes)
+  [OK   ] /versoes — HTTP 200 (696180 bytes)
+  [OK   ] /ajuda/comece-aqui — HTTP 200 (118050 bytes)
+  [OK   ] /ajuda/conceito-movimentacao — HTTP 200 (111781 bytes)
+  [OK   ] /ajuda/identidade-do-equipamento — HTTP 200 (109890 bytes)
+  [OK   ] /ajuda/acesso-e-sessoes — HTTP 200 (135136 bytes)
+  [OK   ] /ajuda/mapa-das-telas — HTTP 200 (146163 bytes)
+  [OK   ] /ajuda/registrar-movimentacao — HTTP 200 (138770 bytes)
+  [OK   ] /ajuda/colar-e-bipar-lote — HTTP 200 (113974 bytes)
+  [OK   ] /ajuda/kits-de-movimentacao — HTTP 200 (117717 bytes)
+  [OK   ] /ajuda/entregar-emprestar-reservar — HTTP 200 (124609 bytes)
+  [OK   ] /ajuda/devolucao-e-triagem — HTTP 200 (131596 bytes)
+  [OK   ] /ajuda/manutencao — HTTP 200 (139253 bytes)
+  [OK   ] /ajuda/transferir-defasar-descartar — HTTP 200 (126159 bytes)
+  [OK   ] /ajuda/corrigir-estorno-ajuste — HTTP 200 (123945 bytes)
+  [OK   ] /ajuda/cadastrar-compra — HTTP 200 (123144 bytes)
+  [OK   ] /ajuda/termos-de-responsabilidade — HTTP 200 (132576 bytes)
+  [OK   ] /ajuda/ficha-do-ativo — HTTP 200 (127822 bytes)
+  [OK   ] /ajuda/lista-de-ativos — HTTP 200 (120840 bytes)
+  [OK   ] /ajuda/lista-de-movimentacoes — HTTP 200 (111205 bytes)
+  [OK   ] /ajuda/lancar-itens — HTTP 200 (134884 bytes)
+  [OK   ] /ajuda/saldos-e-estoque-minimo — HTTP 200 (118423 bytes)
+  [OK   ] /ajuda/conferencia-de-estoque — HTTP 200 (111659 bytes)
+  [OK   ] /ajuda/resolver-pendencias — HTTP 200 (142885 bytes)
+  [OK   ] /ajuda/administracao — HTTP 200 (134268 bytes)
+  [OK   ] /ajuda/usuarios-e-senhas — HTTP 200 (181872 bytes)
+  [OK   ] /ajuda/import-de-startup — HTTP 200 (161315 bytes)
+  [OK   ] /ajuda/relatorio-ao-vivo — HTTP 200 (139995 bytes)
+  [OK   ] /ajuda/relatorios-gerados — HTTP 200 (117920 bytes)
+  [OK   ] /ajuda/status-do-ativo — HTTP 200 (131058 bytes)
+  [OK   ] /ajuda/tipos-de-movimentacao — HTTP 200 (122036 bytes)
+  [OK   ] /ajuda/itens-por-quantidade — HTTP 200 (117884 bytes)
+  [OK   ] /ajuda/limites-e-atalhos — HTTP 200 (123045 bytes)
+  [OK   ] /ajuda/versoes-do-sistema — HTTP 200 (99585 bytes)
+  [OK   ] /ajuda/mensagens-de-erro — HTTP 200 (204817 bytes)
+  [OK   ] /ajuda/problemas-comuns — HTTP 200 (121988 bytes)
+  [OK   ] /ajuda/problemas-import-e-acesso — HTTP 200 (132927 bytes)
+  sessão encerrada (signOut).
+
+========================================================================
+RESUMO · 115 OK · 1 aviso · 0 n/a · 0 falha
+========================================================================
