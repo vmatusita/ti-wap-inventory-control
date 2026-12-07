@@ -3,7 +3,7 @@
 -- =============================================================
 -- POR QUE ELE EXISTE
 --
--- O sistema tem 82 funções `security definer` (48 quando este arquivo nasceu na
+-- O sistema tem 83 funções `security definer` (48 quando este arquivo nasceu na
 -- F48; as três da 0138/F55, a da 0148, as seis da 0150, as sete da F62 e as cinco por
 -- empresa da F67, menos o `e_dev()` que a F67 derruba, fecham a conta — o histórico
 -- está no comentário de `k_secdef`) — cada uma roda com o privilégio do
@@ -54,7 +54,7 @@ declare
   v_secdef boolean;
 
   -- -----------------------------------------------------------------------
-  -- A TABELA-VERDADE — as 82 `security definer` de `public`, classificadas (eram 51
+  -- A TABELA-VERDADE — as 83 `security definer` de `public`, classificadas (eram 51
   -- na medição abaixo; a 0148 trouxe uma, a 0150 trouxe seis, a F62 trouxe sete e a F67
   -- trouxe cinco e tirou uma, cada uma com o motivo).
   -- Medidas em 10/09/2026 sobre as migrations 0001→0138 (eram 48 até a 0137; a
@@ -234,7 +234,12 @@ declare
     -- tornar suporte do sistema (plataforma_admins) quem é membro de uma empresa. Lê `membros` inteira (fora da RLS) sob a
     -- trava por conta compartilhada com `membros_guarda_dev` — precisa do dono, como a irmã. Gatilho: fechada nos quatro papéis
     -- (`revoke all … from public, anon, authenticated, service_role`), sem EXECUTE para ninguém; só o gatilho a alcança.
-    'plataforma_admins_fora_de_membros'
+    'plataforma_admins_fora_de_membros',
+    -- F70 (07/12/2026, 0231) — UMA, 83 no total: `contexto_da_sessao(p_empresa uuid default null)`, a empresa da sessão. Devolve uma
+    -- linha por empresa que a sessão alcança (empresas_do_membro() com cargo em papel_na_empresa()), com a escolhida marcada; lê
+    -- `public.empresas` (deny-all, 0152) como dona, só as linhas cujo id veio de empresas_do_membro(). search_path vazio, `stable`,
+    -- SQL fixo; EXECUTE SÓ de authenticated (revoke de public, anon, authenticated e service_role e grant só a authenticated).
+    'contexto_da_sessao'
   ];
 
   -- -----------------------------------------------------------------------

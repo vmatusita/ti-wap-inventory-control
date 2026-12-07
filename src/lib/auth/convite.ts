@@ -94,7 +94,8 @@ export const MSG_AVISO_DESATIVADA =
   'Atenção: o acesso desta pessoa está DESATIVADO. O link abaixo deixa ela definir uma senha, mas ela só volta a entrar depois que você clicar em "Reativar" na lista de usuários.'
 export const MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU =
   'O acesso a esta empresa foi liberado com o cargo escolhido, mas esta pessoa ainda nunca entrou no sistema: o primeiro acesso dela é pelo link de convite enviado pela outra empresa (ou pela plataforma). Nenhum link foi gerado aqui.'
-// F70: a lista vem da empresa da sessão (hoje `empresaDaOperacao()` é sempre a legada, e o espelho TS é a lista dela).
+// A frase cita o espelho TS da lista da WAP (`dominios-email.ts`); a recusa de verdade é do banco, pela lista DA EMPRESA do
+// convite (`email_casa_dominio`, F69). A F70B traz a lista da empresa da sessão para a tela de convite.
 export const msgDominioNaoAceito = () => `Só e-mails ${DOMINIOS_TEXTO} podem ser convidados.`
 
 /** As decisões que levam a um link de RECUPERAÇÃO — o tipo que `gerarLinkDeRecuperacao` exige no parâmetro. */

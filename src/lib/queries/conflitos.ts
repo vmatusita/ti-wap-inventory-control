@@ -16,7 +16,9 @@ import { registrarFalha } from '@/lib/observabilidade'
 import type { CategoriaAtivo, StatusAtivo } from '@/lib/dominio'
 import type { DbClient } from '@/lib/auth/acesso'
 import type { GrupoConflito, LadoConflito } from '@/lib/pendencias/conflitos'
-import { lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { lerEscopo, lerUnidades, paraIds, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { linhasDe } from '@/lib/supabase/linhas'
 import {
   LEITURA_BACKUP_ANOTACOES_CONFLITO,
@@ -40,7 +42,29 @@ import {
 // grupos da página (com `.range()`), e `v_conflitos_filiais` dá os lados desses grupos
 // (`.in('chave', …)`). Nunca há grupo partido.
 
+// F70 (PLAN-F70 §2.4, decisão 11) — A MESA É DA EMPRESA ESCOLHIDA. As duas views filtravam por SLUG (`.in('filial', slugs)`) ou
+// sem filtro nenhum: com o mesmo slug em A e B, a mesa de A trazia os conflitos de B, e para a plataforma ou a conta
+// compartilhada o `todas` somava as duas empresas. Agora:
+//   · `todas`  → `.eq('empresa', escolhida)` (a coluna `empresa` das duas views, 0191 — não `empresa_id`, que a 7c proíbe nelas);
+//   · `lista`  → `.in('filial_id', ids)` (a família ID: o slug repete entre empresas; `paraIds` converte pelas unidades da escolhida);
+//   · os LADOS de uma chave e a BUSCA sempre levam a igualdade `empresa`: a mesma chave (patrimônio + service tag) pode existir em A
+//     e em B, e os lados de B não entram no grupo de A.
+// A tradução do `todas` é do `recortarPorUnidade` (família 'empresa'); a igualdade direta (`daEmpresaDaMesa`) só onde o recorte
+// por filial NÃO vale (lados e busca varrem o grupo inteiro, não só as filiais pedidas).
+
 const PAGE_SIZE = 20
+
+/** A empresa do recorte (a escolhida) — a mesa só existe no app logado; na porta (sem escopo) é defeito de quem chama. */
+function empresaDaMesa(unidades: UnidadesEfetivas<'slug'> | UnidadesEfetivas<'id'>): string {
+  const escopo = lerEscopo(unidades)
+  if (escopo === null) throw new Error('A mesa de conflitos exige o recorte da empresa (não existe na porta pública).')
+  return escopo.empresaId
+}
+
+/** A igualdade de empresa nas views de conflito (coluna `empresa`, 0191). */
+function daEmpresaDaMesa<Q extends { eq(coluna: 'empresa', valor: string): Q }>(consulta: Q, empresa: string): Q {
+  return consulta.eq('empresa', empresa)
+}
 
 /**
  * Faixa pedida além do fim do resultado. O PostgREST responde 416 com este código em vez de
@@ -110,7 +134,8 @@ function chavesNaoNulas(linhas: { chave: string | null }[] | null): string[] {
  */
 async function chavesDasFiliais(
   client: DbClient,
-  filialSlugs: readonly string[],
+  // F70: os IDS das filiais (a família id; o slug repete entre empresas)
+  filialIds: readonly number[],
 ): Promise<string[]> {
   // OFFSET, não keyset (F60 · PLAN §2.1, #5): ordem composta `chave, ativo_id` sem cursor
   // simples, sobre view sem unicidade declarada. Teto: ≤ 1 lado por ativo.
@@ -120,7 +145,7 @@ async function chavesDasFiliais(
       client
         .from('v_conflitos_filiais')
         .select('chave')
-        .in('filial', filialSlugs)
+        .in('filial_id', filialIds)
         .order('chave')
         // ⚠ Desempate OBRIGATÓRIO: `chave` sozinha não é uma ordenação total, e o Postgres
         // não promete a mesma ordem entre os dois `range()` de páginas consecutivas — um
@@ -179,13 +204,19 @@ export async function contarGruposConflito(
   // F57 — a vista decide o caminho. `todas` conta a view agregada; uma lista segue os dois
   // caminhos por tamanho logo abaixo; e conflito é sempre ENTRE filiais — nenhuma linha sem
   // unidade —, então `somente-sem-unidade` e `nenhuma` contam zero sem consultar nada.
-  const vista = lerUnidades(unidades)
+  // F70: a família ID (`paraIds`) — a assinatura recebe o slug do layout, e a conversão é aqui, pelas unidades da escolhida.
+  const porId = paraIds(unidades)
+  const vista = lerUnidades(porId)
   if (vista.modo === 'somente-sem-unidade' || vista.modo === 'nenhuma') return 0
-  const filialSlugs = vista.modo === 'lista' ? vista.valores : null
-  if (filialSlugs === null) {
-    const { count, error } = await client
-      .from('v_conflitos_filiais_grupos')
-      .select('chave', { count: 'exact', head: true })
+  const filialIds = vista.modo === 'lista' ? vista.valores : null
+  if (filialIds === null) {
+    // `todas`: a view agregada, pela igualdade de empresa (`recortarPorUnidade`, família 'empresa') — sem varredura de chaves
+    const { count, error } = await recortarPorUnidade(
+      client.from('v_conflitos_filiais_grupos').select('chave', { count: 'exact', head: true }),
+      'filial_id',
+      porId,
+      'empresa',
+    )
     if (error) throw new Error(`Falha ao contar conflitos: ${error.message}`)
     return count ?? 0
   }
@@ -198,7 +229,7 @@ export async function contarGruposConflito(
   // CHAVES DISTINTAS, e por isso a varredura paginada. Ela custa uma requisição
   // na prática (282 lados / 138 grupos em produção em 04/08/2026, contra a página
   // de 1.000 de `paginarTodos`).
-  if (filialSlugs.length > 1) {
+  if (filialIds.length > 1) {
     // ⚠ CAMINHO QUENTE: o selo da sidebar chama isto no layout de TODA rota do app.
     // A varredura de chaves é a única contagem EXATA disponível (nenhuma view expõe
     // grupo + slug: `v_conflitos_filiais_grupos` agrega os NOMES das filiais), mas
@@ -208,7 +239,7 @@ export async function contarGruposConflito(
     const { count, error } = await client
       .from('v_conflitos_filiais')
       .select('ativo_id', { count: 'exact', head: true })
-      .in('filial', filialSlugs)
+      .in('filial_id', filialIds)
     if (error) throw new Error(`Falha ao contar conflitos: ${error.message}`)
     const lados = count ?? 0
     // Um grupo tem no máximo UM lado por filial, então `lados` é o TETO do número
@@ -216,7 +247,7 @@ export async function contarGruposConflito(
     // perda. Acima disso a resposta pode divergir (um grupo com lados nas DUAS
     // filiais selecionadas contaria em dobro) e só as chaves distintas resolvem.
     if (lados <= 1) return lados
-    return (await chavesDasFiliais(client, filialSlugs)).length
+    return (await chavesDasFiliais(client, filialIds)).length
   }
 
   // Com filial: a view agregada não guarda o slug (ela agrega os nomes), então a contagem
@@ -232,7 +263,7 @@ export async function contarGruposConflito(
   const { count, error } = await client
     .from('v_conflitos_filiais')
     .select('ativo_id', { count: 'exact', head: true })
-    .eq('filial', filialSlugs[0])
+    .eq('filial_id', filialIds[0])
   if (error) throw new Error(`Falha ao contar conflitos: ${error.message}`)
   return count ?? 0
 }
@@ -288,7 +319,7 @@ export function contarConflitosAbertos(
  * porque o PostgREST o TRADUZ para `%` no ilike, e sem ele `?q=*` viraria `%%%`, devolvendo
  * a mesa inteira como se fosse o resultado da busca.
  */
-async function chavesPorBusca(client: DbClient, termo: string): Promise<Set<string>> {
+async function chavesPorBusca(client: DbClient, termo: string, empresa: string): Promise<Set<string>> {
   const esc = termo.replace(/[%_*,()\\]/g, ' ').trim()
   if (esc === '') return new Set()
 
@@ -297,9 +328,7 @@ async function chavesPorBusca(client: DbClient, termo: string): Promise<Set<stri
   const rows = await paginarTodos<{ chave: string | null }>(
     'Falha ao buscar conflitos',
     (from, to) =>
-      client
-        .from('v_conflitos_filiais')
-        .select('chave')
+      daEmpresaDaMesa(client.from('v_conflitos_filiais').select('chave'), empresa)
         .or(
           `patrimonio.ilike.%${esc}%,service_tag.ilike.%${esc}%,` +
             `colaborador_atual.ilike.%${esc}%,hostname.ilike.%${esc}%,modelo.ilike.%${esc}%`,
@@ -334,6 +363,8 @@ export async function listarConflitos(opts: {
   const client = await createClient()
   let page = Math.max(1, opts.page ?? 1)
   const termo = opts.q?.trim() || null
+  const porId = paraIds(opts.unidades)
+  const empresa = empresaDaMesa(opts.unidades)
 
   // ---- o UNIVERSO de chaves visíveis, ANTES de paginar ----
   // ⚠ Filtrar depois de paginar seria o defeito clássico: a página 1 traria 20 grupos, o
@@ -344,12 +375,12 @@ export async function listarConflitos(opts: {
 
   // F57 — `todas` não restringe o universo; uma lista o restringe às chaves das filiais dela;
   // `somente-sem-unidade` e `nenhuma` o esvaziam (conflito nunca é de linha sem filial).
-  const vista = lerUnidades(opts.unidades)
+  const vista = lerUnidades(porId)
   if (vista.modo === 'lista') universo = await chavesDasFiliais(client, vista.valores)
   else if (vista.modo !== 'todas') universo = []
 
   if (termo) {
-    const porBusca = await chavesPorBusca(client, termo)
+    const porBusca = await chavesPorBusca(client, termo, empresa)
     universo = universo ? universo.filter((c) => porBusca.has(c)) : [...porBusca]
   }
 
@@ -366,9 +397,13 @@ export async function listarConflitos(opts: {
     chaves = todas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   } else {
     const pagina = (p: number) =>
-      client
-        .from('v_conflitos_filiais_grupos')
-        .select('chave, rotulo', { count: 'exact' })
+      // `todas`: só os grupos DA ESCOLHIDA (`recortarPorUnidade`, família 'empresa')
+      recortarPorUnidade(
+        client.from('v_conflitos_filiais_grupos').select('chave, rotulo', { count: 'exact' }),
+        'filial_id',
+        porId,
+        'empresa',
+      )
         .order('rotulo', { ascending: true })
         .order('chave', { ascending: true })
         .range((p - 1) * PAGE_SIZE, p * PAGE_SIZE - 1)
@@ -405,9 +440,8 @@ export async function listarConflitos(opts: {
   const ladosBrutos = await paginarTodos(
     'Falha ao ler os lados do conflito',
     (from, to) =>
-      client
-        .from('v_conflitos_filiais')
-        .select(LEITURA_LADOS_DE_CONFLITO.select)
+      // os lados do grupo, DA EMPRESA: a mesma chave pode existir em A e em B (F70)
+      daEmpresaDaMesa(client.from('v_conflitos_filiais').select(LEITURA_LADOS_DE_CONFLITO.select), empresa)
         .in('chave', chaves)
         .order('chave', { ascending: true })
         .order('filial_id', { ascending: true })
@@ -454,6 +488,8 @@ export async function listarConflitosParaExport(opts: {
 }): Promise<{ chave: string; lado: LadoConflito }[]> {
   const client = await createClient()
   const termo = opts.q?.trim() || null
+  const porId = paraIds(opts.unidades)
+  const empresa = empresaDaMesa(opts.unidades)
 
   // Recorte por filial e/ou busca: as CHAVES que sobrevivem aos filtros — e depois TODOS os
   // lados dessas chaves. Filtrar direto por `filial` (ou pelo texto) traria só metade de
@@ -465,11 +501,11 @@ export async function listarConflitosParaExport(opts: {
   let chaves: string[] | null = null
   // F57 — o mesmo recorte da tela: lista → as chaves das filiais; `todas` → sem restrição;
   // `somente-sem-unidade`/`nenhuma` → nada (e o `return []` logo abaixo encerra).
-  const vista = lerUnidades(opts.unidades)
+  const vista = lerUnidades(porId)
   if (vista.modo === 'lista') chaves = await chavesDasFiliais(client, vista.valores)
   else if (vista.modo !== 'todas') chaves = []
   if (termo) {
-    const porBusca = await chavesPorBusca(client, termo)
+    const porBusca = await chavesPorBusca(client, termo, empresa)
     chaves = chaves ? chaves.filter((c) => porBusca.has(c)) : [...porBusca]
   }
   if (chaves !== null && chaves.length === 0) return []
@@ -483,9 +519,8 @@ export async function listarConflitosParaExport(opts: {
   const ladosBrutos = await paginarTodos(
     'Falha ao exportar conflitos',
     (from, to) => {
-      let q = client
-        .from('v_conflitos_filiais')
-        .select(LEITURA_LADOS_DE_CONFLITO.select)
+      // F70: sem lista de chaves (`todas`, sem busca) o export lê os lados da EMPRESA — nunca a view inteira
+      let q = daEmpresaDaMesa(client.from('v_conflitos_filiais').select(LEITURA_LADOS_DE_CONFLITO.select), empresa)
         .order('chave', { ascending: true })
         .order('filial_id', { ascending: true })
         .range(from, to)
@@ -514,6 +549,9 @@ export async function listarConflitosParaExport(opts: {
 export async function acervoDosAtivos(
   client: DbClient,
   ativoIds: string[],
+  // F70: a empresa da mesa (`aut.empresaId` da guarda) — OBRIGATÓRIA (revisão adversarial da F70, achado 1: o id vem do cliente,
+  // e a RLS mostra A+B a quem alcança as duas; sem ela o backup em arquivo levaria linhas de outra empresa).
+  empresa: string,
 ): Promise<{
   ativos: unknown[]
   movimentacoes: unknown[]
@@ -538,10 +576,10 @@ export async function acervoDosAtivos(
       'Falha ao exportar ativos do backup',
       {
         porChave: (depoisDe, tamanho) => {
-          const q = client
-            .from('ativos')
-            .select(LEITURA_BACKUP_ATIVOS_CONFLITO.select)
-            .in('id', ativoIds)
+          const q = daEmpresa(
+            client.from('ativos').select(LEITURA_BACKUP_ATIVOS_CONFLITO.select).in('id', ativoIds),
+            empresa,
+          )
             .order('id')
             .limit(tamanho)
           return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -554,10 +592,10 @@ export async function acervoDosAtivos(
       'Falha ao exportar movimentacoes do backup',
       {
         porChave: (depoisDe, tamanho) => {
-          const q = client
-            .from('movimentacoes')
-            .select(LEITURA_BACKUP_MOVIMENTACOES_CONFLITO.select)
-            .in('ativo_id', ativoIds)
+          const q = daEmpresa(
+            client.from('movimentacoes').select(LEITURA_BACKUP_MOVIMENTACOES_CONFLITO.select).in('ativo_id', ativoIds),
+            empresa,
+          )
             .order('id')
             .limit(tamanho)
           return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -570,10 +608,10 @@ export async function acervoDosAtivos(
       'Falha ao exportar anotacoes do backup',
       {
         porChave: (depoisDe, tamanho) => {
-          const q = client
-            .from('anotacoes')
-            .select(LEITURA_BACKUP_ANOTACOES_CONFLITO.select)
-            .in('ativo_id', ativoIds)
+          const q = daEmpresa(
+            client.from('anotacoes').select(LEITURA_BACKUP_ANOTACOES_CONFLITO.select).in('ativo_id', ativoIds),
+            empresa,
+          )
             .order('id')
             .limit(tamanho)
           return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -586,10 +624,10 @@ export async function acervoDosAtivos(
       'Falha ao exportar pendencias_item do backup',
       {
         porChave: (depoisDe, tamanho) => {
-          const q = client
-            .from('pendencias_item')
-            .select(LEITURA_BACKUP_PENDENCIAS_ITEM_CONFLITO.select)
-            .in('ativo_id', ativoIds)
+          const q = daEmpresa(
+            client.from('pendencias_item').select(LEITURA_BACKUP_PENDENCIAS_ITEM_CONFLITO.select).in('ativo_id', ativoIds),
+            empresa,
+          )
             .order('id')
             .limit(tamanho)
           return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -604,9 +642,10 @@ export async function acervoDosAtivos(
       'Falha ao exportar termos do backup',
       {
         porChave: (depoisDe, tamanho) => {
-          const q = client
-            .from('termos_gerados')
-            .select(LEITURA_BACKUP_TERMOS_GERADOS_CONFLITO.select)
+          const q = daEmpresa(
+            client.from('termos_gerados').select(LEITURA_BACKUP_TERMOS_GERADOS_CONFLITO.select),
+            empresa,
+          )
             .order('id')
             .limit(tamanho)
           return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -647,6 +686,8 @@ export async function acervoDosAtivos(
 export async function ladosDosAtivos(
   client: DbClient,
   ativoIds: string[],
+  // F70: a empresa da mesa (`aut.empresaId` da guarda) — OBRIGATÓRIA (revisão adversarial da F70, achado 1).
+  empresa: string,
 ): Promise<LadoConflito[]> {
   if (ativoIds.length === 0) return []
   // Por lotes: o teto de `MAX_ATIVOS_POR_OPERACAO` (200) protege o call site que
@@ -676,9 +717,7 @@ export async function ladosDosAtivos(
     'Falha ao ler os cadastros em conflito',
     ativoIds,
     (lote, from, to) =>
-      client
-        .from('v_conflitos_filiais')
-        .select(LEITURA_LADOS_DE_CONFLITO.select)
+      daEmpresaDaMesa(client.from('v_conflitos_filiais').select(LEITURA_LADOS_DE_CONFLITO.select), empresa)
         .in('ativo_id', lote)
         .order('ativo_id', { ascending: true })
         .range(from, to),

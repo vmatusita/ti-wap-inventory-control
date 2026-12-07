@@ -57,6 +57,11 @@ export const COLUNAS_DE_VIEW_NAO_NULAS = {
       motivo: 'é um count(*) de um group by — nunca nulo',
       evidencia: 'count(*) as total',
     },
+    // F70 (0233): o id da filial, para o recorte da empresa (`.in('filial_id', ids da escolhida)`) — o slug repete entre empresas.
+    filial_id: {
+      motivo: 'é `filiais.id` (PK), lido pelo mesmo join INTERNO que dá o slug, e agrupado',
+      evidencia: 'f.id as filial_id',
+    },
   },
   // F60 (0144) — a view passou a calcular a chave uma vez por NOME distinto, e o `mode()` e o
   // `count(distinct …)` da 0115 viraram contagens (`por_nome`/`por_filial`). As colunas e a
@@ -128,6 +133,12 @@ export const COLUNAS_DE_VIEW_NAO_NULAS = {
       motivo:
         'o desempate único por linha: `vp.id` (PK de ativos) no ramo não-item e `vpi.id` (PK de pendencias_item) no ramo item — chave primária nunca é nula',
       evidencia: 'vpi.id as ordem',
+    },
+    // F70 (0234): o id da filial nos dois ramos do union all, para o recorte da empresa pela família id.
+    filial_id: {
+      motivo:
+        '`ativos.filial_id` é not null: o ramo não-item o repassa de `v_pendencias` (join interno com `filiais`) e o ramo item de `v_pendencias_item` — nenhum dos dois devolve null',
+      evidencia: 'vpi.filial_id',
     },
   },
 } as const satisfies MapaDeViews

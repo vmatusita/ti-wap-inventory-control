@@ -47,9 +47,12 @@ const SEM_FILIAL = '__sem__'
 export function ColaboradoresTabela({
   colaboradores,
   filiais,
+  empresaId,
 }: {
   colaboradores: readonly ColaboradorAdmin[]
   filiais: readonly Filial[]
+  /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */
+  empresaId: string
 }) {
   const buscaId = useId()
   const [busca, setBusca] = useState('')
@@ -214,7 +217,7 @@ export function ColaboradoresTabela({
                     <TableCell className="text-right">
                       {/* F38 · §C.2 — "Com esta pessoa" expande a LINHA, sem rota nova. */}
                       <ComEstaPessoaLinha colaboradorId={c.id} nome={c.nome} />
-                      <ColaboradorDialog colaborador={c} filiais={filiais} />
+                      <ColaboradorDialog colaborador={c} filiais={filiais} empresaId={empresaId} />
                     </TableCell>
                   </TableRow>
                 )

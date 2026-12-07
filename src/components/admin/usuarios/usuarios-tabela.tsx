@@ -99,6 +99,8 @@ export function UsuariosTabela({
   filiais,
   euId,
   euPapel,
+  empresaId,
+  empresaNome,
   authIndisponivel = false,
 }: {
   usuarios: readonly UsuarioAdmin[]
@@ -112,6 +114,13 @@ export function UsuariosTabela({
    * do dev as que só ele tem. Vem de `getOperador()`, memoizado por request.
    */
   euPapel: PapelUsuario
+  /**
+   * F70 (decisão 5) — a empresa com que a tela foi DESENHADA (o Server Component a leu da sessão): desce até cada
+   * diálogo, que a envia à action; a guarda compara com a escolhida e recusa se a troca foi feita em outra aba.
+   */
+  empresaId: string
+  /** F70 — o nome da empresa, para a confirmação destrutiva de apagar a conta. */
+  empresaNome: string
   /** F29 — o Supabase Auth não respondeu: `ultimoAcesso` é indeterminado, não "nunca". */
   authIndisponivel?: boolean
 }) {
@@ -253,6 +262,7 @@ export function UsuariosTabela({
                       <div className="flex flex-wrap justify-end gap-2">
                         <EditarUsuarioDialog
                           usuarioId={u.id}
+                          empresaId={empresaId}
                           nome={nome}
                           papelAtual={u.papel}
                           vinculosAtuais={u.vinculos}
@@ -262,6 +272,7 @@ export function UsuariosTabela({
                         />
                         <StatusUsuarioAcoes
                           usuarioId={u.id}
+                          empresaId={empresaId}
                           nome={nome}
                           ativo={u.ativo}
                           eVoceMesmo={eVoceMesmo}
@@ -274,7 +285,7 @@ export function UsuariosTabela({
                             e quando a linha é de um dev olhada por quem não é dev: abrir
                             um link de recuperação daquela conta é assumi-la. */}
                         {u.email && !bloqueio && (
-                          <GerarLinkAcesso email={u.email} nome={nome} />
+                          <GerarLinkAcesso email={u.email} nome={nome} empresaId={empresaId} />
                         )}
                         {/* Gestão avançada (alterar e-mail, encerrar sessões, apagar conta) só
                             para o cargo Desenvolvedor: para os demais o menu não existe, em vez
@@ -283,6 +294,8 @@ export function UsuariosTabela({
                         {souDev && !bloqueio && (
                           <AcoesDev
                             usuarioId={u.id}
+                            empresaId={empresaId}
+                            empresaNome={empresaNome}
                             nome={nome}
                             email={u.email}
                             eVoceMesmo={eVoceMesmo}

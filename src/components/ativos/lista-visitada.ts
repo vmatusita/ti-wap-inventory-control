@@ -20,8 +20,10 @@ import { chaveDeStorage } from '@/lib/escopo/chave'
 // preferência gravada se perde. Função, não constante: uma constante de módulo
 // congelaria o valor, e o call-site tem de continuar igual quando a chave do escopo
 // deixar de ser fixa (virada multiempresa). Trava: `lib/escopo/chaves-de-storage.test.ts`.
-export function chaveListaAtivos(): string {
-  return chaveDeStorage('ativos:ultima-lista')
+// F70 — o `escopo` (slug da empresa) vem de quem chama (`useEscopoDoNavegador`); o da WAP é
+// `wap`, e a chave segue a de hoje.
+export function chaveListaAtivos(escopo: string): string {
+  return chaveDeStorage(escopo, 'ativos:ultima-lista')
 }
 
 // Só aceita caminho relativo da PRÓPRIA lista. `sessionStorage` é gravado pelo
@@ -37,17 +39,17 @@ export function ehUrlDaListaDeAtivos(valor: string | null | undefined): valor is
   return semQuery === '/ativos'
 }
 
-export function lembrarListaDeAtivos(url: string): void {
+export function lembrarListaDeAtivos(escopo: string, url: string): void {
   try {
-    sessionStorage.setItem(chaveListaAtivos(), url)
+    sessionStorage.setItem(chaveListaAtivos(escopo), url)
   } catch {
     // Modo privado / storage cheio: o "Voltar" apenas cai no /ativos sem filtro.
   }
 }
 
-export function lerListaDeAtivos(): string | null {
+export function lerListaDeAtivos(escopo: string): string | null {
   try {
-    const v = sessionStorage.getItem(chaveListaAtivos())
+    const v = sessionStorage.getItem(chaveListaAtivos(escopo))
     return ehUrlDaListaDeAtivos(v) ? v : null
   } catch {
     return null

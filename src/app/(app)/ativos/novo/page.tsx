@@ -16,6 +16,12 @@ import {
 } from '@/lib/queries/compras'
 import { getOperador, MSG_SOMENTE_LEITURA } from '@/lib/auth/acesso'
 import { podeEscrever } from '@/lib/auth/papeis'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import {
+  conferirRegistrosForaDaEscolhida,
+  rotaComBusca,
+} from '@/lib/ativos/registro-fora-da-escolhida'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -53,7 +59,7 @@ export default async function NovoEquipamentoPage({
   // select em `profiles` para responder o que `getOperador()` — na linha de baixo,
   // no mesmo `Promise.all` — já responde. O `id` é o mesmo nos dois (`operador.id`
   // é o `user.id` do profile) e é só disso que esta tela precisa.
-  const [filiais, operador] = await Promise.all([listarFiliais(), getOperador()])
+  const [filiais, operador, empresa] = await Promise.all([listarFiliais(), getOperador(), empresaDaSessao()])
 
   // F21 — a filial que RECEBE a compra é escrita: o select oferece só as filiais
   // vinculadas (admin → todas as ativas). A lista de leitura desta tela não
@@ -61,9 +67,22 @@ export default async function NovoEquipamentoPage({
   const opcoesDeEscrita = filiaisParaEscrita(operador, filiais)
 
   const [inicial, ultimaCompra] = await Promise.all<DadosCompraInicial | null>([
-    duplicarParam ? dadosParaDuplicarCompra(duplicarParam) : Promise.resolve(null),
-    operador ? ultimaCompraDoOperador(operador.id) : Promise.resolve(null),
+    duplicarParam ? dadosParaDuplicarCompra(duplicarParam, empresa) : Promise.resolve(null),
+    operador ? ultimaCompraDoOperador(operador.id, empresa) : Promise.resolve(null),
   ])
+
+  // F70 (§3): `?duplicar=` lido com a igualdade da escolhida. Vazio e o ativo é de OUTRA empresa alcançável → só o aviso
+  // (nenhum campo do ativo); id inválido ou inexistente segue como hoje (o formulário abre em branco).
+  if (duplicarParam && !inicial) {
+    const d = await conferirRegistrosForaDaEscolhida({ tabela: 'ativos', ausentes: [duplicarParam], inexistente: 'segue' })
+    if (d.tipo === 'aviso') {
+      return (
+        <Pagina>
+          <RegistroDeOutraEmpresa empresas={d.empresas} rota={rotaComBusca('/ativos/novo', sp)} />
+        </Pagina>
+      )
+    }
+  }
 
   return (
     // F40 — o `mx-auto max-w-3xl` saiu do CONTAINER e virou `MEDIDA_DE_FORMULARIO`

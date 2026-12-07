@@ -4,6 +4,9 @@ import type { Filial } from '@/lib/queries/filiais'
 // v1.71.2 — fixtures dos testes da tabela de Administração › Colaboradores (o selo e o filtro "Uso"). Dado 100%
 // fictício ("Fulano ZZ…"; ids sintéticos). Arquivo de apoio de teste, sem lógica — os testes e a prévia o importam.
 
+/** F70 — a empresa ESCOLHIDA fictícia que a página passa à tabela (o campo oculto `empresaDoRender`). */
+export const EMPRESA_FICTICIA = '00000000-0000-4000-8000-0000000000a1'
+
 export const FILIAIS_FICTICIAS: Filial[] = [
   { id: 901, nome: 'Unidade Fictícia', slug: 'unidade-ficticia', cidade: 'Cidade Fictícia' },
 ]

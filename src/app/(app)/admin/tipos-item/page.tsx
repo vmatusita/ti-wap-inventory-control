@@ -1,4 +1,5 @@
 import { listarTiposItemAdmin } from '@/lib/queries/tipos-item'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 import { TipoItemDialog } from '@/components/admin/tipo-item-dialog'
 import { TiposItemTabela } from '@/components/admin/tipos-item-tabela'
 
@@ -21,7 +22,9 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminTiposItemPage() {
-  const tipos = await listarTiposItemAdmin()
+  // F70: os tipos são os da empresa ESCOLHIDA; a mesma empresa desce aos formulários (`empresaDoRender`, decisão 5).
+  const empresaId = await empresaDaSessao()
+  const tipos = await listarTiposItemAdmin(empresaId)
 
   return (
     <div className="space-y-4">
@@ -31,10 +34,10 @@ export default async function AdminTiposItemPage() {
           ouvido. É o que a conferência da devolução lista e o que fica gravado nas
           pendências.
         </p>
-        <TipoItemDialog />
+        <TipoItemDialog empresaId={empresaId} />
       </div>
 
-      <TiposItemTabela tipos={tipos} />
+      <TiposItemTabela tipos={tipos} empresaId={empresaId} />
     </div>
   )
 }

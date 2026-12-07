@@ -6,6 +6,27 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 07/12/2026 — F70 · A empresa da sessão ✅
+
+Fase **F70** (**v1.80.0**) · **com migrations `0231` (a função `contexto_da_sessao`: a empresa escolhida e as alcançáveis,
+com o cargo em cada uma), `0232` (os 5 índices de lista com a empresa na frente), `0233` (`v_estoque_atual` com
+`filial_id`) e `0234` (`v_pendencias` e `v_fila_pendencias` com `filial_id`)** — **todas ADITIVAS: nenhuma linha muda,
+nenhuma policy muda de texto** · sem dependência nova. O app deixou de supor a empresa legada: a empresa da tela é a
+ESCOLHIDA da sessão, decidida pelo banco (o cookie `empresa_escolhida` só seleciona; o forjado cai na primeira). Plano em
+[`docs/PLAN-F70.md`](docs/PLAN-F70.md), ata em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-07 · F70), relatório em
+[`docs/RELATORIO-F70.md`](docs/RELATORIO-F70.md).
+
+- 🏢 **A empresa da sessão:** `contexto_da_sessao(p_empresa)` devolve as empresas que a sessão alcança (membership ativa, ou
+  a plataforma em todas) com o cargo em cada uma e UMA escolhida; as guardas devolvem `{ papel, empresaId }` e as actions
+  usam a empresa da guarda; o lote com filiais de duas empresas é recusado; o formulário leva a empresa do render e a troca
+  em outra aba recusa a gravação.
+- 🔎 **O recorte da empresa:** listas, relatórios, o Consolidado, a fila de pendências, os conflitos, os catálogos, a busca e
+  o tempo real leem só a escolhida (a igualdade de empresa na consulta, ou o `in` das unidades dela nas views).
+- 🔀 **O seletor e o aviso:** o campo Empresa aparece só com 2+ empresas; o link de um registro de outra empresa sua mostra
+  "Este registro é da …" com "Abrir na …", sem nenhum campo do registro.
+- ⚡ **Os 5 índices de lista** (`empresa_id` na frente e a ordem da lista em seguida).
+- ✅ **Nada muda para quem opera a WAP:** uma empresa só, o seletor não aparece, as mesmas telas e contagens.
+
 ## 04/12/2026 — F69B · A plataforma fora de `membros` ✅
 
 Fase **F69B** (**v1.79.0**) · **com migrations `0224`–`0229` (a expansão: a plataforma decidida sem membership, o ramo dela

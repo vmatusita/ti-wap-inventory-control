@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { lerListaDeAtivos } from '@/components/ativos/lista-visitada'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 
 // F19 (P2-12a) — "Voltar para ativos" devolvendo o operador ao filtro que ele
 // montou. Quem filtrou "notebooks da Matriz em manutenção", abriu uma ficha e
@@ -24,6 +25,7 @@ import { lerListaDeAtivos } from '@/components/ativos/lista-visitada'
 // sem nada gravado, o comportamento é o de sempre.
 export function VoltarParaAtivos() {
   const router = useRouter()
+  const escopo = useEscopoDoNavegador()
 
   function aoClicar(e: MouseEvent<HTMLAnchorElement>) {
     // Modificadores e clique não-primário são do navegador (nova aba/janela) —
@@ -32,7 +34,7 @@ export function VoltarParaAtivos() {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
 
     // `lerListaDeAtivos` já valida que é caminho relativo da própria lista.
-    const destino = lerListaDeAtivos()
+    const destino = lerListaDeAtivos(escopo)
     if (!destino || destino === '/ativos') return
 
     e.preventDefault()

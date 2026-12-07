@@ -1,0 +1,30 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/supabase/colunas-de-view-sql.test.ts (24 tests | 1 failed) 20ms
+     × acha as views do mapa nas migrations em que vivem 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/supabase/colunas-de-view-sql.test.ts > a resolução da definição viva de view (guarda do próprio teste) > acha as views do mapa nas migrations em que vivem
+AssertionError: expected '0006_views.sql' to be '0233_estoque_atual_com_filial.sql' // Object.is equality
+
+Expected: "0233_estoque_atual_com_filial.sql"
+Received: "0006_views.sql"
+
+ ❯ src/lib/supabase/colunas-de-view-sql.test.ts:53:55
+     51|   it('acha as views do mapa nas migrations em que vivem', () => {
+     52|     // F70: a 0233 recriou `v_estoque_atual` com o id da filial no fim…
+     53|     expect(definicaoViva('v_estoque_atual')?.arquivo).toBe('0233_estoq…
+       |                                                       ^
+     54|     // F67: a 0191 recriou a view com a partição por empresa (a coluna…
+     55|     expect(definicaoViva('v_conflitos_filiais')?.arquivo).toBe('0191_m…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  15:34:54
+   Duration  587ms (transform 91ms, setup 0ms, import 332ms, tests 20ms, environment 0ms)
+

@@ -29,7 +29,12 @@ function gerarSenhaForte(tamanho = 16): string {
 
 // Criar senha de acesso (OS-F3 3.7.4): rótulo + senha manual ou gerada forte.
 // A senha é exibida UMA única vez após salvar; guarda-se só o hash (no servidor).
-export function CriarSenhaDialog() {
+export function CriarSenhaDialog({
+  empresaId,
+}: {
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+}) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [rotulo, setRotulo] = useState('')
@@ -73,7 +78,7 @@ export function CriarSenhaDialog() {
       // (apaga a tela no error boundary) e o operador fica sem feedback. O
       // diálogo continua aberto com o rótulo e a senha digitados.
       try {
-        const res = await criarSenhaAcesso({ rotulo: rotulo.trim(), senha })
+        const res = await criarSenhaAcesso({ rotulo: rotulo.trim(), senha, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

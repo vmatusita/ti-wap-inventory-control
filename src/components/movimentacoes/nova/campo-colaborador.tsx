@@ -50,6 +50,7 @@ export function CampoColaborador({
   onChange,
   placeholder,
   filialId = null,
+  empresaId,
   podeCadastrar = true,
 }: {
   id: string
@@ -59,6 +60,11 @@ export function CampoColaborador({
   placeholder?: string
   /** Filial que o cadastro novo herda. Atributo da pessoa — não manda em permissão. */
   filialId?: number | null
+  /**
+   * F70 (decisão 5): a empresa ESCOLHIDA com que o servidor desenhou a tela. Só vale SEM filial (o cadastro nasce na empresa da
+   * sessão e a action a confere); com filial a empresa é a da filial. Opcional: quem sempre passa filial não precisa dela.
+   */
+  empresaId?: string
   /** `false` para o cargo consulta, que não escreve nada. */
   podeCadastrar?: boolean
 }) {
@@ -99,7 +105,7 @@ export function CampoColaborador({
   function cadastrar() {
     iniciar(async () => {
       try {
-        const res = await criarColaboradorInline({ nome, filial_id: filialId })
+        const res = await criarColaboradorInline({ nome, filial_id: filialId, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro ?? 'Não foi possível cadastrar o colaborador.')
           return

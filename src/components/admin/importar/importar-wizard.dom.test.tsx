@@ -102,11 +102,14 @@ const VALIDACAO_PRONTA: ValidacaoImport = {
 
 const TERMOS_MULTI_FILIAL: TermoMultiFilial[] = []
 
+const EMPRESA_FAKE = '11111111-1111-4111-8111-111111111111'
+
 function renderWizard() {
   return render(
     <ImportarWizard
       filiais={[FILIAL_FAKE]}
       vocabulario={{ categorias: [], estados: [], prefixosPatrimonio: [] }}
+      empresaId={EMPRESA_FAKE}
     />,
   )
 }
@@ -200,6 +203,8 @@ describe('ImportarWizard — Configurar → Upload → Preview → Confirmar', (
       confirmacaoTexto: FILIAL_FAKE.nome,
       custoPreview: CUSTO_FAKE,
       correcoes: [],
+      // F70 (decisão 5): a empresa com que a tela foi desenhada viaja com o payload
+      empresaDoRender: EMPRESA_FAKE,
     })
   })
 

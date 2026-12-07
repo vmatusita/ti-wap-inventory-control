@@ -1,5 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { unidadesDaEscolhida } from '@/lib/empresa/contexto'
 import type { DbClient } from './comum'
 
 // O RECORTE DAS `rel_*_filiais` — onde o "todas" vira LISTA (F60 · PLAN-F60 §6.3 e §10, decisão 2).
@@ -12,7 +14,10 @@ import type { DbClient } from './comum'
 // `recorteDeFiliais` ao lado, e é por ela que o relatório inteiro chega às `rel_*_filiais`.
 
 /**
- * Os ids de TODAS as filiais, INCLUSIVE as desativadas, em ordem de id — o recorte do CONSOLIDADO.
+ * Os ids de TODAS as filiais DE UMA EMPRESA, INCLUSIVE as desativadas, em ordem de id — o recorte do CONSOLIDADO.
+ *
+ * F70 (PLAN-F70 §2.4/§2.6): a leitura leva a igualdade de empresa (`daEmpresa`). Antes lia as filiais que a RLS mostrava — A+B
+ * para quem alcança as duas — e o Consolidado de A somava ativo de B (e o snapshot o gravava).
  *
  * ⚠ SEM filtro de `ativo`, e não é descuido. `listarFiliais()` (`queries/filiais.ts`) lê só as
  * ATIVAS, porque serve filtros e destinos de escrita; usá-la aqui apagaria do consolidado, em
@@ -39,13 +44,14 @@ import type { DbClient } from './comum'
  * memoizada até o fim do request (contrato do `cache`), e é o que se quer: o mesmo request não
  * deve ver dois consolidados diferentes.
  */
-export const filiaisDoConsolidado = cache(async function filiaisDoConsolidado(
+export const filiaisDaEmpresa = cache(async function filiaisDaEmpresa(
   client: DbClient,
+  empresa: string,
 ): Promise<number[]> {
-  const { data, error, count } = await client
-    .from('filiais')
-    .select('id', { count: 'exact' })
-    .order('id', { ascending: true })
+  const { data, error, count } = await daEmpresa(
+    client.from('filiais').select('id', { count: 'exact' }),
+    empresa,
+  ).order('id', { ascending: true })
   if (error) throw new Error(`Falha ao ler as filiais do consolidado: ${error.message}`)
   const ids = (data ?? []).map((f) => f.id)
   if (count === null || count !== ids.length)
@@ -57,10 +63,21 @@ export const filiaisDoConsolidado = cache(async function filiaisDoConsolidado(
 })
 
 /**
+ * F70 (PLAN-F70 §2.4) — o consolidado DA ESCOLHIDA: os ids de TODAS as filiais dela (ativas e desativadas), da fonte única
+ * das unidades (`unidadesDaEscolhida()`, memoizada por request: nenhuma leitura a mais). Antes lia as da RLS — A+B para quem
+ * alcança as duas. O parâmetro `client` é aceito e IGNORADO: as chamadas de antes (`filiaisDoConsolidado(client)`) seguem
+ * compilando, mas a empresa sai do contexto, nunca do client. Só no render e na Server Action (lê o cookie); a fonte do
+ * relatório, que já recebe a empresa e roda também em script, usa `filiaisDaEmpresa(client, empresa)`.
+ */
+export const filiaisDoConsolidado = cache(async function filiaisDoConsolidado(...[]: [_client?: DbClient]): Promise<number[]> {
+  return (await unidadesDaEscolhida()).map((u) => u.id)
+})
+
+/**
  * O recorte de uma leitura de relatório como a LISTA que as `rel_*_filiais` exigem — o ÚNICO lugar
  * onde o `null` da camada de relatório morre (F60 · PLAN-F60 §6.3, decisão 2).
  *
- * `null` → `filiaisDoConsolidado(client)`: TODAS as filiais, inclusive as desativadas, que é o que
+ * `null` → `filiaisDaEmpresa(client, empresa)`: TODAS as filiais DA EMPRESA, inclusive as desativadas, que é o que
  * `p_filial = null` cobria. Um número → `[filialId]`, sem ler nada.
  *
  * ⚠ POR QUE A CAMADA CONTINUA `number | null` POR DENTRO: `getSnapshotRelatorioV2` e as leituras
@@ -75,6 +92,11 @@ export const filiaisDoConsolidado = cache(async function filiaisDoConsolidado(
  * `rel_saldo_itens_filiais`, a guarda de existência do recorte) — onde as velhas de itens
  * devolviam o catálogo zerado, que o relatório já escondia por não ter sinal nenhum.
  */
-export async function recorteDeFiliais(client: DbClient, filialId: number | null): Promise<number[]> {
-  return filialId === null ? filiaisDoConsolidado(client) : [filialId]
+export async function recorteDeFiliais(
+  client: DbClient,
+  filialId: number | null,
+  // F70: o Consolidado é o DA EMPRESA da fonte (`fonteDoOperador(client, empresa)`) — nunca as filiais de todas as empresas.
+  empresa: string,
+): Promise<number[]> {
+  return filialId === null ? filiaisDaEmpresa(client, empresa) : [filialId]
 }

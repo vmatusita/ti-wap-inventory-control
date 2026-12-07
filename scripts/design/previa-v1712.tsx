@@ -33,6 +33,9 @@ import { ColaboradoresTabela } from '@/components/admin/colaboradores-tabela'
 import { COLABORADORES_FICTICIOS, FILIAIS_FICTICIAS } from '@/components/admin/colaboradores-tabela-fixtures'
 import type { ColaboradorAdmin } from '@/lib/queries/colaboradores'
 
+// F70 — a empresa da sessão das prévias: 100% fictícia (nenhum id de banco).
+const EMPRESA_PREVIA_ID = '00000000-0000-4000-8000-00000000a1fa'
+
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const i = process.argv.indexOf('--saida')
 const SAIDA = resolve(RAIZ, i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'docs/v1.71.2-evidencias/previa')
@@ -54,7 +57,7 @@ function tela(colaboradores: ColaboradorAdmin[]): string {
           <PathParamsContext.Provider value={{}}>
             <TooltipProvider delayDuration={300}>
               <main className="p-4 md:p-6">
-                <ColaboradoresTabela colaboradores={colaboradores} filiais={FILIAIS_FICTICIAS} />
+                <ColaboradoresTabela empresaId={EMPRESA_PREVIA_ID} colaboradores={colaboradores} filiais={FILIAIS_FICTICIAS} />
               </main>
             </TooltipProvider>
           </PathParamsContext.Provider>

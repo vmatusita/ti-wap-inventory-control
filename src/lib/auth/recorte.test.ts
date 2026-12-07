@@ -3,8 +3,9 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   efetivar,
+  lerEscopo,
   lerUnidades,
-  RECORTE_UNIVERSAL,
+  recorteDaPorta,
   recorteDe,
   type RecorteDeLeitura,
   type UnidadesEfetivas,
@@ -31,16 +32,17 @@ const porSlug = (slugs: string[], incluiSemUnidade = false): SelecaoDeUnidadesPo
   incluiSemUnidade,
 })
 
-// Um recorte que a produção NUNCA produz hoje — é ele que prova que `efetivar` compara.
-const RESTRITO: RecorteDeLeitura = {
-  alcance: 'restrito',
+// F70 — o recorte da área logada é o da EMPRESA escolhida (duas unidades) — é ele que prova que `efetivar` compara. A porta
+// pública (`recorteDaPorta`) é o universal: lá quem recorta é o banco. Empresa e filiais 100% fictícias.
+const EMPRESA = '00000000-0000-4000-a000-0000000000a1'
+const RESTRITO: RecorteDeLeitura = recorteDe({
+  empresaId: EMPRESA,
   unidades: [
     { id: 1, slug: 'alfa' },
     { id: 2, slug: 'bravo' },
   ],
-  alcancaSemUnidade: false,
-}
-const RESTRITO_COM_CONSOLIDADO: RecorteDeLeitura = { ...RESTRITO, alcancaSemUnidade: true }
+})
+const UNIVERSAL: RecorteDeLeitura = recorteDaPorta()
 
 describe('UnidadesEfetivas é NOMINAL — não existe caminho de tipo que não passe por efetivar', () => {
   it('as provas de tipo compilam só com os erros esperados (conferido pelo tsc)', () => {
@@ -53,7 +55,7 @@ describe('UnidadesEfetivas é NOMINAL — não existe caminho de tipo que não p
     // @ts-expect-error — nem a lista VAZIA, que é o valor que esta fase proíbe de dizer "tudo"
     const vaziaPorAs = [] as UnidadesEfetivas
     // @ts-expect-error — nem a outra família: slug não passa por id
-    const trocada: UnidadesEfetivas<'slug'> = efetivar(RECORTE_UNIVERSAL, TODAS_POR_ID)
+    const trocada: UnidadesEfetivas<'slug'> = efetivar(UNIVERSAL, TODAS_POR_ID)
     void [porLiteral, porAs, porLista, vaziaPorAs, trocada]
     expect(true).toBe(true)
   })
@@ -95,10 +97,10 @@ describe('UnidadesEfetivas é NOMINAL — não existe caminho de tipo que não p
   })
 
   it('lista vazia NÃO significa "tudo": vira `nenhuma`, com nome', () => {
-    expect(lerUnidades(efetivar(RECORTE_UNIVERSAL, porId([])))).toEqual({ modo: 'nenhuma' })
-    expect(lerUnidades(efetivar(RECORTE_UNIVERSAL, porSlug([])))).toEqual({ modo: 'nenhuma' })
+    expect(lerUnidades(efetivar(UNIVERSAL, porId([])))).toEqual({ modo: 'nenhuma' })
+    expect(lerUnidades(efetivar(UNIVERSAL, porSlug([])))).toEqual({ modo: 'nenhuma' })
     // …e "todas" só existe quando foi pedido por nome.
-    expect(lerUnidades(efetivar(RECORTE_UNIVERSAL, TODAS_POR_ID))).toEqual({ modo: 'todas' })
+    expect(lerUnidades(efetivar(UNIVERSAL, TODAS_POR_ID))).toEqual({ modo: 'todas' })
   })
 })
 
@@ -111,17 +113,19 @@ describe('efetivar é uma INTERSEÇÃO de verdade — alimentada com um recorte 
     })
   })
 
-  it('`todas` ∩ recorte restrito = as unidades do recorte, e não "todas"', () => {
-    expect(lerUnidades(efetivar(RESTRITO, TODAS_POR_ID))).toEqual({
-      modo: 'lista',
-      valores: [1, 2],
-      incluiSemUnidade: false,
+  it('`todas` com o recorte da empresa continua `todas` (a tela de hoje) — e o escopo da empresa viaja junto', () => {
+    expect(lerUnidades(efetivar(RESTRITO, TODAS_POR_ID))).toEqual({ modo: 'todas' })
+    expect(lerUnidades(efetivar(RESTRITO, TODAS_POR_SLUG))).toEqual({ modo: 'todas' })
+    expect(lerEscopo(efetivar(RESTRITO, TODAS_POR_ID))).toEqual({
+      empresaId: EMPRESA,
+      ids: [1, 2],
+      slugs: [
+        { id: 1, slug: 'alfa' },
+        { id: 2, slug: 'bravo' },
+      ],
     })
-    expect(lerUnidades(efetivar(RESTRITO, TODAS_POR_SLUG))).toEqual({
-      modo: 'lista',
-      valores: ['alfa', 'bravo'],
-      incluiSemUnidade: false,
-    })
+    // na porta não há escopo: o `todas` não vira filtro no TS
+    expect(lerEscopo(efetivar(UNIVERSAL, TODAS_POR_ID))).toBeNull()
   })
 
   it('interseção vazia é `nenhuma` — o fail-open que a fase fecha', () => {
@@ -137,38 +141,28 @@ describe('efetivar é uma INTERSEÇÃO de verdade — alimentada com um recorte 
     })
   })
 
-  it('o terceiro valor também passa pelo recorte: sem alcance, o consolidado cai', () => {
-    // Pedido: consolidado + bravo. O recorte não alcança linha sem unidade → só bravo.
+  it('o terceiro valor: as linhas sem unidade que o recorte alcança são as da escolhida (a consulta amarra a empresa)', () => {
     expect(lerUnidades(efetivar(RESTRITO, porSlug(['bravo'], true)))).toEqual({
-      modo: 'lista',
-      valores: ['bravo'],
-      incluiSemUnidade: false,
-    })
-    // Com alcance, fica.
-    expect(lerUnidades(efetivar(RESTRITO_COM_CONSOLIDADO, porSlug(['bravo'], true)))).toEqual({
       modo: 'lista',
       valores: ['bravo'],
       incluiSemUnidade: true,
     })
-    // Só o consolidado, com e sem alcance.
-    expect(lerUnidades(efetivar(RESTRITO_COM_CONSOLIDADO, porSlug([], true)))).toEqual({
-      modo: 'somente-sem-unidade',
-    })
-    expect(lerUnidades(efetivar(RESTRITO, porSlug([], true)))).toEqual({ modo: 'nenhuma' })
+    expect(lerUnidades(efetivar(RESTRITO, porSlug([], true)))).toEqual({ modo: 'somente-sem-unidade' })
+    // o slug que NÃO é da escolhida cai; sobra só o consolidado
+    expect(lerUnidades(efetivar(RESTRITO, porSlug(['zeta'], true)))).toEqual({ modo: 'somente-sem-unidade' })
   })
 })
 
-describe('o NO-OP de hoje: com o recorte universal, a seleção passa inteira', () => {
-  it('recorteDe devolve o universal para todo cargo e para a sessão sem perfil', () => {
-    for (const papel of ['dev', 'admin', 'operador', 'consulta'] as const) {
-      expect(recorteDe({ papel })).toBe(RECORTE_UNIVERSAL)
-    }
-    expect(recorteDe(null)).toBe(RECORTE_UNIVERSAL)
-    expect(recorteDe(undefined)).toBe(RECORTE_UNIVERSAL)
+describe('a PORTA é o universal (a seleção passa inteira) e a sessão da área logada exige o contexto', () => {
+  it('a porta é o universal; `recorteDe` monta o da empresa, com as unidades congeladas', () => {
+    expect(recorteDaPorta()).toEqual({ alcance: 'universal' })
+    const r = recorteDe({ empresaId: EMPRESA, unidades: [{ id: 1, slug: 'alfa' }] })
+    expect(r).toEqual({ alcance: 'empresa', empresaId: EMPRESA, unidades: [{ id: 1, slug: 'alfa' }] })
+    expect(Object.isFrozen(r)).toBe(true)
   })
 
   it('a lista pedida passa inteira, na ordem da URL, sem repetição', () => {
-    expect(lerUnidades(efetivar(recorteDe({ papel: 'operador' }), porId([4, 2, 4])))).toEqual({
+    expect(lerUnidades(efetivar(UNIVERSAL, porId([4, 2, 4])))).toEqual({
       modo: 'lista',
       valores: [4, 2],
       incluiSemUnidade: false,
@@ -176,7 +170,7 @@ describe('o NO-OP de hoje: com o recorte universal, a seleção passa inteira', 
   })
 
   it('o consolidado de /relatorios/gerados sobrevive: com e sem filiais, e sozinho', () => {
-    const universal = recorteDe(null)
+    const universal = UNIVERSAL
     expect(lerUnidades(efetivar(universal, TODAS_POR_SLUG))).toEqual({ modo: 'todas' })
     expect(lerUnidades(efetivar(universal, porSlug(['bravo'], true)))).toEqual({
       modo: 'lista',
@@ -190,7 +184,7 @@ describe('o NO-OP de hoje: com o recorte universal, a seleção passa inteira', 
 
   it('não escreve na seleção de quem chamou, e o que devolve não se deixa alterar', () => {
     const ids = [3, 1]
-    const u = efetivar(RECORTE_UNIVERSAL, porId(ids))
+    const u = efetivar(UNIVERSAL, porId(ids))
     expect(ids).toEqual([3, 1])
     const vista = lerUnidades(u)
     expect(Object.isFrozen(vista)).toBe(true)
@@ -202,7 +196,7 @@ describe('o NO-OP de hoje: com o recorte universal, a seleção passa inteira', 
 // F57 · lote 4 — a PRESENÇA: o ponto de injeção é usado de verdade
 // ---------------------------------------------------------------------------
 // O teste de EFEITO acima prova que `efetivar` corta quando o recorte é restrito. O que ele não
-// prova é que as CHAMADAS passam o recorte da sessão: bastaria um `efetivar(RECORTE_UNIVERSAL, …)`
+// prova é que as CHAMADAS passam o recorte da sessão: bastaria um `efetivar(UNIVERSAL, …)`
 // numa página para a virada da F70/F72 não chegar ali — o tipo compila, a tela funciona, e o
 // recorte de empresa some em silêncio naquele ponto. É a outra metade da fechadura no-op (a mesma
 // divisão PRESENÇA × EFEITO de `escopo/pertencimento.test.ts`).
@@ -258,14 +252,15 @@ describe('o recorte da sessão chega a toda chamada de efetivar (PRESENÇA)', ()
   // avisa, não o silêncio.
   const MINIMO_DE_CHAMADAS = 14
 
-  it('toda chamada passa `recorteDe(…)` — ou o parâmetro `recorte` que já o traz', () => {
+  it('toda chamada passa `recorteDe(…)`, `recorteDaPorta()`, `await recorteDaSessao()` — ou o `recorte` que já o traz', () => {
     const chamadas = producao.flatMap((p) =>
       primeirosArgumentos(fonteLimpa(p), 'efetivar').map((arg) => ({
         arquivo: posix(p),
         arg,
       })),
     )
-    const semRecorteDaSessao = chamadas.filter((c) => !/^(?:recorteDe\s*\(|recorte$)/.test(c.arg))
+    const semRecorteDaSessao = chamadas.filter((c) => !/^(?:recorteDe\s*\(|recorteDaPorta\s*\(|await\s+recorteDaSessao\s*\(|(?:ctx\.)?recorte$)/.test(c.arg),
+    )
     expect(semRecorteDaSessao).toEqual([])
     expect(chamadas.length).toBeGreaterThanOrEqual(MINIMO_DE_CHAMADAS)
   })
@@ -274,7 +269,7 @@ describe('o recorte da sessão chega a toda chamada de efetivar (PRESENÇA)', ()
     for (const p of producao) {
       const fonte = fonteLimpa(p)
       if (!primeirosArgumentos(fonte, 'efetivar').includes('recorte')) continue
-      expect(fonte, posix(p)).toMatch(/\brecorte\s*:\s*RecorteDeLeitura\b/)
+      expect(fonte, posix(p)).toMatch(/\brecorte\s*:\s*RecorteDeLeitura\b|\brecorteDaSessao\s*\(/)
     }
   })
 

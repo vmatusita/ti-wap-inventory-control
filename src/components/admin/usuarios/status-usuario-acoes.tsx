@@ -26,12 +26,15 @@ import { definirStatusUsuario } from '@/lib/actions/admin'
 // continuaria registrando movimentação; sem o segundo, bastaria relogar.
 export function StatusUsuarioAcoes({
   usuarioId,
+  empresaId,
   nome,
   ativo,
   eVoceMesmo,
   bloqueio,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
   nome: string
   ativo: boolean
   eVoceMesmo: boolean
@@ -51,7 +54,7 @@ export function StatusUsuarioAcoes({
   function alternar() {
     start(async () => {
       try {
-        const res = await definirStatusUsuario({ usuarioId, ativo: !ativo })
+        const res = await definirStatusUsuario({ usuarioId, ativo: !ativo, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro, { duration: 10000 })
           return

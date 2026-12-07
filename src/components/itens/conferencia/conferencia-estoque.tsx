@@ -54,6 +54,7 @@ import {
   limparRascunhoConferencia,
   salvarRascunhoConferencia,
 } from '@/components/itens/conferencia/rascunho'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import type { SaldoItem } from '@/lib/queries/itens'
 import type { Filial } from '@/lib/queries/filiais'
 
@@ -81,6 +82,8 @@ export function ConferenciaEstoque({
   outrasFiliais: Filial[]
 }) {
   const router = useRouter()
+  // F70 — o rascunho da conferência leva o slug da empresa escolhida na chave.
+  const escopo = useEscopoDoNavegador()
   const [contagens, setContagens] = useState<Record<number, string>>({})
   // O que ESTA sessão já gravou por item (com sinal). NÃO viaja no rascunho, de
   // propósito: depois de um F5 os saldos que o servidor manda já incluem tudo o
@@ -122,13 +125,13 @@ export function ConferenciaEstoque({
   // prateleira, e aplicá-las aqui produziria diferenças inventadas.
   useEffect(() => {
     const t = setTimeout(() => {
-      const r = lerRascunhoConferencia(filialId)
+      const r = lerRascunhoConferencia(escopo, filialId)
       if (!r || r.filialId !== filialId) return
       rascunhoOfertado.current = r
       setOferta({ hora: horaDoRascunho(r.iniciadaEm) })
     }, 0)
     return () => clearTimeout(t)
-  }, [filialId])
+  }, [escopo, filialId])
 
   // Salva a cada mudança. As CONTAGENS são o trabalho que não pode se perder num
   // F5 no meio do corredor.
@@ -149,14 +152,14 @@ export function ConferenciaEstoque({
     const temAlgo = Object.keys(contagens).length > 0 || registrou
     if (!temAlgo) return
     if (!iniciadaEm.current) iniciadaEm.current = new Date().toISOString()
-    salvarRascunhoConferencia({
+    salvarRascunhoConferencia(escopo, {
       filialId,
       contagens,
       registrou,
       observacao,
       iniciadaEm: iniciadaEm.current,
     })
-  }, [contagens, registrou, observacao, filialId, oferta])
+  }, [contagens, registrou, observacao, escopo, filialId, oferta])
 
   function continuarRascunho() {
     const r = rascunhoOfertado.current
@@ -173,7 +176,7 @@ export function ConferenciaEstoque({
   }
 
   function descartarRascunho() {
-    limparRascunhoConferencia(filialId)
+    limparRascunhoConferencia(escopo, filialId)
     rascunhoOfertado.current = null
     iniciadaEm.current = null
     setOferta(null)
@@ -323,7 +326,7 @@ export function ConferenciaEstoque({
   // Resultado: a próxima visita oferecia "Continuar a conferência…" para um
   // trabalho que já tinha sido encerrado.
   function concluir() {
-    limparRascunhoConferencia(filialId)
+    limparRascunhoConferencia(escopo, filialId)
     rascunhoOfertado.current = null
     iniciadaEm.current = null
     setContagens({})

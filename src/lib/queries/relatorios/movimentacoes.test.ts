@@ -21,6 +21,8 @@ import { marcaEstorno } from '@/lib/relatorios/estorno'
 type Mov = { id: string; tipo: string; estorno_de: string | null; data: string; filial_id: number }
 type Chamada = { metodo: string; args: unknown[] }
 
+// F70 — a leitura de estorno é da empresa da operação (fictícia)
+const EMPRESA = '00000000-0000-4000-a000-0000000000a1'
 const uuid = (i: number) => `${i.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`
 
 function clienteFalso(tabela: readonly Mov[]): { client: DbClient; consultas: Chamada[][] } {
@@ -34,6 +36,7 @@ function clienteFalso(tabela: readonly Mov[]): { client: DbClient; consultas: Ch
       const [coluna, valor] = args as [keyof Mov, unknown]
       if (metodo === 'select') colunas = String(args[0]).split(',').map((c) => c.trim())
       else if (metodo === 'in') linhas = linhas.filter((l) => (valor as unknown[]).includes(l[coluna]))
+      else if (metodo === 'eq' && coluna === ('empresa_id' as keyof Mov)) linhas = valor === EMPRESA ? linhas : []
       else if (metodo === 'eq') linhas = linhas.filter((l) => l[coluna] === valor)
       else if (metodo === 'lte') linhas = linhas.filter((l) => String(l[coluna]) <= String(valor))
       else if (metodo === 'gt') linhas = linhas.filter((l) => String(l[coluna]) > String(valor))
@@ -83,7 +86,7 @@ const TABELA: Mov[] = [
 describe('buscarEstornosAteData — a marca "estornada" com o estorno gravado noutra filial (F60)', () => {
   it('marca a movimentação da filial de origem cujo estorno foi gravado na filial de destino', async () => {
     const { client } = clienteFalso(TABELA)
-    const mapa = await buscarEstornosAteData(client, [ORIGINAL, uuid(20)], '2026-09-15')
+    const mapa = await buscarEstornosAteData(client, [ORIGINAL, uuid(20)], '2026-09-15', EMPRESA)
     expect(mapa.get(ORIGINAL)).toBe('2026-09-02')
     expect(marcaEstorno(mapa.get(ORIGINAL))).toEqual({ estornada: true, estornoData: '2026-09-02' })
     // o estorno depois do fim do período não marca; o de fora das tabelas nem é pedido
@@ -94,13 +97,15 @@ describe('buscarEstornosAteData — a marca "estornada" com o estorno gravado no
 
   it('a leitura é por `.in(estorno_de)` + `tipo = estorno` + `data <= ate`, e NENHUM filtro toca filial', async () => {
     const { client, consultas } = clienteFalso(TABELA)
-    await buscarEstornosAteData(client, [ORIGINAL], '2026-09-15')
+    await buscarEstornosAteData(client, [ORIGINAL], '2026-09-15', EMPRESA)
     // Um lote só; o keyset pode pedir mais de uma página dele (a paginação só para na página vazia ou
     // mais curta que a primeira) — TODA página tem de carregar os mesmos filtros.
     expect(consultas.length).toBeGreaterThan(0)
     for (const cadeia of consultas) {
       expect(cadeia).toContainEqual({ metodo: 'in', args: ['estorno_de', [ORIGINAL]] })
       expect(cadeia).toContainEqual({ metodo: 'eq', args: ['tipo', 'estorno'] })
+      // F70: a leitura é da EMPRESA da operação (o `daEmpresa` da fonte), nunca de uma filial
+      expect(cadeia).toContainEqual({ metodo: 'eq', args: ['empresa_id', EMPRESA] })
       expect(cadeia).toContainEqual({ metodo: 'lte', args: ['data', '2026-09-15'] })
       const tocaFilial = cadeia.filter((c) => JSON.stringify(c.args).includes('filial'))
       expect(tocaFilial, 'um filtro de filial apagaria a marca no relatório da filial de origem').toEqual([])
@@ -109,7 +114,7 @@ describe('buscarEstornosAteData — a marca "estornada" com o estorno gravado no
 
   it('sem ids, nenhuma ida ao banco (o período sem movimentação não paga leitura de estorno)', async () => {
     const { client, consultas } = clienteFalso(TABELA)
-    expect((await buscarEstornosAteData(client, [], '2026-09-15')).size).toBe(0)
+    expect((await buscarEstornosAteData(client, [], '2026-09-15', EMPRESA)).size).toBe(0)
     expect(consultas).toHaveLength(0)
   })
 
@@ -121,7 +126,7 @@ describe('buscarEstornosAteData — a marca "estornada" com o estorno gravado no
       { id: uuid(5000), tipo: 'estorno', estorno_de: originais[240], data: '2026-09-05', filial_id: 2 },
     ]
     const { client, consultas } = clienteFalso(tabela)
-    const mapa = await buscarEstornosAteData(client, [...originais, ...originais.slice(0, 50)], '2026-09-15')
+    const mapa = await buscarEstornosAteData(client, [...originais, ...originais.slice(0, 50)], '2026-09-15', EMPRESA)
     expect(mapa.get(originais[240])).toBe('2026-09-05')
     expect(mapa.size).toBe(1)
     // os lotes DISTINTOS pedidos (o keyset pode reler um lote por página): 100 + 100 + 50, sem repetir id

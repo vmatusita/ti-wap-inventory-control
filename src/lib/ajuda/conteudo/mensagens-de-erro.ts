@@ -404,6 +404,21 @@ export const mensagensDeErro: PaginaAjuda = {
           'Tente de novo em alguns segundos. Se a mensagem insistir, avise o TI: é sinal de indisponibilidade, não de permissão — não adianta relogar nem procurar um administrador.',
         ],
         [
+          'A empresa mudou em outra aba. Recarregue a página.',
+          'Você trabalha em mais de uma empresa e trocou de empresa em outra aba depois de abrir este formulário — ele ainda era da empresa anterior. Para não gravar na empresa errada, o sistema recusou. Nada foi gravado.',
+          'Recarregue a página: ela volta na empresa escolhida agora. Se o registro era mesmo da outra empresa, troque de volta no seletor de empresa do topo e refaça.',
+        ],
+        [
+          'O lote inclui filiais de empresas diferentes. Faça uma operação por empresa.',
+          'O lote juntou equipamentos de filiais de duas empresas. Cada empresa registra as suas movimentações, e o lote é recusado INTEIRO, nunca pela metade.',
+          'Separe o lote: registre o que é de uma empresa, troque de empresa no seletor do topo e registre o resto.',
+        ],
+        [
+          'Você não tem acesso a essa empresa.',
+          'Você pediu para trocar para uma empresa que a sua conta não alcança (o acesso a ela foi retirado, ou o endereço veio de outra pessoa). Nada mudou: você continua na empresa em que estava.',
+          'Escolha uma das empresas que aparecem no seletor do topo. Se você precisava dessa, peça a um administrador dela para liberar o seu acesso.',
+        ],
+        [
           'Sua sessão expirou. Faça login novamente.',
           'A sessão do operador vale 24 horas contadas do login.',
           'Refaça o login. Nada do que já estava registrado se perde.',

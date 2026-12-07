@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/sem-mistura.test.ts (10 tests | 6 failed) 28ms
+     × `recorteDe(` só existe com `{ empresaId, … }`, e só nos dois montadores 14ms
+     × `recorteDaPorta()` tem UMA chamada, na porta pública (src/app/r/**) 3ms
+     × o recorte da sessão e o da ação nascem do contexto (empresa da guarda + unidades LIDAS dessa empresa) 1ms
+     × `listarFiliais` lê a empresa do CONTEXTO e `listarFiliaisDaEmpresa`/`filiaisDaEmpresa` levam `daEmpresa` 1ms
+     × o consolidado (`filiaisDoConsolidado`) usa a empresa da sessão, não a lista que a RLS mostra 1ms
+     × nenhuma leitura de `filiais` fica sem a empresa (fora as exceções nomeadas) 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/sem-mistura.test.ts > F70 · trava 4 — sem mistura de empresas no recorte e nas listas de filiais > `recorteDe(` só existe com `{ empresaId, … }`, e só nos dois montadores
+AssertionError: expected [ …(13) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/app/(app)/ativos/page.tsx: recorteDe(operador),
++     selecaoDeUnidades(
++       texto(sp.f",
++   "src/app/(app)/itens/historico/page.tsx: recorteDe(operador),
++     selecaoDeUnidades(
++       primeiro(s",
++   "src/app/(app)/itens/page.tsx: recorteDe(operador),
++     selecaoDeUnidades(
++       primeiro(s",
++   "src/app/(app)/movimentacoes/page.tsx: recorteDe(operador),
++     selecaoDeUnidades(
++       texto(sp.f",
++   "src/app/(app)/page.tsx: recorteDe(operador), selecaoDeUnidadesPorSlug(undefined, ope",
++   "src/app/(app)/page.tsx: recorteDe(operador), { familia: 'slug', modo: 'todas' }))
++   ",
++   "src/app/(app)/pendencias/page.tsx: recorteDe(operador),
++     selecaoDeUnidadesPorSlug(primeiro(s",
++   "src/app/(app)/relatorios/gerados/page.tsx: recorteDe(acesso.operador),
++     selecaoDeUnidadesSemPadrao(t",
++   "src/app/(app)/relatorios/[filial]/page.tsx: recorteDe(acesso.operador),
++       filialSlug,
++       { de: pe",
++   "src/app/r/[empresa]/relatorios/(sessao)/[filial]/page.tsx: recorteDe(null),
++         filial,
++         { de: periodo.de, a",
++   "src/lib/actions/exportar.ts: recorteDe(ctx.operador),
++     selecaoDeUnidades(
++       param,",
++   "src/lib/actions/exportar.ts: recorteDe(ctx.operador),
++     selecaoDeUnidadesPorSlug(param,",
++   "src/lib/actions/relatorios.ts: recorteDe({ papel: aut.papel }), filialSlug, {
++       de,
++    ",
++ ]
+
+ ❯ src/lib/empresa/sem-mistura.test.ts:100:40
+     98| describe('F70 · trava 4 — sem mistura de empresas no recorte e nas lis…
+     99|   it('`recorteDe(` só existe com `{ empresaId, … }`, e só nos dois mon…
+    100|     expect(violacoesRecorteDe(FONTES)).toEqual([])
+       |                                        ^
+    101|     const usos = chamadas(FONTES, 'recorteDe').map((c) => c.arq)
+    102|     expect([...new Set(usos)].sort()).toEqual([...RECORTE_DE_PERMITIDO…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |puro| src/lib/empresa/sem-mistura.test.ts > F70 · trava 4 — sem mistura de empresas no recorte e nas listas de filiais > `recorteDaPorta()` tem UMA chamada, na porta pública (src/app/r/**)
+AssertionError: expected [ 'esperava 1 chamada, achei 0' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "esperava 1 chamada, achei 0",
++ ]
+
+ ❯ src/lib/empresa/sem-mistura.test.ts:106:45
+    104|
+    105|   it('`recorteDaPorta()` tem UMA chamada, na porta pública (src/app/r/…
+    106|     expect(violacoesRecorteDaPorta(FONTES)).toEqual([])
+       |                                             ^
+    107|   })
+    108|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |puro| src/lib/empresa/sem-mistura.test.ts > F70 · trava 4 — sem mistura de empresas no recorte e nas listas de filiais > o recorte da sessão e o da ação nascem do contexto (empresa da guarda + unidades LIDAS dessa empresa)
+TypeError: Cannot read properties of undefined (reading 'texto')
+ ❯ src/lib/empresa/sem-mistura.test.ts:110:75
+    108|
+    109|   it('o recorte da sessão e o da ação nascem do contexto (empresa da g…
+    110|     const rec = FONTES.find((f) => f.arq === 'src/lib/empresa/recorte.…
+       |                                                                           ^
+    111|     expect(rec).toMatch(/recorteDaSessao\s*=\s*cache\(/)
+    112|     expect(rec).toMatch(/lerUnidadesDaEmpresa\(\s*client\s*,\s*empresa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |puro| src/lib/empresa/sem-mistura.test.ts > F70 · trava 4 — sem mistura de empresas no recorte e nas listas de filiais > `listarFiliais` lê a empresa do CONTEXTO e `listarFiliaisDaEmpresa`/`filiaisDaEmpresa` levam `daEmpresa`
+AssertionError: expected 'import \'server-only\'\nimport { cach…' to match /const empresa = await empresaDaSessao…/
+
+- Expected:
+/const empresa = await empresaDaSessao\(\)/
+
++ Received:
+"import 'server-only'
+import { cache } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/server'
+import type { Database } from '@/lib/types/database'
+
+
+
+
+
+export type Filial = { id: number; slug: string; nome: string; cidade: string }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const listarFiliais = cache(async function listarFiliais(
+  client?: SupabaseClient<Database>,
+): Promise<Filial[]> {
+  const supabase = client ?? (await createClient())
+  const { data, error } = await supabase
+    .from('filiais')
+    .select('id, slug, nome, cidade')
+    .eq('ativo', true)
+    .order('nome', { ascending: true })
+
+  if (error) throw new Error(`Falha ao listar filiais: ${error.message}`)
+  return data ?? []
+})
+"
+
+ ❯ src/lib/empresa/sem-mistura.test.ts:119:15
+    117|   it('`listarFiliais` lê a empresa do CONTEXTO e `listarFiliaisDaEmpre…
+    118|     const q = FONTES.find((f) => f.arq === 'src/lib/queries/filiais.ts…
+    119|     expect(q).toMatch(/const empresa = await empresaDaSessao\(\)/)
+       |               ^
+    120|     expect(q).toMatch(/daEmpresa\(\s*client\.from\('filiais'\)/)
+    121|     const r = FONTES.find((f) => f.arq === 'src/lib/queries/relatorios…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+

@@ -142,6 +142,9 @@ declare
   -- conjunto sem elas (38), MEDIDA NO CI na cadeia inteira (run 47364585969, o primeiro push da F69B, job banco-sem-docker:
   -- `cede7290…`). A mesa PGlite dá o MESMO md5 na cadeia até a 0223 (sem a F69B) e na cadeia até a 0230 — a prova de que a
   -- F69B não tocou nenhuma das 38.
+  -- F70 (07/12/2026): a `contexto_da_sessao` (0231) é função NOVA da fase e entra nas duas listas de exclusão (L4, abaixo): o conjunto
+  -- continua com as MESMAS 38 funções e a constante é a MESMA, `cede7290…` (não há constante nova). A mesa PGlite não a mede (o md5
+  -- do prosrc difere do CI); a conferência é do CI.
   k_funcoes_pre_0165 constant text := 'cede72908d095c54eea7f7ce26a486e6';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
@@ -618,7 +621,9 @@ begin
                           -- F69B (0224–0230): as OITO que a fase recria (e_plataforma, as quatro de conjunto, as duas guardas de
                           -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
-                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros');
+                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
+                          -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
+                          'contexto_da_sessao');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -663,7 +668,9 @@ begin
                           -- F69B (0224–0230): as OITO que a fase recria (e_plataforma, as quatro de conjunto, as duas guardas de
                           -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
-                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros'));
+                          'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
+                          -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
+                          'contexto_da_sessao'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

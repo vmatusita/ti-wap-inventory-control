@@ -4703,6 +4703,73 @@ const F69B_PLATAFORMA = [
   },
 ]
 
+// =============================================================================
+// F70 (07/12/2026) — a empresa da sessão (0231 contexto_da_sessao, 0232 índices de lista). PLAN-F70 §6.16
+// =============================================================================
+// Quatro mutações, UMA POR CLASSE DE TRAVA que nenhum teste de mesa derruba (estado de banco). Cada uma mede-se MORTA na mesa
+// PGlite (docs/f70-evidencias/B-travas/) e deixa o original passar.
+/** @type {Mutacao[]} */
+const F70_SESSAO = [
+  {
+    id: 'contexto-aceita-empresa-forjada',
+    roteiro: 'contexto_da_sessao.sql',
+    classe: 'forjado-aceito',
+    derruba: ['C5a'],
+    porque:
+      'A escolha usa o p_empresa CRU em vez de conferi-lo contra as empresas alcançáveis (o coalesce da escolha sem o filtro de validas): o cookie forjado (a empresa de outro) vira a escolhida. As linhas continuam vindo de validas, então a empresa alheia NÃO aparece: muda só a coluna escolhida, e o roteiro exige EXATAMENTE uma linha escolhida, a primeira.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_da_sessao(uuid)',
+      '(select v.eid from validas v where v.eid = p_empresa),',
+      `p_empresa,  ${MARCA}`,
+      'contexto-aceita-empresa-forjada',
+    ),
+    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+  },
+  {
+    id: 'contexto-sem-ramo-plataforma',
+    roteiro: 'contexto_da_sessao.sql',
+    classe: 'ramo-da-plataforma-perdido',
+    derruba: ['C4a'],
+    porque:
+      'O conjunto de empresas deixa de vir de empresas_do_membro() (que tem o ramo da plataforma) e passa a vir só da membership ativa: a plataforma, que não tem membership, deixa de alcançar empresa alguma e fica sem contexto.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_da_sessao(uuid)',
+      'where e.id = any (array (select public.empresas_do_membro()))',
+      `where e.id = any (array (select m.empresa_id from public.membros m where m.profile_id = auth.uid() and m.ativo))  ${MARCA}`,
+      'contexto-sem-ramo-plataforma',
+    ),
+    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+  },
+  {
+    id: 'contexto-primeira-sem-ordem',
+    roteiro: 'contexto_da_sessao.sql',
+    classe: 'ordem-perdida',
+    derruba: ['C1a'],
+    porque:
+      'A "primeira alcançável" perde o order by (o trecho mutado inclui o limit 1, porque o order by aparece duas vezes no corpo): quem não pediu empresa cai na primeira da varredura física, não na mais antiga. Só a fixture com a mais antiga inserida DEPOIS (e com o maior uuid) a acusa.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_da_sessao(uuid)',
+      '(select v.eid from validas v order by v.ecriada, v.eid limit 1)) as eid',
+      `(select v.eid from validas v limit 1)) as eid  ${MARCA}`,
+      'contexto-primeira-sem-ordem',
+    ),
+    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+  },
+  {
+    id: 'indice-lista-ordem-trocada',
+    roteiro: 'planos_listas_f70.sql',
+    classe: 'indice-sem-a-ordem',
+    derruba: ['L1'],
+    porque:
+      'O índice de movimentacoes lidera com a empresa mas troca a ordem da data (data asc): a lista, que pede data desc, deixa de ser servida por ele. Só "sem Sort" não a acusa — o índice antigo movimentacoes_data_ordem_idx também dá plano sem Sort —, por isso o roteiro assertado pelo NOME do índice novo.',
+    sql: `drop index public.movimentacoes_empresa_data_ordem_idx; create index movimentacoes_empresa_data_ordem_idx on public.movimentacoes (empresa_id, data asc, ordem desc);  ${MARCA}`,
+    prova: {
+      sql: `select pg_get_indexdef('public.movimentacoes_empresa_data_ordem_idx'::regclass) like '%data, ordem DESC%'`,
+      espera: 't',
+    },
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -4734,6 +4801,7 @@ export const MUTACOES = [
   ...F68B_AO_VIVO,
   ...F69_IDENTIDADE,
   ...F69B_PLATAFORMA,
+  ...F70_SESSAO,
 ]
 
 /**

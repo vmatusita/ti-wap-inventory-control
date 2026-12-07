@@ -3,7 +3,8 @@ import type { DbClient } from '@/lib/queries/relatorios'
 import type { AnySnapshot } from '@/lib/relatorios/tipos'
 import { ehUuid } from '@/lib/url-params'
 import { registrarFalha } from '@/lib/observabilidade'
-import { lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { lerEscopo, lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 // A chave da unicidade de versão mora no módulo puro desde a F57, travada contra o SQL
 // (`relatorios/chave-versao-sql.test.ts`).
 import { chaveVersao } from '@/lib/relatorios/versao-snapshot'
@@ -14,7 +15,13 @@ import {
 } from '@/lib/queries/formas/relatorios-gerados'
 
 // Histórico e leitura dos relatórios GERADOS (snapshots — spec §7.1 / OS-F3 3.8).
-// Recebe o client resolvido (operador OU visualizador por senha) — ambos leem.
+// Recebe o client resolvido (a sessão do operador).
+//
+// F70 (PLAN-F70 §2.4 e §2.6) — O ARQUIVO É DA EMPRESA ESCOLHIDA. A lista, o detalhe, os vizinhos e a "versão mais nova" leem
+// `relatorios_gerados` com a igualdade de empresa (`daEmpresa`): sem ela, com duas empresas alcançáveis o Consolidado de A e o
+// de B (`filial_id` nulo, do mesmo período) se misturavam — o link "há versão mais nova" e o anterior/próximo atravessavam
+// para a outra empresa. O filtro de filial por SLUG sai das unidades da escolhida (o slug repete entre empresas), sem ler
+// `filiais`.
 
 export type RelatorioGeradoLista = {
   id: string
@@ -66,6 +73,11 @@ export async function listarRelatoriosGerados(
   // inválida é refeita numa página menor, abaixo).
   let filtroFilial: { consolidado: boolean; ids: number[] } | null = null
 
+  // F70: a empresa e as unidades dela vêm do escopo do recorte — a lista só existe no app logado (na porta, sem escopo, não)
+  const escopo = lerEscopo(unidades)
+  if (escopo === null) throw new Error('listarRelatoriosGerados exige o recorte da empresa (não existe na porta pública).')
+  const empresaId = escopo.empresaId
+
   const vista = lerUnidades(unidades)
   // Interseção vazia: nada a listar, e nenhuma consulta a fazer.
   if (vista.modo === 'nenhuma') return { linhas: [], total: 0, page, pageSize }
@@ -78,13 +90,9 @@ export async function listarRelatoriosGerados(
 
     let ids: number[] = []
     if (slugsDeFilial.length > 0) {
-      const { data: fs, error: eFilial } = await client
-        .from('filiais')
-        .select('id')
-        .in('slug', slugsDeFilial)
-      if (eFilial)
-        throw new Error(`Falha ao resolver a filial do filtro: ${eFilial.message}`)
-      ids = (fs ?? []).map((f) => f.id)
+      // F70: o slug se resolve nas unidades da ESCOLHIDA (0170: único só dentro da empresa) — sem leitura de `filiais`, e sem
+      // a filial homônima de outra empresa. Como `efetivar` já cortou o pedido pelo recorte, todo slug aqui é da escolhida.
+      ids = escopo.slugs.filter((u) => slugsDeFilial.includes(u.slug)).map((u) => u.id)
       // Filtro que não pôde ser resolvido tem de devolver VAZIO, nunca o conjunto
       // completo: antes, um slug inexistente (favorito de filial renomeada, URL
       // digitada à mão) simplesmente pulava o `.eq()` e a tela listava os snapshots
@@ -105,9 +113,11 @@ export async function listarRelatoriosGerados(
   // builder do supabase-js só pode ser executado uma vez, e o fallback de faixa inválida
   // precisa refazê-la.
   const consulta = (head = false) => {
-    let q = client
-      .from('relatorios_gerados')
-      .select(LEITURA_LISTA_RELATORIOS_GERADOS.select, { count: 'exact', head })
+    // F70: a igualdade de empresa vale em TODO modo — é ela que dá ao Consolidado (`filial_id` nulo) a empresa dele
+    let q = daEmpresa(
+      client.from('relatorios_gerados').select(LEITURA_LISTA_RELATORIOS_GERADOS.select, { count: 'exact', head }),
+      empresaId,
+    )
     if (filtroFilial) {
       const { consolidado, ids } = filtroFilial
       // ⚠ `.is('filial_id', null)` e `.in('filial_id', […])` na MESMA coluna se
@@ -157,38 +167,32 @@ export async function listarRelatoriosGerados(
   // unicidade começa por `periodo_de`, então nenhuma versão do mesmo período escapa
   // do `.in(...)`. Página vazia não consulta nada.
   const maxPorChave = new Map<string, number>()
-  // F65 — a chave da versão é POR EMPRESA (o índice da 0171): a empresa de cada linha da página sai
-  // desta mesma consulta, pelo `id` (toda linha da página está no `.in('periodo_de', datas)` por
-  // construção). A forma da lista (`formas/relatorios-gerados.ts`) não muda.
-  const empresaPorId = new Map<string, string>()
+  // F65 — a chave da versão é POR EMPRESA (o índice da 0171). F70: toda linha da página é da escolhida (a lista leva a igualdade
+  // de empresa) e a leitura das versões leva a MESMA igualdade, então a empresa da chave é a do escopo — sem ler `empresa_id`
+  // da linha. A forma da lista (`formas/relatorios-gerados.ts`) não muda.
   const datas = [...new Set(rows.map((r) => r.periodo_de))]
+  let versoesLidas = false
   if (datas.length > 0) {
-    // ⚠ A PRIMEIRA LEITURA TS DE `empresa_id` ANTES DA F66 — identidade da CHAVE do snapshot, não
-    // recorte: a consulta continua sem filtro de empresa. É exceção NOMINAL da trava "ninguém lê"
-    // (`src/lib/validators/empresa-acervo-sem-leitura.test.ts`), por este trecho.
-    const { data: versoes, error: eVersoes } = await client
-      .from('relatorios_gerados')
-      .select('id, empresa_id, periodo_de, periodo_ate, filial_id, versao')
-      .in('periodo_de', datas)
+    const { data: versoes, error: eVersoes } = await daEmpresa(
+      client.from('relatorios_gerados').select('id, periodo_de, periodo_ate, filial_id, versao'),
+      empresaId,
+    ).in('periodo_de', datas)
     // Falhar aqui só custa a badge — a lista continua de pé, sem afirmar vigência
     // que não pôde conferir (o `Map` vazio faz `superada` ser false em todas).
     if (eVersoes) {
       registrarFalha({ escopo: 'gerados.versoes-superadas', erro: eVersoes })
     } else {
+      versoesLidas = true
       for (const v of versoes ?? []) {
-        const empresa = v.empresa_id
-        empresaPorId.set(v.id, empresa)
-        const k = chaveVersao(empresa, v.periodo_de, v.periodo_ate, v.filial_id)
+        const k = chaveVersao(empresaId, v.periodo_de, v.periodo_ate, v.filial_id)
         maxPorChave.set(k, Math.max(maxPorChave.get(k) ?? 0, v.versao))
       }
     }
   }
-  // Sem a empresa da linha (a consulta das versões falhou), a chave não casa nada e `superada` é
-  // false — a mesma degradação de antes: a lista não afirma o que não conferiu.
-  const chaveDaLinha = (r: (typeof rows)[number]) => {
-    const empresa = empresaPorId.get(r.id)
-    return empresa === undefined ? null : chaveVersao(empresa, r.periodo_de, r.periodo_ate, r.filial_id)
-  }
+  // Sem as versões (a consulta falhou), a chave não casa nada e `superada` é false — a mesma degradação de antes: a lista não
+  // afirma o que não conferiu.
+  const chaveDaLinha = (r: (typeof rows)[number]) =>
+    versoesLidas ? chaveVersao(empresaId, r.periodo_de, r.periodo_ate, r.filial_id) : null
 
   const linhas = rows.map((r) => ({
     id: r.id,
@@ -221,12 +225,15 @@ export type VizinhoRelatorio = { id: string; periodo_de: string; periodo_ate: st
 
 export async function vizinhosDoRelatorio(
   client: DbClient,
-  alvo: { filialId: number | null; periodoDe: string },
+  // F70 (§2.6): `empresaId` é a do PRÓPRIO relatório aberto — o Consolidado (`filial_id` nulo) de A e o de B no mesmo período
+  // são escopos diferentes; sem a igualdade, o anterior/próximo atravessava para o outro.
+  alvo: { filialId: number | null; periodoDe: string; empresaId: string },
 ): Promise<{ anterior: VizinhoRelatorio | null; proximo: VizinhoRelatorio | null }> {
   function base() {
-    const q = client
-      .from('relatorios_gerados')
-      .select('id, periodo_de, periodo_ate, versao')
+    const q = daEmpresa(
+      client.from('relatorios_gerados').select('id, periodo_de, periodo_ate, versao'),
+      alvo.empresaId,
+    )
     return alvo.filialId === null ? q.is('filial_id', null) : q.eq('filial_id', alvo.filialId)
   }
 
@@ -263,6 +270,8 @@ export type RelatorioGeradoDetalhe = {
   versao: number
   gerado_em: string
   filialId: number | null
+  // F70: a empresa do relatório (a escolhida: a consulta de detalhe a exige) — dos vizinhos (`vizinhosDoRelatorio`)
+  empresaId: string
   autorNome: string | null
   snapshot: AnySnapshot
   versaoMaisNova: { id: string; versao: number } | null
@@ -271,6 +280,10 @@ export type RelatorioGeradoDetalhe = {
 export async function buscarRelatorioGerado(
   client: DbClient,
   id: string,
+  // F70 (§3): a consulta de detalhe leva a igualdade da empresa ESCOLHIDA. Vazia, a rota pergunta a empresa do registro
+  // (`empresaDoRegistro`) e decide: o aviso "Este registro é da <empresa>" ou `notFound()`. A "versão mais nova" lê pela mesma
+  // empresa — que, achado o relatório, é a DELE.
+  empresaId: string,
 ): Promise<RelatorioGeradoDetalhe | null> {
   // `id` vem cru do path (`/relatorios/gerados/[id]`). Sem esta guarda um valor
   // fora do formato uuid vira 22P02 no PostgREST, a função LANÇA e a rota cai no
@@ -278,9 +291,10 @@ export async function buscarRelatorioGerado(
   // inexistente já recebe (`notFound()` na página). `null` = não existe.
   if (!ehUuid(id)) return null
 
-  const { data, error } = await client
-    .from('relatorios_gerados')
-    .select(LEITURA_DETALHE_RELATORIO_GERADO.select)
+  const { data, error } = await daEmpresa(
+    client.from('relatorios_gerados').select(LEITURA_DETALHE_RELATORIO_GERADO.select),
+    empresaId,
+  )
     .eq('id', id)
     .maybeSingle()
 
@@ -289,9 +303,7 @@ export async function buscarRelatorioGerado(
   if (!r) return null
 
   // Existe versão mais nova do MESMO (período, filial)? (o fim da errata — 3.8.5)
-  let versaoQuery = client
-    .from('relatorios_gerados')
-    .select('id, versao')
+  let versaoQuery = daEmpresa(client.from('relatorios_gerados').select('id, versao'), empresaId)
     .eq('periodo_de', r.periodo_de)
     .eq('periodo_ate', r.periodo_ate)
     .gt('versao', r.versao)
@@ -316,6 +328,7 @@ export async function buscarRelatorioGerado(
     versao: r.versao,
     gerado_em: r.gerado_em,
     filialId: r.filial_id,
+    empresaId,
     autorNome: r.autor.nome,
     snapshot: r.dados,
     versaoMaisNova: novas ? { id: novas.id, versao: novas.versao } : null,

@@ -33,6 +33,9 @@ import { minimosDoCatalogo } from '@/lib/itens/repor'
 // O cenário fictício — 3 filiais, 4 itens, com os casos de borda que importam
 // ---------------------------------------------------------------------------
 
+// F70 — a empresa fictícia do cenário (um uuid qualquer; esta prova é estática, nunca toca banco)
+const EMPRESA_FICTICIA = '00000000-0000-4000-a000-0000000000f7'
+
 const FILIAIS = [
   { id: 1, nome: 'Aurora' },
   { id: 2, nome: 'Barra Nova' },
@@ -114,7 +117,8 @@ function montar(filialIds: number[]) {
     // F57 — a prova descreve o recorte pela lista (vazia = sem recorte); `montarLinhasDeItem`
     // recebe a seleção já efetivada.
     unidades: efetivar(
-      recorteDe(null),
+      // F70: o recorte é o de uma EMPRESA fictícia (`recorteDe` exige o contexto); as três filiais do cenário são as unidades dela
+      recorteDe({ empresaId: EMPRESA_FICTICIA, unidades: FILIAIS.map((f) => ({ id: f.id, slug: `filial-${f.id}` })) }),
       filialIds.length > 0
         ? { familia: 'id', modo: 'lista', ids: filialIds }
         : { familia: 'id', modo: 'todas' },

@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirAdmin, exigirEscritaEm, exigirPapel } from '@/lib/auth/acesso'
+import { exigirAdmin, exigirEscritaEm, exigirPapel, MSG_SO_ADMIN } from '@/lib/auth/acesso'
+import { papelAtende } from '@/lib/auth/papeis'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { registrarFalha } from '@/lib/observabilidade'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
@@ -181,9 +183,15 @@ async function montarLancamentosDaResolucao(
   const ativos = new Set<string>()
   if (args.alvos.length === 0) return { payload: [], ativos }
 
+  // F67C/F70: toda a resolução é de UMA empresa — a da filial das pendências. Resolvida ANTES do catálogo (revisão adversarial
+  // da F70, achado 2): o slug do tipo/item só é único DENTRO da empresa, e sem a igualdade a RLS entregaria o catálogo de A+B a
+  // quem alcança as duas — `resolverItemDoSlug` casaria o primeiro, que podia ser o item da outra empresa.
+  const empresa = await empresaDaFilial(supabase, args.alvos[0].filial_id)
+  if (empresa === null) return { payload: [], ativos, erro: 'Filial não encontrada.' }
+
   const [{ data: tiposBrutos, error: eTipos }, { data: itensBrutos, error: eItens }] = await Promise.all([
-    supabase.from('tipos_item').select(LEITURA_TIPOS_ITEM_PARA_PONTE.select),
-    supabase.from('itens').select(LEITURA_ITENS_PARA_PONTE.select),
+    daEmpresa(supabase.from('tipos_item').select(LEITURA_TIPOS_ITEM_PARA_PONTE.select), empresa),
+    daEmpresa(supabase.from('itens').select(LEITURA_ITENS_PARA_PONTE.select), empresa),
   ])
   // Falha de leitura do CATÁLOGO não bloqueia (a doutrina da §E: resolver nunca
   // falha por causa do catálogo), mas também não pode ser invisível: sem estas
@@ -205,9 +213,7 @@ async function montarLancamentosDaResolucao(
   )
   const itens = lidoItens.ok ? lidoItens.linhas : []
 
-  // F67C: o vínculo com a pessoa se resolve na empresa das pendências (a da filial delas — toda a resolução é de UMA empresa).
-  const empresa = await empresaDaFilial(supabase, args.alvos[0].filial_id)
-  if (empresa === null) return { payload: [], ativos, erro: 'Filial não encontrada.' }
+  // F67C: o vínculo com a pessoa se resolve na mesma empresa (a da filial das pendências, lida acima).
   const vinculos = await resolverColaboradoresPorNome(
     supabase,
     args.alvos.map((p) => p.colaborador),
@@ -349,6 +355,10 @@ export async function reabrirPendenciaItem(input: {
 
   const aut = await exigirEscritaEm(supabase, alvosResolvidos.map((p) => p.filial_id))
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  // F70 (revisão adversarial, achado 4): `exigirAdmin` acima lê o cargo na empresa ESCOLHIDA; `exigirEscritaEm` devolve o cargo
+  // na empresa DAS FILIAIS dos alvos. Numa conta compartilhada (admin em A, operador em B) o lote de B passaria pela 1ª e cairia
+  // num operador na 2ª — e reabrir é do nível administrador NA EMPRESA DO REGISTRO.
+  if (!papelAtende(aut.papel, 'admin')) return { ok: false, erro: MSG_SO_ADMIN }
 
   // F67C: a anotação de cada pendência nasce na empresa da FILIAL dela — uma ida por filial DISTINTA do lote (tipicamente
   // uma). Resolvido ANTES de gravar qualquer coisa: filial sem empresa recusa o lote inteiro.

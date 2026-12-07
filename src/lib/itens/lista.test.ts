@@ -16,10 +16,15 @@ import {
 import { efetivar, recorteDe, type RecorteDeLeitura } from '@/lib/auth/recorte-leitura'
 
 // F57 — o recorte chega como `UnidadesEfetivas`. `TODAS` e `marcadas` são as duas formas que a
-// tela produz hoje; o recorte RESTRITO abaixo é o que a virada produzirá.
-const TODAS = efetivar(recorteDe(null), { familia: 'id', modo: 'todas' })
-const marcadas = (ids: number[]) =>
-  efetivar(recorteDe(null), { familia: 'id', modo: 'lista', ids })
+// tela produz hoje; o recorte RESTRITO abaixo é o de uma empresa com uma filial só.
+// F70 — o recorte é o da EMPRESA escolhida (`recorteDe` exige o contexto): as filiais 1 a 9 da empresa fictícia.
+const EMPRESA = '00000000-0000-4000-8000-0000000000a1'
+const RECORTE_DA_EMPRESA = recorteDe({
+  empresaId: EMPRESA,
+  unidades: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ id, slug: `filial-${id}` })),
+})
+const TODAS = efetivar(RECORTE_DA_EMPRESA, { familia: 'id', modo: 'todas' })
+const marcadas = (ids: number[]) => efetivar(RECORTE_DA_EMPRESA, { familia: 'id', modo: 'lista', ids })
 
 // A REPRODUÇÃO EM TS DA RPC — só para o teste, nunca para a tela.
 //
@@ -153,11 +158,7 @@ describe('saldoDoRecorte — uma leitura alimenta a tabela e a linha expansível
     // O fail-open da convenção antiga, em memória: um recorte que não alcança a filial pedida
     // esvaziava a lista, a lista vazia virava "sem recorte", e a tela mostrava o total da TI
     // inteira. Com a vista, a interseção vazia é `nenhuma` — e soma nada.
-    const restrito: RecorteDeLeitura = {
-      alcance: 'restrito',
-      unidades: [{ id: 1, slug: 'alfa' }],
-      alcancaSemUnidade: false,
-    }
+    const restrito: RecorteDeLeitura = recorteDe({ empresaId: EMPRESA, unidades: [{ id: 1, slug: 'alfa' }] })
     const vazia = efetivar(restrito, { familia: 'id', modo: 'lista', ids: [2] })
     expect(saldoDoRecorte(linha, vazia)).toEqual({ total: 0, estoque: 0, atrelados: 0, falta: 0 })
     expect(saldoDoRecorte(linha, vazia)).not.toEqual(linha.consolidado)

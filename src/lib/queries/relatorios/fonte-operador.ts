@@ -5,7 +5,8 @@ import { fimDoDiaSP } from '@/lib/format'
 import type { Periodo } from '@/lib/relatorios/periodo'
 import type { MovimentacaoRelatorio } from '@/lib/relatorios/tipos'
 import { paginaAteOLimite } from '@/lib/relatorios/teto-tabela'
-import { listarFiliais } from '@/lib/queries/filiais'
+import { listarFiliaisDaEmpresa } from '@/lib/queries/filiais'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { linhasDe } from '@/lib/supabase/linhas'
 import {
@@ -53,6 +54,13 @@ import { getPendencias } from './pendencias'
 // A régua que prova "nada mudou para o operador" é o md5 do snapshot ao vivo, para combinações fixas, antes e depois
 // (`scripts/perf/regua-snapshot.mts`, PLAN-F68B decisão 11).
 //
+// F70 (PLAN-F70 §2.6, CRÍTICO) — A FONTE É DA EMPRESA. `fonteDoOperador(client, empresa)` já recebia a empresa para resolver o slug;
+// agora ela recorta TODA leitura: a tabela do acervo lida aqui leva a igualdade de empresa (`daEmpresa`) — com `filialId` nulo
+// (o Consolidado) e também com filial (a filial é da empresa; a igualdade é o mesmo recorte, e o índice da 0232 o serve) —, e as
+// `rel_*_filiais` recebem a lista de filiais DA EMPRESA (`recorteDeFiliais(client, filialId, empresa)`). Antes, o Consolidado lia o
+// que a RLS mostrava: para quem alcança A e B, somava as duas, e `gerarRelatorio` GRAVAVA o dado de B num snapshot de A (que
+// qualquer membro de A abre, pela policy da 0178). A prova: `fonte-operador-empresa.test.ts`.
+//
 // ⚠ Este módulo NUNCA entra no fecho da árvore pública (`src/app/r/**`): `fronteira-viewer.test.ts` o proíbe pelo nome e
 // por `queries/**`.
 
@@ -82,10 +90,7 @@ export async function resolverFilialPorSlug(
   // F67C (leitor (a)): o slug é único POR EMPRESA desde a F65 — a empresa recorta, e `maybeSingle` deixa de lançar com duas.
   empresa: string,
 ): Promise<Filial | null> {
-  const { data, error } = await client
-    .from('filiais')
-    .select('id, nome, slug')
-    .eq('empresa_id', empresa)
+  const { data, error } = await daEmpresa(client.from('filiais').select('id, nome, slug'), empresa)
     .eq('slug', slug)
     .maybeSingle()
   if (error) throw new Error(`Falha ao resolver a filial "${slug}": ${error.message}`)
@@ -98,18 +103,21 @@ export async function resolverFilialPorSlug(
 
 // Fast path (§7): período terminando hoje → estado derivado atual (barato). A escolha do caminho é da montagem
 // (`lerEstadoAtivos`, `relatorios/montagem/estoque.ts`); aqui, só a leitura.
-async function lerEstadoAtual(client: DbClient, filialId: number | null): Promise<LinhaEstadoAtual[]> {
+async function lerEstadoAtual(client: DbClient, filialId: number | null, empresa: string): Promise<LinhaEstadoAtual[]> {
   type LinhaAtivo = LinhaEstadoAtual
   // Keyset pelo `id` (F60 · PLAN §2.1, #38): a ordem já era a PK, então a lista sai igual.
   return paginarTodos<LinhaAtivo>(
     'Falha ao ler estado atual',
     {
       porChave: (depoisDe, tamanho) => {
-        let q = client
-          .from('ativos')
-          .select('id, categoria, marca, modelo, filial_id, status, colaborador_atual, setor_atual')
-          // F14: exclui as DUAS baixas terminais (descartado e devolvido ao fornecedor).
-          .not('status', 'in', '("descartado","devolvido_fornecedor")')
+        let q = daEmpresa(
+          client
+            .from('ativos')
+            .select('id, categoria, marca, modelo, filial_id, status, colaborador_atual, setor_atual')
+            // F14: exclui as DUAS baixas terminais (descartado e devolvido ao fornecedor).
+            .not('status', 'in', '("descartado","devolvido_fornecedor")'),
+          empresa,
+        )
         if (filialId) q = q.eq('filial_id', filialId)
         if (depoisDe !== null) q = q.gt('id', depoisDe)
         return q.order('id', { ascending: true }).limit(tamanho)
@@ -146,8 +154,8 @@ async function lerEstadoAtual(client: DbClient, filialId: number | null): Promis
 // desativadas; um id → `[id]`), lida UMA vez antes das páginas: todas as páginas recortam pela
 // MESMA lista. A filial do as-of é a CALCULADA na data (a da última movimentação efetiva), e é
 // sobre ela que a função recorta — não sobre `ativos.filial_id` de hoje (`0143`).
-async function lerEstadoAsOf(client: DbClient, filialId: number | null, ate: string) {
-  const filiais = await recorteDeFiliais(client, filialId)
+async function lerEstadoAsOf(client: DbClient, filialId: number | null, ate: string, empresa: string) {
+  const filiais = await recorteDeFiliais(client, filialId, empresa)
   const brutas = await paginarTodos(
     'Falha ao reconstruir o estoque as-of',
     (from, to) =>
@@ -169,17 +177,14 @@ async function lerEstadoAsOf(client: DbClient, filialId: number | null, ate: str
 // mesmo do corte de linhas. Por lotes resolve os dois.
 //
 // Keyset pelo `id`, por lote (F60 · PLAN §2.1, P2): a ordem já era a PK.
-async function lerDadosAtivos(client: DbClient, ids: readonly string[]) {
+async function lerDadosAtivos(client: DbClient, ids: readonly string[], empresa: string) {
   type Linha = { id: string; patrimonio: string | null; marca: string | null; modelo: string | null; filial_id: number }
   return paginarPorIds<Linha>(
     'Falha ao ler ativos',
     ids,
     {
       porChave: (lote, depoisDe, tamanho) => {
-        const q = client
-          .from('ativos')
-          .select('id, patrimonio, marca, modelo, filial_id')
-          .in('id', lote)
+        const q = daEmpresa(client.from('ativos').select('id, patrimonio, marca, modelo, filial_id').in('id', lote), empresa)
           .order('id', { ascending: true })
           .limit(tamanho)
         return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -200,18 +205,21 @@ async function lerDadosAtivos(client: DbClient, ids: readonly string[]) {
 //
 // OFFSET, não keyset (F60 · PLAN §2.1, P3): ordem composta `created_at desc, id desc` sem
 // cursor simples — é ela que `ultimoPorAtivo` lê como "o mais recente primeiro".
-async function lerChamadosAteData(client: DbClient, ids: readonly string[], ate: string) {
+async function lerChamadosAteData(client: DbClient, ids: readonly string[], ate: string, empresa: string) {
   type LinhaChamado = { ativo_id: string; chamado: string | null; created_at: string }
   return paginarPorIds<LinhaChamado>(
     'Falha ao ler chamados as-of',
     ids,
     (lote, from, to) =>
-      client
-        .from('movimentacoes')
-        .select('ativo_id, chamado, created_at')
-        .in('ativo_id', lote)
-        .not('chamado', 'is', null)
-        .lte('data', ate)
+      daEmpresa(
+        client
+          .from('movimentacoes')
+          .select('ativo_id, chamado, created_at')
+          .in('ativo_id', lote)
+          .not('chamado', 'is', null)
+          .lte('data', ate),
+        empresa,
+      )
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .range(from, to),
@@ -237,16 +245,19 @@ async function lerChamadosAteData(client: DbClient, ids: readonly string[], ate:
 type LinhaMov = { ativo_id: string; data: string; observacao: string | null }
 
 // Quem voltou de manutenção dentro do período (fechamento do caso).
-async function lerRetornosManutencao(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerRetornosManutencao(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   return paginarTodos<LinhaMov>(
     'Falha ao ler retornos de manutenção',
     (from, to) => {
-      let q = client
-        .from('movimentacoes')
-        .select('ativo_id, data, observacao')
-        .eq('tipo', 'retorno_manutencao')
-        .gte('data', periodo.de)
-        .lte('data', periodo.ate)
+      let q = daEmpresa(
+        client
+          .from('movimentacoes')
+          .select('ativo_id, data, observacao')
+          .eq('tipo', 'retorno_manutencao')
+          .gte('data', periodo.de)
+          .lte('data', periodo.ate),
+        empresa,
+      )
       if (filialId) q = q.eq('filial_id', filialId)
       return q
         .order('created_at', { ascending: false })
@@ -259,16 +270,19 @@ async function lerRetornosManutencao(client: DbClient, filialId: number | null, 
 
 // F14/§0 — quem foi DEVOLVIDO AO FORNECEDOR no período (outro desfecho do caso,
 // com badge própria; o ativo saiu do inventário, como no descarte).
-async function lerDevolucoesFornecedor(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerDevolucoesFornecedor(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   return paginarTodos<LinhaMov>(
     'Falha ao ler devoluções ao fornecedor',
     (from, to) => {
-      let q = client
-        .from('movimentacoes')
-        .select('ativo_id, data, observacao')
-        .eq('tipo', 'devolucao_fornecedor')
-        .gte('data', periodo.de)
-        .lte('data', periodo.ate)
+      let q = daEmpresa(
+        client
+          .from('movimentacoes')
+          .select('ativo_id, data, observacao')
+          .eq('tipo', 'devolucao_fornecedor')
+          .gte('data', periodo.de)
+          .lte('data', periodo.ate),
+        empresa,
+      )
       if (filialId) q = q.eq('filial_id', filialId)
       return q
         .order('created_at', { ascending: false })
@@ -289,7 +303,7 @@ async function lerDevolucoesFornecedor(client: DbClient, filialId: number | null
 //
 // As duas por OFFSET, não keyset (F60 · PLAN §2.1, P4 e P5): ordem composta
 // `created_at, id` (desc nos envios, asc nas anotações) sem cursor simples.
-async function lerEnviosManutencao(client: DbClient, ids: readonly string[], ate: string) {
+async function lerEnviosManutencao(client: DbClient, ids: readonly string[], ate: string, empresa: string) {
   type LinhaEnvio = {
     ativo_id: string
     data: string
@@ -302,12 +316,15 @@ async function lerEnviosManutencao(client: DbClient, ids: readonly string[], ate
     'Falha ao ler envios de manutenção',
     ids,
     (lote, from, to) =>
-      client
-        .from('movimentacoes')
-        .select('ativo_id, data, observacao, chamado, chamado_fornecedor, created_at')
-        .in('ativo_id', lote)
-        .eq('tipo', 'envio_manutencao')
-        .lte('data', ate)
+      daEmpresa(
+        client
+          .from('movimentacoes')
+          .select('ativo_id, data, observacao, chamado, chamado_fornecedor, created_at')
+          .in('ativo_id', lote)
+          .eq('tipo', 'envio_manutencao')
+          .lte('data', ate),
+        empresa,
+      )
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .range(from, to),
@@ -315,7 +332,7 @@ async function lerEnviosManutencao(client: DbClient, ids: readonly string[], ate
   )
 }
 
-async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], ate: string) {
+async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], ate: string, empresa: string) {
   type AnotRow = {
     ativo_id: string
     texto: string
@@ -326,13 +343,16 @@ async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], 
     'Falha ao ler anotações da manutenção',
     ids,
     (lote, from, to) =>
-      client
-        .from('anotacoes')
-        .select('ativo_id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(nome)')
-        .in('ativo_id', lote)
-        // Fim do dia `ate` no fuso de São Paulo (UTC-3 fixo), não em UTC — senão as
-        // anotações das últimas 3h do dia (21:00–23:59 BRT) cairiam para fora.
-        .lte('created_at', fimDoDiaSP(ate))
+      daEmpresa(
+        client
+          .from('anotacoes')
+          .select('ativo_id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(nome)')
+          .in('ativo_id', lote)
+          // Fim do dia `ate` no fuso de São Paulo (UTC-3 fixo), não em UTC — senão as
+          // anotações das últimas 3h do dia (21:00–23:59 BRT) cairiam para fora.
+          .lte('created_at', fimDoDiaSP(ate)),
+        empresa,
+      )
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
         .range(from, to),
@@ -346,9 +366,9 @@ async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], 
 
 // Mensal: agregação no banco (rel_mov_por_mes_filiais) — uma linha por (mês, tipo). O recorte é a LISTA
 // (`recorteDeFiliais`: `null` → todas as filiais, inclusive desativadas; um id → `[id]` — F60).
-async function lerSerieMensal(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerSerieMensal(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   const { data, error } = await chamarRpc(client, 'rel_mov_por_mes_filiais', {
-    p_filiais: await recorteDeFiliais(client, filialId),
+    p_filiais: await recorteDeFiliais(client, filialId, empresa),
     p_de: periodo.de,
     p_ate: periodo.ate,
   })
@@ -358,17 +378,20 @@ async function lerSerieMensal(client: DbClient, filialId: number | null, periodo
 
 // Dia/semana: baldes calculados a partir das linhas cruas (data, tipo). A janela
 // é curta (<=120 dias) → volume limitado; paginado por segurança até o teto único.
-async function lerSerieCurta(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerSerieCurta(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   // OFFSET, não keyset (F60 · PLAN §2.1, #46): ordem composta `data, id` sem cursor simples.
   return paginarTodos<{ data: string; tipo: TipoMovimentacao }>(
     'Falha na série de movimentações',
     (from, to) => {
-      let q = client
-        .from('movimentacoes')
-        .select('data, tipo')
-        .gte('data', periodo.de)
-        .lte('data', periodo.ate)
-        .in('tipo', ['saida', 'devolucao'])
+      let q = daEmpresa(
+        client
+          .from('movimentacoes')
+          .select('data, tipo')
+          .gte('data', periodo.de)
+          .lte('data', periodo.ate)
+          .in('tipo', ['saida', 'devolucao']),
+        empresa,
+      )
       if (filialId) q = q.eq('filial_id', filialId)
       return q
         .order('data', { ascending: true })
@@ -379,9 +402,9 @@ async function lerSerieCurta(client: DbClient, filialId: number | null, periodo:
   )
 }
 
-async function lerPorMotivo(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerPorMotivo(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   const { data, error } = await chamarRpc(client, 'rel_por_motivo_filiais', {
-    p_filiais: await recorteDeFiliais(client, filialId),
+    p_filiais: await recorteDeFiliais(client, filialId, empresa),
     p_de: periodo.de,
     p_ate: periodo.ate,
   })
@@ -389,9 +412,9 @@ async function lerPorMotivo(client: DbClient, filialId: number | null, periodo: 
   return linhasDe(data, LEITURA_REL_POR_MOTIVO.forma, LEITURA_REL_POR_MOTIVO.rotulo)
 }
 
-async function lerResumo(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerResumo(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   const { data, error } = await chamarRpc(client, 'rel_resumo_filiais', {
-    p_filiais: await recorteDeFiliais(client, filialId),
+    p_filiais: await recorteDeFiliais(client, filialId, empresa),
     p_de: periodo.de,
     p_ate: periodo.ate,
   })
@@ -422,14 +445,14 @@ function consultaDaTabela(
   filialId: number | null,
   periodo: Periodo,
   familia: FamiliaTabela,
+  empresa: string,
   contagem?: { count: 'exact'; head: true },
 ) {
   const tipos: TipoMovimentacao[] = [...TIPOS_DA_TABELA[familia]]
   // Transferência aparece nas DUAS filiais (regra 5): origem OU destino.
   const incluirDestino = familia === 'transferencias'
-  let q = client
-    .from('movimentacoes')
-    .select(LEITURA_TABELA_DO_PERIODO.select, contagem)
+  // F70: a igualdade de empresa vale para a lista E para a contagem do teto (a mesma consulta, escrita uma vez)
+  let q = daEmpresa(client.from('movimentacoes').select(LEITURA_TABELA_DO_PERIODO.select, contagem), empresa)
     .in('tipo', tipos)
     .gte('data', periodo.de)
     .lte('data', periodo.ate)
@@ -466,12 +489,13 @@ async function lerTabelaDoPeriodo(
   filialId: number | null,
   periodo: Periodo,
   limite: number,
+  empresa: string,
 ) {
   const lidas = await paginarTodos(
     'Falha ao montar tabela do período',
     paginaAteOLimite(
       (from, to) =>
-        consultaDaTabela(client, filialId, periodo, familia)
+        consultaDaTabela(client, filialId, periodo, familia, empresa)
           .order('data', { ascending: false })
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -483,8 +507,14 @@ async function lerTabelaDoPeriodo(
   return linhasDe(lidas, LEITURA_TABELA_DO_PERIODO.forma, LEITURA_TABELA_DO_PERIODO.rotulo)
 }
 
-async function contarTabelaDoPeriodo(client: DbClient, familia: FamiliaTabela, filialId: number | null, periodo: Periodo) {
-  const { count, error } = await consultaDaTabela(client, filialId, periodo, familia, {
+async function contarTabelaDoPeriodo(
+  client: DbClient,
+  familia: FamiliaTabela,
+  filialId: number | null,
+  periodo: Periodo,
+  empresa: string,
+) {
+  const { count, error } = await consultaDaTabela(client, filialId, periodo, familia, empresa, {
     count: 'exact',
     head: true,
   })
@@ -502,18 +532,16 @@ async function contarTabelaDoPeriodo(client: DbClient, familia: FamiliaTabela, f
 // nunca se divide entre dois lotes, então "o primeiro estorno por id" é o mesmo de antes.
 //
 // Teto por LOTE (`CAP_LOTE`): no máximo um estorno por movimentação, ≤ 100 por lote.
-async function lerEstornosAteData(client: DbClient, ids: readonly string[], ate: string) {
+async function lerEstornosAteData(client: DbClient, ids: readonly string[], ate: string, empresa: string) {
   return paginarPorIds<{ id: string; estorno_de: string | null; data: string }>(
     'Falha ao ler estornos',
     [...new Set(ids)],
     {
       porChave: (lote, depoisDe, tamanho) => {
-        const q = client
-          .from('movimentacoes')
-          .select('id, estorno_de, data')
-          .in('estorno_de', lote)
-          .eq('tipo', 'estorno')
-          .lte('data', ate)
+        const q = daEmpresa(
+          client.from('movimentacoes').select('id, estorno_de, data').in('estorno_de', lote).eq('tipo', 'estorno').lte('data', ate),
+          empresa,
+        )
           .order('id', { ascending: true })
           .limit(tamanho)
         return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -529,8 +557,10 @@ export async function buscarEstornosAteData(
   client: DbClient,
   ids: readonly string[],
   ate: string,
+  // F70: a empresa da fonte (o estorno é da mesma empresa da saída que ele desfaz)
+  empresa: string,
 ): Promise<Map<string, string>> {
-  return mapaDeEstornos(await lerEstornosAteData(client, ids, ate))
+  return mapaDeEstornos(await lerEstornosAteData(client, ids, ate, empresa))
 }
 
 // ===========================================================================
@@ -543,12 +573,16 @@ export async function buscarEstornosAteData(
 // Keyset pelo `id` (F60 · PLAN §2.1, #42): a ordem já era a PK. O cursor aqui é INTEIRO
 // (`itens.id` é serial), e é por isso que o segundo argumento de tipo diz `number` — a guarda
 // da chave compara número com número; como texto, "10" viria antes de "9" e lançaria.
-async function lerMinimosDoCatalogo(client: DbClient) {
+async function lerMinimosDoCatalogo(client: DbClient, empresa: string) {
   return paginarTodos<{ id: number; estoque_minimo: number }, number>(
     'Falha ao ler o mínimo do catálogo de itens',
     {
       porChave: (depoisDe, tamanho) => {
-        const q = client.from('itens').select('id, estoque_minimo').order('id', { ascending: true }).limit(tamanho)
+        // F70: o catálogo é da empresa — com duas empresas alcançáveis a RLS mostra os itens das duas (a montagem só cruza por id
+        // com linhas já recortadas, mas a leitura não depende disso)
+        const q = daEmpresa(client.from('itens').select('id, estoque_minimo'), empresa)
+          .order('id', { ascending: true })
+          .limit(tamanho)
         return depoisDe === null ? q : q.gt('id', depoisDe)
       },
       chaveDe: (r) => r.id,
@@ -615,15 +649,15 @@ export async function lerSaldoItensEmNiveis(client: DbClient, filiais: readonly 
 
 // As outras duas `rel_*` de itens também LANÇAM: um `data` nulo silencioso faria o relatório afirmar "nenhum lançamento
 // no grupo" (frescor) e apagar a última observação de cada item — e a geração de snapshot congelaria a afirmação.
-async function lerMovItens(client: DbClient, filialId: number | null, periodo: Periodo) {
-  const p_filiais = await recorteDeFiliais(client, filialId)
+async function lerMovItens(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
+  const p_filiais = await recorteDeFiliais(client, filialId, empresa)
   const movs = await chamarRpc(client, 'rel_mov_itens_filiais', { p_filiais, p_de: periodo.de, p_ate: periodo.ate })
   if (movs.error) throw new Error(`Falha na movimentação de itens: ${movs.error.message}`)
   return linhasDe(movs.data, LEITURA_REL_MOV_ITENS.forma, LEITURA_REL_MOV_ITENS.rotulo)
 }
 
-async function lerFrescorItens(client: DbClient, filialId: number | null, ate: string) {
-  const p_filiais = await recorteDeFiliais(client, filialId)
+async function lerFrescorItens(client: DbClient, filialId: number | null, ate: string, empresa: string) {
+  const p_filiais = await recorteDeFiliais(client, filialId, empresa)
   const frescor = await chamarRpc(client, 'rel_frescor_itens_filiais', { p_filiais, p_ate: ate })
   if (frescor.error)
     throw new Error(`Falha no frescor dos itens: ${frescor.error.message}`)
@@ -635,13 +669,11 @@ async function lerFrescorItens(client: DbClient, filialId: number | null, ate: s
 //
 // OFFSET, não keyset (F60 · PLAN §2.1, #43): ordem composta `created_at desc, id desc` sem
 // cursor simples — "a última observação" é a primeira linha de cada item.
-async function lerObservacoesItens(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerObservacoesItens(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   return paginarTodos<{ item_id: number; observacao: string | null }>(
     'Falha nas observações dos itens',
     (from, to) => {
-      let q = client
-        .from('lancamentos_item')
-        .select('item_id, observacao, data, created_at')
+      let q = daEmpresa(client.from('lancamentos_item').select('item_id, observacao, data, created_at'), empresa)
         .not('observacao', 'is', null)
         // F23: a correção de saldo do dev tem `observacao` NÃO-NULA por construção (é ali que
         // mora a justificativa obrigatória), então esta leitura — que existe justamente para
@@ -665,14 +697,12 @@ async function lerObservacoesItens(client: DbClient, filialId: number | null, pe
 //
 // Keyset pelo `id` (F60 · PLAN §2.1, #44): a ordem já era a PK — e o "primeiro estorno visto"
 // do `Map` continua sendo o mesmo. O `id` entra no `select` só como cursor.
-async function lerLancEstornadosAteData(client: DbClient, ate: string) {
+async function lerLancEstornadosAteData(client: DbClient, ate: string, empresa: string) {
   return paginarTodos<{ id: string; estorna_id: string | null; data: string }>(
     'Falha ao ler estornos de itens',
     {
       porChave: (depoisDe, tamanho) => {
-        const q = client
-          .from('lancamentos_item')
-          .select('id, estorna_id, data')
+        const q = daEmpresa(client.from('lancamentos_item').select('id, estorna_id, data'), empresa)
           .not('estorna_id', 'is', null)
           .lte('data', ate)
           .order('id', { ascending: true })
@@ -690,13 +720,11 @@ async function lerLancEstornadosAteData(client: DbClient, ate: string) {
 //
 // OFFSET, não keyset (F60 · PLAN §2.1, #45): ordem composta tripla `data desc, created_at
 // desc, id desc` — é a ordem VISÍVEL da tabela, sem cursor simples.
-async function lerLancamentosDoPeriodo(client: DbClient, filialId: number | null, periodo: Periodo) {
+async function lerLancamentosDoPeriodo(client: DbClient, filialId: number | null, periodo: Periodo, empresa: string) {
   const brutas = await paginarTodos(
     'Falha ao listar movimentações de itens',
     (from, to) => {
-      let q = client
-        .from('lancamentos_item')
-        .select(LEITURA_MOV_ITENS_DO_PERIODO.select)
+      let q = daEmpresa(client.from('lancamentos_item').select(LEITURA_MOV_ITENS_DO_PERIODO.select), empresa)
         .gte('data', periodo.de)
         .lte('data', periodo.ate)
         // F6C: exclui os lançamentos de saldo inicial da carga (não são do período).
@@ -734,37 +762,40 @@ async function lerLancamentosDoPeriodo(client: DbClient, filialId: number | null
 // ===========================================================================
 
 /**
- * A fonte do operador: as leituras acima, pelo client de SESSÃO (`acesso.client`), com a empresa da operação para
- * resolver o slug da filial (F67C — a da operação até a F70).
+ * A fonte do operador: as leituras acima, pelo client de SESSÃO (`acesso.client`), da EMPRESA recebida — a que resolve o slug
+ * da filial, recorta cada tabela lida (`daEmpresa`) e dá a lista de filiais do Consolidado. F70: no render é a ESCOLHIDA da
+ * sessão (`await empresaDaSessao()`), na Server Action a da guarda (`aut.empresaId`) — a fonte nunca relê a sessão.
  */
 export function fonteDoOperador(client: DbClient, empresa: string): FonteRelatorio {
   return {
     resolverFilial: (slug) => resolverFilialPorSlug(client, slug, empresa),
-    listarFiliais: () => listarFiliais(client),
-    estadoAtual: (filialId) => lerEstadoAtual(client, filialId),
-    estadoAsOf: (filialId, data) => lerEstadoAsOf(client, filialId, data),
-    dadosAtivos: (ids) => lerDadosAtivos(client, ids),
-    chamadosAteData: (ids, ate) => lerChamadosAteData(client, ids, ate),
+    listarFiliais: () => listarFiliaisDaEmpresa(client, empresa),
+    estadoAtual: (filialId) => lerEstadoAtual(client, filialId, empresa),
+    estadoAsOf: (filialId, data) => lerEstadoAsOf(client, filialId, data, empresa),
+    dadosAtivos: (ids) => lerDadosAtivos(client, ids, empresa),
+    chamadosAteData: (ids, ate) => lerChamadosAteData(client, ids, ate, empresa),
     desfechosManutencao: (tipo, filialId, periodo) =>
       tipo === 'retorno_manutencao'
-        ? lerRetornosManutencao(client, filialId, periodo)
-        : lerDevolucoesFornecedor(client, filialId, periodo),
-    enviosManutencao: (ids, ate) => lerEnviosManutencao(client, ids, ate),
-    anotacoesManutencao: (ids, ate) => lerAnotacoesManutencao(client, ids, ate),
-    serieMensal: (filialId, periodo) => lerSerieMensal(client, filialId, periodo),
-    serieCurta: (filialId, periodo) => lerSerieCurta(client, filialId, periodo),
-    porMotivo: (filialId, periodo) => lerPorMotivo(client, filialId, periodo),
-    resumo: (filialId, periodo) => lerResumo(client, filialId, periodo),
-    tabelaDoPeriodo: (familia, filialId, periodo, limite) => lerTabelaDoPeriodo(client, familia, filialId, periodo, limite),
-    contarTabelaDoPeriodo: (familia, filialId, periodo) => contarTabelaDoPeriodo(client, familia, filialId, periodo),
-    estornosAteData: (ids, ate) => lerEstornosAteData(client, ids, ate),
-    minimosDoCatalogo: () => lerMinimosDoCatalogo(client),
-    saldoItensEmNiveis: async (filialId, ate) => lerSaldoItensEmNiveis(client, await recorteDeFiliais(client, filialId), ate),
-    movItens: (filialId, periodo) => lerMovItens(client, filialId, periodo),
-    frescorItens: (filialId, ate) => lerFrescorItens(client, filialId, ate),
-    observacoesItens: (filialId, periodo) => lerObservacoesItens(client, filialId, periodo),
-    lancEstornadosAteData: (ate) => lerLancEstornadosAteData(client, ate),
-    lancamentosDoPeriodo: (filialId, periodo) => lerLancamentosDoPeriodo(client, filialId, periodo),
+        ? lerRetornosManutencao(client, filialId, periodo, empresa)
+        : lerDevolucoesFornecedor(client, filialId, periodo, empresa),
+    enviosManutencao: (ids, ate) => lerEnviosManutencao(client, ids, ate, empresa),
+    anotacoesManutencao: (ids, ate) => lerAnotacoesManutencao(client, ids, ate, empresa),
+    serieMensal: (filialId, periodo) => lerSerieMensal(client, filialId, periodo, empresa),
+    serieCurta: (filialId, periodo) => lerSerieCurta(client, filialId, periodo, empresa),
+    porMotivo: (filialId, periodo) => lerPorMotivo(client, filialId, periodo, empresa),
+    resumo: (filialId, periodo) => lerResumo(client, filialId, periodo, empresa),
+    tabelaDoPeriodo: (familia, filialId, periodo, limite) =>
+      lerTabelaDoPeriodo(client, familia, filialId, periodo, limite, empresa),
+    contarTabelaDoPeriodo: (familia, filialId, periodo) => contarTabelaDoPeriodo(client, familia, filialId, periodo, empresa),
+    estornosAteData: (ids, ate) => lerEstornosAteData(client, ids, ate, empresa),
+    minimosDoCatalogo: () => lerMinimosDoCatalogo(client, empresa),
+    saldoItensEmNiveis: async (filialId, ate) =>
+      lerSaldoItensEmNiveis(client, await recorteDeFiliais(client, filialId, empresa), ate),
+    movItens: (filialId, periodo) => lerMovItens(client, filialId, periodo, empresa),
+    frescorItens: (filialId, ate) => lerFrescorItens(client, filialId, ate, empresa),
+    observacoesItens: (filialId, periodo) => lerObservacoesItens(client, filialId, periodo, empresa),
+    lancEstornadosAteData: (ate) => lerLancEstornadosAteData(client, ate, empresa),
+    lancamentosDoPeriodo: (filialId, periodo) => lerLancamentosDoPeriodo(client, filialId, periodo, empresa),
     pendencias: (unidades) => getPendencias(client, unidades),
   }
 }
@@ -813,15 +844,16 @@ function mapMovRows(rows: readonly RawMovRow[]): MovimentacaoRelatorio[] {
   }))
 }
 
+// F70 (PLAN-F70 §2.6, o painel `/`): o card "últimas movimentações" do Consolidado lê pela EMPRESA (`empresa` = a escolhida do
+// render). Sem a igualdade, a plataforma e a conta compartilhada veriam as últimas movimentações de A+B no painel de A.
 export async function getUltimasMovimentacoes(
   client: DbClient,
   filialId: number | null,
   periodo: Periodo,
   limite: number,
+  empresa: string,
 ): Promise<MovimentacaoRelatorio[]> {
-  let q = client
-    .from('movimentacoes')
-    .select(LEITURA_ULTIMAS_MOVIMENTACOES.select)
+  let q = daEmpresa(client.from('movimentacoes').select(LEITURA_ULTIMAS_MOVIMENTACOES.select), empresa)
     .gte('data', periodo.de)
     .lte('data', periodo.ate)
     // F6A-A1: exclui as compras sintéticas de abertura da carga go-live. .neq

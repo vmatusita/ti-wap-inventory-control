@@ -26,12 +26,15 @@ import { encerrarSessoes } from '@/lib/actions/dev'
 // costuma ser usada.
 export function EncerrarSessoesDialog({
   usuarioId,
+  empresaId,
   nome,
   eVoceMesmo,
   open,
   onOpenChange,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
   nome: string
   /**
    * A própria conta de quem está logado. Não é proibido (a RPC aceita, e é o caminho de quem
@@ -50,7 +53,7 @@ export function EncerrarSessoesDialog({
     if (encerrando) return
     start(async () => {
       try {
-        const res = await encerrarSessoes({ usuarioId })
+        const res = await encerrarSessoes({ usuarioId, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro, { duration: 10000 })
           return

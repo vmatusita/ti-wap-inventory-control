@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/actions/leitores-por-empresa.test.ts (14 tests | 11 failed) 2241ms
+     × slug que só existe na OUTRA empresa: cria na minha, com a minha empresa no INSERT 1391ms
+     × slug repetido nas duas empresas: reativa SÓ o da minha (sem o filtro o maybeSingle erra) 4ms
+     × homônimo só na OUTRA empresa: cria o item na minha, com a minha empresa 429ms
+     × homônimo nas duas: devolve o da minha empresa, sem erro de "mais de uma linha" 1ms
+     × sem filial: a empresa é a da SESSÃO e o homônimo dela é devolvido 1ms
+     × grava SÓ na linha da empresa de quem escreve 184ms
+     × o consolidado lê a versão só da empresa da SESSÃO (ramo filial null) 174ms
+     × sessão em B: o slug do tipo repetido reativa SÓ o da B, e o INSERT novo nasce na B 1ms
+     × sessão em B: o colaborador sem filial nasce na B e o homônimo devolvido é o da B 1ms
+     × sessão em B: o motivo só é gravado na linha da B 1ms
+     × duas abas: o formulário desenhado em A, a sessão já em B — recusa com a frase e NÃO lê nem grava nada 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > criarTipoItem — o slug é único POR EMPRESA > slug que só existe na OUTRA empresa: cria na minha, com a minha empresa no INSERT
+AssertionError: expected { slug: 'cabo_rede', …(3) } to match object { …(2) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "empresa_id": "00000000-0000-4000-a000-00000000000a",
++   "empresa_id": "00000000-0000-4000-a000-000000000001",
+    "slug": "cabo_rede",
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:130:26
+    128|     expect(r).toEqual({ ok: true, id: 99 })
+    129|     const ins = f.escritas.find((e) => e.tabela === 'tipos_item' && e.…
+    130|     expect(ins?.payload).toMatchObject({ empresa_id: EMP_A, slug: 'cab…
+       |                          ^
+    131|   })
+    132|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > criarTipoItem — o slug é único POR EMPRESA > slug repetido nas duas empresas: reativa SÓ o da minha (sem o filtro o maybeSingle erra)
+AssertionError: expected { ok: true, id: 99 } to match object { ok: true, id: 1, reativado: true }
+
+- Expected
++ Received
+
+  {
+-   "id": 1,
++   "id": 99,
+    "ok": true,
+-   "reativado": true,
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:142:15
+    140|     })
+    141|     const r = await criarTipoItem({ slug: 'fone', rotulo: 'Fone', orde…
+    142|     expect(r).toMatchObject({ ok: true, id: 1, reativado: true })
+       |               ^
+    143|     expect(f.consultas.find((c) => c.tabela === 'tipos_item')?.filtros…
+    144|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > criarItemInline — o nome_chave é único POR EMPRESA > homônimo só na OUTRA empresa: cria o item na minha, com a minha empresa
+AssertionError: expected { …(7) } to match object { Object (empresa_id) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "empresa_id": "00000000-0000-4000-a000-00000000000a",
++   "empresa_id": "00000000-0000-4000-a000-000000000001",
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:156:26
+    154|     expect(r).toMatchObject({ ok: true, id: 99 })
+    155|     const ins = f.escritas.find((e) => e.tabela === 'itens' && e.op ==…
+    156|     expect(ins?.payload).toMatchObject({ empresa_id: EMP_A })
+       |                          ^
+    157|   })
+    158|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > criarItemInline — o nome_chave é único POR EMPRESA > homônimo nas duas: devolve o da minha empresa, sem erro de "mais de uma linha"
+AssertionError: expected { ok: true, id: 99 } to deeply equal { ok: true, id: 5 }
+
+- Expected
++ Received
+
+  {
+-   "id": 5,
++   "id": 99,
+    "ok": true,
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:167:100
+    165|       ],
+    166|     })
+    167|     expect(await criarItemInline({ nome: 'Mochila', grupo: 'acessorio'…
+       |                                                                                                    ^
+    168|   })
+    169| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > criarColaboradorInline — o nome_chave é único POR EMPRESA, e a empresa é a da FILIAL > sem filial: a empresa é a da SESSÃO e o homônimo dela é devolvido
+AssertionError: expected { ok: true, id: 99, …(1) } to deeply equal { ok: true, id: 'a-maria', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "id": "a-maria",
++   "id": 99,
+    "nome": "Maria Silva",
+    "ok": true,
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:192:91
+    190|       ],
+    191|     })
+    192|     expect(await criarColaboradorInline({ nome: 'Maria Silva', empresa…
+       |                                                                                           ^
+    193|   })
+    194|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > atualizarMotivo — o código é único POR EMPRESA; o update só alcança a minha > grava SÓ na linha da empresa de quem escreve
+AssertionError: expected { ok: false, …(1) } to deeply equal { ok: true }
+
+- Expected
++ Received
+
+  {
+-   "ok": true,
++   "erro": "Motivo não encontrado.",
++   "ok": false,
+  }
+
+ ❯ src/lib/actions/leitores-por-empresa.test.ts:214:15
+    212|     const f = clienteFalso({ motivos })
+    213|     const r = await atualizarMotivo({ codigo: 'perda', rotulo: 'Perda'…
+    214|     expect(r).toEqual({ ok: true })
+       |               ^
+    215|     const up = f.escritas.find((e) => e.tabela === 'motivos' && e.op =…
+    216|     expect(up?.afetados).toEqual([1])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  |puro| src/lib/actions/leitores-por-empresa.test.ts > consultarVersaoDoPeriodo / lerUltimaVersao — a versão é a da empresa do relatório > o consolidado lê a versão só da empresa da SESSÃO (ramo filial null)
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:

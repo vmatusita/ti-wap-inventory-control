@@ -41,7 +41,7 @@ type ItemEdit = {
 
 // Criar/editar item do catálogo (F3B / OS 3.4 — padrão de admin/motivos). Item
 // com lançamentos nunca é excluído (só desativado) — o histórico referencia.
-export function ItemDialog({ item }: { item?: ItemEdit }) {
+export function ItemDialog({ item, empresaId }: { item?: ItemEdit; /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */ empresaId: string }) {
   const router = useRouter()
   const edicao = !!item
   // ADM-01 (F27) — passo de confirmação DENTRO do mesmo Dialog: "Excluir" mora no
@@ -97,12 +97,14 @@ export function ItemDialog({ item }: { item?: ItemEdit }) {
               ordem: ordemNum,
               ativo,
               estoque_minimo: minimoNum,
+              empresaDoRender: empresaId,
             })
           : await criarItem({
               nome: nome.trim(),
               grupo,
               ordem: ordemNum,
               estoque_minimo: minimoNum,
+              empresaDoRender: empresaId,
             })
         if (!res.ok) {
           toast.error(res.erro)
@@ -126,7 +128,7 @@ export function ItemDialog({ item }: { item?: ItemEdit }) {
       // operador fica sem saber se o item foi ou não excluído. A mensagem diz
       // explicitamente que nada foi excluído para ninguém "conferir" na dúvida.
       try {
-        const res = await excluirItem({ id: item.id })
+        const res = await excluirItem({ id: item.id, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

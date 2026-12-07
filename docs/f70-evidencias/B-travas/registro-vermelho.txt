@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/registro.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/registro.test.ts [ src/lib/empresa/registro.test.ts ]
+Error: Cannot find package '@/lib/empresa/registro' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base/src/lib/empresa/registro.test.ts
+ ❯ src/lib/empresa/registro.test.ts:10:48
+      8| vi.mock('@/lib/observabilidade', () => ({ registrarFalha }))
+      9|
+     10| const { decidirRegistro, empresaDoRegistro } = await import('@/lib/emp…
+       |                                                ^
+     11|
+     12| const A = { id: '00000000-f70a-4000-8000-0000000000a1', slug: 'alfa', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:33:30
+   Duration  332ms (transform 52ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

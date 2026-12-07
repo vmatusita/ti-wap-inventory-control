@@ -35,7 +35,7 @@ import type { TipoItemAdmin } from '@/lib/queries/tipos-item'
 // que já foi gravado — desativa-se. A migration 0114 diz o mesmo: nenhuma policy de
 // DELETE, e `atualizarTipoItem` sequer aceita `slug` como parâmetro.
 
-export function TipoItemDialog({ tipo }: { tipo?: TipoItemAdmin }) {
+export function TipoItemDialog({ tipo, empresaId }: { tipo?: TipoItemAdmin; /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */ empresaId: string }) {
   const edicao = Boolean(tipo)
   const router = useRouter()
   const [rotulo, setRotulo] = useState(tipo?.rotulo ?? '')
@@ -90,11 +90,13 @@ export function TipoItemDialog({ tipo }: { tipo?: TipoItemAdmin }) {
               rotulo: rotulo.trim(),
               ordem: ordemParaEditar,
               ativo,
+              empresaDoRender: empresaId,
             })
           : await criarTipoItem({
               slug: slug.trim(),
               rotulo: rotulo.trim(),
               ordem: ordemParaCriar,
+              empresaDoRender: empresaId,
             })
         if (!res.ok) {
           toast.error(res.erro ?? 'Não foi possível salvar o tipo.')

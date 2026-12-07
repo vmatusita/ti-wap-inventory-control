@@ -2,8 +2,6 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
-import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
 import { exigirEscrita, exigirEscritaEm, exigirPapel } from '@/lib/auth/acesso'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
@@ -340,11 +338,10 @@ export async function registrarMovimentacoes(input: {
   // esses nomes aqui, o mapa não teria a chave e o vínculo nunca resolveria.
   // F67C: o vínculo com a pessoa se resolve na empresa das filiais do lote (todas da MESMA empresa: as FKs compostas
   // recusam o resto); lote sem ativo visível → a da operação.
-  const empresaDoLote =
-    filiaisDoLote.length > 0 ? await empresaDaFilial(supabase, filiaisDoLote[0]) : empresaDaOperacao()
-  if (empresaDoLote === null) {
-    return { ok: false, criadas: 0, resultados: [], erroGeral: 'Filial não encontrada.' }
-  }
+  // F70 (#56, decisão 5): com ativo visível, `exigirEscritaEm` já conferiu que TODAS as filiais são da MESMA empresa (o lote
+  // misto é recusado com `MSG_LOTE_DE_DUAS_EMPRESAS`) e devolve essa empresa em `aut.empresaId`; sem ativo visível, `aut` é o
+  // cargo da sessão e `aut.empresaId` é a escolhida. Um ternário a menos: a guarda é a única leitura da empresa.
+  const empresaDoLote = aut.empresaId
   const vinculos = await resolverColaboradoresPorNome(supabase, [
     ...itens.map((i) => ('colaborador' in i ? i.colaborador : null)),
     ...(ativosData ?? []).map((a) => a.colaborador_atual),
@@ -808,7 +805,8 @@ export async function buscarAtivosParaMovimentacao(
     const aut = await exigirPapel(supabase, 'consulta')
     // Mesma degradacao calada do `catch` abaixo — combobox nao ganha mensagem nova.
     if (!aut.ok) return []
-    return await buscarAtivosParaCombobox(term)
+    // F70 (§2.6): a empresa vem da guarda (a escolhida) — a paleta de A não acha o ativo de B.
+    return await buscarAtivosParaCombobox(term, aut.empresaId)
   } catch (err) {
     // Degrada para lista vazia (o combobox roda com debounce e nao deve derrubar
     // o fluxo por um hiccup transitorio), mas NAO silencia: registra no log do
@@ -878,7 +876,7 @@ export async function resolverPatrimoniosParaLote(
       chavesBusca.add(i.patrimonio)
       if (i.patrimonioComoColado) chavesBusca.add(i.patrimonioComoColado)
     }
-    const ativos = await buscarAtivosPorPatrimonios([...chavesBusca])
+    const ativos = await buscarAtivosPorPatrimonios([...chavesBusca], aut.empresaId)
     for (const a of ativos) {
       if (a.patrimonio === null) continue
       // Chave em MAIUSCULAS dos dois lados: o item ja vem normalizado e assim a
@@ -951,7 +949,7 @@ export async function buscarAtivosRecentesDoOperador(
     // lendo o acervo por request direto ate o token expirar (mesma razao de `exportar.ts`).
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return []
-    return await ultimosAtivosMovimentadosDoOperador(aut.uid, limite ?? 8)
+    return await ultimosAtivosMovimentadosDoOperador(aut.uid, aut.empresaId, limite ?? 8)
   } catch (err) {
     registrarFalha({ escopo: 'movimentacoes.ativos-recentes-operador', erro: err })
     return []
@@ -989,7 +987,8 @@ export async function buscarColaboradoresDoCampo(
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return vazio
-    return await sugestoesDoCampoColaborador(prefixo, empresaDaOperacao())
+    // F70 (#57): a empresa vem da guarda (a escolhida).
+    return await sugestoesDoCampoColaborador(prefixo, aut.empresaId)
   } catch (err) {
     registrarFalha({ escopo: 'movimentacoes.sugestoes-colaborador', erro: err })
     return vazio
@@ -1004,7 +1003,7 @@ export async function buscarSugestoesSetores(prefixo: string): Promise<string[]>
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return []
-    return await sugestoesSetores(prefixo)
+    return await sugestoesSetores(prefixo, aut.empresaId)
   } catch (err) {
     registrarFalha({ escopo: 'movimentacoes.sugestoes-setor', erro: err })
     return []
@@ -1023,7 +1022,7 @@ export async function buscarPossiveisDuplicatasDoDia(
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return []
-    return await possiveisDuplicatasDoDia(pares)
+    return await possiveisDuplicatasDoDia(pares, aut.empresaId)
   } catch (err) {
     registrarFalha({ escopo: 'movimentacoes.duplicatas-do-dia', erro: err })
     return []
@@ -1055,7 +1054,7 @@ export async function buscarResumoDeAtivosPorIds(
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return []
-    return await buscarAtivosResumoPorIds(ids)
+    return await buscarAtivosResumoPorIds(ids, aut.empresaId)
   } catch (err) {
     registrarFalha({ escopo: 'movimentacoes.resumo-lote-restaurar', erro: err })
     return []

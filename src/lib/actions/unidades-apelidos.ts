@@ -9,7 +9,6 @@ import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { apelidoFilialSchema, removerApelidoUnidadeSchema } from '@/lib/validators/admin'
 import { listarVocabularioDeUnidades, type ApelidoDeFilial } from '@/lib/queries/admin'
 import { encontrarDonoDoTermo, mensagemColisaoApelido } from '@/lib/unidades/dono-do-termo'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // Administração › Filiais — incluir/remover apelido de unidade (F56 · Frente E ·
 // Decisão 13 do PLAN-F56). A tela em `filial-dialog.tsx`/`filial-apelidos.tsx`
@@ -52,18 +51,19 @@ export async function incluirApelidoUnidade(input: {
   }
   const { filialId, apelido } = parsed.data
 
+  // F67C/F70 (#64, destino F): o apelido nasce na empresa da FILIAL dele (e a mesma vai à trilha e ao vocabulário da
+  // pré-conferência); filial invisível/inexistente recusa.
+  const empresa = await empresaDaFilial(client, filialId)
+  if (empresa === null) return { ok: false, erro: 'Filial não encontrada.' }
+
   // Pré-conferência amigável (Decisão 2/13 do PLAN-F56) — nomeia a filial dona
   // sem depender de desmontar a mensagem do Postgres (regra de erros.ts).
-  const vocabulario = await listarVocabularioDeUnidades(empresaDaOperacao())
+  const vocabulario = await listarVocabularioDeUnidades(empresa)
   const dono = encontrarDonoDoTermo(apelido, vocabulario.filiais, vocabulario.apelidos)
   const colisao = mensagemColisaoApelido(apelido, filialId, dono)
   if (colisao) return { ok: false, erro: colisao }
 
   const filialNome = vocabulario.filiais.find((f) => f.id === filialId)?.nome ?? String(filialId)
-
-  // F67C: o apelido nasce na empresa da FILIAL dele (e a mesma vai à trilha); filial invisível/inexistente recusa.
-  const empresa = await empresaDaFilial(client, filialId)
-  if (empresa === null) return { ok: false, erro: 'Filial não encontrada.' }
 
   const { error } = await client.from('unidades_apelidos').insert({ filial_id: filialId, apelido, empresa_id: empresa })
   if (error) {

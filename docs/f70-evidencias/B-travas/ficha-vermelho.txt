@@ -1,0 +1,37 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/ficha.test.ts (11 tests | 1 failed) 35ms
+       × os componentes de cliente que recebem a lista de empresas são os três conhecidos (o cabeçalho só repassa; seletor e aviso desenham) — lista que só cresce com revisão 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/ficha.test.ts > F70 · trava 5 — as travas da ficha (nascem verdes) > C. autorização nunca sai de lista recebida por prop > os componentes de cliente que recebem a lista de empresas são os três conhecidos (o cabeçalho só repassa; seletor e aviso desenham) — lista que só cresce com revisão
+AssertionError: expected [] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+- [
+-   "src/components/layout/app-header.tsx",
+-   "src/components/layout/registro-de-outra-empresa.tsx",
+-   "src/components/layout/seletor-empresa.tsx",
+- ]
++ []
+
+ ❯ src/lib/empresa/ficha.test.ts:146:62
+    144|   describe('C. autorização nunca sai de lista recebida por prop', () =…
+    145|     it('os componentes de cliente que recebem a lista de empresas são …
+    146|       expect(COMPONENTES_COM_LISTA.map((f) => f.arq).sort()).toEqual([
+       |                                                              ^
+    147|         'src/components/layout/app-header.tsx',
+    148|         'src/components/layout/registro-de-outra-empresa.tsx',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  15:33:57
+   Duration  1.04s (transform 43ms, setup 0ms, import 769ms, tests 35ms, environment 0ms)
+

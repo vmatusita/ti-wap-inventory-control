@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { registrarFalha } from '@/lib/observabilidade'
 import { kitPayloadSchema, type KitPayload } from '@/lib/validators/kit'
 import { linhasDe } from '@/lib/supabase/linhas'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { FORMA_KIT, LEITURA_KITS_ADMIN, LEITURA_KITS_ATIVOS } from '@/lib/queries/formas/kits'
 
 // Leituras dos KITS DE MOVIMENTAÇÃO (F12 · M12 / F5 §5.9). Rotas só do operador
@@ -68,24 +69,26 @@ export type ListaKitsAdmin = { kits: Kit[]; invalidos: number }
 
 // Kits ATIVOS, para o "Aplicar kit" do passo 2 da nova movimentação (catálogo
 // pequeno e curado — sem paginação, como o de motivos/itens).
-export async function listarKitsAtivos(): Promise<Kit[]> {
+//
+// F70 (§2.6, decisão 10): os dois leitores pedem `empresaId` (a escolhida da sessão) e leem só os kits dela — o catálogo é
+// POR EMPRESA, e a RLS mostra A+B a quem alcança as duas.
+export async function listarKitsAtivos(empresaId: string): Promise<Kit[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('kits_modelos')
-    .select(LEITURA_KITS_ATIVOS.select)
-    .eq('ativo', true)
-    .order('nome', { ascending: true })
+  const { data, error } = await daEmpresa(
+    supabase.from('kits_modelos').select(LEITURA_KITS_ATIVOS.select).eq('ativo', true),
+    empresaId,
+  ).order('nome', { ascending: true })
   if (error) throw new Error(`Falha ao listar kits: ${error.message}`)
   return mapearKits(linhasDe(data, LEITURA_KITS_ATIVOS.forma, LEITURA_KITS_ATIVOS.rotulo))
 }
 
 // Catálogo completo (ativos e inativos) para /admin/kits.
-export async function listarKitsAdmin(): Promise<ListaKitsAdmin> {
+export async function listarKitsAdmin(empresaId: string): Promise<ListaKitsAdmin> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('kits_modelos')
-    .select(LEITURA_KITS_ADMIN.select)
-    .order('nome', { ascending: true })
+  const { data, error } = await daEmpresa(
+    supabase.from('kits_modelos').select(LEITURA_KITS_ADMIN.select),
+    empresaId,
+  ).order('nome', { ascending: true })
   if (error) throw new Error(`Falha ao listar kits: ${error.message}`)
   const rows = linhasDe(data, LEITURA_KITS_ADMIN.forma, LEITURA_KITS_ADMIN.rotulo)
   const kits = mapearKits(rows)

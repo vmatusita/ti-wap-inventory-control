@@ -26,8 +26,8 @@ export function ComEstaPessoa({
 }: {
   saldos: SaldoDoColaborador[]
   /**
-   * Quantos lançamentos do SISTEMA INTEIRO ainda não têm vínculo (agregado no
-   * SQL). Não é recorte desta pessoa — e o texto do rodapé diz a palavra.
+   * Quantos lançamentos DA EMPRESA ainda não têm vínculo (agregado no
+   * SQL; F70: só a escolhida). Não é recorte desta pessoa — e o texto do rodapé diz a palavra.
    */
   semVinculo?: number
   /** Dentro de um diálogo, o bloco perde o cabeçalho e a borda. */
@@ -58,7 +58,7 @@ export function ComEstaPessoa({
   const rodape =
     semVinculo > 0 ? (
       <p className="text-muted-foreground mt-2 text-xs">
-        {/* ⚠ O número é DO SISTEMA INTEIRO (`lancamentosSemVinculo` conta sem
+        {/* ⚠ O número é DA EMPRESA INTEIRA (`lancamentosSemVinculo` conta sem
             recorte de pessoa), e o texto tem de dizer isso: lido dentro de "Com
             esta pessoa" sem essa palavra, ele parecia a dívida oculta DAQUELA
             pessoa — achado da revisão de código de 29/08/2026. */}

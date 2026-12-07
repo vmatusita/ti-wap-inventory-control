@@ -45,8 +45,15 @@ export function DiagnosticoPainel({ diagnostico }: { diagnostico: Diagnostico })
         <Campo rotulo="Commit" valor={d.commit} mono />
         <Campo rotulo="Projeto Supabase" valor={d.refSupabase} mono />
         <Campo rotulo="Última migration do repositório" valor={d.migracaoNoRepo} mono />
-        <Campo rotulo="Versão registrada no banco" valor={d.migracaoNoBanco} mono />
+        <Campo rotulo="Versão registrada no banco (do sistema)" valor={d.migracaoNoBanco} mono />
       </dl>
+
+      {/* F70 (decisão 13): as contagens abaixo são da empresa ESCOLHIDA — o nome vem do contexto da sessão. A versão do
+          banco, a integridade e a tabela de perfis são do SISTEMA inteiro e levam o rótulo ao lado. */}
+      <p className="text-sm">
+        <span className="text-xs text-muted-foreground">Empresa: </span>
+        <span className="font-medium">{d.empresaNome}</span>
+      </p>
 
       {d.mensagemCommit !== 'indisponível' && (
         <p className="text-sm text-muted-foreground">
@@ -77,7 +84,10 @@ export function DiagnosticoPainel({ diagnostico }: { diagnostico: Diagnostico })
           <TableBody>
             {d.contagens.map((c) => (
               <TableRow key={c.tabela}>
-                <TableCell className="font-mono text-xs">{c.tabela}</TableCell>
+                <TableCell className="font-mono text-xs">
+                  {c.tabela}
+                  {c.doSistema && <span className="ml-2 font-sans text-muted-foreground">(do sistema)</span>}
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {/* `null` = a contagem FALHOU (relação inexistente, permissão, timeout).
                       Zero é um número legítimo e não pode ser confundido com falha. */}

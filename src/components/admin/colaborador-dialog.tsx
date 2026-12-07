@@ -46,9 +46,12 @@ const SEM_FILIAL = '__sem_filial__'
 export function ColaboradorDialog({
   colaborador,
   filiais,
+  empresaId,
 }: {
   colaborador?: ColaboradorAdmin
   filiais: readonly Filial[]
+  /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */
+  empresaId: string
 }) {
   const edicao = Boolean(colaborador)
   const router = useRouter()
@@ -90,8 +93,8 @@ export function ColaboradorDialog({
     iniciar(async () => {
       try {
         const res = edicao
-          ? await atualizarColaborador({ id: colaborador!.id, ...campos, ativo })
-          : await criarColaborador(campos)
+          ? await atualizarColaborador({ id: colaborador!.id, ...campos, ativo, empresaDoRender: empresaId })
+          : await criarColaborador({ ...campos, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro ?? 'Não foi possível salvar o colaborador.')
           return

@@ -18,8 +18,10 @@ import { chaveDeStorage } from '@/lib/escopo/chave'
 // preferência gravada se perde. Função, não constante: uma constante de módulo
 // congelaria o valor, e o call-site tem de continuar igual quando a chave do escopo
 // deixar de ser fixa (virada multiempresa). Trava: `lib/escopo/chaves-de-storage.test.ts`.
-export function chaveAtivosRecentes(): string {
-  return chaveDeStorage('ativos:recentes')
+// F70 — o `escopo` (slug da empresa) vem de quem chama (`useEscopoDoNavegador`); o da WAP é
+// `wap`, e a chave segue a de hoje.
+export function chaveAtivosRecentes(escopo: string): string {
+  return chaveDeStorage(escopo, 'ativos:recentes')
 }
 
 export const MAX_ATIVOS_RECENTES = 5
@@ -58,9 +60,9 @@ export function inserirRecente(
   return [novo, ...lista.filter((a) => a.id !== novo.id)].slice(0, MAX_ATIVOS_RECENTES)
 }
 
-export function lerAtivosRecentes(): AtivoRecente[] {
+export function lerAtivosRecentes(escopo: string): AtivoRecente[] {
   try {
-    const bruto = sessionStorage.getItem(chaveAtivosRecentes())
+    const bruto = sessionStorage.getItem(chaveAtivosRecentes(escopo))
     if (!bruto) return []
     const dados: unknown = JSON.parse(bruto)
     if (!Array.isArray(dados)) return []
@@ -72,12 +74,12 @@ export function lerAtivosRecentes(): AtivoRecente[] {
   }
 }
 
-export function lembrarAtivoRecente(ativo: AtivoRecente): void {
+export function lembrarAtivoRecente(escopo: string, ativo: AtivoRecente): void {
   if (!ehAtivoRecente(ativo)) return
   try {
     sessionStorage.setItem(
-      chaveAtivosRecentes(),
-      JSON.stringify(inserirRecente(lerAtivosRecentes(), ativo)),
+      chaveAtivosRecentes(escopo),
+      JSON.stringify(inserirRecente(lerAtivosRecentes(escopo), ativo)),
     )
   } catch {
     // Sem memória de recentes — nada mais deixa de funcionar por causa disso.

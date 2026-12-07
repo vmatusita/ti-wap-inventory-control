@@ -26,7 +26,7 @@ export function ViewerNav({ slug }: { slug: string }) {
   // no servidor e na hidratação, o Consolidado (o mesmo HTML dos dois lados); no navegador, a memória
   const hrefAoVivo = useSyncExternalStore(
     assinarRelatorioVisitado,
-    () => lerHrefAoVivo(slug),
+    () => lerHrefAoVivo(slug, slug),
     () => caminhoDaPorta(slug, ABA_RELATORIO_CONSOLIDADO),
   )
   const itens = [

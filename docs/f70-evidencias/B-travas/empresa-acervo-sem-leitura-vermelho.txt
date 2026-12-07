@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/validators/empresa-acervo-sem-leitura.test.ts (85 tests | 8 failed) 2021ms
+     × nenhuma consulta às oito (`.from` ou descritor de forma) cita empresa_id — fora das duas exceções nominais da F65 9ms
+     × cada exceção nominal é usada EXATAMENTE o número de vezes que declara (sem fantasma, sem cobrir uma a mais — F65/F67C) 4ms
+     × o literal empresa_id aparece EXATAMENTE onde a F62 o pôs, trecho a trecho, e em nenhum outro lugar 649ms
+     × cada arquivo usa o helper EXATAMENTE o número de vezes que a emenda declara, e nenhum outro o usa 646ms
+     × o helper é o ÚNICO trecho que escreve o `.eq('empresa_id'` à mão numa leitura de empresa da sessão 627ms
+     × empresaDoRegistro lê só três tabelas (ativos, movimentacoes, relatorios_gerados) e a coluna da empresa 2ms
+     × urlBackup: o select do log traz empresa_id UMA vez em actions/importar.ts e UMA em queries/import-logs.ts 5ms
+     × os trechos novos da §5 (listarFiliais, filiaisDoConsolidado, recusarFilialInexistente, gerados.ts) pedem a empresa pelo helper, não pela coluna 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/validators/empresa-acervo-sem-leitura.test.ts > ninguém lê empresa_id do acervo antes da F66 — TS (decisão 7) > nenhuma consulta às oito (`.from` ou descritor de forma) cita empresa_id — fora das duas exceções nominais da F65
+AssertionError: expected [ …(8) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/lib/actions/colaboradores.ts:124 (colaboradores)",
++   "src/lib/actions/itens.ts:670 (itens)",
++   "src/lib/actions/relatorios.ts:219 (relatorios_gerados)",
++   "src/lib/actions/tipos-item.ts:69 (tipos_item)",
++   "src/lib/queries/colaboradores.ts:292 (colaboradores)",
++   "src/lib/queries/colaboradores.ts:391 (colaboradores)",
++   "src/lib/queries/colaboradores.ts:446 (colaboradores)",
++   "src/lib/queries/gerados.ts:170 (relatorios_gerados)",
++ ]
+
+ ❯ src/lib/validators/empresa-acervo-sem-leitura.test.ts:318:114
+    316|
+    317|   it('nenhuma consulta às oito (`.from` ou descritor de forma) cita em…
+    318|     expect(leituras.filter((l) => citaEmpresaId(l) && !ehExcecaoTsF65(…
+       |                                                                                                                  ^
+    319|   })
+    320|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |puro| src/lib/validators/empresa-acervo-sem-leitura.test.ts > ninguém lê empresa_id do acervo antes da F66 — TS (decisão 7) > cada exceção nominal é usada EXATAMENTE o número de vezes que declara (sem fantasma, sem cobrir uma a mais — F65/F67C)
+AssertionError: src/lib/actions/importar.ts (import_logs): expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ src/lib/validators/empresa-acervo-sem-leitura.test.ts:324:69
+    322|     for (const e of EXCECOES_TS_F65) {
+    323|       const usos = leituras.filter((l) => citaEmpresaId(l) && l.onde.s…
+    324|       expect(usos.map((l) => l.onde), `${e.arquivo} (${e.tabela})`).to…
+       |                                                                     ^
+    325|       expect(e.motivo.length, `${e.arquivo} sem motivo`).toBeGreaterTh…
+    326|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |puro| src/lib/validators/empresa-acervo-sem-leitura.test.ts > ninguém lê empresa_id do acervo antes da F66 — a catraca do literal em src/** > o literal empresa_id aparece EXATAMENTE onde a F62 o pôs, trecho a trecho, e em nenhum outro lugar
+AssertionError: empresa_id apareceu, sumiu ou mudou de consulta num arquivo de src/** — é leitura nova da coluna? O recorte do acervo é da F66: expected { …(14) } to deeply equal { …(19) }
+
+- Expected
++ Received
+
+@@ -1,29 +1,27 @@
+  {
+    "src/lib/actions/admin.ts": [
+      ".from('motivos') .update({ rotulo, aplica_a, ativo }) .eq('empresa_id",
+    ],
+-   "src/lib/actions/importar.ts": [
+-     ".from('import_logs') .select('id, empresa_id",
++   "src/lib/actions/colaboradores.ts": [
++     ".from('colaboradores') .select('id, nome, ativo') .eq('empresa_id",
+    ],
+-   "src/lib/auth/acesso.ts": [
+-     ".from('membros') .select(LEITURA_MEMBRO_OPERADOR.select) .eq('profile_id', userId) .eq('empresa_id",
++   "src/lib/actions/itens.ts": [
++     ".from('itens') .select('id, nome, ativo') .eq('empresa_id",
+    ],
+-   "src/lib/empresa/igualdade.ts": [
+-     "type ComIgualdade<Q> = { eq(coluna: 'empresa_id",
+-     "export function daEmpresa<Q extends ComIgualdade<Q>>(consulta: Q, empresaId: string): Q { return consulta.eq('empresa_id",
++   "src/lib/actions/relatorios.ts": [
++     ".from('relatorios_gerados') .select(LEITURA_ULTIMA_VERSAO_RELATORIO.select) .eq('empresa_id",
+    ],
+-   "src/lib/empresa/registro.ts": [
+-     ".from(tabela).select('empresa_id",
+-     ".from(tabela).select('empresa_id').eq('id', id).maybeSingle() if (error) { registrarFalha({ escopo: 'empresa.registro', erro: error, ctx: { tabela } }) throw new Error('Falha ao conferir a empresa do registro.') } return data?.empresa_id",
++   "src/lib/actions/tipos-item.ts": [
++     ".from('tipos_item') .select('id, ativo') .eq('empresa_id",
++   ],
++   "src/lib/auth/acesso.ts": [
++     ".from('membros') .select(LEITURA_MEMBRO_OPERADOR.select) .eq('profile_id', userId) .eq('empresa_id",
++     ".from('filiais').select('id').eq('ativo', true).eq('empresa_id",
+    ],
+    "src/lib/escopo/empresa-da-filial.ts": [
+      ".from('filiais').select('id').eq('empresa_id",
+-   ],
+-   "src/lib/escopo/pertencimento.ts": [
+-     "export function escopoDoImportLog(linha: { id: string; empresa_id",
+-     "xport function escopoDoImportLog(linha: { id: string; empresa_id: string }): EscopoDeGestao { return { empresa: linha.empresa_id",
+    ],
+    "src/lib/queries/admin.ts": [
+      ".from('membros').select('profile_id, papel, ativo').eq('empresa_id",
+      ".from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id",
+      ".from('membros') .select('profile_id') .eq('empresa_id",
+@@ -34,37 +32,21 @@
+      ".from('unidades_apelidos').select('id, filial_id, apelido').eq('empresa_id",
+      ".from('filiais').select('id, nome').eq('empresa_id",
+      ".from('unidades_apelidos').select('filial_id, apelido').eq('empresa_id",
+      ".from('motivos') .select(LEITURA_MOTIVOS_ADMIN.select) .eq('empresa_id",
+    ],
+-   "src/lib/queries/ativos.ts": [
+-     "q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id",
+-   ],
+-   "src/lib/queries/conflitos.ts": [
+-     "function daEmpresaSeHouver<Q extends { eq(coluna: 'empresa_id",
+-   ],
+-   "src/lib/queries/dev.ts": [
+-     ".from(tabela).select('*', { count: 'exact', head: true }) const { count, error } = doSistema ? await base : await daEmpresa(base as typeof base & { eq(c: 'empresa_id",
+-   ],
+-   "src/lib/queries/eventos-admin.ts": [
+-     ".from('membros').select('profile_id, empresa_id",
+-     ".from('profiles').select('id, nome').order('nome', { ascending: true }), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() const comEmpresa = new Set<string>() for (const m of membros ?? []) { comEmpresa.add(m.profile_id) if (m.empresa_id",
+-   ],
+-   "src/lib/queries/import-logs.ts": [
+-     ".from('import_logs') .select( 'id, empresa_id",
++   "src/lib/queries/colaboradores.ts": [
++     ".from('colaboradores') .select(LEITURA_COLABORADORES_POR_NOME.select) .eq('empresa_id",
++     ".from('colaboradores') .select(LEITURA_SUGESTAO_CADASTRO.select) .eq('empresa_id",
++     ".from('colaboradores') .select('id, ativo') .eq('empresa_id",
+    ],
+-   "src/lib/queries/itens.ts": [
+-     ".from('lancamentos_item').select(LEITURA_HISTORICO_LANCAMENTOS.select, { count: 'exact', head }) q = recortarPorUnidade(q, 'filial_id', opts.unidades, 'empresa_id",
++   "src/lib/queries/gerados.ts": [
++     ".from('relatorios_gerados') .select('id, empresa_id",
++     ".from('relatorios_gerados') .select('id, empresa_id, periodo_de, periodo_ate, filial_id, versao') .in('periodo_de', datas) if (eVersoes) { registrarFalha({ escopo: 'gerados.versoes-superadas', erro: eVersoes }) } else { for (const v of versoes ?? []) { const empresa = v.empresa_id",
+    ],
+-   "src/lib/queries/movimentacoes.ts": [
+-     ".from('movimentacoes').select(LEITURA_LISTA_MOVIMENTACOES.select, { count: 'exact', head }) if (params.de) q = q.gte('data', params.de) if (params.ate) q = q.lte('data', params.ate) if (params.tipo) q = q.eq('tipo', params.tipo) q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id",
+-   ],
+-   "src/lib/queries/recorte-consulta.ts": [
+-     "export type FamiliaDoTodas = 'empresa_id",
+-     "const daEscolhida = (x: FiltravelPorColuna): Q => (escopo !== null && todas === 'empresa_id",
+-     "iltravelPorColuna): Q => (escopo !== null && todas === 'empresa_id' ? daEmpresa(x as unknown as { eq(coluna: 'empresa_id",
+-     "switch (vista.modo) { case 'todas': if (escopo === null) return consulta switch (todas) { case 'empresa_id",
++   "src/lib/queries/relatorios/fonte-operador.ts": [
++     ".from('filiais') .select('id, nome, slug') .eq('empresa_id",
+    ],
+    "src/lib/queries/vocabulario-import.ts": [
+      ".from('filiais').select('id, nome, ativo').eq('empresa_id",
+      ".from('unidades_apelidos') .select('filial_id, apelido') .eq('empresa_id",
+      ".from('import_termos_categoria') .select(LEITURA_VOCAB_CATEGORIAS.select) .eq('empresa_id",
+
+ ❯ src/lib/validators/empresa-acervo-sem-leitura.test.ts:561:150
+    559|     }

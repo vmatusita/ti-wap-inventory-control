@@ -59,6 +59,7 @@ export type ItemDevolvido = {
 export function ChecklistFaltantes({
   tipos,
   itensCatalogo,
+  empresaId,
   faltantes,
   devolvidos,
   onChange,
@@ -69,6 +70,8 @@ export function ChecklistFaltantes({
   tipos: TipoItem[]
   /** O catálogo de itens, para a ponte tipo→item. */
   itensCatalogo: ItemDoCatalogo[]
+  /** F70 (decisão 5): a empresa ESCOLHIDA com que o servidor desenhou a tela — o item novo nasce nela (a action confere). */
+  empresaId: string
   faltantes: string[]
   devolvidos: ItemDevolvido[]
   onChange: (v: { faltantes: string[]; devolvidos: ItemDevolvido[] }) => void
@@ -148,6 +151,7 @@ export function ChecklistFaltantes({
         nome: tipo.rotulo,
         grupo: 'acessorio',
         tipo_id: tipo.id,
+        empresaDoRender: empresaId,
       })
       if (!res.ok || !res.id) {
         toast.error(res.erro ?? 'Não foi possível cadastrar o item.')

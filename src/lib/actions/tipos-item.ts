@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirAdmin } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { casa, casaConstraint, FRASES_DO_MOTOR } from '@/lib/supabase/erros-do-banco'
 import {
@@ -49,10 +49,14 @@ export async function criarTipoItem(input: {
   slug: string
   rotulo: string
   ordem?: number
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário (campo oculto). */
+  empresaDoRender: string
 }): Promise<CriarTipoResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = tipoItemSchema.safeParse(input)
   if (!parsed.success) {
@@ -63,12 +67,12 @@ export async function criarTipoItem(input: {
   // documentou em `criarItemInline` — o admin não vê o tipo na lista de ativos,
   // tenta criar, e levaria "já existe" para algo que a tela diz não existir.
   // F67C (leitor (a), PLAN-F67C §3): o `slug` é único POR EMPRESA desde a F65 — o homônimo é o da empresa de quem cria (a
-  // da operação; destino F70: a da sessão), e o INSERT nasce nela.
-  const empresa = empresaDaOperacao()
-  const { data: existente, error: erroBusca } = await supabase
-    .from('tipos_item')
-    .select('id, ativo')
-    .eq('empresa_id', empresa)
+  // da operação; F70: a da sessão, `aut.empresaId`), e o INSERT nasce nela.
+  const empresa = aut.empresaId
+  const { data: existente, error: erroBusca } = await daEmpresa(
+    supabase.from('tipos_item').select('id, ativo'),
+    empresa,
+  )
     .eq('slug', parsed.data.slug)
     .maybeSingle()
   if (erroBusca) {
@@ -95,9 +99,8 @@ export async function criarTipoItem(input: {
   // casos chegarem distinguíveis até aqui.
   let ordem = parsed.data.ordem
   if (ordem == null) {
-    const { data: maior } = await supabase
-      .from('tipos_item')
-      .select('ordem')
+    // F70: a maior ordem é a da EMPRESA (o catálogo de tipos é por empresa).
+    const { data: maior } = await daEmpresa(supabase.from('tipos_item').select('ordem'), empresa)
       .order('ordem', { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -125,10 +128,14 @@ export async function atualizarTipoItem(input: {
   rotulo: string
   ordem: number
   ativo: boolean
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = atualizarTipoItemSchema.safeParse(input)
   if (!parsed.success) {
@@ -147,10 +154,14 @@ export async function atualizarTipoItem(input: {
 export async function definirTipoDoItem(input: {
   item_id: number
   tipo_id: number | null
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou a tabela. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = tipoDoItemSchema.safeParse(input)
   if (!parsed.success) {

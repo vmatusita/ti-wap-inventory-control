@@ -52,7 +52,9 @@ export async function devolverAoFornecedor(
 
   // Pré-checagem amigável: o ativo existe e está em manutenção? (O trigger é o
   // juiz final — transição inválida faz rollback total.)
-  const ativo = await buscarAtivoResumo(dados.ativo_id)
+  // F70 (§3): o ativo é lido com a igualdade da empresa da sessão (`cargo.empresaId`, a escolhida — a tela da devolução só
+  // abre o ativo dela). A escrita é conferida na empresa da FILIAL do ativo, logo abaixo, por `exigirEscritaEm`.
+  const ativo = await buscarAtivoResumo(dados.ativo_id, cargo.empresaId)
   if (!ativo) return { ok: false, erroGeral: 'Ativo não encontrado.' }
 
   // DUAS filiais podem ser escritas num submit só: a do ativo devolvido (baixa) e a do

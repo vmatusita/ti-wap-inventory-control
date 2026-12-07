@@ -2,6 +2,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Copy, Eye, PackageX, Plus, TriangleAlert } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { ehUuid } from '@/lib/url-params'
+import { conferirRegistrosForaDaEscolhida } from '@/lib/ativos/registro-fora-da-escolhida'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { StatusBadge } from '@/components/ativos/status-badge'
@@ -77,19 +82,29 @@ export const maxDuration = 60
 // inteira com o embed de filial só para preencher um `<title>`. `data` vem
 // `null` tanto para "não achou" quanto para erro de leitura — os dois caem no
 // mesmo fallback, sem lançar (generateMetadata não pode derrubar a página).
+//
+// F70 (§3, decisão 8) — a METADATA SEGUE A REGRA DA ROTA: lê com a MESMA igualdade de empresa (a escolhida) e o MESMO
+// `ehUuid` da consulta de detalhe. Ativo de outra empresa ou id inválido dá o título GENÉRICO — o patrimônio de um registro
+// de outra empresa nunca vai para o `<title>`. Sem empresa na sessão (o layout já redireciona) o título também é o genérico.
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('ativos')
-    .select('patrimonio')
-    .eq('id', id)
-    .maybeSingle()
-  return { title: data?.patrimonio ?? 'Ativo sem patrimônio' }
+  if (!ehUuid(id)) return { title: 'Ativo' }
+  try {
+    const empresa = await empresaDaSessao()
+    const supabase = await createClient()
+    const { data } = await daEmpresa(
+      supabase.from('ativos').select('patrimonio').eq('id', id),
+      empresa,
+    ).maybeSingle()
+    if (!data) return { title: 'Ativo' }
+    return { title: data.patrimonio ?? 'Ativo sem patrimônio' }
+  } catch {
+    return { title: 'Ativo' }
+  }
 }
 
 export default async function AtivoFichaPage({
@@ -99,8 +114,19 @@ export default async function AtivoFichaPage({
 }) {
   const { id } = await params
 
-  const ativo = await buscarAtivoPorId(id)
-  if (!ativo) notFound()
+  // F70 (§3): a ficha é lida com a igualdade da empresa ESCOLHIDA. Vazio → de que empresa é o registro? Outra alcançável: SÓ
+  // o aviso (nenhum campo da ficha); inexistente, id inválido ou inalcançável: 404.
+  const empresa = await empresaDaSessao()
+  const ativo = await buscarAtivoPorId(id, empresa)
+  if (!ativo) {
+    const d = await conferirRegistrosForaDaEscolhida({ tabela: 'ativos', ausentes: [id], inexistente: 'nao-encontrado' })
+    if (d.tipo !== 'aviso') notFound()
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={d.empresas} rota={`/ativos/${encodeURIComponent(id)}`} />
+      </Pagina>
+    )
+  }
 
   // F33 — UMA rodada de leitura, não três. Estas nove leituras dependem só de `id`
   // e de `ativo` (já resolvido acima): nenhuma delas usa o resultado de outra.
@@ -131,7 +157,7 @@ export default async function AtivoFichaPage({
   ] = await Promise.all([
     listarMovimentacoesDoAtivo(id),
     listarAnotacoesDoAtivo(id),
-    listarMotivos(),
+    listarMotivos(empresa),
     listarTermosDoAtivo(id),
     listarPendenciasItemDoAtivo(id),
     getOperador(),
@@ -143,7 +169,7 @@ export default async function AtivoFichaPage({
       ? listarMovimentacoesDoAtivo(ativo.substitui_ativo_id)
       : Promise.resolve([]),
     itensQueForamJunto(id),
-    listarTiposItem().catch((err): TipoItem[] => {
+    listarTiposItem(empresa).catch((err): TipoItem[] => {
       // Degrada, nunca derruba: o mapa serve só ao RÓTULO, e sem ele
       // `rotuloTipoItem` cai no slug cru — o fallback desenhado. Derrubar ativos/[id]
       // inteira por causa de um vocabulário de exibição seria trocar o essencial

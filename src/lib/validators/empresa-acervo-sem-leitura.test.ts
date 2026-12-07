@@ -96,23 +96,17 @@ const EXCECOES_TS = ['src/lib/types/database.ts'] as const
 type ExcecaoTs = { arquivo: string; tabela: string; usos: number; motivo: string }
 const LEITORES_F67C: readonly (readonly [string, string, number, string, string])[] = [
   ['src/lib/actions/admin.ts', 'motivos', 1, 'b', 'atualizarMotivo: o UPDATE por código só alcança a empresa de quem escreve'],
-  ['src/lib/actions/itens.ts', 'itens', 1, 'a', 'criarItemInline: o homônimo por nome_chave é o da empresa de quem cria'],
-  ['src/lib/actions/colaboradores.ts', 'colaboradores', 1, 'a', 'criarColaboradorInline: o homônimo por nome_chave é o da empresa da filial'],
-  ['src/lib/actions/tipos-item.ts', 'tipos_item', 1, 'a', 'criarTipoItem: o homônimo por slug é o da empresa de quem cria'],
-  ['src/lib/actions/relatorios.ts', 'relatorios_gerados', 1, 'd', 'lerUltimaVersao: a versão vigente é a da empresa do relatório'],
-  ['src/lib/queries/colaboradores.ts', 'colaboradores', 3, 'a', 'resolverColaboradoresPorNome, a lista do campo e o já-cadastrado: da empresa pedida'],
+  // F70 (07/12/2026): as cinco entradas de itens/colaboradores/tipos-item (actions), relatorios (lerUltimaVersao) e
+  // queries/colaboradores SAÍRAM — essas leituras passaram a pedir a empresa pelo helper `daEmpresa(` (src/lib/empresa/igualdade.ts),
+  // que não cita a coluna no código do arquivo. Quem as conta agora é a emenda F70 (`DA_EMPRESA_F70`, mais abaixo).
   ['src/lib/queries/vocabulario-import.ts', 'unidades_apelidos', 1, 'c', 'lerVocabularioImport: os apelidos da empresa'],
   ['src/lib/queries/vocabulario-import.ts', 'import_termos_categoria', 1, 'c', 'lerVocabularioImport: o De→Para de categoria da empresa'],
   ['src/lib/queries/vocabulario-import.ts', 'import_termos_estado', 1, 'c', 'lerVocabularioImport: o De→Para de estado da empresa'],
   ['src/lib/queries/vocabulario-import.ts', 'import_prefixos_patrimonio', 1, 'c', 'lerVocabularioImport: os prefixos de patrimônio da empresa'],
 ]
 const EXCECOES_TS_F65: readonly ExcecaoTs[] = [
-  {
-    arquivo: 'src/lib/queries/gerados.ts',
-    tabela: 'relatorios_gerados',
-    usos: 1,
-    motivo: 'F65 (decisão 6): a chave da versão do snapshot é por empresa — identidade da chave, não recorte',
-  },
+  // F70: a exceção F65 de queries/gerados.ts (a chave da versão do snapshot) SAIU — as versões passaram a ler a empresa DO
+  // PRÓPRIO GERADO pelo helper `daEmpresa(` (§2.6), e a coluna deixou de ser lida na lista de versões superadas.
   // F67C (fato 25) — os LEITORES (a)–(d): o recorte é pela empresa de quem ESCREVE, porque a chave natural é única POR
   // EMPRESA desde a F65 (o PLAN-F67C §3 é a tabela-verdade). Exceção NOMINAL, com o número exato de usos.
   ...LEITORES_F67C.map(([arquivo, tabela, usos, letra, quem]) => ({
@@ -121,6 +115,20 @@ const EXCECOES_TS_F65: readonly ExcecaoTs[] = [
     usos,
     motivo: `F67C (fato 25, leitor (${letra})): ${quem} — recorte pela empresa de quem escreve; a chave natural é única POR EMPRESA desde a F65`,
   })),
+  // F70 (07/12/2026, PLAN-F70 §2.4): `urlBackup` recusa o log de OUTRA empresa — o `select` do log traz `empresa_id` para
+  // `escopoDoImportLog` (src/lib/escopo/pertencimento.ts). Leitura de pertencimento, não recorte: 1 uso em cada arquivo.
+  {
+    arquivo: 'src/lib/actions/importar.ts',
+    tabela: 'import_logs',
+    usos: 1,
+    motivo: 'F70 (§2.4): urlBackup lê a empresa do log para recusar o de outra empresa (escopoDoImportLog) — pertencimento, não recorte',
+  },
+  {
+    arquivo: 'src/lib/queries/import-logs.ts',
+    tabela: 'import_logs',
+    usos: 1,
+    motivo: 'F70 (§2.4): a leitura do log do import traz a empresa dele para o pertencimento (escopoDoImportLog) — a empresa NUNCA vai à tela',
+  },
   // F69 (01/12/2026, PLAN-F69 §2) — `queries/admin.ts` passa a receber `empresaId` (1º parâmetro, sem default) e as telas de
   // Administração leem só a empresa de quem opera: o recorte explícito `.eq('empresa_id', empresaId)` onde a RLS já cortava.
   // As de `filiais` (fora das dezenove) só entram na catraca do literal, abaixo. Exceção NOMINAL, com o número exato de usos.
@@ -137,6 +145,25 @@ const EXCECOES_TS_F65: readonly ExcecaoTs[] = [
     motivo: 'F69 (PLAN-F69 §2): listarMotivosAdmin lê os motivos SÓ da empresa de quem opera',
   },
 ]
+
+// =============================================================================
+// EMENDA F70 (07/12/2026 — PLAN-F70 §5, trava 3 da linha "empresa-acervo-sem-leitura")
+// =============================================================================
+// A F70 faz o app PEDIR a empresa em toda leitura do acervo, e o faz por UM helper: `daEmpresa(consulta, empresaId)`
+// (src/lib/empresa/igualdade.ts), o ÚNICO trecho com o literal da coluna nas leituras. Quatro consequências, todas aqui:
+//   1. as exceções F65/F67C que citavam `.eq('empresa_id', …)` à mão nos leitores das actions e de `queries/colaboradores.ts`
+//      e `gerados.ts` SAÍRAM (o código delas não cita mais a coluna);
+//   2. entram duas exceções NOMINAIS de `import_logs` (`urlBackup`: o log de outra empresa é recusado, e o `select` traz
+//      `empresa_id` — 1 uso em actions/importar.ts e 1 em queries/import-logs.ts) e a leitura NOMEADA da empresa de um
+//      registro (`empresaDoRegistro`, 3 tabelas, 1 trecho em src/lib/empresa/registro.ts);
+//   3. o número exato de usos de `daEmpresa(` POR ARQUIVO é travado (`DA_EMPRESA_F70`): uma leitura nova do acervo que
+//      esqueça a empresa aparece como arquivo/contagem que NÃO bate, ou — se for tabela nova — na trava do leitor direto
+//      (src/lib/empresa/leitor-direto.test.ts);
+//   4. `recortarPorUnidade(…, 'empresa_id')` e os tipos `{ eq(coluna: 'empresa_id', …) }` do helper citam o literal como NOME DE
+//      FAMÍLIA / TIPO, não como leitura: ficam em `EMPRESA_ID_NO_APP` com a marca de que não são consulta.
+const REGISTRO_DE_OUTRA_EMPRESA = 'src/lib/empresa/registro.ts'
+const ehLeituraNomeadaDoRegistro = (l: Leitura) => l.onde.startsWith(`${REGISTRO_DE_OUTRA_EMPRESA}:`)
+
 const ehExcecaoTsF65 = (l: Leitura) =>
   EXCECOES_TS_F65.some((e) => l.onde.startsWith(`${e.arquivo}:`) && l.tabela === e.tabela)
 
@@ -300,7 +327,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — TS (decisão 7)', (
   })
 
   it('nenhuma consulta de tabela DINÂMICA (`.from(variavel)`) cita empresa_id', () => {
-    expect(dinamicas.filter(citaEmpresaId).map((l) => `${l.onde} (${l.tabela})`)).toEqual([])
+    // F70: a ÚNICA consulta dinâmica que cita a coluna é a leitura nomeada de `empresaDoRegistro` (3 tabelas, travadas abaixo)
+    expect(dinamicas.filter((l) => citaEmpresaId(l) && !ehLeituraNomeadaDoRegistro(l)).map((l) => `${l.onde} (${l.tabela})`)).toEqual([])
   })
 
   it('a exceção nomeada ainda existe (a lista não guarda fantasma)', () => {
@@ -377,12 +405,10 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
   'src/lib/auth/acesso.ts': {
     trechos: [
       ".from('membros') .select(LEITURA_MEMBRO_OPERADOR.select) .eq('profile_id', userId) .eq('empresa_id",
-      // F69B: o cargo vem de papel_na_empresa (a plataforma não tem membership); as filiais ATIVAS de dev/admin
-      // filtram pela empresa da operação — a plataforma lê toda empresa, então sem o filtro ela receberia todas
-      ".from('filiais').select('id').eq('ativo', true).eq('empresa_id",
     ],
-    motivo:
-      'F62: a membership na empresa da operação (só para o id dos vínculos do operador, desde a F69B); F69B: as filiais ativas de dev/admin, da empresa da operação',
+    // F70: o cargo e a empresa vêm do contexto da sessão, e as filiais ATIVAS de dev/admin, de `unidadesDaEscolhida()` (a
+    // fonte única das unidades, que usa o helper). O trecho das filiais ativas SAIU daqui.
+    motivo: 'F62: a membership na empresa ESCOLHIDA (só para o id dos vínculos do operador, desde a F69B; a empresa da sessão desde a F70)',
   },
   'src/lib/queries/admin.ts': {
     trechos: [
@@ -410,13 +436,6 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     motivo: 'F67B (decisão 13): o filtro do Realtime por empresa — composição do filtro, não leitura da coluna',
   },
   // F65 — as duas exceções nominais (EXCECOES_TS_F65, lá em cima): partem de uma das dezenove, e só elas podem.
-  'src/lib/queries/gerados.ts': {
-    trechos: [
-      ".from('relatorios_gerados') .select('id, empresa_id",
-      ".from('relatorios_gerados') .select('id, empresa_id, periodo_de, periodo_ate, filial_id, versao') .in('periodo_de', datas) if (eVersoes) { registrarFalha({ escopo: 'gerados.versoes-superadas', erro: eVersoes }) } else { for (const v of versoes ?? []) { const empresa = v.empresa_id",
-    ],
-    motivo: 'F65 (decisão 6): a empresa de cada versão, para a chave do snapshot (o índice da 0171)',
-  },
   // F67C (decisão 18): a FRASE do 23502 — o texto que o motor escreve quando a coluna da empresa vem nula; não é consulta.
   'src/lib/supabase/erros-do-banco.ts': {
     trechos: ["colunaEmpresaNula: ['null value in column \"empresa_id"],
@@ -429,34 +448,6 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     trechos: [".from('motivos') .update({ rotulo, aplica_a, ativo }) .eq('empresa_id"],
     motivo: 'F67C (fato 25, leitor (b)): atualizarMotivo — o UPDATE por código só alcança a empresa de quem escreve',
   },
-  'src/lib/actions/colaboradores.ts': {
-    trechos: [".from('colaboradores') .select('id, nome, ativo') .eq('empresa_id"],
-    motivo: 'F67C (fato 25, leitor (a)): criarColaboradorInline — o homônimo por nome_chave é o da empresa da filial',
-  },
-  'src/lib/actions/itens.ts': {
-    trechos: [".from('itens') .select('id, nome, ativo') .eq('empresa_id"],
-    motivo: 'F67C (fato 25, leitor (a)): criarItemInline — o homônimo por nome_chave é o da empresa de quem cria',
-  },
-  'src/lib/actions/relatorios.ts': {
-    trechos: [".from('relatorios_gerados') .select(LEITURA_ULTIMA_VERSAO_RELATORIO.select) .eq('empresa_id"],
-    motivo: 'F67C (fato 25, leitor (d)): lerUltimaVersao — a versão vigente é a da empresa do relatório',
-  },
-  'src/lib/actions/tipos-item.ts': {
-    trechos: [".from('tipos_item') .select('id, ativo') .eq('empresa_id"],
-    motivo: 'F67C (fato 25, leitor (a)): criarTipoItem — o homônimo por slug é o da empresa de quem cria',
-  },
-  'src/lib/queries/colaboradores.ts': {
-    trechos: [
-      ".from('colaboradores') .select(LEITURA_COLABORADORES_POR_NOME.select) .eq('empresa_id",
-      ".from('colaboradores') .select(LEITURA_SUGESTAO_CADASTRO.select) .eq('empresa_id",
-      ".from('colaboradores') .select('id, ativo') .eq('empresa_id",
-    ],
-    motivo: 'F67C (fato 25, leitor (a)): resolverColaboradoresPorNome, a lista do campo e o já-cadastrado — da empresa pedida',
-  },
-  'src/lib/queries/relatorios/fonte-operador.ts': {
-    trechos: [".from('filiais') .select('id, nome, slug') .eq('empresa_id"],
-    motivo: 'F67C (fato 25, leitor (a)): resolverFilialPorSlug — o slug da filial é único POR EMPRESA (filiais fica fora das dezenove)',
-  },
   'src/lib/queries/vocabulario-import.ts': {
     trechos: [
       ".from('filiais').select('id, nome, ativo').eq('empresa_id",
@@ -466,6 +457,80 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
       ".from('import_prefixos_patrimonio') .select('prefixo') .eq('empresa_id",
     ],
     motivo: 'F67C (fato 25, leitor (c)): lerVocabularioImport — o vocabulário do import é o da empresa',
+  },
+  // =====================================================================================================================
+  // F70 (07/12/2026 — PLAN-F70 §5). Quem LÊ a empresa agora: o helper, as duas leituras de pertencimento e os nomes de família.
+  // =====================================================================================================================
+  // O helper da igualdade — o ÚNICO trecho com o literal da coluna nas leituras (decisão 10): o tipo e o `.eq`.
+  'src/lib/empresa/igualdade.ts': {
+    trechos: [
+      "type ComIgualdade<Q> = { eq(coluna: 'empresa_id",
+      "export function daEmpresa<Q extends ComIgualdade<Q>>(consulta: Q, empresaId: string): Q { return consulta.eq('empresa_id",
+    ],
+    motivo: 'F70 (decisão 10): o helper daEmpresa — o único lugar que escreve o literal da coluna numa leitura',
+  },
+  // A leitura NOMEADA da empresa de um registro (§3, decisão 8): 3 tabelas, só a coluna da empresa, nunca vai à tela.
+  'src/lib/empresa/registro.ts': {
+    trechos: [
+      ".from(tabela).select('empresa_id",
+      ".from(tabela).select('empresa_id').eq('id', id).maybeSingle() if (error) { registrarFalha({ escopo: 'empresa.registro', erro: error, ctx: { tabela } }) throw new Error('Falha ao conferir a empresa do registro.') } return data?.empresa_id",
+    ],
+    motivo: 'F70 (§3, decisão 8): empresaDoRegistro — a empresa de UM registro (ativos, movimentacoes, relatorios_gerados) para decidir o aviso',
+  },
+  // O pertencimento do log do import (`urlBackup`): o log de outra empresa é recusado.
+  'src/lib/escopo/pertencimento.ts': {
+    trechos: [
+      "export function escopoDoImportLog(linha: { id: string; empresa_id",
+      "xport function escopoDoImportLog(linha: { id: string; empresa_id: string }): EscopoDeGestao { return { empresa: linha.empresa_id",
+    ],
+    motivo: 'F70 (§2.4): escopoDoImportLog — a empresa do log (da própria linha) é a que o pertencimento confere',
+  },
+  'src/lib/actions/importar.ts': {
+    trechos: [".from('import_logs') .select('id, empresa_id"],
+    motivo: 'F70 (§2.4): urlBackup — o select do log traz a empresa dele para recusar o log de outra empresa (exceção nominal, 1 uso)',
+  },
+  'src/lib/queries/import-logs.ts': {
+    trechos: [".from('import_logs') .select( 'id, empresa_id"],
+    motivo: 'F70 (§2.4): a leitura do log do import traz a empresa dele para o pertencimento (exceção nominal, 1 uso)',
+  },
+  // O NOME DA FAMÍLIA do `todas` (`recortarPorUnidade(…, 'empresa_id')`) e os tipos estruturais: citam o literal como nome, não como leitura.
+  'src/lib/queries/recorte-consulta.ts': {
+    trechos: [
+      "export type FamiliaDoTodas = 'empresa_id",
+      "const daEscolhida = (x: FiltravelPorColuna): Q => (escopo !== null && todas === 'empresa_id",
+      "iltravelPorColuna): Q => (escopo !== null && todas === 'empresa_id' ? daEmpresa(x as unknown as { eq(coluna: 'empresa_id",
+      "switch (vista.modo) { case 'todas': if (escopo === null) return consulta switch (todas) { case 'empresa_id",
+    ],
+    motivo: 'F70 (decisão 6): o nome da família "empresa_id" e o tipo do helper — o recorte traduz o todas; não lê a coluna',
+  },
+  'src/lib/queries/ativos.ts': {
+    trechos: ["q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id"],
+    motivo: 'F70 (decisão 6): o 4º argumento de recortarPorUnidade (a família da fonte) — nome de família, não leitura',
+  },
+  'src/lib/queries/itens.ts': {
+    trechos: [
+      ".from('lancamentos_item').select(LEITURA_HISTORICO_LANCAMENTOS.select, { count: 'exact', head }) q = recortarPorUnidade(q, 'filial_id', opts.unidades, 'empresa_id",
+    ],
+    motivo: 'F70 (decisão 6): o 4º argumento de recortarPorUnidade no histórico de lançamentos — nome de família, não leitura',
+  },
+  'src/lib/queries/movimentacoes.ts': {
+    trechos: [
+      ".from('movimentacoes').select(LEITURA_LISTA_MOVIMENTACOES.select, { count: 'exact', head }) if (params.de) q = q.gte('data', params.de) if (params.ate) q = q.lte('data', params.ate) if (params.tipo) q = q.eq('tipo', params.tipo) q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id",
+    ],
+    motivo: 'F70 (decisão 6): o 4º argumento de recortarPorUnidade na lista de movimentações — nome de família, não leitura',
+  },
+  'src/lib/queries/dev.ts': {
+    trechos: [
+      ".from(tabela).select('*', { count: 'exact', head: true }) const { count, error } = doSistema ? await base : await daEmpresa(base as typeof base & { eq(c: 'empresa_id",
+    ],
+    motivo: 'F70 (§2.4): o diagnóstico conta 7 tabelas pela escolhida (o tipo do cast do helper) — tipo, não leitura da coluna',
+  },
+  'src/lib/queries/eventos-admin.ts': {
+    trechos: [
+      ".from('membros').select('profile_id, empresa_id",
+      ".from('profiles').select('id, nome').order('nome', { ascending: true }), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() const comEmpresa = new Set<string>() for (const m of membros ?? []) { comEmpresa.add(m.profile_id) if (m.empresa_id",
+    ],
+    motivo: 'F70 (§2.4): os autores da auditoria são os membros da escolhida + a plataforma (membros e profiles ficam fora das dezenove)',
   },
   // F67 (13/11/2026) — a identidade do ativo é POR EMPRESA desde a F65 (a nota F66 da ficha): as recusas de cadastro
   // manual e o import procuram o par só nas unidades DA EMPRESA do cadastro. É a leitura de `filiais` (a tabela que
@@ -495,11 +560,30 @@ describe('ninguém lê empresa_id do acervo antes da F66 — a catraca do litera
   it('nenhum trecho liberado parte de uma das oito — fora das exceções nominais da F65, cada uma da SUA tabela', () => {
     // F67B (16/11/2026): a ÚNICA entrada que não é consulta — o filtro do Realtime compõe uma string para o
     // postgres_changes, não lê a coluna. A prova de que continua não sendo consulta é o trecho NÃO ter `.from(`.
-    const SEM_CONSULTA = new Set(['src/lib/relatorios/assinatura-realtime.ts', 'src/lib/supabase/erros-do-banco.ts'])
+    // F70: entram os arquivos que citam a coluna como TIPO ou NOME DE FAMÍLIA (o helper, o recorte, o auxiliar de conflitos, o
+    // pertencimento do log) — nenhum tem `.from(` no trecho.
+    const SEM_CONSULTA = new Set([
+      'src/lib/relatorios/assinatura-realtime.ts',
+      'src/lib/supabase/erros-do-banco.ts',
+      'src/lib/empresa/igualdade.ts',
+      'src/lib/queries/recorte-consulta.ts',
+      'src/lib/queries/ativos.ts',
+      'src/lib/queries/conflitos.ts',
+      'src/lib/escopo/pertencimento.ts',
+    ])
+    // F70: trecho que termina no NOME DA FAMÍLIA do `todas` (4º argumento de recortarPorUnidade) ou no TIPO do cast do helper:
+    // o `.from(` do começo é da consulta vizinha, e o literal é um nome, não uma leitura da coluna.
+    const NOME_OU_TIPO = /(?:recortarPorUnidade\([\s\S]*,\s*'empresa_id|daEmpresa\(base as typeof base & \{ eq\(c: 'empresa_id)$/
     for (const [a, { trechos }] of Object.entries(EMPRESA_ID_NO_APP)) {
       for (const t of trechos) {
         if (SEM_CONSULTA.has(a)) {
           expect(t, `${a}: o trecho virou consulta — sai da exceção sem tabela`).not.toMatch(/\.from\(/)
+          continue
+        }
+        if (NOME_OU_TIPO.test(t)) continue
+        // F70: a leitura nomeada do registro lê a tabela por VARIÁVEL — só as três do tipo `TabelaDeRegistro`
+        if (a === REGISTRO_DE_OUTRA_EMPRESA) {
+          expect(t, `${a}: o trecho do registro não é a leitura nomeada`).toMatch(/^\.from\(tabela\)\.select\('empresa_id/)
           continue
         }
         const tabela = /^\.from\(\s*['"`]([a-z_0-9]+)['"`]/.exec(t)?.[1]
@@ -859,5 +943,105 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
     ['em MAIÚSCULAS', 'SELECT A.EMPRESA_ID FROM PUBLIC.ATIVOS A', true],
   ])('SABOTAGEM I (disco) — %s', (_nome, corpo, acusa) => {
     expect(leEmpresaIdDoAcervo(corpo).length > 0).toBe(acusa)
+  })
+})
+
+// =============================================================================
+// A EMENDA F70 — o helper da igualdade, contado por arquivo (PLAN-F70 §5)
+// =============================================================================
+// `daEmpresa(consulta, empresaId)` (src/lib/empresa/igualdade.ts) é a única forma de pedir a empresa numa leitura. Cada arquivo
+// que o usa tem o NÚMERO exato aqui, com o motivo (a lista da §2.6: as cinco listas paginadas, as exportações, os detalhes
+// da §3, os leitores diretos do acervo e do catálogo, o backup "tudo"). Subiu, desceu ou apareceu um arquivo: reprova e obriga a
+// olhar — uma leitura nova que esqueça a empresa não aparece aqui; ela é pega pela trava do leitor direto
+// (src/lib/empresa/leitor-direto.test.ts), que varre toda tabela com `empresa_id`.
+const DA_EMPRESA_F70: Record<string, { usos: number; motivo: string }> = {
+  'src/app/(app)/ativos/[id]/page.tsx': { usos: 1, motivo: 'a ficha: o título (generateMetadata) lê o patrimônio só na escolhida (§3)' },
+  'src/app/(app)/dev/acoes-export.ts': { usos: 1, motivo: 'o export da auditoria recorta os eventos pela escolhida' },
+  'src/lib/actions/colaboradores.ts': { usos: 2, motivo: 'criarColaboradorInline: o homônimo por nome_chave é o da empresa de quem cria; buscarSaldoDoColaborador: a pessoa é da escolhida antes do saldo (revisão, achado 3)' },
+  'src/lib/actions/itens.ts': { usos: 2, motivo: 'criarItemInline (o homônimo do item) e a maior ordem do grupo, na empresa de quem cria' },
+  'src/lib/actions/relatorios.ts': { usos: 1, motivo: 'lerUltimaVersao: a versão vigente é a da empresa do relatório' },
+  'src/lib/actions/tipos-item.ts': { usos: 2, motivo: 'criarTipoItem: o homônimo do slug e a maior ordem, na empresa de quem cria' },
+  'src/lib/empresa/contexto.ts': { usos: 1, motivo: 'lerUnidadesDaEmpresa: as unidades (ativas e desativadas) da escolhida — a fonte única do recorte' },
+  'src/lib/queries/ativos.ts': { usos: 6, motivo: 'a lista paginada, as buscas, o combobox, o "colar lista", a duplicata e o detalhe — da escolhida (§2.6, §3)' },
+  'src/lib/queries/colaboradores.ts': { usos: 6, motivo: 'os leitores por nome, o campo, o já-cadastrado, o histórico, a lista admin e o saldo — da empresa pedida' },
+  'src/lib/queries/compras.ts': { usos: 6, motivo: 'a duplicação de compra e as sugestões de marca/modelo/fornecedor — da escolhida' },
+  'src/lib/queries/conflitos.ts': { usos: 5, motivo: 'a mesa de conflitos: as cinco leituras do backup em arquivo (acervoDosAtivos), com a empresa da mesa OBRIGATÓRIA (revisão, achado 1)' },
+  'src/lib/queries/dev-destrutivo.ts': { usos: 13, motivo: 'a Zona destrutiva: as buscas, a ficha, a movimentação, os itens e o backup do "tudo" — da escolhida' },
+  'src/lib/queries/dev.ts': { usos: 1, motivo: 'o diagnóstico: 7 contagens pela escolhida (profiles continua do sistema)' },
+  'src/lib/queries/eventos-admin.ts': { usos: 1, motivo: 'a auditoria: os eventos da escolhida' },
+  'src/lib/queries/filiais.ts': { usos: 1, motivo: 'listarFiliais: as ativas da escolhida' },
+  'src/lib/queries/gerados.ts': { usos: 5, motivo: 'a lista, o detalhe, a versão mais nova e os vizinhos — pela empresa do PRÓPRIO gerado onde a §2.6 manda' },
+  'src/lib/queries/import-logs.ts': { usos: 1, motivo: 'a lista de logs do import da escolhida' },
+  'src/lib/queries/itens.ts': { usos: 6, motivo: 'o catálogo, o histórico, o saldo por filial e a conferência — da escolhida (§2.6)' },
+  'src/lib/queries/kits.ts': { usos: 2, motivo: 'listarKitsAtivos e listarKitsAdmin' },
+  'src/lib/actions/pendencias.ts': { usos: 2, motivo: 'a resolução de pendência de item: o catálogo (tipos e itens) da empresa da filial das pendências — o slug só é único dentro dela (revisão, achado 2)' },
+  'src/lib/queries/motivos.ts': { usos: 1, motivo: 'listarMotivos (a movimentação)' },
+  'src/lib/queries/movimentacoes.ts': { usos: 7, motivo: 'a lista paginada, o detalhe, a duplicação, a última movimentação, as sugestões e as duplicatas do dia — da escolhida' },
+  'src/lib/queries/pendencias-detalhe.ts': { usos: 1, motivo: 'o detalhe da pendência de item' },
+  'src/lib/queries/recorte-consulta.ts': { usos: 1, motivo: 'o `todas` da família "empresa_id" vira a igualdade (decisão 6)' },
+  'src/lib/queries/relatorios/fonte-operador.ts': { usos: 16, motivo: 'a fonte do relatório com filialId nulo (o Consolidado): as nove leituras da tabela da §2.6 (estado atual, retornos, devoluções, série curta, período, lançamentos, observações, mínimos, estornados) e o slug da filial — da escolhida' },
+  'src/lib/queries/relatorios/recorte-filiais.ts': { usos: 1, motivo: 'filiaisDoConsolidado: as unidades da escolhida' },
+  'src/lib/queries/tipos-item.ts': { usos: 3, motivo: 'listarTiposItemAtivos, listarTiposItem e listarTiposItemAdmin' },
+}
+
+const FONTES_F70 = arquivosFonte(join(RAIZ, 'src'))
+  .map((a) => relative(RAIZ, a).replaceAll('\\', '/'))
+  .filter((a) => !(EXCECOES_TS as readonly string[]).includes(a))
+const usosDe = (texto: string, re: RegExp) => (semComentarios(texto).replace(/^import[^\n]*\n/gm, '').match(re) ?? []).length
+
+describe('F70 — o helper daEmpresa( contado por arquivo (decisão 10)', () => {
+  it('cada arquivo usa o helper EXATAMENTE o número de vezes que a emenda declara, e nenhum outro o usa', () => {
+    const achado: Record<string, number> = {}
+    for (const a of FONTES_F70) {
+      const n = usosDe(readFileSync(join(RAIZ, a), 'utf8'), /\bdaEmpresa\(/g)
+      if (n > 0) achado[a] = n
+    }
+    const esperado = Object.fromEntries(Object.entries(DA_EMPRESA_F70).map(([a, { usos }]) => [a, usos]))
+    expect(achado, 'daEmpresa( apareceu, sumiu ou mudou de quantidade num arquivo — é leitura nova do acervo? Declare aqui, com o motivo').toEqual(esperado)
+  })
+
+  it('o universo não é vazio e toda entrada tem motivo', () => {
+    expect(Object.keys(DA_EMPRESA_F70).length).toBeGreaterThan(20)
+    for (const [a, { motivo, usos }] of Object.entries(DA_EMPRESA_F70)) {
+      expect(motivo.length, `${a} sem motivo`).toBeGreaterThan(10)
+      expect(usos).toBeGreaterThan(0)
+    }
+  })
+
+  it('o helper é o ÚNICO trecho que escreve o `.eq(\'empresa_id\'` à mão numa leitura de empresa da sessão', () => {
+    // as três ocorrências à mão que sobram (os leitores de gestão da F69 e da F67C) estão na catraca do literal; o helper tem a dele
+    const comEq = FONTES_F70.filter((a) => /\.eq\(\s*['"]empresa_id['"]/.test(semComentarios(readFileSync(join(RAIZ, a), 'utf8'))))
+    expect(comEq.filter((a) => a === 'src/lib/empresa/igualdade.ts')).toEqual(['src/lib/empresa/igualdade.ts'])
+  })
+
+  it('empresaDoRegistro lê só três tabelas (ativos, movimentacoes, relatorios_gerados) e a coluna da empresa', () => {
+    const fonte = readFileSync(join(RAIZ, REGISTRO_DE_OUTRA_EMPRESA), 'utf8')
+    expect(/export type TabelaDeRegistro = ([^\n]+)/.exec(semComentarios(fonte))?.[1].trim()).toBe(
+      "'ativos' | 'movimentacoes' | 'relatorios_gerados'",
+    )
+    expect(usosDe(fonte, /\.from\(/g), 'uma leitura só').toBe(1)
+    expect(semComentarios(fonte)).toMatch(/\.select\('empresa_id'\)/)
+  })
+
+  it('urlBackup: o select do log traz empresa_id UMA vez em actions/importar.ts e UMA em queries/import-logs.ts', () => {
+    for (const a of ['src/lib/actions/importar.ts', 'src/lib/queries/import-logs.ts']) {
+      const dentro = leiturasDoAcervo(readFileSync(join(RAIZ, a), 'utf8'), a, ['import_logs']).leituras.filter(citaEmpresaId)
+      expect(dentro, a).toHaveLength(1)
+    }
+  })
+
+  it('os trechos novos da §5 (listarFiliais, filiaisDoConsolidado, recusarFilialInexistente, gerados.ts) pedem a empresa pelo helper, não pela coluna', () => {
+    for (const a of ['src/lib/queries/filiais.ts', 'src/lib/queries/relatorios/recorte-filiais.ts', 'src/lib/queries/gerados.ts']) {
+      const c = semComentarios(readFileSync(join(RAIZ, a), 'utf8'))
+      expect(c, a).toMatch(/\bdaEmpresa\(/)
+      expect(c, `${a}: escreveu a coluna à mão`).not.toMatch(/\.eq\(\s*['"]empresa_id['"]/)
+    }
+  })
+
+  // SABOTAGEM — um leitor novo que escreve a coluna à mão aparece na catraca do literal; um que esquece a empresa, na trava do
+  // leitor direto. Aqui a prova de que o contador enxerga o uso e ignora o comentário:
+  it('o contador acusa um uso novo e ignora o comentário', () => {
+    expect(usosDe("const q = daEmpresa(c.from('ativos').select('id'), e)", /\bdaEmpresa\(/g)).toBe(1)
+    expect(usosDe("// daEmpresa(x, y)\nconst q = 1", /\bdaEmpresa\(/g)).toBe(0)
   })
 })

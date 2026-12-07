@@ -5,6 +5,9 @@ import { ArrowLeft, ArrowRight, BarChart3, FileText, TriangleAlert } from 'lucid
 import { resolverAcessoRelatorio } from '@/lib/auth/acesso'
 import { redirectAcessoRelatorios } from '@/lib/auth/otp'
 import { buscarRelatorioGerado, vizinhosDoRelatorio } from '@/lib/queries/gerados'
+import { contextoDoApp, empresaDaSessao, SemEmpresaDaSessao } from '@/lib/empresa/contexto'
+import { decidirRegistro, empresaDoRegistro } from '@/lib/empresa/registro'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { formatDate, formatDateTime, ouTraco } from '@/lib/format'
 import { CorpoRelatorio } from '@/components/relatorios/corpo-relatorio'
 import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
@@ -44,8 +47,24 @@ export default async function RelatorioGeradoPage({
       ),
     )
   }
-  const detalhe = await buscarRelatorioGerado(acesso.client, id)
-  if (!detalhe) notFound()
+  // F70 (§3, decisão 8): a consulta de detalhe vai COM a igualdade da empresa escolhida. Vazia → a empresa do registro
+  // (`empresaDoRegistro`, sob a RLS): outra alcançável → o aviso, sem nenhum campo do relatório; senão 404.
+  const empresa = await empresaDaSessao()
+  const detalhe = await buscarRelatorioGerado(acesso.client, id, empresa)
+  if (!detalhe) {
+    const desfecho = await contextoDoApp()
+    if (desfecho.tipo !== 'ok') throw new SemEmpresaDaSessao(desfecho.tipo)
+    const decisao = decidirRegistro(desfecho.contexto, [await empresaDoRegistro(acesso.client, 'relatorios_gerados', id)])
+    if (decisao.tipo === 'outra-empresa') {
+      return (
+        <RegistroDeOutraEmpresa
+          empresas={decisao.empresas.map((e) => ({ id: e.id, nome: e.nome }))}
+          rota={`/relatorios/gerados/${id}`}
+        />
+      )
+    }
+    notFound()
+  }
 
   const s = detalhe.snapshot
 
@@ -60,7 +79,7 @@ export default async function RelatorioGeradoPage({
   // são independentes, e esta rota é a que o visualizador abre para imprimir — foi
   // por TTFB que a F33 mexeu nela. Encadeadas, era um round-trip serial de graça.
   const [tiposItem, vizinhos] = await Promise.all([
-    listarTiposItem(acesso.client).catch((err): TipoItem[] => {
+    listarTiposItem(empresa, acesso.client).catch((err): TipoItem[] => {
       // Degrada, nunca derruba (mesma razão da rota ao vivo): sem o mapa, o item
       // faltante sai com o slug cru, e o snapshot continua abrindo.
       registrarFalha({
@@ -73,6 +92,8 @@ export default async function RelatorioGeradoPage({
     vizinhosDoRelatorio(acesso.client, {
       filialId: detalhe.filialId,
       periodoDe: detalhe.periodo_de,
+      // F70 (§2.6): a empresa do PRÓPRIO relatório — o Consolidado de A não tem o de B como vizinho
+      empresaId: detalhe.empresaId,
     }),
   ])
   // O slug vem do PRÓPRIO snapshot congelado (`meta.filialSlug`, gravado na geração):

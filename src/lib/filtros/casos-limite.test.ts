@@ -27,7 +27,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DbClient } from '@/lib/queries/relatorios/comum'
 import { resolverFilialPorSlug } from '@/lib/queries/relatorios/fonte-operador'
 import { listarRelatoriosGerados } from '@/lib/queries/gerados'
@@ -52,6 +52,26 @@ import {
 import { idNumerico } from '@/lib/url-params'
 import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
 
+// F70 — a pertinência lê as unidades e o contexto da sessão (cookies/banco): aqui são os do catálogo fictício, numa empresa só.
+const CATALOGO_DO_MOCK = vi.hoisted(() => [
+  { id: 1, slug: 'alfa', nome: 'Alfa', ativo: true },
+  { id: 2, slug: 'bravo', nome: 'Bravo', ativo: true },
+  { id: 3, slug: 'charlie', nome: 'Charlie', ativo: true },
+  { id: 4, slug: 'delta', nome: 'Delta', ativo: true },
+  { id: 5, slug: 'extinta', nome: 'Extinta', ativo: false },
+]
+
+)
+vi.mock('@/lib/empresa/contexto', async (importOriginal) => {
+  const empresa = { id: '00000000-0000-4000-a000-0000000000a1', slug: 'alfa', nome: 'Empresa Alfa', papel: 'admin' as const }
+  return {
+    ...(await importOriginal<typeof import('@/lib/empresa/contexto')>()),
+    unidadesDaEscolhida: async () => CATALOGO_DO_MOCK.map(({ id, slug, ativo }) => ({ id, slug, ativo })),
+    contextoDoApp: async () => ({ tipo: 'ok', contexto: { escolhida: empresa, alcancaveis: [empresa] } }),
+  }
+})
+vi.mock('@/lib/escopo/empresa-da-filial', () => ({ empresaDaFilial: async () => null }))
+
 // ---------------------------------------------------------------------------
 // O universo fictício
 // ---------------------------------------------------------------------------
@@ -59,13 +79,7 @@ import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
 type FilialFicticia = { id: number; slug: string; nome: string; ativo: boolean }
 
 // `extinta` é a filial DESATIVADA: existe em `filiais`, não sai em `listarFiliais()`.
-const CATALOGO: readonly FilialFicticia[] = [
-  { id: 1, slug: 'alfa', nome: 'Alfa', ativo: true },
-  { id: 2, slug: 'bravo', nome: 'Bravo', ativo: true },
-  { id: 3, slug: 'charlie', nome: 'Charlie', ativo: true },
-  { id: 4, slug: 'delta', nome: 'Delta', ativo: true },
-  { id: 5, slug: 'extinta', nome: 'Extinta', ativo: false },
-]
+const CATALOGO: readonly FilialFicticia[] = CATALOGO_DO_MOCK
 
 // O que `listarFiliais()` entrega às telas: só as ATIVAS, ordenadas por nome.
 const ATIVAS = CATALOGO.filter((f) => f.ativo)
@@ -133,11 +147,17 @@ const SLUGS_AO_VIVO: Readonly<Record<string, string>> = {
 
 // A sessão como `getOperador()` a monta: o cargo e as filiais de escrita derivadas dos
 // vínculos e das filiais ATIVAS.
-type Sessao = { papel: PapelUsuario; escopoEscrita: readonly number[] }
+type Sessao = { papel: PapelUsuario; escopoEscrita: readonly number[]; empresaId: string }
+
+// F70 — `recorteDe` exige o contexto: a empresa fictícia da sessão e as unidades dela (o catálogo inteiro, ativas e desativadas).
+const EMPRESA = '00000000-0000-4000-a000-0000000000a1'
+const UNIDADES = CATALOGO.map((f) => ({ id: f.id, slug: f.slug }))
+const contexto = { empresaId: EMPRESA, unidades: UNIDADES }
 
 function sessao(papel: PapelUsuario, vinculos: readonly number[]): Sessao {
   return {
     papel,
+    empresaId: EMPRESA,
     escopoEscrita: escopoDeEscrita(
       papel,
       vinculos,
@@ -257,15 +277,15 @@ const ADAPTADOR: Adaptador = {
       s,
       ATIVAS.map((f) => f.id),
     )
-    return descrever(lerUnidades(efetivar(recorteDe(s), selecao)), 'ids')
+    return descrever(lerUnidades(efetivar(recorteDe(contexto), selecao)), 'ids')
   },
   porSlug(param, s) {
     const selecao = selecaoDeUnidadesPorSlug(param, s, ATIVAS)
-    return descrever(lerUnidades(efetivar(recorteDe(s), selecao)), 'slugs')
+    return descrever(lerUnidades(efetivar(recorteDe(contexto), selecao)), 'slugs')
   },
   async gerados(param) {
     const { client, registro } = clienteFalso()
-    await listarRelatoriosGerados(client, efetivar(recorteDe(null), selecaoDeUnidadesSemPadrao(param)))
+    await listarRelatoriosGerados(client, efetivar(recorteDe(contexto), selecaoDeUnidadesSemPadrao(param)))
     return filtroGravado(registro)
   },
   abaPadrao(s) {
@@ -426,6 +446,35 @@ const MUDANCAS_DECLARADAS: readonly MudancaDeclarada[] = [
   },
 ]
 
+// F70 (decisão 12 do PLAN-F70) — o recorte da sessão passou a ser o da EMPRESA: `efetivar` só deixa passar unidade que
+// pertence à empresa escolhida. Um id/slug que não é dela (o que a pertinência da rota já recusa com 404 ou aviso) deixa
+// de recortar "para nada" e vira `nenhuma` na leitura. A matriz é por cargo × vínculo, então a declaração é gerada: as
+// mesmas 5 células em cada uma das 16 linhas — nada além disso muda.
+const MOTIVO_F70 =
+  'F70 (PLAN-F70 §2.4): o recorte da sessão é o da empresa escolhida — unidade fora dela (id ou slug que não existe nela, e o slug do Consolidado numa família sem Consolidado) sai do recorte; a rota já a recusou antes.'
+const MUDANCAS_DA_F70: readonly MudancaDeclarada[] = CARGOS.flatMap((cargo) =>
+  Object.keys(VINCULOS).flatMap((vinculo) => {
+    const linha = `${cargo} · ${vinculo}`
+    const m = (superficie: string, coluna: string, de: string, para: string): MudancaDeclarada => ({
+      superficie,
+      linha,
+      coluna,
+      de,
+      para,
+      motivo: MOTIVO_F70,
+    })
+    return [
+      m('S1', 'inexistente', 'ids:77', 'nenhuma'),
+      m('S1', 'misto', 'ids:2,77', 'ids:2'),
+      m('S2', 'inexistente', 'slugs:fantasma', 'nenhuma'),
+      m('S2', 'misto', 'slugs:bravo,fantasma', 'slugs:bravo'),
+      m('S2', 'geral', 'slugs:geral', 'nenhuma'),
+    ]
+  }),
+)
+
+const TODAS_AS_MUDANCAS: readonly MudancaDeclarada[] = [...MUDANCAS_DECLARADAS, ...MUDANCAS_DA_F70]
+
 // ---------------------------------------------------------------------------
 // A evidência
 // ---------------------------------------------------------------------------
@@ -500,7 +549,7 @@ describe('F57 — a matriz de casos-limite (cargo × vínculos × parâmetro)', 
     for (const c of atual) {
       const de = porChave.get(chave(c))
       if (de === c.valor) continue
-      const declarada = MUDANCAS_DECLARADAS.find(
+      const declarada = TODAS_AS_MUDANCAS.find(
         (m) => chave(m) === chave(c) && m.de === de && m.para === c.valor,
       )
       if (declarada) declaradasVistas.add(chave(declarada))
@@ -510,7 +559,7 @@ describe('F57 — a matriz de casos-limite (cargo × vínculos × parâmetro)', 
     // Uma regressão silenciosa é exatamente uma célula que muda sem declaração.
     expect(naoDeclaradas).toEqual([])
     // E uma declaração que não aconteceu é uma afirmação falsa sobre o que a fase fez.
-    expect(MUDANCAS_DECLARADAS.map(chave).filter((k) => !declaradasVistas.has(k))).toEqual([])
+    expect(TODAS_AS_MUDANCAS.map(chave).filter((k) => !declaradasVistas.has(k))).toEqual([])
   })
 })
 

@@ -35,6 +35,7 @@ export function ItemCombobox({
   onItemCriado,
   desabilitado,
   podeCriarItem = false,
+  empresaId,
   descricaoAcessivel,
   saldos = {},
 }: {
@@ -49,6 +50,12 @@ export function ItemCombobox({
    * “x”", clicaria e levaria uma recusa — pior que não ver a opção.
    */
   podeCriarItem?: boolean
+  /**
+   * F70 (decisão 5) — a empresa com que o Server Component desenhou a tela, que viaja com o pedido de "criar item"
+   * (`empresaDoRender`): se a empresa da sessão mudou em outra aba, a action recusa em vez de criar o item na empresa errada.
+   * Sem ela não há como criar: a opção "Criar" não aparece.
+   */
+  empresaId?: string
   /** Ex.: "Item 2 do lançamento" — o rótulo visível é único para o bloco todo. */
   descricaoAcessivel: string
   /**
@@ -75,7 +82,7 @@ export function ItemCombobox({
   // espaço a mais não casava com "Mochila": o botão "Criar" aparecia, o operador
   // clicava e levava um erro de duplicidade no meio do fluxo. Agora ele nem aparece.
   const jaExiste = itens.some((i) => chaveItem(i.nome) === chaveItem(buscaLimpa))
-  const podeCriar = podeCriarItem && buscaLimpa.length >= 2 && !jaExiste
+  const podeCriar = podeCriarItem && empresaId !== undefined && buscaLimpa.length >= 2 && !jaExiste
 
   function fechar(proximo: boolean) {
     setAberto(proximo)
@@ -103,7 +110,7 @@ export function ItemCombobox({
       // toast nenhum. O erro de negócio (`!res.ok || !res.id`) segue tratado logo
       // abaixo.
       try {
-        const res = await criarItemInline({ nome, grupo: grupoNovo })
+        const res = await criarItemInline({ nome, grupo: grupoNovo, empresaDoRender: empresaId ?? '' })
         if (!res.ok || !res.id) {
           toast.error(res.erro ?? 'Não foi possível criar o item.')
           return

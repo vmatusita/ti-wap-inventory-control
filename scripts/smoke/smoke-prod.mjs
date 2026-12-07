@@ -1343,6 +1343,11 @@ for (const [slug, titulo] of PAGINAS_AJUDA) {
 
 // Marcadores de "a página renderizou, mas quebrada". O Next serve a página de
 // erro com 200 em alguns caminhos de streaming — por isso não basta o status.
+// F70 — o seletor de empresa só existe com 2 ou mais empresas alcançáveis. A conta do smoke alcança UMA (a WAP): o marcador
+// do componente (`data-seletor-empresa`, seletor-empresa.tsx) no HTML de qualquer rota logada é a mudança visível que a fase
+// promete NÃO ter para quem tem uma empresa só.
+const MARCADOR_SELETOR_EMPRESA = 'data-seletor-empresa'
+
 const MARCADORES_ERRO = [
   'is not defined',
   'Application error',
@@ -1441,6 +1446,9 @@ async function parteC(sessao) {
           // com cargo. Só existe neste ramo — para este campo um redirect é falha, e por
           // isso ele não aparece no ramo 3xx acima.
           detalhe = `HTTP 200 mas a página trouxe "${entrada.marcadorAusente}" — renderizou a variante errada`
+        } else if (corpo.includes(MARCADOR_SELETOR_EMPRESA)) {
+          // F70: com uma empresa só, nada muda — nem o seletor aparece.
+          detalhe = `HTTP 200 COM o seletor de empresa (${MARCADOR_SELETOR_EMPRESA}) — a conta do smoke alcança UMA empresa`
         } else {
           status = OK
           detalhe = `HTTP 200 (${corpo.length} bytes)`

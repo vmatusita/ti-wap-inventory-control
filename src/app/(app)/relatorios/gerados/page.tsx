@@ -7,8 +7,10 @@ import { redirectAcessoRelatorios } from '@/lib/auth/otp'
 import { listarFiliais } from '@/lib/queries/filiais'
 import { listarRelatoriosGerados } from '@/lib/queries/gerados'
 import { selecaoDeUnidadesSemPadrao } from '@/lib/filtros/filial'
-import { efetivar, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar } from '@/lib/auth/recorte-leitura'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { paginaNumerica, selecaoFilialSlugs } from '@/lib/url-params'
 import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
 import { rotaRelatorioPadrao } from '@/lib/relatorios/rota-padrao'
@@ -60,22 +62,25 @@ export default async function RelatoriosGeradosPage({
 
   const sp = await searchParams
   // F57 — slug de filial que não existe responde 404; o do Consolidado passa (é o valor especial
-  // deste filtro, não uma linha de `filiais`). Pelo client RESOLVIDO: esta rota também é do
-  // visualizador por senha, que com o client de sessão veria `filiais` vazia.
-  await recusarFilialInexistente(
+  // deste filtro, não uma linha de `filiais`). F70 (§3 caso (c)): o slug de OUTRA empresa alcançável abre o aviso (sem lista),
+  // e o de empresa não alcançável responde 404.
+  const avisoDeEmpresa = await recusarFilialInexistente(
     acesso.client,
     typeof sp.filial === 'string' ? sp.filial : undefined,
     'slug',
     { aceitaConsolidado: true },
   )
+  if (avisoDeEmpresa) {
+    return <RegistroDeOutraEmpresa empresas={avisoDeEmpresa.empresas} rota={rotaComBusca('/relatorios/gerados', sp)} />
+  }
   // F25 — multi-seleção, mas SEM padrão por cargo (decisão §4.7): o arquivo é
   // global e boa parte dele é de relatório CONSOLIDADO, que não pertence a filial
   // nenhuma; recortar por padrão esconderia justamente esses do operador. Esta é
   // também a única tela cujo filtro aceita o valor especial 'geral'.
-  // F57 — o que a QUERY recebe: a seleção sem padrão ∩ o recorte de quem pede (o visualizador
-  // por senha não tem cargo: `null`). O Consolidado é o terceiro valor da vista.
+  // F57 — o que a QUERY recebe: a seleção sem padrão ∩ o recorte de quem pede. O Consolidado é o terceiro valor da vista.
+  // F70: o recorte é o da EMPRESA ESCOLHIDA (o Consolidado dela é a linha sem filial da empresa, pela igualdade).
   const unidades = efetivar(
-    recorteDe(acesso.operador),
+    await recorteDaSessao(),
     selecaoDeUnidadesSemPadrao(typeof sp.filial === 'string' ? sp.filial : undefined),
   )
   // Os slugs MARCADOS no seletor, na ORDEM da URL e com o do Consolidado onde ele veio — é o que

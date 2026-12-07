@@ -1,7 +1,7 @@
 import 'server-only'
 import { registrarFalha } from '@/lib/observabilidade'
 import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
-import { lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { lerUnidades, paraIds, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
 import {
   ILIKE_ITENS_FALTANTES,
@@ -25,11 +25,17 @@ import type { DbClient } from './comum'
 // F25 — a filial virou LISTA de slugs. F57 — e a lista virou `UnidadesEfetivas`: o "sem
 // recorte" do relatório consolidado e do /pendencias sem filtro é o modo `todas`, com nome,
 // e não mais uma lista vazia — que é o valor que uma interseção vazia também produziria.
+//
+// F70 (PLAN-F70 §2.4, decisão 11) — a fila filtra pela família ID: `v_fila_pendencias` ganhou `filial_id` (0234) porque o slug é
+// único só DENTRO da empresa, e `.in('filial', slugs)` somaria a filial homônima de outra empresa. `paraIds` converte o slug
+// pelas unidades da escolhida; `todas` vira `.in('filial_id', ids de TODAS as unidades da escolhida)` (família 'unidades': a
+// view não tem `empresa_id`, e a 7c de empresa_no_acervo.sql proíbe a coluna nelas).
 function queryBase(client: DbClient, unidades: UnidadesEfetivas<'slug'>) {
   return recortarPorUnidade(
     client.from('v_fila_pendencias').select('*', { count: 'exact', head: true }),
-    'filial',
-    unidades,
+    'filial_id',
+    paraIds(unidades),
+    'unidades',
   )
 }
 

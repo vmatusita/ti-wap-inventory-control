@@ -343,7 +343,13 @@ export async function prepararTermo(input: {
   // O client é o `supabase` desta action — `listarTiposItem` aceita client resolvido
   // desde esta fase, e criar um segundo era relê a sessão à toa.
   const [tiposParaObservacao, perfilDoTecnico, voltaram] = await Promise.all([
-    listarTiposItem(supabase).catch((err) => {
+    // F70 — o catálogo é o da EMPRESA DO LOTE (destino F: a empresa da filial do 1º ativo), não o da escolhida: o termo
+    // de uma movimentação de outra empresa, aberto de uma aba antiga, sai com os rótulos dela. Sem filial → sem mapa (o
+    // slug cru, o mesmo fallback do erro).
+    (async () => {
+      const empresaDoLote = ativos[0] ? await empresaDaFilial(supabase, ativos[0].filial_id) : null
+      return empresaDoLote ? listarTiposItem(empresaDoLote, supabase) : []
+    })().catch((err) => {
       registrarFalha({ escopo: 'termos.preparar-tipos-item', erro: err, operador: uid })
       return []
     }),

@@ -1,6 +1,7 @@
 import { Copy, Layers } from 'lucide-react'
 import { listarKitsAdmin } from '@/lib/queries/kits'
 import { listarMotivos } from '@/lib/queries/motivos'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 import { rotuloCategoria, rotuloTipo } from '@/lib/dominio'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -36,9 +37,11 @@ export const maxDuration = 60
 // operador (o layout de /admin já exige sessão de operador; o visualizador por
 // senha só alcança /relatorios/**).
 export default async function AdminKitsPage() {
+  // F70: kits e motivos são os da empresa ESCOLHIDA; a mesma empresa desce aos formulários (`empresaDoRender`, decisão 5).
+  const empresaId = await empresaDaSessao()
   const [{ kits, invalidos }, motivos] = await Promise.all([
-    listarKitsAdmin(),
-    listarMotivos(),
+    listarKitsAdmin(empresaId),
+    listarMotivos(empresaId),
   ])
 
   // `listarMotivos` traz só os ATIVOS: um kit salvo com motivo desativado depois
@@ -57,7 +60,7 @@ export default async function AdminKitsPage() {
           </p>
           <LinkAjuda pagina="kits-de-movimentacao" rotulo="Ajuda sobre os kits de movimentação" />
         </div>
-        <KitDialog motivos={motivos} />
+        <KitDialog motivos={motivos} empresaId={empresaId} />
       </div>
 
       {/* Kit cujo `payload` jsonb não passa no contrato é descartado na leitura
@@ -140,6 +143,7 @@ export default async function AdminKitsPage() {
                           ativo: k.ativo,
                         }}
                         motivos={motivos}
+                        empresaId={empresaId}
                       />
                       {/* F29/ADM-04b — kit não se exclui (só desativa), então errar na
                           criação gerava lixo permanente e um kit parecido nascia do
@@ -154,6 +158,7 @@ export default async function AdminKitsPage() {
                           ativo: k.ativo,
                         }}
                         motivos={motivos}
+                        empresaId={empresaId}
                         gatilho={
                           <Button
                             variant="outline"

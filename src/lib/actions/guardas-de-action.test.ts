@@ -390,3 +390,27 @@ describe('a lista de isenções é uma catraca — só encolhe', () => {
     }
   })
 })
+
+// F70 (07/12/2026 — PLAN-F70 §5): `escolherEmpresa` (src/lib/actions/empresa.ts) é uma Server Action nova. Toda empresa do contexto
+// tem cargo (decisão 1), então qualquer logado ativo a alcança: a guarda é `exigirPapel` com o piso `consulta`. NENHUMA isenção
+// nova — a lista só encolhe — e a guarda tem de ser a de CARGO (não `idOperador`, que só diz "existe sessão").
+describe('F70 — escolherEmpresa está guardada por exigirPapel(consulta), sem isenção', () => {
+  const chave = 'src/lib/actions/empresa.ts::escolherEmpresa'
+
+  it('não está em SEM_GUARDA', () => {
+    expect(chave in SEM_GUARDA).toBe(false)
+  })
+
+  it('a varredura a acha e vê a guarda exigirPapel', () => {
+    const fonte = readFileSync(join(process.cwd(), 'src/lib/actions/empresa.ts'), 'utf8')
+    const achado = guardasDosExports(fonte).find((a) => a.nome === 'escolherEmpresa')
+    expect(achado, 'escolherEmpresa não foi encontrada').toBeDefined()
+    expect(achado!.guarda).toBe('exigirPapel')
+  })
+
+  it("o piso é 'consulta' (o mais baixo: toda empresa do contexto tem cargo) e a guarda vem ANTES de qualquer cookie", () => {
+    const fonte = readFileSync(join(process.cwd(), 'src/lib/actions/empresa.ts'), 'utf8')
+    expect(fonte).toMatch(/exigirPapel\(\s*supabase\s*,\s*'consulta'\s*\)/)
+    expect(fonte.indexOf('exigirPapel(supabase')).toBeLessThan(fonte.indexOf('.set(COOKIE_EMPRESA_ESCOLHIDA'))
+  })
+})

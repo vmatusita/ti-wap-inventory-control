@@ -61,6 +61,7 @@ export function SecaoContrapartida({
   escopoEscrita = [],
   tiposItem,
   itensCatalogo,
+  empresaId,
   onAdicionar,
   onRemover,
   onSet,
@@ -80,6 +81,8 @@ export function SecaoContrapartida({
   // F38 · D12 — o vocabulário e o catálogo do checklist de dois desfechos.
   tiposItem: TipoItem[]
   itensCatalogo: ItemDoCatalogo[]
+  /** F70: a empresa escolhida do render (cadastro inline de item e de colaborador sem filial). */
+  empresaId: string
   onAdicionar: (ativo: AtivoResumo) => void
   onRemover: (id: string) => void
   onSet: <K extends keyof ContrapartidaTroca>(
@@ -248,6 +251,7 @@ export function SecaoContrapartida({
                   onChange={(v) => onSet('colaborador', v)}
                   placeholder="Quem recebe o equipamento"
                   filialId={filialDaContrapartida}
+                  empresaId={empresaId}
                   podeCadastrar={papel !== 'consulta'}
                 />
                 <CampoComSugestoes
@@ -309,6 +313,7 @@ export function SecaoContrapartida({
             <ChecklistFaltantes
               tipos={tiposItem}
               itensCatalogo={itensCatalogo}
+              empresaId={empresaId}
               faltantes={contrapartida.itensFaltantes}
               devolvidos={contrapartida.itensDevolvidos ?? []}
               onChange={(v) => {

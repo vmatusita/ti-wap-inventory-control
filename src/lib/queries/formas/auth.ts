@@ -7,16 +7,25 @@ import { leituraDeRelacao, leituraDeRpc } from '@/lib/supabase/leitura'
 
 const sn = z.string().nullable()
 
-// `papel_na_empresa(p_empresa)` (F67; era `papel_atual()`) — RPC de LEITURA (`stable`), não recibo: o conferidor de
-// formas PODE chamá-la (nunca escreve), com a empresa legada (a matriz `empresa-legada`). Está em `ESCALARES_ANULAVEIS`
-// (`src/lib/supabase/rpc.ts`): sem sessão, sem membership ativa naquela empresa ou arquivado devolve NULL — "sem cargo",
-// não erro. `lerPapel` continua distinguindo esse `null` de "não deu para saber".
-export const LEITURA_PAPEL_ATUAL = leituraDeRpc({
-  rotulo: 'auth.papel-atual',
-  rpc: 'papel_na_empresa',
-  forma: ENUM.papelUsuario.nullable(),
-  retorno: 'valor',
-  matriz: { tipo: 'empresa-legada', empresa: 'p_empresa' },
+// F70 (0231) — `contexto_da_sessao(p_empresa)`: a EMPRESA DA SESSÃO. Substitui a leitura do cargo por `papel_na_empresa`
+// (F67): uma linha por empresa que a sessão alcança (membership ativa, ou a plataforma em todas), com o cargo nela e a marca
+// da escolhida — `p_empresa` se for alcançável, senão a primeira (created_at, id). RPC de LEITURA (`stable`), não recibo: o
+// conferidor de formas PODE chamá-la (nunca escreve), com o nulo e com a legada (a matriz `empresa-opcional`). As cinco
+// colunas são NÃO nulas na função (o cargo sai de `validas`, onde `papel is not null`): a forma é `strictObject` sem
+// nenhuma nulável, e uma coluna a mais no retorno é uma FUNÇÃO NOVA (a nota da F70B, PLAN-F70 §10), nunca uma recriação.
+export const LEITURA_CONTEXTO_DA_SESSAO = leituraDeRpc({
+  rotulo: 'auth.contexto-da-sessao',
+  rpc: 'contexto_da_sessao',
+  forma: z.strictObject({
+    id: z.string(),
+    slug: z.string(),
+    nome: z.string(),
+    papel: ENUM.papelUsuario,
+    escolhida: z.boolean(),
+  }),
+  retorno: 'linhas',
+  matriz: { tipo: 'empresa-opcional', empresa: 'p_empresa' },
+  ordem: ['id'],
 })
 
 // `getOperador` — o que é da CONTA: o nome e o arquivamento. F62: o cargo e o status saíram

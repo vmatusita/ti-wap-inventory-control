@@ -36,8 +36,11 @@ function textoBuscavel(it: ItemAdmin, tipos: readonly TipoItem[]): string {
 export function ItensTabela({
   itens,
   tipos,
+  empresaId,
 }: {
   itens: readonly ItemAdmin[]
+  /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */
+  empresaId: string
   // F37/D7 — os tipos ATIVOS, para a coluna de tipo. Descem prontos do servidor,
   // como o array de itens: a tabela nao busca nada.
   tipos: readonly TipoItem[]
@@ -120,6 +123,7 @@ export function ItensTabela({
                       itemNome={it.nome}
                       tipoId={it.tipo_id}
                       tipos={tipos}
+                      empresaId={empresaId}
                     />
                   </TableCell>
                   <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">
@@ -151,7 +155,7 @@ export function ItensTabela({
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ItemDialog item={it} />
+                    <ItemDialog item={it} empresaId={empresaId} />
                   </TableCell>
                 </TableRow>
               ))}

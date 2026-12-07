@@ -1,0 +1,2 @@
+✓ definer_sem_tenant — 12 asserções
+1 roteiro(s), 12 asserções; 0 com problema

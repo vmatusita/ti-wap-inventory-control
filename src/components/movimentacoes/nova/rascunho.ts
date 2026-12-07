@@ -30,8 +30,10 @@ import { chaveDeStorage } from '@/lib/escopo/chave'
 // preferência gravada se perde. Função, não constante: uma constante de módulo
 // congelaria o valor, e o call-site tem de continuar igual quando a chave do escopo
 // deixar de ser fixa (virada multiempresa). Trava: `lib/escopo/chaves-de-storage.test.ts`.
-export function chaveRascunhoMovimentacao(): string {
-  return chaveDeStorage('mov:rascunho')
+// F70 — o `escopo` (slug da empresa) vem de quem chama (`useEscopoDoNavegador`); o da WAP é
+// `wap`, e a chave segue a de hoje.
+export function chaveRascunhoMovimentacao(escopo: string): string {
+  return chaveDeStorage(escopo, 'mov:rascunho')
 }
 
 // F26 — a metade oposta do par troca/upgrade, do jeito que sobrevive no
@@ -219,31 +221,31 @@ function sessao(): Storage | null {
   }
 }
 
-export function lerRascunho(): Rascunho | null {
+export function lerRascunho(escopo: string): Rascunho | null {
   const s = sessao()
   if (!s) return null
   try {
-    return desserializarRascunho(s.getItem(chaveRascunhoMovimentacao()))
+    return desserializarRascunho(s.getItem(chaveRascunhoMovimentacao(escopo)))
   } catch {
     return null
   }
 }
 
-export function salvarRascunho(r: Rascunho): void {
+export function salvarRascunho(escopo: string, r: Rascunho): void {
   const s = sessao()
   if (!s) return
   try {
-    s.setItem(chaveRascunhoMovimentacao(), JSON.stringify(r))
+    s.setItem(chaveRascunhoMovimentacao(escopo), JSON.stringify(r))
   } catch {
     // Cota estourada / storage bloqueado: segue sem rascunho.
   }
 }
 
-export function limparRascunho(): void {
+export function limparRascunho(escopo: string): void {
   const s = sessao()
   if (!s) return
   try {
-    s.removeItem(chaveRascunhoMovimentacao())
+    s.removeItem(chaveRascunhoMovimentacao(escopo))
   } catch {
     // idem
   }

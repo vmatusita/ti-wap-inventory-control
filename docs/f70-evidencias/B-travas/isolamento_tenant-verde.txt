@@ -1,0 +1,2 @@
+✓ isolamento_tenant — 53 asserções
+1 roteiro(s), 53 asserções; 0 com problema

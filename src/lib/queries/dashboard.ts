@@ -19,7 +19,9 @@ import type { KpisRelatorio } from '@/lib/relatorios/tipos'
 // (n) e §6.5). Uma função que precise do client resolvido NÃO mora aqui.
 
 /**
- * Os oito números dos tiles do dashboard — o acervo CONSOLIDADO de todas as filiais, hoje.
+ * Os oito números dos tiles do dashboard — o acervo CONSOLIDADO de todas as filiais DA EMPRESA ESCOLHIDA, hoje (F70: o
+ * `filiaisDoConsolidado` é o da escolhida; antes, para quem alcança A e B, a RLS mostrava as filiais das duas e o tile somava
+ * as duas empresas).
  *
  * Uma ida ao banco (`rel_contagem_status_filiais`, 0141) no lugar de ler `ativos` inteira (duas
  * páginas e 1.622 linhas em 16/09/2026) para contar em memória. O consolidado é a lista de TODAS as

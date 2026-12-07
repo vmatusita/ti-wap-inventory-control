@@ -2024,7 +2024,85 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
 
 ---
 
-### F70 — A camada de UI multiempresa
+### F70 — A empresa da sessão ✅ (07/12/2026, v1.80.0)
+
+*(Reescrita em 07/12/2026: a ficha de origem, "A camada de UI multiempresa", virou três — F70, F70B, F70C. O texto de origem
+fica no fim desta seção, como registro. Plano: `docs/PLAN-F70.md`; ata: `docs/DECISOES.md`, 2026-12-07 · F70.)*
+
+**Objetivo.** O app deixa de supor a empresa legada: a empresa da tela é a ESCOLHIDA da sessão, decidida pelo banco, e
+nenhuma tela mistura duas empresas.
+
+**Entra.**
+
+- **A função `contexto_da_sessao(p_empresa)`** (`0231`): uma linha por empresa que a sessão alcança (`empresas_do_membro()`:
+  a membership ativa, ou a plataforma em todas), com o cargo nela (`papel_na_empresa`) e UMA escolhida — `p_empresa` se for
+  alcançável, senão a primeira (`created_at`, `id`). Sem empresa, zero linhas. `stable`, `security definer`,
+  `search_path = ''`, só `authenticated`.
+- **O cookie `empresa_escolhida` só SELECIONA:** gravado só pela action `escolherEmpresa` depois de o banco confirmar,
+  apagado só pelo logout, lido só por `src/lib/empresa/contexto.ts`, nunca pelo `proxy.ts`. O forjado cai na primeira.
+- **`contextoDoApp()` com três desfechos** (ok, sem empresa, falha) e a empresa da sessão nos 66 usos de
+  `empresaDaOperacao()`: as guardas devolvem `{ papel, empresaId }`, a action usa a empresa da guarda; a escrita por filial lê
+  o cargo na empresa das filiais e recusa o lote com duas empresas; a empresa do render viaja com o formulário e a troca em
+  outra aba recusa a gravação.
+- **O recorte da empresa:** a vista `todas` continua na tela, e a consulta ganha a igualdade de empresa (`daEmpresa`), o `in`
+  das unidades da escolhida (as views) ou `eq('empresa')` (os conflitos). Os leitores de filiais, a fonte do relatório (o
+  Consolidado), os catálogos, a busca e as sugestões, o painel, o gerado aberto, o tempo real, o backup do import, o `/dev` e
+  a Zona destrutiva pela escolhida.
+- **`v_estoque_atual`** (`0233`) e **`v_pendencias`/`v_fila_pendencias`** (`0234`) com `filial_id` no fim; a fila e os
+  conflitos filtram por id.
+- **Os 5 índices de lista** (`0232`), com `empresa_id` na frente e a ordem da lista em seguida.
+- **O seletor "Empresa"** (só com 2+ empresas) e **o aviso de registro de outra empresa** ("Este registro é da …" + "Abrir na
+  …", nenhum campo do registro); a metadata com a mesma regra; `Permissoes.empresaId` e `podeLer` com corpo; a chave do
+  navegador pelo slug da escolhida (a WAP continua `'wap'`).
+
+**Não entra.** A cara da empresa (F70B); a governança na tela (F70C); a porta pública (F68/F68B, intocada); `?empresa=` na
+URL; a segunda empresa real (F73).
+
+**Entregas.** `src/lib/empresa/{contexto,igualdade,recorte,registro,destino-da-troca}.ts`, `src/lib/actions/empresa.ts`,
+`src/components/layout/{seletor-empresa,registro-de-outra-empresa}.tsx`, as migrations `0231`–`0234`,
+`supabase/rollback/F70-desfaz.sql`, os roteiros `contexto_da_sessao.sql`, `planos_listas_f70.sql` e `f70_rollback.sql`, as
+travas da §5 do PLAN.
+
+**Pronto quando.** Um membro que alcança duas empresas troca entre elas e nenhuma tela mostra dado misturado; o forjado cai na
+primeira; para a WAP (uma empresa só) nada muda na tela.
+
+**Trava.** A catraca da sessão (zero `empresaDaOperacao(`); a trava "sem mistura"; o leitor direto por empresa; a empresa do
+render; o forjado em `isolamento_tenant.sql`; os planos pelo nome do índice; o injetor (229).
+
+**Reversão.** Revert do PR e deploy PRIMEIRO; depois `supabase/rollback/F70-desfaz.sql` (RUNBOOK, Anexo F70).
+
+### F70B — A cara da empresa
+
+**Objetivo.** A marca por empresa onde o cliente a lê.
+
+**Entra.** A marca por empresa (nome, sigla, cor), o título, o crédito; a cor e o contraste (`cor_acento`, derivação com
+contraste garantido por construção — só se houver cor por empresa); a máscara de patrimônio (`patrimonio_digitos`, lida da
+linha da empresa, nunca de parâmetro); a UI da trava de termo; a decisão filial × unidade no rótulo.
+- *(Nota F70, 07/12/2026.)* O contexto já entrega `id`, `slug` e `nome`. Uma coluna nova no retorno de uma função
+  `returns table` pede `drop`+`create` (o `create or replace` não muda o tipo de retorno), e a forma Zod da F70 é
+  `strictObject`: uma coluna a mais derrubaria a leitura no app na janela entre a migration e o deploy. Por isso a F70B cria
+  uma **função nova**, troca o app para ela e remove a antiga numa migration seguinte.
+
+**Dependências.** F70.
+
+### F70C — A governança na tela
+
+**Objetivo.** O que a F69/F69B deixaram para a tela de gestão.
+
+**Entra.** Os domínios e o convite (a tela de domínios e a validação do formulário pela lista da empresa da sessão; a leitura
+de `empresa_dominios` pelo administrador); "Tirar da empresa" como ação de tela; a lista das contas da plataforma (só leitura,
+por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (ADR-002 §22).
+
+**Dependências.** F70.
+
+**Notas.**
+- **F71:** as frases que a F70 deixa velhas, só listadas: "Todo logado ATIVO lê tudo" no `CLAUDE.md` da raiz, e o recorte
+  universal na spec.
+- **F72:** o recorte da tela já não depende do piso.
+- **F73:** a régua de custo do contexto com dezenas de empresas.
+
+#### A ficha de origem da F70 (até 07/12/2026)
+
 
 **Objetivo.** Dar ao operador a empresa como coisa visível, com o recorte resolvido em **um** lugar.
 
@@ -2108,6 +2186,7 @@ os corpos de `e_plataforma` e das funções de conjunto). Roda ANTES do `F69-des
 **Risco.** É a única fase que o usuário vê inteira. Mitigação: fotos de `scripts/design/capturar.mjs` antes/depois; smoke; rollout com a WAP como única empresa antes de qualquer cliente.
 
 **Reversão.** `git revert`.
+
 
 ---
 
@@ -2444,7 +2523,9 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F68B | O relatório ao vivo pela porta pública (a fonte de leitura, 25 pedidos, a projeção, a contração) | virada | 4 migrations de expansão (`0213`–`0216`) + 1 de contração (`0217`) + a montagem em `relatorios/montagem/` |
 | F69 | Identidade e governança de contas por empresa (domínios por empresa, o vínculo no convite, a conta compartilhada, `queries/admin.ts` por empresa, a leitura de perfis por colega) | virada | 5 migrations de expansão (`0218`–`0222`) + 1 de contração (`0223`) + `handle_new_user` em duas etapas + admin |
 | F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`, o cargo dev fora da gestão por empresa) | virada | 6 migrations de expansão (`0224`–`0229`) + 1 de contração (`0230`, destrutiva, com backup) + rollback em dois arquivos |
-| F70 | A camada de UI multiempresa | virada | código |
+| F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
+| F70B | A cara da empresa (marca, cor, máscara de patrimônio, trava de termo na UI) | virada | código + migration |
+| F70C | A governança na tela (domínios, "Tirar da empresa", contas da plataforma) | virada | código |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |
 | F73 | O piloto | virada | segundo cliente |

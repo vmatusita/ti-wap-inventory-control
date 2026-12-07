@@ -71,6 +71,7 @@ export function LancarItemDialog({
   ultimo,
   abrirAoMontar = false,
   podeCriarItem = false,
+  empresaId,
 }: {
   itens: ItemCatalogo[]
   // F21 — só as filiais em que este cargo ESCREVE (recorte feito na página). Com
@@ -88,6 +89,9 @@ export function LancarItemDialog({
   // catálogo é só de admin (ADR-002 §3; `criarItemInline` exige `exigirAdmin`).
   // Para operador o combobox continua escolhendo o que já existe.
   podeCriarItem?: boolean
+  // F70 (decisão 5) — a empresa com que a página desenhou o diálogo: viaja com o "criar item" do carrinho e a action a compara
+  // com a da sessão (outra aba com outra empresa → recusa, nada é criado).
+  empresaId: string
 }) {
   const router = useRouter()
   // `abrirAoMontar` entra no ESTADO INICIAL, não num efeito: a paleta navega
@@ -554,6 +558,7 @@ export function LancarItemDialog({
             maximo={MAX_LINHAS_LOTE_ITEM}
             desabilitado={enviando}
             podeCriarItem={podeCriarItem}
+            empresaId={empresaId}
             refPrimeiraQuantidade={qtdRef}
             ondeAcessivel="do lançamento"
             placeholderQuantidade={exigeObs ? '3' : '10'}

@@ -3,151 +3,73 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // =============================================================================
-// A CATRACA DA EMPRESA LEGADA NO APP (F67, 13/11/2026 — PLAN-F67 §2 e decisão 3)
+// A CATRACA DA EMPRESA DA SESSÃO NO APP (F70, 07/12/2026 — PLAN-F70 §2.3 e §5)
 // =============================================================================
-// Desde a F67 o banco recebe a empresa EXPLÍCITA em toda RPC que decide por cargo (as cinco de conta, as oito da Zona, a
-// prévia, a mesa, o import, o cargo de navegação). Onde a operação tem filial, a empresa sai DELA
-// (`empresaDaFilial`, src/lib/escopo/empresa-da-filial.ts); onde não tem (o "tudo", a linha do acervo — o TS não lê
-// `empresa_id` do acervo —, a gestão de contas, a mesa), sai de `empresaDaOperacao()` — a legada EXPLÍCITA, o ponto de
-// injeção da F70 (a empresa da sessão). O literal `EMPRESA_LEGADA_ID` fica nas leituras de `membros`/`operador_filiais`
-// da F62 (a lista de usuários, o cargo do operador), que a F69/F70 trocam.
+// Até a F70 esta trava contava a empresa LEGADA espalhada pelo app (`empresaDaOperacao()`, 66 usos em 24 arquivos, o ponto
+// de injeção da F70). Desde a F70 a empresa de cada operação é a DA SESSÃO (a escolhida, que o banco confirma em
+// `contexto_da_sessao`) ou a DA FILIAL, e a legada saiu do app:
 //
-// Cada ocorrência é contada AQUI, arquivo a arquivo, com o destino escrito. Uma nova — ou uma que some — reprova e obriga
-// a decidir: é a empresa da filial (então use `empresaDaFilial`), é da sessão (F70), ou é legada de propósito (escreva o
-// porquê). É a catraca que impede a legada de se espalhar calada pelo app enquanto a sessão não chega.
+//   · ZERO `empresaDaOperacao(` em `src/` (a função foi removida);
+//   · ZERO `EMPRESA_LEGADA_ID` em `src/` fora de `empresa-legada.ts` (o espelho testado de `public.empresa_legada()`). A lista
+//     permanente (`legada-permanente.ts`) e `porta-rotas.ts` não usam o literal em código (só o slug da porta, que é outro
+//     assunto): se algum passar a usar, esta trava reprova e obriga a decidir;
+//   · a empresa da SESSÃO é contada POR ARQUIVO, pela fonte: `aut.empresaId` (e os apelidos `cargo`/`guarda` que algumas
+//     actions dão à autorização) vindo da GUARDA, ou `empresaDaSessao(` onde não há guarda (as páginas, o contexto, as
+//     consultas do render). Cada entrada traz o DESTINO: S (a escolhida), F (a empresa da filial) ou S/F (o arquivo tem os
+//     dois — o ternário que já existia: sem filial, a sessão; com filial, a dela), e o motivo.
+//
+// O número sai da implementação (PLAN §2.3, decisão 5: a action lê a empresa UMA vez, da guarda). Uma ocorrência nova, ou
+// uma que some, reprova e obriga a decidir: é a empresa da sessão (conte aqui), é a da filial (`empresaDaFilial`), ou
+// nenhuma das duas — e então a leitura é um BUG de empresa. É a catraca que impede a empresa errada de voltar calada.
 // =============================================================================
 
 const RAIZ = process.cwd()
 
-const CATRACA: Record<string, { legada: number; operacao: number; destino: string }> = {
-  // F67C (16/11/2026) — o fim do default: TODA escrita sem pai (de onde tirar a empresa) e todo leitor por chave natural sem
-  // filial usam a empresa da OPERAÇÃO, cada um com o destino escrito. Onde a operação TEM filial, a empresa é a DELA
-  // (`empresaDaFilial`) e não aparece aqui.
-  'src/app/(app)/admin/importar/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o vocabulário do import da página (antes de escolher filial) é o da empresa da SESSÃO',
-  },
-  'src/lib/actions/colaboradores.ts': {
-    legada: 0,
-    operacao: 3,
-    destino: 'F70 — o colaborador sem filial (cadastro, inline de lote multi-filial) e a busca de saldo por nome, na empresa da SESSÃO',
-  },
-  'src/lib/actions/itens.ts': {
-    legada: 0,
-    operacao: 2,
-    destino: 'F70 — o item de catálogo (criarItem, criarItemInline) nasce na empresa da SESSÃO',
-  },
-  'src/lib/actions/kits.ts': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o kit nasce na empresa da SESSÃO',
-  },
-  'src/lib/actions/movimentacoes.ts': {
-    legada: 0,
-    operacao: 2,
-    destino: 'F70 — a lista do campo de colaborador e o lote sem ativo visível, na empresa da SESSÃO',
-  },
-  'src/lib/actions/relatorios.ts': {
-    legada: 0,
-    operacao: 2,
-    destino: 'F70 — o slug do relatório e o consolidado são da empresa da SESSÃO',
-  },
-  'src/lib/actions/senhas.ts': {
-    legada: 0,
-    operacao: 3,
-    destino:
-      'F70 — a empresa ESCOLHIDA ao criar a senha (e, ao conferir/revogar, a da linha vinda da lista por empresa da F69); a trilha já é a da senha (F68: a função de status só altera a linha da empresa informada)',
-  },
-  'src/lib/actions/tipos-item.ts': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o tipo de item (e o homônimo por slug) é da empresa da SESSÃO',
-  },
-  // F67B (16/11/2026) — o FILTRO DE EMPRESA das assinaturas de tempo real: a página (Server Component) passa a empresa
-  // da operação por prop ao `RealtimeRefresh` (que é 'use client' e não a lê do navegador).
-  'src/app/(app)/itens/historico/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o filtro de empresa do tempo real pela empresa da SESSÃO (a segurança é a RLS de SELECT por assinante)',
-  },
-  'src/app/(app)/itens/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o filtro de empresa do tempo real pela empresa da SESSÃO (a segurança é a RLS de SELECT por assinante)',
-  },
-  'src/app/(app)/relatorios/[filial]/page.tsx': {
-    legada: 0,
-    operacao: 2,
-    destino: 'F70 — a empresa que resolve o slug e o filtro do tempo real: a da SESSÃO (F68: a da senha, no visualizador)',
-  },
-  'src/lib/actions/admin.ts': {
-    legada: 0,
-    operacao: 16,
-    destino: 'F70 — a gestão de contas (cargo, vínculos, status, a trava do último administrador), a trilha delas, a filial e o motivo nascem na empresa da SESSÃO; F69: o convite e o link de acesso (a busca por e-mail, o vínculo), o e-mail da trilha e o vocabulário de unidades das filiais, também',
-  },
-  'src/lib/actions/conflitos.ts': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — a mesa de conflitos da empresa da SESSÃO (o banco confere cada ativo: 42501 se for de outra)',
-  },
-  'src/lib/actions/dev-destrutivo.ts': {
-    legada: 0,
-    operacao: 7,
-    destino: 'F70 — o "tudo", as linhas e o carimbo da limpeza de .docx sem linha da Zona destrutiva (o banco confere a linha e a filial: 42501 se de outra empresa)',
-  },
-  'src/lib/actions/dev.ts': {
-    legada: 0,
-    operacao: 11,
-    destino: 'F70 — apagar conta, encerrar sessões, trocar e-mail (e a trilha deles) na empresa da SESSÃO (a trava do último administrador por empresa)',
-  },
-  'src/lib/auth/acesso.ts': {
-    legada: 0,
-    operacao: 2,
-    destino: 'F70 — o cargo de navegação (papel_na_empresa, também o do getOperador: a plataforma não tem membership), as filiais ativas e os vínculos do operador (membros) na empresa da SESSÃO',
-  },
-  // F69 (01/12/2026) — `queries/admin.ts` saiu da catraca: toda função recebe `empresaId` do CHAMADOR (a allow-list
-  // `fronteira-admin.test.ts` exige o parâmetro, sem default). Os chamadores passam a empresa da operação:
-  'src/app/(app)/admin/usuarios/page.tsx': {
-    legada: 0,
-    operacao: 3,
-    destino: 'F70 — a lista de usuários e as filiais do vínculo (a seção e a auditoria) da empresa da SESSÃO',
-  },
-  'src/app/(app)/admin/senhas/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — as senhas de acesso da empresa da SESSÃO',
-  },
-  'src/app/(app)/admin/filiais/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — as filiais, o estoque e os apelidos da empresa da SESSÃO',
-  },
-  'src/app/(app)/admin/motivos/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o vocabulário de motivos da empresa da SESSÃO',
-  },
-  'src/app/(app)/dev/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — as filiais da área do desenvolvedor da empresa da SESSÃO',
-  },
-  'src/app/(app)/dev/destrutivo/page.tsx': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — as filiais da Zona destrutiva da empresa da SESSÃO',
-  },
-  'src/app/(app)/dev/acoes-export.ts': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — as filiais do export da auditoria da empresa da SESSÃO',
-  },
-  'src/lib/actions/unidades-apelidos.ts': {
-    legada: 0,
-    operacao: 1,
-    destino: 'F70 — o vocabulário de unidades (a colisão nome × apelido) da empresa da SESSÃO',
-  },
+type Destino = 'S' | 'F' | 'S/F' | 'contexto'
+
+const CATRACA: Record<string, { sessao: number; guarda: number; destino: Destino; porque: string }> = {
+  'src/app/(app)/admin/colaboradores/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/filiais/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/importar/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/itens/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/motivos/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/senhas/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/tipos-item/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/admin/usuarios/page.tsx': { sessao: 2, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/ativos/novo/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/ativos/[id]/page.tsx': { sessao: 2, guarda: 0, destino: 'S', porque: 'a ficha: a consulta de detalhe leva a igualdade da escolhida e o `generateMetadata` repete a regra (§3)' },
+  'src/app/(app)/dev/acoes-export.ts': { sessao: 0, guarda: 2, destino: 'S', porque: 'o export da auditoria da escolhida (#8)' },
+  'src/app/(app)/dev/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/itens/conferencia/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/itens/historico/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/itens/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/movimentacoes/devolucao-fornecedor/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/movimentacoes/nova/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/pendencias/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/relatorios/gerados/[id]/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/app/(app)/relatorios/[filial]/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
+  'src/lib/actions/admin.ts': { sessao: 0, guarda: 9, destino: 'S/F', porque: 'a gestão de contas, a trilha, a filial e o motivo nascem na ESCOLHIDA (#15-27, 29, 30); `atualizarFilial` usa a empresa DA FILIAL (#28, `empresaDaFilial`)' },
+  'src/lib/actions/colaboradores.ts': { sessao: 0, guarda: 6, destino: 'S/F', porque: 'o colaborador sem filial e a busca de saldo na escolhida (#31-33; a pessoa conferida na escolhida antes do saldo, revisão achado 3); com filial, a empresa dela' },
+  'src/lib/actions/compras.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'as sugestões de marca/modelo/fornecedor da escolhida (§2.6)' },
+  'src/lib/actions/conflitos.ts': { sessao: 0, guarda: 2, destino: 'S', porque: 'a mesa da escolhida (#34; a RPC recusa id de outra empresa), e o resumo da exclusão lê os lados nela (revisão, achado 1)' },
+  'src/lib/actions/dev-destrutivo.ts': { sessao: 0, guarda: 4, destino: 'S/F', porque: 'o "tudo", o item e a limpeza na escolhida (#35, 38-40); ativo, movimentação e forçar estado pela empresa DA FILIAL (#36, 37, 41)' },
+  'src/lib/actions/dev.ts': { sessao: 0, guarda: 3, destino: 'S', porque: 'apagar conta, encerrar sessões, trocar e-mail e a trilha, na escolhida (#42-52)' },
+  'src/lib/actions/devolucao-fornecedor.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o ativo da devolução é lido na escolhida (§3)' },
+  'src/lib/actions/exportar.ts': { sessao: 0, guarda: 4, destino: 'S', porque: 'as exportações recortam pela escolhida (a guarda `barrado()` devolve a empresa)' },
+  'src/lib/actions/importar.ts': { sessao: 0, guarda: 1, destino: 'S/F', porque: 'o import: a guarda de admin devolve a escolhida (empresa do render conferida); a filial escolhida decide a empresa da RPC' },
+  'src/lib/actions/itens.ts': { sessao: 0, guarda: 3, destino: 'S/F', porque: 'o item de catálogo nasce na escolhida (#53, 54); o lançamento por filial usa a empresa DELA' },
+  'src/lib/actions/kits.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o kit nasce na escolhida (#55)' },
+  'src/lib/actions/movimentacoes.ts': { sessao: 0, guarda: 8, destino: 'S/F', porque: 'o lote com filial usa a empresa DELA (`exigirEscritaEm`, #56); as buscas e sugestões, a escolhida (#57)' },
+  'src/lib/actions/relatorios.ts': { sessao: 0, guarda: 2, destino: 'S/F', porque: 'o slug do relatório e o Consolidado na escolhida (#58, 59); com filial, a empresa dela' },
+  'src/lib/actions/senhas.ts': { sessao: 0, guarda: 3, destino: 'S', porque: 'as senhas de acesso da escolhida (#60-62)' },
+  'src/lib/actions/tipos-item.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o tipo de item nasce na escolhida (#63)' },
+  'src/lib/auth/acesso.ts': { sessao: 0, guarda: 1, destino: 'contexto', porque: '`conferirEmpresaDoRender`: compara com a empresa que a guarda autorizou (decisão 5)' },
+  'src/lib/empresa/contexto.ts': { sessao: 1, guarda: 0, destino: 'contexto', porque: '`unidadesDaEscolhida` lê a escolhida pelo contexto cacheado' },
+  'src/lib/empresa/recorte.ts': { sessao: 1, guarda: 0, destino: 'contexto', porque: '`recorteDaSessao`: a escolhida do render' },
+  'src/lib/queries/dev-destrutivo.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'a guarda da Zona devolve a escolhida às buscas e ao backup' },
+  'src/lib/queries/dev.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o diagnóstico da escolhida (a guarda devolve a empresa)' },
+  'src/lib/queries/filiais.ts': { sessao: 1, guarda: 0, destino: 'S', porque: '`listarFiliais`: as ativas da escolhida' },
 }
 
 /** O código sem comentário (de linha e de bloco) e sem as linhas de import. */
@@ -168,32 +90,91 @@ function arquivos(dir: string): string[] {
   return out
 }
 
-const FONTES = arquivos(join(RAIZ, 'src'))
-  .map((a) => relative(RAIZ, a).replaceAll('\\', '/'))
-  .filter((a) => a !== 'src/lib/auth/empresa-legada.ts')
+const FONTES = arquivos(join(RAIZ, 'src')).map((a) => relative(RAIZ, a).replaceAll('\\', '/'))
+const LEGADA = 'src/lib/auth/empresa-legada.ts'
 
-describe('a catraca da empresa legada no app (F67): cada uso contado, com o destino', () => {
-  it('EMPRESA_LEGADA_ID e empresaDaOperacao() aparecem EXATAMENTE onde a catraca diz, e em nenhum outro arquivo', () => {
-    const achado: Record<string, { legada: number; operacao: number }> = {}
-    for (const a of FONTES) {
-      const c = codigo(readFileSync(join(RAIZ, a), 'utf8'))
-      const legada = (c.match(/\bEMPRESA_LEGADA_ID\b/g) ?? []).length
-      const operacao = (c.match(/\bempresaDaOperacao\(/g) ?? []).length
-      if (legada || operacao) achado[a] = { legada, operacao }
-    }
-    const esperado = Object.fromEntries(Object.entries(CATRACA).map(([a, { legada, operacao }]) => [a, { legada, operacao }]))
-    expect(achado, 'a legada apareceu, sumiu ou mudou de quantidade num arquivo — decida: a empresa da filial, a da sessão (F70) ou legada de propósito').toEqual(esperado)
+/** Os usos que identificam "a empresa da sessão" no código: a chamada do render e o campo da autorização da guarda. */
+const SESSAO = /\bempresaDaSessao\(/g
+const GUARDA = /\b(?:aut|cargo|guarda)\.empresaId\b/g
+
+describe('a catraca da empresa da sessão no app (F70)', () => {
+  it('nenhuma chamada de empresaDaOperacao() sobrou no app', () => {
+    const achados = FONTES.filter((a) => a !== LEGADA && /\bempresaDaOperacao\(/.test(codigo(readFileSync(join(RAIZ, a), 'utf8'))))
+    expect(achados, 'a legada explícita saiu na F70: a empresa é a da sessão (aut.empresaId / empresaDaSessao) ou a da filial').toEqual([])
   })
 
-  it('toda entrada tem destino escrito (a fase que a troca)', () => {
-    for (const [a, { destino }] of Object.entries(CATRACA)) expect(destino, a).toMatch(/^F\d\d/)
+  it('a função empresaDaOperacao saiu de empresa-legada.ts (o coordenador a remove no fim da F70)', () => {
+    const c = codigo(readFileSync(join(RAIZ, LEGADA), 'utf8'))
+    expect(c).not.toMatch(/\bempresaDaOperacao\b/)
+  })
+
+  it('EMPRESA_LEGADA_ID não aparece no app fora de empresa-legada.ts (nem em legada-permanente.ts, nem em porta-rotas.ts)', () => {
+    const achados = FONTES.filter((a) => a !== LEGADA && /\bEMPRESA_LEGADA_ID\b/.test(codigo(readFileSync(join(RAIZ, a), 'utf8'))))
+    expect(achados, 'o literal da WAP voltou ao app: a empresa é a da sessão ou a da filial').toEqual([])
+  })
+
+  // F70 — a sabotagem F (variante) provou o furo: o UUID da WAP escrito À MÃO (sem o nome da constante) passava pela linha de
+  // cima. O valor cru, em código (comentário não conta), só pode morar no espelho de `public.empresa_legada()`.
+  it('o UUID da WAP escrito à mão também não aparece no app fora de empresa-legada.ts', () => {
+    const UUID_DA_WAP = /00000000-0000-4000-a000-000000000001/i
+    const achados = FONTES.filter((a) => a !== LEGADA && UUID_DA_WAP.test(codigo(readFileSync(join(RAIZ, a), 'utf8'))))
+    expect(achados, 'o UUID da WAP voltou ao app à mão: a empresa é a da sessão ou a da filial').toEqual([])
+    // a guarda do próprio teste: o espelho tem o valor (a régua não está cega)
+    expect(UUID_DA_WAP.test(codigo(readFileSync(join(RAIZ, LEGADA), 'utf8')))).toBe(true)
+  })
+
+  it('a empresa da sessão aparece EXATAMENTE onde a catraca diz, e em nenhum outro arquivo', () => {
+    const achado: Record<string, { sessao: number; guarda: number }> = {}
+    for (const a of FONTES) {
+      const c = codigo(readFileSync(join(RAIZ, a), 'utf8'))
+      const sessao = (c.match(SESSAO) ?? []).length
+      const guarda = (c.match(GUARDA) ?? []).length
+      if (sessao || guarda) achado[a] = { sessao, guarda }
+    }
+    const esperado = Object.fromEntries(Object.entries(CATRACA).map(([a, { sessao, guarda }]) => [a, { sessao, guarda }]))
+    expect(achado, 'a empresa da sessão apareceu, sumiu ou mudou de quantidade num arquivo — decida: S, F ou S/F, e atualize a catraca').toEqual(esperado)
+  })
+
+  it('toda entrada tem destino e motivo escritos', () => {
+    for (const [a, { destino, porque }] of Object.entries(CATRACA)) {
+      expect(['S', 'F', 'S/F', 'contexto'], a).toContain(destino)
+      expect(porque.length, `${a}: o motivo está vazio`).toBeGreaterThan(10)
+    }
+  })
+
+  it('o destino F e S/F sai de verdade da filial: o arquivo usa empresaDaFilial( ou uma guarda de escrita por filial', () => {
+    for (const [a, { destino }] of Object.entries(CATRACA)) {
+      if (destino !== 'F' && destino !== 'S/F') continue
+      const c = codigo(readFileSync(join(RAIZ, a), 'utf8'))
+      expect(c, `${a}: destino ${destino} sem empresaDaFilial( nem exigirEscrita*`).toMatch(/\bempresaDaFilial\(|\bexigirEscrita(Em)?\(/)
+    }
+  })
+
+  it('o destino S puro NÃO decide empresa pela filial (ficaria com dois critérios)', () => {
+    for (const [a, { destino }] of Object.entries(CATRACA)) {
+      if (destino !== 'S') continue
+      const c = codigo(readFileSync(join(RAIZ, a), 'utf8'))
+      expect(c, `${a}: destino S, mas usa empresaDaFilial( — declare S/F`).not.toMatch(/\bempresaDaFilial\(/)
+    }
+  })
+
+  it('TRAVA SINTÉTICA: um uso novo da empresa da sessão num arquivo fora da tabela seria visto (e uma guarda sem o campo, não)', () => {
+    const fonteNova = 'export async function x(aut: { empresaId: string }) { return aut.empresaId }\nconst e = await empresaDaSessao()'
+    expect((codigo(fonteNova).match(GUARDA) ?? []).length).toBe(1)
+    expect((codigo(fonteNova).match(SESSAO) ?? []).length).toBe(1)
+    // um comentário não conta
+    expect((codigo('// aut.empresaId e empresaDaSessao()\n').match(GUARDA) ?? []).length).toBe(0)
+    expect((codigo('// aut.empresaId e empresaDaSessao()\n').match(SESSAO) ?? []).length).toBe(0)
   })
 })
 
 // As RPCs que a F67 fez receber a empresa: TODA chamada pela porta tipada passa `p_empresa` (o tipo gerado já o exige —
 // esta é a segunda linha, que não depende do database.ts estar em dia).
+//
+// F70: 22 → 21. Sai `papel_na_empresa` — o `it.each` exige ao menos uma chamada, e a última (acesso.ts, o cargo de
+// navegação) sumiu: o cargo vem de `contexto_da_sessao`. A função do contexto FICA FORA da lista: ela não decide por cargo
+// de OUTRA empresa, só devolve o conjunto que a sessão alcança (o `p_empresa` dela é o cookie, anulável: "a primeira").
 const RPCS_POR_EMPRESA = [
-  'papel_na_empresa',
   'definir_papel_usuario',
   // F69: a desativação passou a `definir_situacao_na_empresa` (que chama `definir_status_usuario` dentro do banco), e
   // as leituras de conta e o vínculo nasceram por empresa
@@ -235,8 +216,14 @@ function chamadas(texto: string): { nome: string; args: string }[] {
   return out
 }
 
-describe('as RPCs por empresa são chamadas COM a empresa (F67)', () => {
+describe('as RPCs por empresa são chamadas COM a empresa (F67, 21 desde a F70)', () => {
   const todas = FONTES.flatMap((a) => chamadas(codigo(readFileSync(join(RAIZ, a), 'utf8'))).map((c) => ({ ...c, arquivo: a })))
+
+  it('a lista tem 21 entradas (sem papel_na_empresa nem contexto_da_sessao)', () => {
+    expect(RPCS_POR_EMPRESA).toHaveLength(21)
+    expect(RPCS_POR_EMPRESA).not.toContain('papel_na_empresa')
+    expect(RPCS_POR_EMPRESA).not.toContain('contexto_da_sessao')
+  })
 
   it.each(RPCS_POR_EMPRESA)('%s: toda chamada pela porta passa p_empresa', (rpc) => {
     // o reset escolhe a RPC por variável (`rpc`, em dev-destrutivo.ts): conta para as duas
@@ -245,7 +232,11 @@ describe('as RPCs por empresa são chamadas COM a empresa (F67)', () => {
     for (const c of doRpc) expect(c.args, `${c.arquivo}: ${rpc} sem p_empresa`).toMatch(/\bp_empresa\s*:/)
   })
 
-  it('a leitura do cargo de navegação é a forma POR EMPRESA (papel_atual() é só piso de policy desde a F67)', () => {
-    expect(todas.filter((c) => c.nome === 'papel_atual')).toEqual([])
+  it('o cargo de navegação NÃO é mais papel_na_empresa nem papel_atual: vem do contexto da sessão', () => {
+    expect(todas.filter((c) => c.nome === 'papel_atual' || c.nome === 'papel_na_empresa').map((c) => c.arquivo)).toEqual([])
+  })
+
+  it('contexto_da_sessao é chamada só pelo módulo do contexto (a porta única a recebe, o cookie é o p_empresa)', () => {
+    expect(todas.filter((c) => c.nome === 'contexto_da_sessao').map((c) => c.arquivo)).toEqual(['src/lib/empresa/contexto.ts'])
   })
 })

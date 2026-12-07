@@ -154,6 +154,7 @@ export function PassoMovimentacao({
   comandoContrapartidaRef,
   tiposItem,
   itensCatalogo,
+  empresaId,
   onAplicarKit,
   onLimparKit,
   onTrocarTipo,
@@ -182,6 +183,8 @@ export function PassoMovimentacao({
   // F38 — o vocabulário de tipos e o catálogo de itens (checklist + itens junto).
   tiposItem: TipoItem[]
   itensCatalogo: ItemDoCatalogo[]
+  /** F70: a empresa escolhida do render (cadastro inline de item e de colaborador sem filial). */
+  empresaId: string
   ultimaMov?: UltimaMovimentacaoUsuario | null
   // F12/M12 — kits ativos, o kit aplicado nesta montagem e o checklist DERIVADO
   // do lote atual (o form recalcula a cada mudança; aqui só se desenha).
@@ -393,6 +396,7 @@ export function PassoMovimentacao({
                 onChange={(v) => onSet('colaborador', v)}
                 placeholder="Nome do colaborador"
                 filialId={filialDoLote}
+                empresaId={empresaId}
                 podeCadastrar={papel !== 'consulta'}
               />
               <CampoComSugestoes
@@ -559,6 +563,7 @@ export function PassoMovimentacao({
         <ChecklistFaltantes
           tipos={tiposItem}
           itensCatalogo={itensCatalogo}
+          empresaId={empresaId}
           faltantes={config.itensFaltantes}
           devolvidos={config.itensDevolvidos ?? []}
           onChange={(v) => {
@@ -601,6 +606,7 @@ export function PassoMovimentacao({
           escopoEscrita={escopoEscrita}
           tiposItem={tiposItem}
           itensCatalogo={itensCatalogo}
+          empresaId={empresaId}
           onAdicionar={onAdicionarContrapartida}
           onRemover={onRemoverContrapartida}
           onSet={onSetContrapartida}

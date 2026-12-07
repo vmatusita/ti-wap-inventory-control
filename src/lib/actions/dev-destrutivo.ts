@@ -4,8 +4,7 @@ import type { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { exigirDev } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirDev } from '@/lib/auth/acesso'
 import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco } from '@/lib/actions/erros'
@@ -13,6 +12,7 @@ import {
   alvoDaMovimentacao,
   buscarAtivosDestrutivo,
   carregarFichaDestrutiva,
+  filialDoAtivo,
   montarBackupDoReset,
   nomeDoItem,
   previaDoReset,
@@ -181,9 +181,9 @@ export async function calcularPreviaReset(input: {
   const aut = await exigirDev(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
   try {
-    // F67: a empresa da prévia — a DA FILIAL, ou a da operação no "tudo" (a legada EXPLÍCITA até a F70).
+    // F67/F70: a empresa da prévia — a DA FILIAL, ou, no "tudo" (sem filial), a ESCOLHIDA da sessão (`aut.empresaId`).
     const empresaId =
-      input.filialId === null ? empresaDaOperacao() : await empresaDaFilial(supabase, input.filialId)
+      input.filialId === null ? aut.empresaId : await empresaDaFilial(supabase, input.filialId)
     if (empresaId === null) return { ok: false, erro: 'Filial não encontrada.' }
     return { ok: true, dados: await previaDoReset(input.bloco, input.filialId, empresaId) }
   } catch (err) {
@@ -230,8 +230,17 @@ export async function apagarAtivo(input: {
     }
   }
 
-  // F67B: a empresa da operação vai à RPC E à raiz das cópias (`ativo/empresa-<uuid>/<id>`) — a mesma.
-  const empresa = empresaDaOperacao()
+  // F67B/F70: a empresa vai à RPC E à raiz das cópias (`ativo/empresa-<uuid>/<id>`) — a mesma, e é a DA FILIAL do ativo
+  // (PLAN-F70 §2.3 #36, destino F), lida da ficha já carregada: a ficha é da escolhida, mas a RPC e o bucket decidem pela
+  // empresa que o ativo TEM, não pela que a tela mostra.
+  let empresa: string | null
+  try {
+    empresa = await empresaDaFilial(supabase, ficha.ativo.filial_id)
+  } catch (err) {
+    registrarFalha({ escopo: 'dev-destrutivo.apagar-ativo-empresa', erro: err, operador: aut.uid })
+    return { ok: false, erro: 'Não foi possível conferir a filial deste ativo agora. Nada foi apagado — tente de novo em instantes.' }
+  }
+  if (empresa === null) return { ok: false, erro: 'Filial do ativo não encontrada. Atualize a página e tente de novo.' }
   const { data, error } = await chamarRpc(supabase, 'apagar_ativo', {
     p_empresa: empresa,
     p_ativo: ativoId,
@@ -294,8 +303,17 @@ export async function apagarMovimentacao(input: {
   })
   if (recusa) return { ok: false, erro: recusa }
 
+  // F70 (PLAN §2.3 #37, destino F): a empresa é a da FILIAL da movimentação — `alvoDaMovimentacao` já a trouxe na mesma leitura.
+  let empresaDaMov: string | null
+  try {
+    empresaDaMov = await empresaDaFilial(supabase, alvo.filialId)
+  } catch (err) {
+    registrarFalha({ escopo: 'dev-destrutivo.apagar-movimentacao-empresa', erro: err, operador: aut.uid })
+    return { ok: false, erro: 'Não foi possível conferir a filial desta movimentação agora. Nada foi apagado — tente de novo em instantes.' }
+  }
+  if (empresaDaMov === null) return { ok: false, erro: 'Filial da movimentação não encontrada. Atualize a página e tente de novo.' }
   const { data, error } = await chamarRpc(supabase, 'apagar_movimentacao', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresaDaMov,
     p_mov: movimentacaoId,
     p_confirmacao: confirmacao,
     p_justificativa: justificativa,
@@ -341,8 +359,9 @@ export async function apagarItem(input: {
   })
   if (recusa) return { ok: false, erro: recusa }
 
+  // F70 (PLAN §2.3 #38): o item é do catálogo da ESCOLHIDA (sem filial) — `nomeDoItem` já o leu por `daEmpresa`.
   const { data, error } = await chamarRpc(supabase, 'apagar_item', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: aut.empresaId,
     p_item: itemId,
     p_confirmacao: confirmacao,
     p_justificativa: justificativa,
@@ -372,6 +391,9 @@ export async function resetarBloco(input: {
   filialId: number | null
   confirmacao: string
   justificativa: string
+  /** F70 (decisão 5): a empresa que o formulário DESENHOU — o "tudo" é destino S que grava, então a guarda a compara com a
+   *  escolhida e recusa se a troca foi feita em outra aba. Só o "tudo" exige (por filial a empresa sai da filial). */
+  empresaDoRender?: string
 }): Promise<DevResult<Record<string, unknown>>> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
@@ -383,11 +405,18 @@ export async function resetarBloco(input: {
   }
   const { bloco, filialId, confirmacao, justificativa } = parsed.data
 
-  // F67: a empresa do reset — a DA FILIAL (lida no servidor) ou, no "tudo", a da operação (a legada EXPLÍCITA até a
-  // F70). O banco confere de novo: filial de outra empresa → 42501, e o "tudo" é todas as filiais DESTA empresa.
+  // F70 (decisão 5): o "tudo" apaga a empresa ESCOLHIDA inteira — se a escolhida mudou depois que a tela foi desenhada
+  // (outra aba), nada é gravado. Com filial a empresa sai da filial e a conferência não se aplica.
+  if (filialId === null) {
+    const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+    if (mudou) return { ok: false, erro: mudou }
+  }
+
+  // F67/F70: a empresa do reset — a DA FILIAL (lida no servidor) ou, no "tudo", a ESCOLHIDA da sessão (`aut.empresaId`).
+  // O banco confere de novo: filial de outra empresa → 42501, e o "tudo" é todas as filiais DESTA empresa.
   let empresaId: string | null
   try {
-    empresaId = filialId === null ? empresaDaOperacao() : await empresaDaFilial(supabase, filialId)
+    empresaId = filialId === null ? aut.empresaId : await empresaDaFilial(supabase, filialId)
   } catch (err) {
     registrarFalha({ escopo: 'dev-destrutivo.resetar-empresa', erro: err, operador: aut.uid })
     return { ok: false, erro: 'Não foi possível conferir a filial deste reset agora. Nada foi apagado — tente de novo em instantes.' }
@@ -423,7 +452,7 @@ export async function resetarBloco(input: {
   // ---- BACKUP, antes de tudo ----
   let backupPath: string
   try {
-    const conteudo = await montarBackupDoReset(bloco, filialId)
+    const conteudo = await montarBackupDoReset(bloco, filialId, empresaId)
     // F67B: `reset/empresa-<uuid>/<bloco>/<tudo|filial-N>/<carimbo>.json` — a empresa do reset no 2º segmento, pela
     // função única (o bucket decide por ela; a RPC confere a forma nova). O "tudo" é a empresa inteira desde a F67.
     backupPath = caminhoBackupReset(empresaId, bloco, filialId, carimboDeArquivo())
@@ -511,8 +540,8 @@ export async function limparTermosSemLinha(input: {
 
   const raiz = raizDoOrfao(carimboDeArquivo())
   const { data, error } = await chamarRpc(supabase, 'registrar_limpeza_termos_sem_linha', {
-    // F67C: a empresa do CARIMBO da trilha (o `.docx` sem linha segue da plataforma) — a da operação, destino F70.
-    p_empresa: empresaDaOperacao(),
+    // F67C/F70: a empresa do CARIMBO da trilha (o `.docx` sem linha segue da plataforma) — a ESCOLHIDA (PLAN §2.3 #40).
+    p_empresa: aut.empresaId,
     p_raiz: raiz,
     p_confirmacao: confirmacao,
     p_justificativa: justificativa,
@@ -548,8 +577,21 @@ export async function forcarEstado(input: {
   }
   const { ativoId, status, justificativa } = parsed.data
 
+  // F70 (PLAN §2.3 #41, destino F): a empresa é a da FILIAL do ativo — uma leitura nova de `ativos.filial_id` por id
+  // (`filialDoAtivo`), porque esta action não carrega a ficha.
+  let empresaId: string | null
+  try {
+    const filialId = await filialDoAtivo(ativoId)
+    if (filialId === null) return { ok: false, erro: 'Ativo não encontrado. Atualize a página e tente de novo.' }
+    empresaId = await empresaDaFilial(supabase, filialId)
+  } catch (err) {
+    registrarFalha({ escopo: 'dev-destrutivo.forcar-estado-empresa', erro: err, operador: aut.uid })
+    return { ok: false, erro: 'Não foi possível conferir a filial deste ativo agora. Nada foi alterado — tente de novo em instantes.' }
+  }
+  if (empresaId === null) return { ok: false, erro: 'Filial do ativo não encontrada. Atualize a página e tente de novo.' }
+
   const { data, error } = await chamarRpc(supabase, 'forcar_estado_ativo', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresaId,
     p_ativo: ativoId,
     p_status: status,
     p_justificativa: justificativa,

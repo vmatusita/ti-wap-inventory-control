@@ -45,6 +45,10 @@ import { EditarUsuarioDialog as EditarDepois } from '@/components/admin/usuarios
 import { UsuariosTabela as TabelaDepois } from '@/components/admin/usuarios/usuarios-tabela'
 import type { UsuarioAdmin } from '@/lib/queries/admin'
 
+// F70 — a empresa da sessão das prévias: 100% fictícia (nenhum id de banco).
+const EMPRESA_PREVIA_ID = '00000000-0000-4000-8000-00000000a1fa'
+const EMPRESA_PREVIA_NOME = 'Empresa Alfa'
+
 // os componentes são compilados pelo tsx com o JSX clássico: o React tem de estar no escopo global
 ;(globalThis as { React?: unknown }).React = React
 
@@ -198,7 +202,7 @@ async function main() {
     eVoceMesmo: false,
     bloqueio: null,
   }
-  const propsTabela = { usuarios: USUARIOS, filiais: FILIAIS_VINCULO, euId: EU_OUTRO_DEV_ID, euPapel: 'dev' as const }
+  const propsTabela = { usuarios: USUARIOS, filiais: FILIAIS_VINCULO, euId: EU_OUTRO_DEV_ID, euPapel: 'dev' as const, empresaId: EMPRESA_PREVIA_ID, empresaNome: EMPRESA_PREVIA_NOME }
   const Antes = { Convidar: ConvidarAntes as never as (p: Record<string, unknown>) => ReactElement, Editar: EditarAntes, Tabela: TabelaAntes }
   const Depois = { Convidar: ConvidarDepois as never as (p: Record<string, unknown>) => ReactElement, Editar: EditarDepois as never as (p: Record<string, unknown>) => ReactElement, Tabela: TabelaDepois }
   const moldura = (el: ReactElement) => <div className="mx-auto w-full max-w-lg">{el}</div>

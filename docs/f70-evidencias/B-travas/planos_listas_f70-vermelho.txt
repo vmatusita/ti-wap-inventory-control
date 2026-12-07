@@ -1,0 +1,17 @@
+✗ planos_listas_f70 — 6 falha(s) ; 6 ✗: ✗ L1 movimentacoes: o plano não usa movimentacoes_empresa_data_ordem_idx ou tem Sort:
+Limit  (cost=5.81..13.29 rows=30 width=397)
+  InitPlan 1
+    ->  Result  ( | ✗ L2 ativos: o plano não usa ativos_empresa_atualizado_idx ou tem Sort:
+Limit  (cost=381.17..381.23 rows=25 width=613)
+  InitPlan 1
+    ->  Result  (cost=0.00.. | ✗ L3 lancamentos_item: o plano não usa lanc_item_empresa_created_idx ou tem Sort:
+Limit  (cost=6.09..18.09 rows=50 width=234)
+  InitPlan 1
+    ->  Result  (cost | ✗ L4 eventos_admin: o plano não usa eventos_admin_empresa_quando_idx ou tem Sort:
+Limit  (cost=6.31..18.13 rows=25 width=107)
+  InitPlan 1
+    ->  Result  (cost | ✗ L5 import_logs: o plano não usa import_logs_empresa_created_idx ou tem Sort:
+Limit  (cost=5.81..30.09 rows=50 width=116)
+  InitPlan 1
+    ->  Result  (cost=0. | ✗ L6 (prova rotulada, enable_seqscan = off) 5 de 5 listas sem o índice novo ou com Sort
+1 roteiro(s), 7 asserções; 1 com problema

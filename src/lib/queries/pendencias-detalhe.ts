@@ -5,7 +5,8 @@ import { registrarFalha } from '@/lib/observabilidade'
 import { type CategoriaAtivo } from '@/lib/dominio'
 import { BLOCO_EXPORT, CAP_EXPORT, MAX_BLOCOS_EXPORT } from '@/lib/csv'
 import type { DbClient } from '@/lib/auth/acesso'
-import type { UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { lerEscopo, paraIds, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
 import { ROTULO_TIPO_PENDENCIA, type TipoPendencia } from '@/lib/pendencias/rotulos'
 import {
@@ -124,10 +125,13 @@ export async function contarPendenciasAbertas(
   unidades: UnidadesEfetivas<'slug'>,
 ): Promise<number> {
   const client = await createClient()
+  // F70 (decisão 11): pela família ID — o selo do layout (em toda rota) conta a fila da ESCOLHIDA, não a de A+B nem a da filial
+  // homônima de outra empresa. A assinatura fica: o layout passa as unidades por slug, e a conversão é aqui.
   const q = recortarPorUnidade(
     client.from('v_fila_pendencias').select('id', { count: 'exact', head: true }),
-    'filial',
-    unidades,
+    'filial_id',
+    paraIds(unidades),
+    'unidades',
   )
   const { count, error } = await q
 
@@ -171,12 +175,12 @@ function mapearPendencia(r: RowPendencia): PendenciaDetalhe {
 async function buscarServiceTags(
   client: DbClient,
   ids: readonly string[],
+  // F70: a empresa da fila que gerou os ids (do escopo das unidades) — a leitura por id também a leva
+  empresa: string | null,
 ): Promise<Map<string, string | null>> {
   if (ids.length === 0) return new Map()
-  const { data, error } = await client
-    .from('ativos')
-    .select(LEITURA_SERVICE_TAGS_PENDENCIAS.select)
-    .in('id', ids)
+  const base = client.from('ativos').select(LEITURA_SERVICE_TAGS_PENDENCIAS.select).in('id', ids)
+  const { data, error } = await (empresa === null ? base : daEmpresa(base, empresa))
   if (error) {
     registrarFalha({ escopo: 'pendencias.buscar-service-tags', erro: error })
     return new Map()
@@ -205,7 +209,8 @@ function queryPendencias(client: DbClient, opts: FiltrosPendencias, head = false
     // que repete quando um ativo tem termo pendente E itens abertos. Só afeta empates.
     .order('ordem', { ascending: true })
 
-  query = recortarPorUnidade(query, 'filial', opts.unidades)
+  // F70 (decisão 11): a família ID (`v_fila_pendencias.filial_id`, 0234), nunca o slug
+  query = recortarPorUnidade(query, 'filial_id', paraIds(opts.unidades), 'unidades')
 
   // Predicados de `@/lib/pendencias/filtro` (fonte única — os chips do relatório usam
   // os MESMOS). 'outras' é a negação dos quatro, na mesma ordem.
@@ -273,7 +278,7 @@ export async function listarPendencias(
   // na linha). Uma leitura extra, restrita aos ids desta PÁGINA (no máximo PAGE_SIZE).
   const idsPatrimonio = rows.filter((r) => r.tipo === 'patrimonio').map((r) => r.id)
   if (idsPatrimonio.length > 0) {
-    const tags = await buscarServiceTags(client, idsPatrimonio)
+    const tags = await buscarServiceTags(client, idsPatrimonio, lerEscopo(opts.unidades)?.empresaId ?? null)
     for (const r of rows) {
       if (r.tipo === 'patrimonio') r.serviceTag = tags.get(r.id) ?? null
     }

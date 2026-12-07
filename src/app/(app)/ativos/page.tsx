@@ -25,8 +25,9 @@ import { ehFiltroDeFilial, paginaNumerica } from '@/lib/url-params'
 // F25 — o `filial` da URL virou LISTA e ganhou um padrão por CARGO. A resolução
 // mora em um módulo só porque a action de export reparseia esta MESMA querystring.
 import { selecaoDeUnidades } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar, lerUnidades } from '@/lib/auth/recorte-leitura'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -38,6 +39,7 @@ import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
 import { Button } from '@/components/ui/button'
 import { ExportarCsvButton } from '@/components/layout/exportar-csv-button'
 import { CabecalhoDaPagina, Pagina } from '@/components/layout/pagina'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { exportarAtivosCSV } from '@/lib/actions/exportar'
 import { EstadoVazio } from '@/components/layout/estado-vazio'
 import { PackageOpen, PackagePlus } from 'lucide-react'
@@ -117,13 +119,23 @@ export default async function AtivosPage({
   // F57 — `?filial=` que pede uma filial que NÃO EXISTE responde 404, em vez de abrir uma lista
   // vazia e ambígua. Filial desativada continua valendo, e lixo continua ignorado pelo parser
   // (`unidades/pertinencia.ts`). Só consulta quando a URL traz uma lista.
-  await recusarFilialInexistente(await createClient(), texto(sp.filial), 'id')
+  // F70 (§3, caso (c) — revisão adversarial, achado 6): a filial de OUTRA empresa alcançável abre o aviso "Este registro é da
+  // <empresa>" (nenhum dado da lista é lido); a de empresa não alcançável é 404. Descartar o retorno abria a lista vazia.
+  const aviso = await recusarFilialInexistente(await createClient(), texto(sp.filial), 'id')
+  if (aviso) {
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={aviso.empresas} rota={rotaComBusca('/ativos', sp)} />
+      </Pagina>
+    )
+  }
 
-  const [operador, filiais] = await Promise.all([getOperador(), listarFiliais()])
+  const [operador, filiais, recorte] = await Promise.all([getOperador(), listarFiliais(), recorteDaSessao()])
 
-  // F57 — o que a QUERY recebe: a seleção (URL + padrão do cargo) ∩ o recorte de leitura.
+  // F57 — o que a QUERY recebe: a seleção (URL + padrão do cargo) ∩ o recorte de leitura. F70: o recorte é o da EMPRESA
+  // ESCOLHIDA; sem filtro pedido a vista segue `todas` (chips e textos iguais) e a consulta recebe a igualdade de empresa.
   const unidades = efetivar(
-    recorteDe(operador),
+    recorte,
     selecaoDeUnidades(
       texto(sp.filial),
       operador,

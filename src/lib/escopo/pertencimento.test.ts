@@ -3,30 +3,20 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { limpar } from '@/lib/use-server-exports'
 import {
-  ESCOPO_UNICO,
   escopoDeGestaoAtual,
   escopoDoImportLog,
   pertenceAoEscopo,
 } from '@/lib/escopo/pertencimento'
 
 // =============================================================================
-// A GUARDA NO-OP DA F54 — provada por PRESENÇA e por EFEITO, que são coisas
-// diferentes e nenhuma das duas basta sozinha.
-// =============================================================================
-// A F52 aprendeu isto do lado do SQL e escreveu por quê: "uma guarda que devolve
-// `true` é indetectável por efeito — uma mede a PRESENÇA, a outra o EFEITO". Lá
-// foram duas mutações no injetor. Aqui, do lado do TypeScript, são estes dois
-// describes, e eles falham por motivos opostos:
+// A FECHADURA DE PERTENCIMENTO (F54), QUE COMPARA DE VERDADE DESDE A F70 — provada por PRESENÇA e por EFEITO, que são
+// coisas diferentes e nenhuma das duas basta sozinha:
 //
 //   · apague a CHAMADA de `urlBackup` ou de `listarImportLogs`  → describe 1 vermelho;
 //   · reescreva `pertenceAoEscopo` como `return true`           → describe 2 vermelho.
 //
-// Um teste só deixaria uma das duas sabotagens passar — e a ordem de serviço da F54
-// diz, com todas as letras, que se as duas sabotagens ficarem verdes "isso é o
-// achado: a guarda não está provada".
-//
-// ⚠ O TERCEIRO describe é o que a ordem chama de "nada mudou para quem opera,
-// provado e não afirmado": com uma empresa só, o filtro não tira NENHUMA linha.
+// O TERCEIRO describe é o que a F54 chamava "nada mudou" e a F70 troca por "dois logs, duas empresas": o ator da escolhida
+// pertence ao log da escolhida e NÃO ao de outra (a mesma conta alcança as duas, a plataforma).
 // =============================================================================
 
 const RAIZ = process.cwd()
@@ -89,47 +79,53 @@ describe('1. PRESENÇA — os dois pontos chamam a guarda', () => {
       // Chamar `pertenceAoEscopo(x, x)` com o mesmo operando dos dois lados seria uma
       // presença que não vira nada na virada. Os dois resolvedores têm de aparecer.
       const corpo = corpoDaFuncao(p)
-      expect(corpo).toContain('escopoDeGestaoAtual()')
+      expect(corpo).toContain('escopoDeGestaoAtual(')
       expect(corpo).toContain('escopoDoImportLog(')
     },
   )
 })
 
 describe('2. EFEITO — a guarda COMPARA, e não devolve `true`', () => {
+  const A = '11111111-1111-4111-8111-111111111111'
+  const B = '22222222-2222-4222-8222-222222222222'
+
   it('escopos diferentes → false', () => {
-    // ESTA é a asserção que mata a sabotagem "faça a guarda devolver true por outro
-    // caminho". Ela alimenta a função com um par que a produção nunca produz hoje —
-    // e é exatamente por isso que ela consegue enxergar o mecanismo.
-    expect(pertenceAoEscopo({ empresa: 'wap' }, { empresa: 'outra' })).toBe(false)
+    // ESTA é a asserção que mata a sabotagem "faça a guarda devolver true por outro caminho".
+    expect(pertenceAoEscopo({ empresa: A }, { empresa: B })).toBe(false)
   })
 
   it('escopos iguais → true', () => {
-    expect(pertenceAoEscopo({ empresa: 'wap' }, { empresa: 'wap' })).toBe(true)
+    expect(pertenceAoEscopo({ empresa: A }, { empresa: A })).toBe(true)
   })
 
   it('a comparação é pelo VALOR, não pela identidade do objeto', () => {
-    // Se fosse `ator === recurso`, a F62 quebraria em silêncio no dia em que os dois
-    // escopos passassem a ser objetos distintos com o mesmo tenant.
-    expect(pertenceAoEscopo({ empresa: 'wap' }, { ...ESCOPO_UNICO })).toBe(true)
+    expect(pertenceAoEscopo({ empresa: A }, { ...escopoDeGestaoAtual(A) })).toBe(true)
   })
 })
 
-describe('3. NO-OP — com uma empresa só, nada muda para quem opera', () => {
-  it('o escopo do ator e o de qualquer import_log são o mesmo', () => {
-    expect(pertenceAoEscopo(escopoDeGestaoAtual(), escopoDoImportLog({ id: 'qualquer' }))).toBe(true)
+describe('3. DUAS EMPRESAS — o log de outra empresa alcançável não pertence ao escopo (F70)', () => {
+  const A = '11111111-1111-4111-8111-111111111111'
+  const B = '22222222-2222-4222-8222-222222222222'
+
+  it('o escopo do ator é a empresa escolhida; o do log é a empresa da linha', () => {
+    expect(escopoDeGestaoAtual(A)).toEqual({ empresa: A })
+    expect(escopoDoImportLog({ id: 'log-ficticio-1', empresa_id: B })).toEqual({ empresa: B })
   })
 
-  it('o filtro de `listarImportLogs` não tira NENHUMA linha hoje', () => {
-    // A prova de que a fase não mudou o que o operador vê. As linhas são fictícias
-    // (regra 2 do CLAUDE.md) e o que importa é a contagem antes = depois.
-    const linhas = Array.from({ length: 50 }, (_, i) => ({ id: `log-ficticio-${i}` }))
-    const depois = linhas.filter((l) => pertenceAoEscopo(escopoDeGestaoAtual(), escopoDoImportLog(l)))
-    expect(depois.length).toBe(linhas.length)
+  it('o ator da empresa A pertence ao log de A e NÃO ao de B', () => {
+    const logA = { id: 'log-ficticio-a', empresa_id: A }
+    const logB = { id: 'log-ficticio-b', empresa_id: B }
+    expect(pertenceAoEscopo(escopoDeGestaoAtual(A), escopoDoImportLog(logA))).toBe(true)
+    expect(pertenceAoEscopo(escopoDeGestaoAtual(A), escopoDoImportLog(logB))).toBe(false)
   })
 
-  it('`escopoDoImportLog` ignora a linha de propósito (é o que o torna no-op)', () => {
-    // Duas linhas diferentes, o mesmo escopo. Quando isto deixar de valer, é porque a
-    // F62 trocou o corpo — e aí este teste é o primeiro a dizer que a virada aconteceu.
-    expect(escopoDoImportLog({ id: 'a' })).toEqual(escopoDoImportLog({ id: 'b' }))
+  it('o filtro de `listarImportLogs` com 50 linhas de A e 7 de B deixa só as 50 de A', () => {
+    // As linhas são fictícias (regra 2 do CLAUDE.md); o que importa é a contagem antes e depois.
+    const linhas = [
+      ...Array.from({ length: 50 }, (_, i) => ({ id: `log-ficticio-a-${i}`, empresa_id: A })),
+      ...Array.from({ length: 7 }, (_, i) => ({ id: `log-ficticio-b-${i}`, empresa_id: B })),
+    ]
+    const depois = linhas.filter((l) => pertenceAoEscopo(escopoDeGestaoAtual(A), escopoDoImportLog(l)))
+    expect(depois.length).toBe(50)
   })
 })

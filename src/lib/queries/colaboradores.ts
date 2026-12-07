@@ -9,6 +9,9 @@ import { chaveColaborador, chavesDistintas } from '@/lib/colaboradores/chave'
 import { registrarFalha } from '@/lib/observabilidade'
 import { linhasDe, linhasOuFalha } from '@/lib/supabase/linhas'
 import { chamarRpc } from '@/lib/supabase/rpc'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import type { UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
 import type { UsoDoColaborador } from '@/lib/colaboradores/uso'
 import {
   LEITURA_COLABORADORES_POR_NOME,
@@ -137,8 +140,14 @@ async function lerUsoDosColaboradores(
   }
 }
 
-/** Cadastro completo + quantos registros cada pessoa já tem vinculados + o uso efetivo (v1.71.2). */
-export async function listarColaboradoresAdmin(): Promise<ColaboradorAdmin[]> {
+/**
+ * Cadastro completo + quantos registros cada pessoa já tem vinculados + o uso efetivo (v1.71.2).
+ *
+ * F70 (§2.6, decisão 10): só os cadastros da empresa `empresaId` (a escolhida da sessão). O uso efetivo vem da RPC
+ * `colaboradores_uso_efetivo()` (INVOKER: a RLS mostra A+B a quem alcança as duas) e é só CONSULTADO por id dos cadastros acima,
+ * então a linha de B nunca chega à tela.
+ */
+export async function listarColaboradoresAdmin(empresaId: string): Promise<ColaboradorAdmin[]> {
   const supabase = await createClient()
   type Row = Colaborador & {
     created_at: string
@@ -151,11 +160,14 @@ export async function listarColaboradoresAdmin(): Promise<ColaboradorAdmin[]> {
     paginarTodos<Row>(
       'Falha ao listar colaboradores',
       (from, to) =>
-        supabase
-          .from('colaboradores')
-          .select(
-            'id, nome, matricula, setor, filial_id, ativo, nome_chave, created_at, movimentacoes(count), lancamentos_item(count)',
-          )
+        daEmpresa(
+          supabase
+            .from('colaboradores')
+            .select(
+              'id, nome, matricula, setor, filial_id, ativo, nome_chave, created_at, movimentacoes(count), lancamentos_item(count)',
+            ),
+          empresaId,
+        )
           // `nome` NÃO é único (a chave é `nome_chave`), então sozinho ele não é ordem
           // TOTAL — o `id` é o desempate que torna a paginação determinística.
           .order('nome', { ascending: true })
@@ -189,12 +201,19 @@ export async function listarColaboradoresAdmin(): Promise<ColaboradorAdmin[]> {
  * (docs/RELATORIO-CORRECAO-TRUNCAMENTO-1000.md): contar no cliente é contar o que
  * coube na página, não o que existe.
  */
-export async function filaDeConsolidacao(): Promise<TextoDeColaborador[]> {
+export async function filaDeConsolidacao(unidades: UnidadesEfetivas<'id'>): Promise<TextoDeColaborador[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('v_colaboradores_textos')
-    .select(LEITURA_FILA_CONSOLIDACAO.select)
-    .eq('ja_cadastrado', false)
+  // F70 (§2.4, decisão 6): a view não tem `empresa_id` (a 7c proíbe a coluna nas views do acervo) e traz `filial_id` — a filial
+  // onde o nome mais aparece. O recorte é a FAMÍLIA 'unidades': `.in('filial_id', ids de todas as unidades da escolhida)`, e o
+  // nome digitado só em B não chega à fila de A. ⚠ LIMITE CONHECIDO (declarado na ata): a view agrega por `nome_chave` SEM
+  // empresa; o mesmo nome nas duas empresas é UM grupo, atribuído à filial de maior ocorrência. A partição por empresa é da
+  // view (migration), fora desta frente.
+  const { data, error } = await recortarPorUnidade(
+    supabase.from('v_colaboradores_textos').select(LEITURA_FILA_CONSOLIDACAO.select).eq('ja_cadastrado', false),
+    'filial_id',
+    unidades,
+    'unidades',
+  )
     .order('ocorrencias', { ascending: false })
     .order('grafia_exemplo', { ascending: true })
     // Desempate por `nome_chave` (única na view): sem ele, dois grupos com a mesma
@@ -228,6 +247,11 @@ export async function filaDeConsolidacao(): Promise<TextoDeColaborador[]> {
  * linhas. E o resumo diz se a LISTA foi cortada, para o operador nunca confundir "é
  * isso que existe" com "é isso que coube".
  */
+//
+// ⚠ F70 — SEM recorte de empresa, e é declarado (exceção nominal da trava 8): `v_colaboradores_consolidacao` soma NO BANCO,
+// sem `empresa_id` nem `filial_id` (a 7c proíbe a coluna), então não há onde recortar daqui. Com UMA empresa (a WAP hoje) o
+// número é o da escolhida; com duas, é o do sistema visível à RLS. A partição por empresa é da view (migration), fora desta
+// frente — registrada em pendências.
 export async function resumoDaConsolidacao(): Promise<ResumoConsolidacao> {
   const supabase = await createClient()
 
@@ -288,11 +312,10 @@ export async function resolverColaboradoresPorNome(
   const mapa = new Map<string, string>()
   const chaves = chavesDistintas(nomes)
   if (chaves.length === 0) return mapa
-  const { data, error } = await supabase
-    .from('colaboradores')
-    .select(LEITURA_COLABORADORES_POR_NOME.select)
-    .eq('empresa_id', empresa)
-    .in('nome_chave', chaves)
+  const { data, error } = await daEmpresa(
+    supabase.from('colaboradores').select(LEITURA_COLABORADORES_POR_NOME.select),
+    empresa,
+  ).in('nome_chave', chaves)
   if (error) {
     registrarFalha({ escopo: 'colaboradores.resolver-por-nome', erro: error })
     return mapa
@@ -345,7 +368,7 @@ const LINHAS_HISTORICO = 500
  */
 export async function sugestoesDoCampoColaborador(
   prefixo: string,
-  // F67C (leitor (a)): a lista e o "já cadastrado" são da empresa de quem digita (a da operação; destino F70).
+  // F67C (leitor (a)): a lista, o histórico e o "já cadastrado" são da empresa de quem digita (F70: a da guarda, `aut.empresaId`; com filial, a dela).
   empresa: string,
 ): Promise<SugestoesColaborador> {
   const vazio: SugestoesColaborador = { cadastrados: [], historico: [], jaCadastrado: false }
@@ -387,10 +410,7 @@ export async function sugestoesDoCampoColaborador(
     // custo é um scan da tabela de pessoas — pequena, e a única do trio que tem
     // como ser varrida barato. O histórico abaixo continua por prefixo, e a nota
     // lá explica por quê.
-    supabase
-      .from('colaboradores')
-      .select(LEITURA_SUGESTAO_CADASTRO.select)
-      .eq('empresa_id', empresa)
+    daEmpresa(supabase.from('colaboradores').select(LEITURA_SUGESTAO_CADASTRO.select), empresa)
       .eq('ativo', true)
       .like('nome_chave', `%${chave}%`)
       // A ordem continua por `nome` — a grafia de verdade, com acento e caixa, que
@@ -421,18 +441,14 @@ export async function sugestoesDoCampoColaborador(
     //
     // Se um dia isto importar, mede-se antes de indexar — a régua que a própria
     // migration 0113 registrou para este par de tabelas.
-    supabase
-      .from('movimentacoes')
-      .select(LEITURA_SUGESTAO_MOVIMENTACOES.select)
+    daEmpresa(supabase.from('movimentacoes').select(LEITURA_SUGESTAO_MOVIMENTACOES.select), empresa)
       .not('colaborador', 'is', null)
       .ilike('colaborador', `%${termo}%`)
       // Ordem explícita: sem ela o corte de `LINHAS_HISTORICO` pega um subconjunto
       // ARBITRÁRIO, e duas cargas da mesma tela podem sugerir listas diferentes.
       .order('colaborador')
       .limit(LINHAS_HISTORICO),
-    supabase
-      .from('lancamentos_item')
-      .select(LEITURA_SUGESTAO_LANCAMENTOS.select)
+    daEmpresa(supabase.from('lancamentos_item').select(LEITURA_SUGESTAO_LANCAMENTOS.select), empresa)
       .not('colaborador', 'is', null)
       .ilike('colaborador', `%${termo}%`)
       .order('colaborador')
@@ -442,12 +458,7 @@ export async function sugestoesDoCampoColaborador(
     // é só o desativado. Sem esta coluna, um homônimo DESATIVADO marcava
     // `jaCadastrado = true`, o botão "Cadastrar" desaparecia e o operador ficava sem
     // saída nenhuma na tela — o beco que `criarColaboradorInline` existe para fechar.
-    supabase
-      .from('colaboradores')
-      .select('id, ativo')
-      .eq('empresa_id', empresa)
-      .eq('nome_chave', chave)
-      .maybeSingle(),
+    daEmpresa(supabase.from('colaboradores').select('id, ativo'), empresa).eq('nome_chave', chave).maybeSingle(),
   ])
 
   if (doCadastro.error) {

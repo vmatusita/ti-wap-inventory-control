@@ -28,7 +28,16 @@ import { testarSenhaAcesso } from '@/lib/actions/senhas'
 // O texto digitado vive apenas no estado deste componente enquanto o diálogo está
 // aberto: some ao fechar, não aparece em toast, não volta no retorno da action e não
 // vai para trilha nenhuma.
-export function TestarSenhaDialog({ id, rotulo }: { id: string; rotulo: string }) {
+export function TestarSenhaDialog({
+  id,
+  rotulo,
+  empresaId,
+}: {
+  id: string
+  rotulo: string
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+}) {
   const [aberto, setAberto] = useState(false)
   const [senha, setSenha] = useState('')
   const [veredito, setVeredito] = useState<'confere' | 'nao-confere' | null>(null)
@@ -47,7 +56,7 @@ export function TestarSenhaDialog({ id, rotulo }: { id: string; rotulo: string }
     start(async () => {
       // F19 — sem o catch, o throw de rede some dentro do startTransition.
       try {
-        const res = await testarSenhaAcesso({ id, senha })
+        const res = await testarSenhaAcesso({ id, senha, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

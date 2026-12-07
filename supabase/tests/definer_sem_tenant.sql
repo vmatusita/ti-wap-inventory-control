@@ -149,7 +149,11 @@ declare
     -- uma primitiva por empresa antes de qualquer efeito (e_admin_na; exigir_gestao_de; e_dev_na) e nunca cita a legada.
     -- (perfis_de_colegas não tem parâmetro: fora deste universo, como as funções de conjunto.)
     'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa', 'vincular_conta',
-    'definir_situacao_na_empresa', 'conferir_troca_de_email'
+    'definir_situacao_na_empresa', 'conferir_troca_de_email',
+    -- F70 (07/12/2026, 0231): a empresa da sessão. Recebe `p_empresa` do cliente (o cookie do app) e NÃO decide por ele: o id só
+    -- SELECIONA entre as empresas alcançáveis, e o cargo de cada uma vem de `papel_na_empresa(<empresa do conjunto>)` — uma chamada
+    -- por empresa de empresas_do_membro(). Um id forjado ou alheio cai na primeira alcançável; nunca vaza o cargo de outra empresa.
+    'contexto_da_sessao'
   ];
 
   -- -----------------------------------------------------------------------

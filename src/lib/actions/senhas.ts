@@ -4,13 +4,13 @@ import { headers } from 'next/headers'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { chamarRpc } from '@/lib/supabase/rpc'
-import { exigirAdmin, MSG_SO_ADMIN } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin, MSG_SO_ADMIN } from '@/lib/auth/acesso'
+import { contextoDaSessao } from '@/lib/empresa/contexto'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 import { registrarFalha } from '@/lib/observabilidade'
 import { type ActionResult } from '@/lib/actions/erros'
 import { criarSenhaSchema } from '@/lib/validators/senha'
-import { SLUG_EMPRESA_LEGADA, entradaDaPorta } from '@/lib/auth/porta-rotas'
+import { entradaDaPorta } from '@/lib/auth/porta-rotas'
 import { revalidatePath } from 'next/cache'
 
 // A GESTÃO das senhas de visualização (spec §3 / OS-F3 3.9) — SÓ ADMIN.
@@ -26,9 +26,10 @@ import { revalidatePath } from 'next/cache'
 // o Johnny as revoga pela tela, e cria as novas. A entrada dos gestores (a porta pública) NÃO mora mais aqui — é
 // `actions/porta.ts`.
 //
-// A EMPRESA: a da OPERAÇÃO (`empresaDaOperacao()`, a legada explícita) — destino F70 (a empresa escolhida por quem cria;
-// na conferência e na revogação, a da linha vinda da lista por empresa da F69). A trilha grava a empresa DA SENHA: a
-// função de status só altera a linha cujo `empresa_id` é a empresa informada, então a empresa da trilha é a da linha.
+// A EMPRESA (F70, destino S): a ESCOLHIDA da sessão, lida UMA vez pela guarda (`aut.empresaId`) e conferida com a do
+// formulário (`empresaDoRender`, decisão 5) — a senha nasce na empresa que a pessoa estava vendo. Na conferência e na
+// revogação, a empresa da linha é a mesma (a lista por empresa da F69). A trilha grava a empresa DA SENHA: a função de
+// status só altera a linha cujo `empresa_id` é a empresa informada, então a empresa da trilha é a da linha.
 
 export type CriarSenhaResult = (ActionResult & { url?: string }) | { ok: false; erro: string }
 
@@ -63,18 +64,22 @@ function urlDeAcesso(h: Headers, slug: string): string | null {
 export async function criarSenhaAcesso(input: {
   rotulo: string
   senha: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<CriarSenhaResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   const parsed = criarSenhaSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
 
-  // F68: a senha de visualização é da empresa da OPERAÇÃO até a F70 (a escolhida); a porta dela é a da legada.
-  const empresa = empresaDaOperacao()
+  // F68/F70: a senha de visualização é da empresa ESCOLHIDA; a porta dela é a da empresa (`/r/<slug>/…`).
+  const empresa = aut.empresaId
   const { error } = await chamarRpc(supabase, 'senha_acesso_criar', {
     p_empresa: empresa,
     p_rotulo: parsed.data.rotulo,
@@ -96,7 +101,10 @@ export async function criarSenhaAcesso(input: {
 
   revalidatePath('/admin/senhas')
   // URL ausente (cabeçalho estranho) não invalida a criação: a senha FOI criada, e o diálogo mostra a senha sem o link.
-  return { ok: true, url: urlDeAcesso(await headers(), SLUG_EMPRESA_LEGADA) ?? undefined }
+  // O slug da porta vem do CONTEXTO lido no servidor (nunca do formulário): é a empresa da guarda.
+  const desfecho = await contextoDaSessao(supabase)
+  const slug = desfecho.tipo === 'ok' ? desfecho.contexto.alcancaveis.find((e) => e.id === empresa)?.slug : undefined
+  return { ok: true, url: (slug ? urlDeAcesso(await headers(), slug) : null) ?? undefined }
 }
 
 // F29/ADM-05b — "essa senha ainda é a que eu passei?". Responde SÓ o veredito: o texto digitado não volta no retorno,
@@ -106,10 +114,14 @@ export async function criarSenhaAcesso(input: {
 export async function testarSenhaAcesso(input: {
   id: string
   senha: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<{ ok: true; confere: boolean } | { ok: false; erro: string }> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   if (!z.string().uuid().safeParse(input.id).success) {
     return { ok: false, erro: 'Senha inválida.' }
@@ -119,7 +131,7 @@ export async function testarSenhaAcesso(input: {
   }
 
   const { data: veredito, error } = await chamarRpc(supabase, 'senha_acesso_conferir', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: aut.empresaId,
     p_id: input.id,
     p_senha: input.senha,
   })
@@ -137,10 +149,14 @@ export async function testarSenhaAcesso(input: {
 export async function definirStatusSenha(
   id: string,
   ativa: boolean,
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string,
 ): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   if (!z.string().uuid().safeParse(id).success) {
     return { ok: false, erro: 'Senha inválida.' }
@@ -148,7 +164,7 @@ export async function definirStatusSenha(
 
   // A função só altera a linha cujo empresa_id é esta empresa (a de outra é "não encontrada", P0002) — por isso a empresa
   // da trilha, abaixo, é a DA LINHA. O rótulo volta para a trilha sem passar perto do hash.
-  const empresa = empresaDaOperacao()
+  const empresa = aut.empresaId
   const { data: rotulo, error } = await chamarRpc(supabase, 'senha_acesso_definir_status', {
     p_empresa: empresa,
     p_id: id,

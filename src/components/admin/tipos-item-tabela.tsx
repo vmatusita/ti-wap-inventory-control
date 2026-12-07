@@ -21,7 +21,14 @@ import type { TipoItemAdmin } from '@/lib/queries/tipos-item'
 // (F29/ADM-03a): recebe o array pronto do servidor e filtra em MEMÓRIA, sem
 // round-trip por tecla. `<Table>` do shadcn, não TanStack: são poucas linhas.
 
-export function TiposItemTabela({ tipos }: { tipos: readonly TipoItemAdmin[] }) {
+export function TiposItemTabela({
+  tipos,
+  empresaId,
+}: {
+  tipos: readonly TipoItemAdmin[]
+  /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */
+  empresaId: string
+}) {
   const buscaId = useId()
   const [busca, setBusca] = useState('')
 
@@ -98,7 +105,7 @@ export function TiposItemTabela({ tipos }: { tipos: readonly TipoItemAdmin[] }) 
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <TipoItemDialog tipo={t} />
+                    <TipoItemDialog tipo={t} empresaId={empresaId} />
                   </TableCell>
                 </TableRow>
               ))}

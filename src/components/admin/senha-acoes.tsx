@@ -24,8 +24,11 @@ export function SenhaAcoes({
   id,
   ativa,
   rotulo,
+  empresaId,
 }: {
   id: string
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component); a action a confere. */
+  empresaId: string
   ativa: boolean
   rotulo: string
 }) {
@@ -40,7 +43,7 @@ export function SenhaAcoes({
       // operador não sabe se a senha mudou de estado. A mensagem diz em que
       // estado a senha continua, para ninguém revogar/reativar "por garantia".
       try {
-        const res = await definirStatusSenha(id, !ativa)
+        const res = await definirStatusSenha(id, !ativa, empresaId)
         if (!res.ok) {
           toast.error(res.erro)
           return
@@ -76,7 +79,7 @@ export function SenhaAcoes({
     <div className="flex flex-wrap justify-end gap-2">
       {/* F29/ADM-05b — só para senha ATIVA: conferir uma senha revogada não responde
           nada útil (ela não abre mais o relatório, confira ou não). */}
-      <TestarSenhaDialog id={id} rotulo={rotulo} />
+      <TestarSenhaDialog id={id} rotulo={rotulo} empresaId={empresaId} />
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogTrigger asChild>
           <Button variant="outline" size="sm" className="min-h-10 sm:min-h-0">

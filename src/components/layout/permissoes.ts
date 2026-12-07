@@ -22,9 +22,13 @@ import type { PapelUsuario } from '@/lib/auth/papeis'
 // Recorte estrutural de `Operador` (`@/lib/auth/acesso`): basta o cargo e as
 // filiais de escrita, então um `Operador` inteiro serve como argumento e nenhuma
 // tela precisa importar o módulo só-servidor para tipar uma prop.
+//
+// F70 (PLAN-F70 decisão 14): ganhou `empresaId` — a empresa ESCOLHIDA da sessão. Continua um subconjunto estrutural de
+// `Operador` (que ganhou o mesmo campo), então `podeLer(operador)` segue valendo.
 export type Permissoes = {
   papel: PapelUsuario
   escopoEscrita: readonly number[]
+  empresaId: string
 }
 
 // Pode escrever NESTA filial? Espelha `pode_escrever_filial(fid)` do banco
@@ -49,26 +53,14 @@ export function podeEscreverNoEscopo(
 
 // Esta sessão LÊ alguma coisa?
 //
-// Hoje a resposta é trivial, e é trivial de propósito: a ADR-002 dá o app inteiro em
-// modo leitura a todo logado ATIVO — o piso é `papel_atual() is not null` no banco
-// (migrations 0070/0073), e do lado da UI isso é exatamente "existe `Permissoes`?".
-// Perfil desativado ou arquivado não chega aqui com objeto nenhum.
+// F70 (decisão 14): `p != null && p.empresaId != null && p.papel != null`. O piso de leitura continua o da ADR-002 (todo
+// logado ATIVO lê), mas agora "logado ativo" tem de ter uma EMPRESA — a escolhida — e um cargo nela. O corpo não olha o
+// cargo em si nem as filiais: quem lê, lê tudo DA EMPRESA ESCOLHIDA (a RLS faz o resto).
 //
-// O valor desta função não é o corpo dela, é o LUGAR. Hoje as telas perguntam "existe
-// operador?" de sete formas diferentes espalhadas; quando o piso de leitura deixar de
-// ser universal — é a virada multiempresa, onde `Permissoes` ganha `empresaId` e a
-// pergunta passa a ser "lê nesta empresa?" —, existe UM ponto para mudar, e quem já o
-// consulta herda a resposta nova sem ser reescrito.
-//
-// ⚠ O que ela NÃO responde: "pode ler O QUÊ". Recorte por filial é F57; recorte por
-// empresa é F70. Esta função responde sim/não, nunca "quais linhas".
-//
-// ⚠ E vale o aviso do fim deste cabeçalho: esconder um item de menu é ergonomia, não
-// segurança. Quem impede a leitura é a RLS; quem impede a ação é a guarda da Server
-// Action. Um `podeLer` que devolvesse `true` por engano não abriria porta nenhuma —
-// só deixaria um atalho visível para uma tela que o servidor recusaria.
+// ⚠ Não responde "pode ler O QUÊ" (recorte por filial é F57; por empresa, `recorteDaSessao()`). E esconder um item de
+// menu é ergonomia, não segurança: quem impede a leitura é a RLS; quem impede a ação é a guarda da Server Action.
 export function podeLer(p: Permissoes | null | undefined): boolean {
-  return p !== null && p !== undefined
+  return p != null && p.empresaId != null && p.papel != null
 }
 
 // As filiais que um select de ESCRITA pode oferecer, preservando a ORDEM e a

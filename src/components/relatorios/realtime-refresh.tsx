@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { carimboAtualizado } from '@/lib/relatorios/carimbo-hora'
 import { nomeDoCanal } from '@/lib/escopo/chave'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import { TABELAS_ASSINADAS, opcoesDaAssinatura } from '@/lib/relatorios/assinatura-realtime'
 
 // Tempo real p/ OPERADOR logado (OS-F3 3.4 / F3B 3.10.4): assina INSERTs em
@@ -21,6 +22,8 @@ const INTERVALO_MINIMO_FOCO_MS = 30_000
 
 export function RealtimeRefresh({ empresaId }: { empresaId: string }) {
   const router = useRouter()
+  // F70 — o canal leva o slug da empresa escolhida (provider do layout de `(app)`).
+  const escopo = useEscopoDoNavegador()
   const [atualizado, setAtualizado] = useState(false)
   // RV-16 — carimbo nasce VAZIO de propósito: o servidor não tem "agora do
   // cliente" (o HTML sai do SSR antes de chegar na tela de ninguém), então
@@ -66,7 +69,7 @@ export function RealtimeRefresh({ empresaId }: { empresaId: string }) {
     // cabeçalho de `lib/relatorios/assinatura-realtime.ts`.
     const canal = TABELAS_ASSINADAS.reduce(
       (c, tabela) => c.on('postgres_changes', opcoesDaAssinatura(tabela, empresaId), aoMudar),
-      supabase.channel(nomeDoCanal('relatorio-tempo-real')),
+      supabase.channel(nomeDoCanal(escopo, 'relatorio-tempo-real')),
     ).subscribe()
 
     // RV-16 — o fallback de foco também é um refresh de verdade (o operador
@@ -88,7 +91,7 @@ export function RealtimeRefresh({ empresaId }: { empresaId: string }) {
       window.removeEventListener('focus', onFocus)
       supabase.removeChannel(canal)
     }
-  }, [router, empresaId])
+  }, [router, empresaId, escopo])
 
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

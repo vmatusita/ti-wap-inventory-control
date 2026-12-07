@@ -2,8 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirAdmin } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { casa, casaConstraint, FRASES_DO_MOTOR } from '@/lib/supabase/erros-do-banco'
 import { atualizarKitSchema, kitCatalogoSchema } from '@/lib/validators/kit'
@@ -56,10 +55,14 @@ function revalidarKits() {
 export async function criarKit(input: {
   nome: string
   payload: KitPayloadEntrada
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário (campo oculto). */
+  empresaDoRender: string
 }): Promise<CriarKitResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = kitCatalogoSchema.safeParse(input)
   if (!parsed.success) {
@@ -74,8 +77,8 @@ export async function criarKit(input: {
       // texto trimado) — nunca o objeto cru do formulário.
       payload: paraJson(parsed.data.payload),
       criado_por: aut.uid,
-      // F67C: o kit nasce na empresa da OPERAÇÃO (destino F70: a da sessão).
-      empresa_id: empresaDaOperacao(),
+      // F67C/F70: o kit nasce na empresa da SESSÃO, a que a guarda leu (`aut.empresaId`, destino S).
+      empresa_id: aut.empresaId,
     })
     .select('id')
     .single()
@@ -92,10 +95,14 @@ export async function atualizarKit(input: {
   nome: string
   payload: KitPayloadEntrada
   ativo: boolean
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = atualizarKitSchema.safeParse(input)
   if (!parsed.success) {

@@ -204,7 +204,7 @@ export async function registrarCompra(
 async function sugerir(
   rotulo: string,
   prefixo: string,
-  consultar: () => Promise<string[]>,
+  consultar: (empresaId: string) => Promise<string[]>,
 ): Promise<string[]> {
   if (prefixo.trim().length < MIN_CHARS_SUGESTAO) return []
   try {
@@ -214,7 +214,8 @@ async function sugerir(
     // campo é texto livre que continua aceitando o que for digitado. Um perfil
     // ativo nunca chega aqui.
     if (!aut.ok) return []
-    return await consultar()
+    // F70 (§2.6): a empresa vem da GUARDA (`aut.empresaId`, a escolhida) — a action não lê a sessão de novo.
+    return await consultar(aut.empresaId)
   } catch (err) {
     registrarFalha({ escopo: 'compras.sugestoes', erro: err, ctx: { rotulo } })
     return []
@@ -222,18 +223,18 @@ async function sugerir(
 }
 
 export async function buscarSugestoesMarca(prefixo: string): Promise<string[]> {
-  return sugerir('marcas', prefixo, () => sugestoesMarcas(prefixo))
+  return sugerir('marcas', prefixo, (empresaId) => sugestoesMarcas(prefixo, empresaId))
 }
 
 export async function buscarSugestoesModelo(
   marca: string | null,
   prefixo: string,
 ): Promise<string[]> {
-  return sugerir('modelos', prefixo, () => sugestoesModelos(marca, prefixo))
+  return sugerir('modelos', prefixo, (empresaId) => sugestoesModelos(marca, prefixo, empresaId))
 }
 
 export async function buscarSugestoesFornecedor(
   prefixo: string,
 ): Promise<string[]> {
-  return sugerir('fornecedores', prefixo, () => sugestoesFornecedores(prefixo))
+  return sugerir('fornecedores', prefixo, (empresaId) => sugestoesFornecedores(prefixo, empresaId))
 }

@@ -1,4 +1,5 @@
 import { listarItensAdmin } from '@/lib/queries/itens'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 import { listarTiposItem } from '@/lib/queries/tipos-item'
 import { ItemDialog } from '@/components/admin/item-dialog'
 import { ItensTabela } from '@/components/admin/itens-tabela'
@@ -22,13 +23,15 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminItensPage() {
+  // F70: o catálogo é o da empresa ESCOLHIDA; a mesma empresa desce aos formulários (campo oculto `empresaDoRender`, decisão 5).
+  const empresaId = await empresaDaSessao()
   const [itens, tipos] = await Promise.all([
-    listarItensAdmin(),
+    listarItensAdmin(empresaId),
     // O catálogo INTEIRO de tipos, inclusive os desativados: um item que aponta para
     // um tipo desativado precisa continuar exibindo o rótulo dele na coluna “Tipo”.
     // Com só os ativos, o select saía EM BRANCO e a busca chamava o item de “sem
     // tipo” (revisão de 28/08/2026). Quem escolhe o que é oferecido é o componente.
-    listarTiposItem(),
+    listarTiposItem(empresaId),
   ])
   const semTipo = itens.filter((i) => i.tipo_id == null).length
 
@@ -38,7 +41,7 @@ export default async function AdminItensPage() {
         <p className="text-sm text-muted-foreground">
           Catálogo de acessórios, periféricos e componentes controlados por quantidade.
         </p>
-        <ItemDialog />
+        <ItemDialog empresaId={empresaId} />
       </div>
 
       {/* F37/B.4 — o selo dos sem tipo. Diz o número na cara em vez de deixar o
@@ -55,7 +58,7 @@ export default async function AdminItensPage() {
 
       {/* F29/ADM-03a — a tabela (que vivia inline aqui) virou Client Component só por
           causa do filtro; a leitura continua no servidor, e o array desce pronto. */}
-      <ItensTabela itens={itens} tipos={tipos} />
+      <ItensTabela itens={itens} tipos={tipos} empresaId={empresaId} />
     </div>
   )
 }

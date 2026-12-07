@@ -10,6 +10,12 @@ import {
 } from '@/lib/queries/ativos'
 import { avisoDoLoteInicial, parseIdsDeAtivos } from '@/lib/movimentacoes/lote-url'
 import { listarFiliais } from '@/lib/queries/filiais'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import {
+  conferirRegistrosForaDaEscolhida,
+  rotaComBusca,
+} from '@/lib/ativos/registro-fora-da-escolhida'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { listarKitsAtivos, type Kit } from '@/lib/queries/kits'
 import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
 import { listarItensAdmin, type ItemAdmin } from '@/lib/queries/itens'
@@ -105,6 +111,10 @@ export default async function NovaMovimentacaoPage({
   const setorParam = param(sp, 'setor')
   const semContrapartida = param(sp, 'contrapartida') === 'nao'
 
+  // F70 (§3): a empresa ESCOLHIDA lê o `?ativo=`, o `?ativos=` e o `?duplicar=` com a igualdade; o que ela não traz é
+  // perguntado à rota (aviso de outra empresa, ou o caminho de hoje). Memoizada por request: o layout já a leu.
+  const empresa = await empresaDaSessao()
+
   const [
     filiais,
     motivos,
@@ -128,7 +138,7 @@ export default async function NovaMovimentacaoPage({
     // livre — quem recebe é outro operador. O vínculo é conferido na filial de
     // ORIGEM (a atual de cada ativo do lote), pela action `registrarMovimentacoes`.
     listarFiliais(),
-    listarMotivos(),
+    listarMotivos(empresa),
     // F33 — a "última movimentação sua" sai do MESMO `getOperador()` que esta
     // página já pede logo abaixo (memoizado por requisição, então esta segunda
     // chamada é a MESMA promise, não uma leitura nova) e entra AQUI, no
@@ -143,7 +153,7 @@ export default async function NovaMovimentacaoPage({
     // O `id` é o mesmo nos dois caminhos (`operador.id` é o `user.id` do
     // profile), e o ramo nulo continua devolvendo `null`.
     getOperador().then((o) =>
-      o ? ultimaMovimentacaoDoUsuario(o.id) : null,
+      o ? ultimaMovimentacaoDoUsuario(o.id, empresa) : null,
     ),
     // Kits (F12 · M12) são um FACILITADOR do passo 2: uma falha ao ler o
     // catálogo não pode derrubar a tela de registrar movimentação — degrada para
@@ -151,7 +161,7 @@ export default async function NovaMovimentacaoPage({
     // servidor. Leitura no servidor, e não pelo proxy no cliente: é uma consulta
     // só, sem round-trip extra, e o `revalidatePath('/movimentacoes/nova')` das
     // actions de kit já mantém a lista fresca.
-    listarKitsAtivos().catch((err): Kit[] => {
+    listarKitsAtivos(empresa).catch((err): Kit[] => {
       registrarFalha({ escopo: 'movimentacoes.nova-kits', erro: err })
       return []
     }),
@@ -161,11 +171,11 @@ export default async function NovaMovimentacaoPage({
     // de registrar movimentação — a seção de itens simplesmente não aparece, e a
     // causa vai para o log do servidor. Sem eles a devolução continua funcionando
     // (o checklist some, o array de faltantes continua vazio).
-    listarTiposItem().catch((err): TipoItem[] => {
+    listarTiposItem(empresa).catch((err): TipoItem[] => {
       registrarFalha({ escopo: 'movimentacoes.nova-tipos-item', erro: err })
       return []
     }),
-    listarItensAdmin().catch((err): ItemAdmin[] => {
+    listarItensAdmin(empresa).catch((err): ItemAdmin[] => {
       registrarFalha({ escopo: 'movimentacoes.nova-catalogo-itens', erro: err })
       return []
     }),
@@ -188,11 +198,14 @@ export default async function NovaMovimentacaoPage({
   // errado ou se ele mesmo esqueceu de escolher um ativo. `null` = nada a
   // avisar; senão, qual das duas origens falhou.
   let origemInvalida: 'duplicar' | 'ativo' | null = null
+  // F70 — o registro (ou algum da lista) é de OUTRA empresa alcançável: a página mostra SÓ o aviso, sem formulário e sem
+  // nenhum campo do registro.
+  let outraEmpresa: readonly { id: string; nome: string }[] | null = null
 
   if (duplicarParam) {
-    const mov = await buscarMovimentacaoParaDuplicar(duplicarParam)
+    const mov = await buscarMovimentacaoParaDuplicar(duplicarParam, empresa)
     if (mov) {
-      ativoInicial = await buscarAtivoResumo(mov.ativo_id)
+      ativoInicial = await buscarAtivoResumo(mov.ativo_id, empresa)
       // O ativo referenciado pode ter sido apagado (apagar_ativo leva o
       // ativo E todo o rastro dele — hoje isso deveria levar a movimentação
       // junto —, mas não custa blindar: sem o ativo não há o que duplicar de
@@ -217,7 +230,14 @@ export default async function NovaMovimentacaoPage({
         origemInvalida = 'duplicar'
       }
     } else {
-      origemInvalida = 'duplicar'
+      // id apagado ou quebrado segue o caminho de hoje (MOV-14); movimentação de OUTRA empresa alcançável vira o aviso
+      const d = await conferirRegistrosForaDaEscolhida({
+        tabela: 'movimentacoes',
+        ausentes: [duplicarParam],
+        inexistente: 'segue',
+      })
+      if (d.tipo === 'aviso') outraEmpresa = d.empresas
+      else origemInvalida = 'duplicar'
     }
   } else if (ativosParam) {
     // ATV-03 — o lote nasce da lista. A peneira de UUID vem ANTES da consulta:
@@ -228,8 +248,20 @@ export default async function NovaMovimentacaoPage({
     if (ids.length > 0) {
       // A função preserva a ordem pedida e simplesmente NÃO devolve id que não
       // existe — a diferença de tamanho é o sinal de que alguém sumiu.
-      const encontrados = await buscarAtivosResumoPorIds(ids)
-      if (encontrados.length > 0) ativosIniciais = encontrados
+      const encontrados = await buscarAtivosResumoPorIds(ids, empresa)
+      // F70 (§3, "as listas na URL"): quem a escolhida não trouxe é perguntado — algum de outra empresa alcançável: o aviso
+      // e nenhum item renderizado; mistura com id inalcançável: 404; só inexistentes: o banner de hoje (ATV-03).
+      if (encontrados.length < ids.length) {
+        const achados = new Set(encontrados.map((a) => a.id))
+        const d = await conferirRegistrosForaDaEscolhida({
+          tabela: 'ativos',
+          ausentes: ids.filter((id) => !achados.has(id)),
+          daEscolhida: encontrados.length,
+          inexistente: 'segue',
+        })
+        if (d.tipo === 'aviso') outraEmpresa = d.empresas
+      }
+      if (encontrados.length > 0 && !outraEmpresa) ativosIniciais = encontrados
       avisoLote = avisoDoLoteInicial({
         pedidos: ids.length,
         encontrados: encontrados.length,
@@ -243,8 +275,16 @@ export default async function NovaMovimentacaoPage({
       origemInvalida = 'ativo'
     }
   } else if (ativoParam) {
-    ativoInicial = await buscarAtivoResumo(ativoParam)
-    if (!ativoInicial) origemInvalida = 'ativo'
+    ativoInicial = await buscarAtivoResumo(ativoParam, empresa)
+    if (!ativoInicial) {
+      const d = await conferirRegistrosForaDaEscolhida({
+        tabela: 'ativos',
+        ausentes: [ativoParam],
+        inexistente: 'segue',
+      })
+      if (d.tipo === 'aviso') outraEmpresa = d.empresas
+      else origemInvalida = 'ativo'
+    }
   } else if (tipoParam) {
     // Sem ativo: só os campos da movimentação. O tipo sobrevive no estado e é
     // re-conferido quando o operador adiciona o 1º ativo (`ajustarTipoPara`,
@@ -260,6 +300,14 @@ export default async function NovaMovimentacaoPage({
         setor: setorParam,
       },
       motivos,
+    )
+  }
+
+  if (outraEmpresa) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <RegistroDeOutraEmpresa empresas={outraEmpresa} rota={rotaComBusca('/movimentacoes/nova', sp)} />
+      </div>
     )
   }
 
@@ -296,6 +344,7 @@ export default async function NovaMovimentacaoPage({
           key={chaveDosParams(sp)}
           filiais={filiais}
           motivos={motivos}
+          empresaId={empresa}
           kits={kits}
           tiposItem={tiposItem}
           tiposItemTodos={tiposItemTodos}

@@ -28,12 +28,18 @@ import { apagarUsuario } from '@/lib/actions/dev'
 // no Cancelar, para a ação destrutiva nunca ficar sob o Enter.
 export function ApagarUsuarioDialog({
   usuarioId,
+  empresaId,
+  empresaNome,
   nome,
   email,
   open,
   onOpenChange,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+  /** F70 — o NOME da empresa: a confirmação destrutiva diz em qual empresa a conta será apagada. */
+  empresaNome: string
   nome: string
   /** E-mail da conta — é ele que a pessoa redigita para confirmar. */
   email: string | null
@@ -62,7 +68,7 @@ export function ApagarUsuarioDialog({
     if (!confere || apagando) return
     start(async () => {
       try {
-        const res = await apagarUsuario({ usuarioId, confirmacao: confirmacao.trim() })
+        const res = await apagarUsuario({ usuarioId, confirmacao: confirmacao.trim(), empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro, { duration: 10000 })
           return
@@ -94,7 +100,7 @@ export function ApagarUsuarioDialog({
         <DialogHeader>
           <DialogTitle>Apagar a conta de {nome}?</DialogTitle>
           <DialogDescription>
-            Esta ação <strong>não tem volta</strong>.
+            Esta ação <strong>não tem volta</strong>. Empresa: <strong>{empresaNome}</strong>.
           </DialogDescription>
         </DialogHeader>
 

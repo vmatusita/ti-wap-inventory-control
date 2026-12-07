@@ -133,6 +133,7 @@ select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
        set_config('f69rb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
@@ -201,12 +202,18 @@ select set_config('f69rb.ate_0217', pg_temp.f69_impressao(), true);
 \ir ../migrations/0228_cargo_dev_da_plataforma.sql
 \ir ../migrations/0229_observabilidade_sem_legada.sql
 \ir ../migrations/0230_contracao_plataforma_fora_de_membros.sql
+-- F70 (07/12/2026): e a F70 por cima (sai ANTES, nos \ir do F70-desfaz acima); reaplicá-la (0231–0234) devolve o catálogo de antes.
+\ir ../migrations/0231_contexto_da_sessao.sql
+\ir ../migrations/0232_indices_de_lista_por_empresa.sql
+\ir ../migrations/0233_estoque_atual_com_filial.sql
+\ir ../migrations/0234_fila_pendencias_com_filial.sql
 select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_reaplicado', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.linhas_reaplicado', pg_temp.f69_linhas(), true),
        set_config('f69rb.ledger_depois', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o estado SÓ A EXPANSÃO (rb7): 0218–0222 sem a 0223 (o handle_new_user ainda cria a membership); o desfaz devolve a mesma impressão
+\ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
@@ -216,6 +223,7 @@ select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
 \ir ../migrations/0221_leitura_de_perfis_por_colega.sql
 \ir ../migrations/0222_handle_new_user_le_dominios.sql
 select set_config('f69rb.n_so_expansao', pg_temp.f69_objetos()::text, true);
+\ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql

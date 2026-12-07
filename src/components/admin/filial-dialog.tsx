@@ -46,7 +46,14 @@ type FilialEdit = {
 
 // Criar/editar filial (OS-F3 3.7.2). Ao desativar filial com ativos, o servidor
 // bloqueia e mostra a contagem.
-export function FilialDialog({ filial }: { filial?: FilialEdit }) {
+export function FilialDialog({
+  filial,
+  empresaId,
+}: {
+  filial?: FilialEdit
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+}) {
   const router = useRouter()
   const edicao = !!filial
   const [nome, setNome] = useState(filial?.nome ?? '')
@@ -136,7 +143,7 @@ export function FilialDialog({ filial }: { filial?: FilialEdit }) {
               ativo,
               cidade: cidade.trim(),
             })
-          : await criarFilial({ nome: nome.trim(), slug, cidade: cidade.trim() })
+          : await criarFilial({ nome: nome.trim(), slug, cidade: cidade.trim(), empresaDoRender: empresaId })
         if (!res.ok) {
           // F29/UXG-05 — o erro ia SÓ por toast. Toast some sozinho, não é anunciado
           // como alerta e o diálogo continua aberto sem dizer o que houve: a recusa

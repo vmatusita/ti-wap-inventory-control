@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NovaCompraForm } from './nova-compra-form'
+import { EscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import { hojeISO } from '@/lib/format'
 import type { Filial } from '@/lib/queries/filiais'
 import * as comprasActions from '@/lib/actions/compras'
@@ -67,7 +68,12 @@ const FILIAL_FAKE: Filial = {
 }
 
 function renderForm() {
-  return render(<NovaCompraForm filiais={[FILIAL_FAKE]} />)
+  // F70 — o formulário lê o escopo (slug da empresa) do provider do layout de `(app)`.
+  return render(
+    <EscopoDoNavegador escopo="empresa-alfa">
+      <NovaCompraForm filiais={[FILIAL_FAKE]} />
+    </EscopoDoNavegador>,
+  )
 }
 
 async function selecionarCategoria(user: ReturnType<typeof userEvent.setup>, rotulo: string) {

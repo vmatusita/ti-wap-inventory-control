@@ -982,3 +982,92 @@ perder o acesso ao sistema todo.
 - **A revogação do piso** (F72, que precisa preservar o ramo da plataforma) e as frases do `CLAUDE.md` da raiz (F71).
 - **A limpeza do código morto** do `'dev'` em `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`.
 - **Escrita de identidade em produção além da `0230`** e da simulação desfeita: nenhum convite, vínculo, link ou ban foi criado.
+
+## 24. Emenda — A empresa da sessão: o banco escolhe, o cookie só seleciona (F70 — 07/12/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F70-empresa-da-sessao-ultracode.md`; plano `docs/PLAN-F70.md`; regras R-ACC-189 a
+R-ACC-198 da `docs/MATRIZ-REGRAS.md`; decisões 07/12-1, 07/12-2 e 07/12-3). Emenda aos §15, §17, §22 e §23: desde a F67 o cargo
+era POR EMPRESA e toda RPC recebia `p_empresa`, mas o TS só conhecia a empresa legada (`empresaDaOperacao()`, a WAP explícita).
+Faltava a empresa ESCOLHIDA da sessão.
+
+### 24.1 Contexto
+
+Com uma empresa só, "a empresa da operação" e "a WAP" eram a mesma coisa. Desde a F66 a leitura é por CONJUNTO (a plataforma, a
+conta compartilhada e o membro de duas empresas enxergam linhas das duas), mas o app pedia o cargo sempre na legada e lia filiais,
+catálogos, a fila e o Consolidado sem empresa. Com a segunda empresa, isso dá três defeitos: **(a)** o cargo errado (o admin de A
+que é consulta em B seria admin na tela de B); **(b)** a tela misturada (o Consolidado de quem alcança A e B soma as duas, e um
+relatório gerado de A levaria dado de B, aberto a membros só de A — o único achado crítico da revisão do plano); **(c)** a escrita
+na empresa errada (a filial nova, o motivo, o item, o kit nasceriam na legada mesmo quando quem escreve estava olhando B).
+
+### 24.2 Decisão
+
+1. **Quem decide a empresa é o banco** (R-ACC-189). `contexto_da_sessao(p_empresa)` devolve uma linha por empresa que a sessão
+   alcança (`empresas_do_membro()`: membership ativa, ou a plataforma em todas — o ramo da §23), com o cargo NELA
+   (`papel_na_empresa`) e UMA escolhida: `p_empresa` se for alcançável, senão a primeira (`created_at`, `id`). Sem empresa, zero
+   linhas. A função não tem coluna `empresa_id` (as varreduras de leitura de `empresa_id` não a confundem com o acervo).
+2. **O cookie `empresa_escolhida` só SELECIONA** (R-ACC-190). O valor chega ao banco como `p_empresa`; um cookie forjado cai na
+   primeira. Gravado só pela action `escolherEmpresa`, DEPOIS de o banco confirmar a empresa pedida; apagado só pelo logout; lido
+   só por `src/lib/empresa/contexto.ts`; nunca pelo `proxy.ts` (a doc do Next 16: o proxy faz checagem otimista).
+3. **A empresa chega à action pela guarda** (R-ACC-191). `exigirPapel`, `exigirAdmin` e `exigirDev` leem o contexto uma vez e
+   devolvem `{ papel, empresaId }` = a escolhida; `exigirEscrita` e `exigirEscritaEm` leem o cargo NA EMPRESA DAS FILIAIS (o
+   contexto relido com `p_empresa` = a delas quando não é a escolhida) e recusam o lote que mistura filiais de duas empresas. A
+   action usa `aut.empresaId` e não relê a sessão: o `cache()` do React não é garantido dentro de Server Action, e o desenho não
+   depende dele.
+4. **A empresa do render viaja com o formulário** (R-ACC-192). Toda escrita de destino S (sem filial: gestão, catálogos, o reset
+   "tudo", o import, o colaborador sem filial) recebe num campo oculto a empresa com que o Server Component a desenhou; diferente
+   da escolhida → "A empresa mudou em outra aba. Recarregue a página." e nada é gravado.
+5. **O recorte da empresa separa a vista da tela do filtro da consulta** (R-ACC-193). Sem filtro, a vista continua `todas` (os
+   chips e os textos de hoje); a consulta traduz o `todas` pela família da FONTE: tabela com `empresa_id` → a igualdade
+   (`daEmpresa`); view sem `empresa_id` → o `in` de todas as unidades da escolhida; os conflitos → `eq('empresa')`. O slug de
+   filial é único só dentro da empresa (`0170`): o filtro por slug converte para id antes de chegar à consulta.
+6. **Os leitores diretos leem a escolhida** (R-ACC-194): catálogos, busca, sugestões, o painel, o gerado aberto (pela empresa do
+   PRÓPRIO gerado), a fonte do relatório com o Consolidado, as listas de gestão, o `/dev` e a Zona destrutiva. O helper
+   `daEmpresa` é o único trecho com o literal da coluna nas leituras, e uma trava varre e conta cada leitura direta.
+7. **O registro de outra empresa** (R-ACC-195). A rota que abre um registro por id consulta COM a igualdade; vazia, pergunta só a
+   empresa do registro (`empresaDoRegistro`, sob a RLS) e decide: outra alcançável → o aviso "Este registro é da …" com "Abrir na
+   …", sem nenhum campo do registro; não alcançável ou inexistente → 404. A metadata segue a mesma regra (título genérico).
+8. **O seletor e a troca** (R-ACC-196). O campo "Empresa" aparece só com 2 ou mais alcançáveis. A troca tem dois modos — `trocar`
+   (a rota de um registro volta para a lista da área; os parâmetros de registro saem) e `abrir-registro` (a própria rota) — e só
+   caminho interno remontado (sem redirecionamento aberto).
+9. **As views com `filial_id` e os índices de lista** (R-ACC-197). `v_estoque_atual`, `v_pendencias` e `v_fila_pendencias` ganham
+   `filial_id` no fim (não `empresa_id`: a 7c de `empresa_no_acervo.sql` proíbe a coluna em view do acervo), com
+   `security_invoker` repetido. Cinco índices com `empresa_id` na frente e a ordem da lista em seguida.
+10. **O rollback é o app primeiro** (R-ACC-198): o app novo chama a função em todo request.
+
+### 24.3 Como funciona por baixo
+
+- `0231` `contexto_da_sessao` (`stable`, `security definer`, `search_path = ''`; `revoke` de `public`, `anon`, `authenticated` e
+  `service_role`, `grant execute` só a `authenticated`). Custo: N chamadas a `papel_na_empresa` para N empresas alcançáveis (hoje
+  N = 1).
+- **Os três desfechos no app** (`contextoDoApp()`): `ok`; `semEmpresa` (zero linhas — o mesmo tratamento da sessão sem perfil
+  ativo, `/login`); `falha` (erro da RPC — `MSG_FALHA_AO_CONFERIR`, e o layout NÃO desloga: relogar não conserta rede, a lição da
+  F21).
+- `Permissoes` ganha `empresaId` e `podeLer` = há empresa escolhida e cargo nela.
+- A chave do navegador (rascunhos, "visitados", o canal de tempo real) usa o slug da escolhida: a WAP continua `'wap'`.
+
+### 24.4 Por que assim — as alternativas descartadas
+
+- **O cookie decidir a empresa (validado só pelo formato):** descartado. Conferir o formato não é conferir o direito.
+- **A empresa por `?empresa=` na URL:** descartada (fora da área logada só a porta pública tem a empresa no caminho). O link
+  colado por outra pessoa trocaria a empresa de quem o abre.
+- **O recorte como lista de filiais da escolhida:** descartado pela revisão. Mudaria a tela da WAP (os chips) e somaria slugs
+  iguais de empresas diferentes.
+- **Só mostrar o nome da empresa na confirmação, sem a empresa do render:** não impede a gravação na empresa errada.
+- **Ler a sessão de novo dentro da action:** a guarda e o corpo leriam momentos diferentes; e o memo não é garantido.
+
+### 24.5 Consequências
+
+- **Positivas:** a tela de quem alcança duas empresas mostra uma só; a escrita sem filial nasce na escolhida e a com filial na da
+  filial; o forjado é inerte; a WAP não vê mudança.
+- **Negativas / custo:** (a) toda leitura do acervo ganha uma condição (a igualdade ou o `in` das unidades); os índices novos são
+  o custo dela; (b) um formulário aberto antes de uma troca em outra aba recusa o envio (a pessoa recarrega); (c) a escrita numa
+  filial que não é da escolhida custa uma leitura a mais da empresa da filial.
+
+### 24.6 O que **não** foi criado, de propósito
+
+- **A cara da empresa** (marca, cor, máscara de patrimônio, a UI da trava de termo): F70B.
+- **A governança na tela** (domínios, "Tirar da empresa", a lista das contas da plataforma, o "suporte do sistema" no histórico):
+  F70C.
+- **`?empresa=` na URL**, empresa no `proxy.ts`, cache persistente do contexto (`"use cache"`/`unstable_cache` vazariam a empresa
+  entre sessões).
+- **A segunda empresa real** (F73) e a revogação do piso (F72).

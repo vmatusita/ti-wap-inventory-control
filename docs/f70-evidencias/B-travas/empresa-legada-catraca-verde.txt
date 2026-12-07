@@ -1,0 +1,50 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/auth/empresa-legada-catraca.test.ts (32 tests | 1 failed) 1086ms
+     × a função empresaDaOperacao saiu de empresa-legada.ts (o coordenador a remove no fim da F70) 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/empresa-legada-catraca.test.ts > a catraca da empresa da sessão no app (F70) > a função empresaDaOperacao saiu de empresa-legada.ts (o coordenador a remove no fim da F70)
+AssertionError: expected '\n\n\n\n\n\n\n\n\n\n\nexport const EM…' not to match /\bempresaDaOperacao\b/
+
+- Expected:
+/\bempresaDaOperacao\b/
+
++ Received:
+"
+
+
+
+
+
+
+
+
+
+
+export const EMPRESA_LEGADA_ID = '00000000-0000-4000-a000-000000000001'
+
+
+export function empresaDaOperacao(): string {
+  return EMPRESA_LEGADA_ID
+}
+"
+
+ ❯ src/lib/auth/empresa-legada-catraca.test.ts:108:19
+    106|   it('a função empresaDaOperacao saiu de empresa-legada.ts (o coordena…
+    107|     const c = codigo(readFileSync(join(RAIZ, LEGADA), 'utf8'))
+    108|     expect(c).not.toMatch(/\bempresaDaOperacao\b/)
+       |                   ^
+    109|   })
+    110|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 31 passed (32)
+   Start at  15:33:04
+   Duration  1.77s (transform 44ms, setup 0ms, import 463ms, tests 1.09s, environment 0ms)
+

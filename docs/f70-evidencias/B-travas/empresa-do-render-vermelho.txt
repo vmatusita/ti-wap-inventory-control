@@ -1,0 +1,35 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/actions/empresa-do-render.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/actions/empresa-do-render.test.ts [ src/lib/actions/empresa-do-render.test.ts ]
+Error: [vitest] No "MSG_EMPRESA_MUDOU" export is defined on the "@/lib/auth/acesso" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+vi.mock(import("@/lib/auth/acesso"), async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    // your mocked methods
+  }
+})
+
+ ❯ src/lib/actions/empresa-do-render.test.ts:237:9
+    235| }
+    236|
+    237| const { MSG_EMPRESA_MUDOU } = await import('@/lib/auth/acesso')
+       |         ^
+    238|
+    239| describe('trava 9 (3) — a dupla aba: o formulário de A enviado depois …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:34:17
+   Duration  632ms (transform 180ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

@@ -31,11 +31,17 @@ type AcaoDev = 'email' | 'sessoes' | 'apagar'
 // `ativos/acoes-excecao-ficha.tsx`).
 export function AcoesDev({
   usuarioId,
+  empresaId,
+  empresaNome,
   nome,
   email,
   eVoceMesmo,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+  /** F70 — o nome da empresa, para a confirmação destrutiva de apagar a conta. */
+  empresaNome: string
   nome: string
   email: string | null
   /** A própria conta de quem está logado: apagar a si mesmo é recusado pelo servidor. */
@@ -102,6 +108,7 @@ export function AcoesDev({
 
       <AlterarEmailDialog
         usuarioId={usuarioId}
+        empresaId={empresaId}
         nome={nome}
         emailAtual={email}
         open={acao === 'email'}
@@ -109,6 +116,7 @@ export function AcoesDev({
       />
       <EncerrarSessoesDialog
         usuarioId={usuarioId}
+        empresaId={empresaId}
         nome={nome}
         eVoceMesmo={eVoceMesmo}
         open={acao === 'sessoes'}
@@ -116,6 +124,8 @@ export function AcoesDev({
       />
       <ApagarUsuarioDialog
         usuarioId={usuarioId}
+        empresaId={empresaId}
+        empresaNome={empresaNome}
         nome={nome}
         email={email}
         open={acao === 'apagar'}

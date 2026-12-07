@@ -13,6 +13,9 @@ import {
 import { patrimoniosRepetidos } from '@/lib/patrimonio'
 import type { UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { unidadesDaConsulta } from '@/lib/ativos/unidades-da-consulta'
+import { ehUuid } from '@/lib/url-params'
 import type { Tables } from '@/lib/types/database'
 import { linhaDe, linhasDe } from '@/lib/supabase/linhas'
 import {
@@ -143,7 +146,10 @@ function aplicarFiltrosAtivos<T>(query: T, params: ListarAtivosParams): T {
       `patrimonio.ilike.%${palavra}%,colaborador_atual.ilike.%${palavra}%,marca.ilike.%${palavra}%,modelo.ilike.%${palavra}%,service_tag.ilike.%${palavra}%,hostname.ilike.%${palavra}%,telefone.ilike.%${palavra}%,imei.ilike.%${palavra}%`,
     )
   }
-  q = recortarPorUnidade(q, 'filial_id', params.unidades)
+  // F70 (decisão 10): sem filtro de filial (`todas`) a igualdade de empresa entra aqui — é ela que o índice
+  // `(empresa_id, updated_at desc, id)` da 0232 serve; com filtro, o `in(filial_id)` das unidades da escolhida fica — e sai
+  // quando o pedido cobre TODAS elas (`unidadesDaConsulta`: o `in` redundante não restringe e tira a igualdade do plano).
+  q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id')
   if (params.categoria) q = q.eq('categoria', params.categoria)
   if (params.status && params.status.length > 0) {
     q = q.in('status', params.status)
@@ -290,13 +296,16 @@ export type AtivoFicha = Tables<'ativos'> & {
   filial_slug: string
 }
 
-export async function buscarAtivoPorId(id: string): Promise<AtivoFicha | null> {
+// F70 (§3, decisão 8): a consulta de DETALHE vai com a igualdade da empresa ESCOLHIDA. Volta `null` para id que não é uuid
+// (evita o 22P02 do Postgres) e para o ativo de outra empresa — a rota decide, daí em diante, entre o aviso e o
+// `notFound()` (`conferirRegistrosForaDaEscolhida`).
+export async function buscarAtivoPorId(id: string, empresaId: string): Promise<AtivoFicha | null> {
+  if (!ehUuid(id)) return null
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(LEITURA_FICHA_ATIVO.select)
-    .eq('id', id)
-    .maybeSingle()
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_FICHA_ATIVO.select).eq('id', id),
+    empresaId,
+  ).maybeSingle()
 
   if (error) throw new Error(`Falha ao buscar ativo: ${error.message}`)
   const linha = linhaDe(data, LEITURA_FICHA_ATIVO.forma, LEITURA_FICHA_ATIVO.rotulo)
@@ -448,16 +457,20 @@ export const RESUMO_SELECT =
 // Quais desses patrimonios existem em mais de um ativo (duplicidade legitima §5).
 // Exportado na F10 pelo mesmo motivo de `resumoDe`: as queries novas também
 // precisam preencher `AtivoResumo.patrimonio_duplicado`.
+//
+// F70 (§2.6): conta só na empresa `empresaId` (a escolhida) — o mesmo patrimônio em A e em B é um par de EMPRESAS
+// diferentes, não uma duplicidade legítima da spec §5.
 export async function patrimoniosDuplicados(
   supabase: Awaited<ReturnType<typeof createClient>>,
   patrimonios: string[],
+  empresaId: string,
 ): Promise<Set<string>> {
   const unicos = [...new Set(patrimonios)]
   if (unicos.length === 0) return new Set()
-  const { data, error } = await supabase
-    .from('ativos')
-    .select('patrimonio')
-    .in('patrimonio', unicos)
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select('patrimonio').in('patrimonio', unicos),
+    empresaId,
+  )
   // Falha de leitura NÃO pode virar "nenhum patrimônio é duplicado": esta é a
   // única fonte de `AtivoResumo.patrimonio_duplicado`, e é essa flag que faz a UI
   // mostrar a service tag — o desempate do par patrimônio+tag (spec §5). Sem ela,
@@ -481,15 +494,19 @@ export async function patrimoniosDuplicados(
 // marca "Dell" + modelo "Latitude 5420"). Até 12 resultados. Ordena null-last
 // (patrimônio nulo cai no fim; NULLS FIRST é o default do PostgREST em asc, então
 // força nullsFirst:false).
+//
+// F70 (§2.6): só os ativos da empresa `empresaId` (a da guarda, `aut.empresaId`). Sem isso, P2 com A escolhida achava na
+// paleta o ativo de B e começava uma movimentação de B.
 export async function buscarAtivosParaCombobox(
   term: string,
+  empresaId: string,
 ): Promise<AtivoResumo[]> {
   const palavras = palavrasDaBusca(term)
   // Guarda de 2 chars: evita varrer a base com termo curtíssimo (era `termo.length < 2`).
   if (palavras.join('').length < 2) return []
   const supabase = await createClient()
 
-  let query = supabase.from('ativos').select(LEITURA_RESUMO_ATIVO.select)
+  let query = daEmpresa(supabase.from('ativos').select(LEITURA_RESUMO_ATIVO.select), empresaId)
   for (const palavra of palavras) {
     query = query.or(
       `patrimonio.ilike.%${palavra}%,colaborador_atual.ilike.%${palavra}%,marca.ilike.%${palavra}%,modelo.ilike.%${palavra}%,service_tag.ilike.%${palavra}%,hostname.ilike.%${palavra}%`,
@@ -505,6 +522,7 @@ export async function buscarAtivosParaCombobox(
   const dups = await patrimoniosDuplicados(
     supabase,
     rows.map((r) => r.patrimonio).filter((p): p is string => p !== null),
+    empresaId,
   )
   return rows.map((r) =>
     resumoDe(r, r.patrimonio !== null && dups.has(r.patrimonio)),
@@ -616,22 +634,27 @@ export async function listarAtivosParaExport(
 // M6 (rascunho) — resumos por id PRESERVANDO a ordem pedida. Ids inexistentes
 // simplesmente não voltam: quem chamou descobre pela diferença de tamanho (é
 // assim que a UI avisa "1 ativo do rascunho não existe mais").
+//
+// F70: só os da empresa `empresaId`; o id de outra empresa "não volta", como o inexistente — a rota que recebeu uma lista
+// na URL é quem pergunta de que empresa são os ausentes (`conferirRegistrosForaDaEscolhida`, §3).
 export async function buscarAtivosResumoPorIds(
   ids: string[],
+  empresaId: string,
 ): Promise<AtivoResumo[]> {
   const unicos = [...new Set(ids)]
   if (unicos.length === 0) return []
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(LEITURA_RESUMO_ATIVO.select)
-    .in('id', unicos)
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_RESUMO_ATIVO.select).in('id', unicos),
+    empresaId,
+  )
   if (error) throw new Error(`Falha ao buscar ativos: ${error.message}`)
 
   const rows = linhasDe(data, LEITURA_RESUMO_ATIVO.forma, LEITURA_RESUMO_ATIVO.rotulo)
   const dups = await patrimoniosDuplicados(
     supabase,
     rows.map((r) => r.patrimonio).filter((p): p is string => p !== null),
+    empresaId,
   )
   const porId = new Map(
     rows.map((r) => [
@@ -649,17 +672,19 @@ export async function buscarAtivosResumoPorIds(
 // TODOS os candidatos de cada patrimônio: a duplicidade legítima (§5) é
 // resolvida por quem chamou (service tag da linha ou escolha do operador),
 // nunca aqui.
+//
+// F70 (§2.6): só os ativos da empresa `empresaId` — o MESMO patrimônio em A e em B não vira "ambíguo" no colar-lista de A.
 export async function buscarAtivosPorPatrimonios(
   patrimonios: string[],
+  empresaId: string,
 ): Promise<AtivoResumo[]> {
   const unicos = [...new Set(patrimonios)]
   if (unicos.length === 0) return []
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(LEITURA_RESUMO_ATIVO.select)
-    .in('patrimonio', unicos)
-    .order('patrimonio', { ascending: true, nullsFirst: false })
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_RESUMO_ATIVO.select).in('patrimonio', unicos),
+    empresaId,
+  ).order('patrimonio', { ascending: true, nullsFirst: false })
   if (error) throw new Error(`Falha ao buscar ativos: ${error.message}`)
 
   const rows = linhasDe(data, LEITURA_RESUMO_ATIVO.forma, LEITURA_RESUMO_ATIVO.rotulo)
@@ -675,19 +700,21 @@ export async function buscarAtivosPorPatrimonios(
 }
 
 // Resumo de um ativo por id (preselecao vinda da ficha / duplicar).
-export async function buscarAtivoResumo(id: string): Promise<AtivoResumo | null> {
+// F70 (§3): consulta de detalhe com a igualdade da empresa `empresaId`; `ehUuid` antes do banco.
+export async function buscarAtivoResumo(id: string, empresaId: string): Promise<AtivoResumo | null> {
+  if (!ehUuid(id)) return null
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(LEITURA_RESUMO_ATIVO.select)
-    .eq('id', id)
-    .maybeSingle()
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_RESUMO_ATIVO.select).eq('id', id),
+    empresaId,
+  ).maybeSingle()
   if (error) throw new Error(`Falha ao buscar ativo: ${error.message}`)
   const row = linhaDe(data, LEITURA_RESUMO_ATIVO.forma, LEITURA_RESUMO_ATIVO.rotulo)
   if (!row) return null
   const dups = await patrimoniosDuplicados(
     supabase,
     row.patrimonio !== null ? [row.patrimonio] : [],
+    empresaId,
   )
   return resumoDe(row, row.patrimonio !== null && dups.has(row.patrimonio))
 }

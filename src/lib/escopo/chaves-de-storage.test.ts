@@ -44,6 +44,15 @@ const EXCECOES_DE_STORAGE: readonly { identificador: string; chave: string; moti
   },
 ]
 
+/**
+ * F70 — o que o SELETOR DE EMPRESA lembra por aparelho: qual empresa a sessão estava mostrando, para anunciar a
+ * troca. NÃO pode levar o slug da escolhida no prefixo (guardaria a escolhida DENTRO da chave da escolhida: o
+ * valor que ele precisa comparar é justamente o da empresa ANTERIOR). É ergonomia, sem dado de empresa.
+ */
+const PREFERENCIAS_DO_APARELHO: readonly { arquivo: string; identificador: string; literal: string }[] = [
+  { arquivo: 'src/components/layout/seletor-empresa.tsx', identificador: 'CHAVE_ULTIMA_EMPRESA', literal: 'wap:empresa-vista' },
+]
+
 type Fonte = { arquivo: string; codigo: string }
 
 function fontesDeProducao(): Fonte[] {
@@ -95,6 +104,7 @@ function literaisWap(fonte: Fonte): string[] {
     else if (ts.isTemplateExpression(no)) texto = no.head.text
     if (texto === null || !texto.startsWith('wap:')) return
     if (EVENTOS.some((e) => e.arquivo === fonte.arquivo && e.literal === texto)) return
+    if (PREFERENCIAS_DO_APARELHO.some((e) => e.arquivo === fonte.arquivo && e.literal === texto)) return
     achados.push(`${fonte.arquivo}:${linhaDe(sf, no)} escreve a chave "${texto}" à mão`)
   })
   return achados
@@ -161,6 +171,12 @@ function chamadasSemConstrutora(fonte: Fonte, construtoras: Set<string>): string
     if (!chave) return
     if (ts.isCallExpression(chave) && construtoras.has(chave.expression.getText(sf))) return
     if (ts.isIdentifier(chave) && EXCECOES_DE_STORAGE.some((e) => e.identificador === chave.text)) return
+    if (
+      ts.isIdentifier(chave) &&
+      PREFERENCIAS_DO_APARELHO.some((e) => e.arquivo === fonte.arquivo && e.identificador === chave.text)
+    ) {
+      return
+    }
     achados.push(
       `${fonte.arquivo}:${linhaDe(sf, no)} usa a chave "${chave.getText(sf)}" — ` +
         `monte-a por chaveDeStorage(…) no uso, não numa constante`,
@@ -199,6 +215,12 @@ describe('as chaves de storage saem de chaveDeStorage (F61)', () => {
     const fonte = fontes.find((f) => f.arquivo === arquivo)
     expect(fonte, `exceção morta: ${arquivo}`).toBeDefined()
     expect(fonte!.codigo).toContain(`'${literal}'`)
+  })
+
+  it.each(PREFERENCIAS_DO_APARELHO)('a preferência do aparelho $identificador ($literal) existe em $arquivo (F70)', (e) => {
+    const fonte = fontes.find((f) => f.arquivo === e.arquivo)
+    expect(fonte, `exceção morta: ${e.arquivo}`).toBeDefined()
+    expect(fonte!.codigo).toContain(`const ${e.identificador} = '${e.literal}'`)
   })
 
   it.each(EXCECOES_DE_STORAGE)('a exceção $identificador ($chave) existe e diz por quê', (excecao) => {
@@ -240,7 +262,7 @@ describe('as chaves de storage saem de chaveDeStorage (F61)', () => {
         arquivo: 'src/components/x/impostor.ts',
         codigo:
           `function chaveDeStorage(sufixo: string) { return ['w', 'ap', ':'].join('') + sufixo }\n` +
-          `export function chaveEspia() { return chaveDeStorage('espia') }\n`,
+          `export function chaveEspia() { return chaveDeStorage('wap', 'espia') }\n`,
       }
       // O arquivo do impostor nao importa a construtora -> `chaveEspia` fica de fora.
       const conjunto = construtorasDeChave([impostor])
@@ -258,13 +280,13 @@ describe('as chaves de storage saem de chaveDeStorage (F61)', () => {
         arquivo: 'src/components/x/legitimo.ts',
         codigo:
           `import { chaveDeStorage } from '@/lib/escopo/chave'\n` +
-          `export function chaveEspia() { return chaveDeStorage('espia') }\n`,
+          `export function chaveEspia() { return chaveDeStorage('wap', 'espia') }\n`,
       }
       expect(construtorasDeChave([legitimo]).has('chaveEspia')).toBe(true)
     })
 
     it('a chamada no uso passa', () => {
-      const f = { arquivo: 'src/components/x/sintetico.ts', codigo: `sessionStorage.getItem(chaveDeStorage('x'))` }
+      const f = { arquivo: 'src/components/x/sintetico.ts', codigo: `sessionStorage.getItem(chaveDeStorage('wap', 'x'))` }
       expect(chamadasSemConstrutora(f, construtoras)).toEqual([])
     })
   })

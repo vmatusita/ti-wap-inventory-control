@@ -15,6 +15,7 @@ import {
   pertenceAoEscopo,
 } from '@/lib/escopo/pertencimento'
 import { linhasDe } from '@/lib/supabase/linhas'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import {
   LEITURA_BACKUP_ANOTACOES_IMPORT,
   LEITURA_BACKUP_ATIVOS_IMPORT,
@@ -692,28 +693,31 @@ export type ImportLogRow = {
 // de quem importou) pelas FKs do 0031. Ordenado do mais recente para o mais antigo.
 export async function listarImportLogs(
   client: DbClient,
+  empresaId: string,
   limite = 50,
 ): Promise<ImportLogRow[]> {
-  const { data, error } = await client
-    .from('import_logs')
-    .select(
-      // ⚠ As colunas são listadas UMA A UMA e o mapeamento abaixo é manual: coluna nova
-      // que não entre nesta string simplesmente não chega ao histórico, e o TypeScript
-      // não avisa.
-      'id, arquivo_hash, total_linhas, ativos_criados, movs_apagadas, anotacoes_apagadas, termos_apagados, backup_path, correcoes, conflitos_abertos, created_at, filiais(nome, slug), profiles(nome)',
-    )
+  // F70 (PLAN-F70 decisão 10): o histórico é o da empresa ESCOLHIDA, pela igualdade do helper único (o índice
+  // (empresa_id, created_at desc) da 0232 serve a ordem). `empresa_id` entra no select para a fechadura de pertencimento.
+  const { data, error } = await daEmpresa(
+    client
+      .from('import_logs')
+      .select(
+        // ⚠ As colunas são listadas UMA A UMA e o mapeamento abaixo é manual: coluna nova
+        // que não entre nesta string simplesmente não chega ao histórico, e o TypeScript
+        // não avisa.
+        'id, empresa_id, arquivo_hash, total_linhas, ativos_criados, movs_apagadas, anotacoes_apagadas, termos_apagados, backup_path, correcoes, conflitos_abertos, created_at, filiais(nome, slug), profiles(nome)',
+      ),
+    empresaId,
+  )
     .order('created_at', { ascending: false })
     .limit(limite)
   if (error) throw new Error(`Falha ao listar imports: ${error.message}`)
 
-  // A FECHADURA DE PERTENCIMENTO (F54) — hoje um NO-OP, e é o ponto de injeção da
-  // F62/F69, o mesmo de `urlBackup`. Todo admin vê o histórico de todas as filiais, e
-  // isso é o desenho de hoje, não um defeito de hoje: com uma empresa só,
-  // `pertenceAoEscopo` responde `true` para toda linha e a lista sai idêntica. O filtro
-  // fica ANTES do mapeamento de propósito — na virada, a linha de outra empresa não
-  // deve nem chegar a ser convertida em `ImportLogRow`.
+  // A FECHADURA DE PERTENCIMENTO (F54) — desde a F70 ela COMPARA de verdade: o escopo do ator é a empresa escolhida e o de
+  // cada linha é a empresa dela (`empresa_id`). A igualdade acima já recorta a consulta; esta é a 2ª linha, e fica ANTES do
+  // mapeamento de propósito — a linha de outra empresa não chega a virar `ImportLogRow`.
   return (data ?? [])
-    .filter((l) => pertenceAoEscopo(escopoDeGestaoAtual(), escopoDoImportLog(l)))
+    .filter((l) => pertenceAoEscopo(escopoDeGestaoAtual(empresaId), escopoDoImportLog(l)))
     .map((l) => ({
     id: l.id,
     filialNome: l.filiais?.nome ?? '—',

@@ -22,11 +22,13 @@ import { HistoricoLancamentos } from '@/components/itens/historico-lancamentos'
 import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
 import { dataISO, ehFiltroDeFilial, idNumerico, paginaNumerica } from '@/lib/url-params'
 import { selecaoDeUnidades } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar, lerUnidades } from '@/lib/auth/recorte-leitura'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { createClient } from '@/lib/supabase/server'
 import { RealtimeRefresh } from '@/components/relatorios/realtime-refresh'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -119,13 +121,27 @@ export default async function HistoricoItensPage({
   // F57 — `?filial=` que pede uma filial que NÃO EXISTE responde 404, em vez de abrir uma lista
   // vazia e ambígua. Filial desativada continua valendo, e lixo continua ignorado pelo parser
   // (`unidades/pertinencia.ts`). Só consulta quando a URL traz uma lista.
-  await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  //
+  // F70 (§3, caso (c)): a filial de OUTRA empresa alcançável abre o aviso "Este registro é da <empresa>", sem ler lançamento
+  // nenhum; a de empresa não alcançável é 404. O `?item=` de outra empresa não vaza nada: o histórico lê só a escolhida
+  // (igualdade de empresa) e o catálogo dela, então o item alheio dá lista vazia e a coluna "Saldo após" nem aparece.
+  const aviso = await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  if (aviso) {
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={aviso.empresas} rota={rotaComBusca('/itens/historico', sp)} />
+      </Pagina>
+    )
+  }
+
+  // F70 — a empresa ESCOLHIDA (memoizada por request): o catálogo, a âncora do "Saldo após" e o `RealtimeRefresh` saem dela.
+  const empresaId = await empresaDaSessao()
 
   // F25 — as filiais vêm antes do resto: o filtro tem padrão por cargo.
   const filiais = await listarFiliais()
   // F57 — o que as QUERIES recebem: a seleção (URL + padrão do cargo) ∩ o recorte de leitura.
   const unidades = efetivar(
-    recorteDe(operador),
+    await recorteDaSessao(),
     selecaoDeUnidades(
       primeiro(sp.filial),
       operador,
@@ -143,7 +159,7 @@ export default async function HistoricoItensPage({
   const mostrarSaldoApos = filiaisMarcadas.length === 1 && itemFiltro != null
 
   const [itensAtivos, historico, saldos, lancamentosSaldoApos] = await Promise.all([
-    listarItensAtivos(),
+    listarItensAtivos(empresaId),
     getHistoricoLancamentos({
       unidades,
       itemId: itemFiltro,
@@ -169,7 +185,7 @@ export default async function HistoricoItensPage({
     // Histórico COMPLETO do item×filial (sem tipo/data/busca/página), só quando a
     // coluna vai aparecer.
     mostrarSaldoApos && itemFiltro != null
-      ? listarLancamentosParaSaldoApos(itemFiltro, filiaisMarcadas[0])
+      ? listarLancamentosParaSaldoApos(itemFiltro, filiaisMarcadas[0], empresaId)
       : Promise.resolve<LancamentoParaSaldoApos[]>([]),
   ])
 
@@ -213,7 +229,7 @@ export default async function HistoricoItensPage({
         descricao={descricao}
         acoes={
           <>
-            <RealtimeRefresh empresaId={empresaDaOperacao()} />
+            <RealtimeRefresh empresaId={empresaId} />
             <ExportarCsvButton
               acao={exportarItensHistoricoCSV}
               rotulo="Exportar histórico"

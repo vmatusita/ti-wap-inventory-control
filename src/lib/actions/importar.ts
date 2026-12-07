@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { traduzirErroStorage } from '@/lib/supabase/erros-do-banco'
-import { exigirAdmin } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
 import { empresaDaFilial, unidadesDaMesmaEmpresa } from '@/lib/escopo/empresa-da-filial'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
 import { registrarFalha } from '@/lib/observabilidade'
@@ -514,10 +514,16 @@ export async function aplicarImport(input: {
   confirmacaoTexto: string
   custoPreview: CustoSubstituir
   correcoes: CorrecaoImport[]
+  /** F70 (decisão 5) — a empresa com que a tela do import foi desenhada; a guarda a compara com a da sessão. */
+  empresaDoRender: string
 }): Promise<AplicarImportResult> {
   const client = await createClient()
   const aut = await exigirAdmin(client)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  // F70: o import apaga e recria o acervo de uma filial — a tela desenhada para a empresa A e enviada depois da troca
+  // para B (outra aba) é recusada ANTES de qualquer leitura ou escrita.
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   const parsed = aplicarSchema.safeParse(input)
   if (!parsed.success) {
@@ -916,25 +922,21 @@ export async function urlBackup(logId: string): Promise<UrlBackupResult> {
 
   const { data: log, error } = await client
     .from('import_logs')
-    .select('id, backup_path')
+    // F70: `empresa_id` entra no select (exceção F70 contada, 1 uso) — a fechadura de pertencimento compara a empresa do log
+    // com a escolhida.
+    .select('id, empresa_id, backup_path')
     .eq('id', logId)
     .maybeSingle()
   if (error) return { ok: false, erro: traduzErroBanco(error.message, error.code) }
   if (!log) return { ok: false, erro: 'Import não encontrado.' }
 
-  // A FECHADURA DE PERTENCIMENTO (F54) — hoje um NO-OP, e é o ponto de injeção da
-  // F62/F69. Esta é a cadeia mais curta de download do dump alheio. Até a F67B ela era
-  // a ÚNICA linha (o Storage não sabia de que empresa era o backup); desde a F67B o
-  // bucket decide pela EMPRESA DO CAMINHO (`import/empresa-<uuid>/…`), e a URL assinada
-  // — que exige LER o objeto — já é recusada ao admin de outra empresa; o backup ANTIGO,
-  // sem empresa no caminho, só o admin da WAP lê (a cláusula legada, decisão 16/11-1).
-  // Esta fechadura continua como 2ª linha (decisão 12 do PLAN-F67B), para o dia em que
-  // `import_logs` deixar de ser filtrado pela RLS de leitura. Com uma empresa só,
-  // `pertenceAoEscopo` sempre responde `true` e nada muda para ninguém — ver
-  // `src/lib/escopo/pertencimento.ts` para por que ela é uma comparação de verdade
-  // e não um `return true`.
-  if (!pertenceAoEscopo(escopoDeGestaoAtual(), escopoDoImportLog(log))) {
-    return { ok: false, erro: 'Import não encontrado.' }
+  // A FECHADURA DE PERTENCIMENTO (F54) — desde a F70 ela COMPARA a empresa do log com a ESCOLHIDA (`aut.empresaId`). Esta é
+  // a cadeia mais curta de download do dump alheio. Desde a F67B o bucket decide pela EMPRESA DO CAMINHO
+  // (`import/empresa-<uuid>/…`) e a URL assinada já é recusada ao admin de outra empresa; mas a plataforma e a conta
+  // compartilhada alcançam duas empresas, e o log de OUTRA empresa alcançável é recusado aqui, com a frase própria
+  // (PLAN-F70 decisão 12). Ver `src/lib/escopo/pertencimento.ts`: ela é uma comparação de verdade, não um `return true`.
+  if (!pertenceAoEscopo(escopoDeGestaoAtual(aut.empresaId), escopoDoImportLog(log))) {
+    return { ok: false, erro: 'Este backup é de outra empresa.' }
   }
 
   const { data: signed, error: sErr } = await client.storage

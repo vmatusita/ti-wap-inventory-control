@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { NovaMovimentacaoForm } from './nova-movimentacao-form'
 import { hojeISO } from '@/lib/format'
+import { EscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import type { AtivoResumo } from '@/lib/queries/ativos'
 import * as movimentacoesActions from '@/lib/actions/movimentacoes'
 
@@ -86,8 +87,11 @@ const ATIVO_FAKE: AtivoResumo = {
 }
 
 function renderForm() {
+  // F70 — o formulário lê o escopo (slug da empresa) do provider do layout de `(app)`.
   return render(
-    <NovaMovimentacaoForm filiais={[]} motivos={[]} ativosIniciais={[ATIVO_FAKE]} />,
+    <EscopoDoNavegador escopo="empresa-alfa">
+      <NovaMovimentacaoForm filiais={[]} motivos={[]} empresaId="empresa-alfa" ativosIniciais={[ATIVO_FAKE]} />
+    </EscopoDoNavegador>,
   )
 }
 

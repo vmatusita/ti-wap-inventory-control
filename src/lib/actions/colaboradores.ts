@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirAdmin, exigirPapel } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin, exigirPapel } from '@/lib/auth/acesso'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import { casa, casaConstraint, FRASES_DO_MOTOR } from '@/lib/supabase/erros-do-banco'
@@ -16,7 +17,6 @@ import {
 import { chaveColaborador } from '@/lib/colaboradores/chave'
 import { resolverColaboradoresPorNome } from '@/lib/queries/colaboradores'
 import { empresaDaFilial, empresasDasFiliais } from '@/lib/escopo/empresa-da-filial'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 import {
   lancamentosSemVinculo,
   saldoDoColaborador,
@@ -97,6 +97,11 @@ function erroDeColaborador(mensagem: string, code?: string): string {
 export async function criarColaboradorInline(input: {
   nome: string
   filial_id?: number | null
+  /**
+   * F70 (decisão 5): a empresa com que o Server Component desenhou o campo — OBRIGATÓRIA só quando NÃO há filial (o cadastro
+   * nasce na empresa da sessão); com filial, a empresa é a da filial e o campo não é lido.
+   */
+  empresaDoRender?: string
 }): Promise<CriarColaboradorResult> {
   const supabase = await createClient()
   const aut = await exigirPapel(supabase, 'operador')
@@ -114,16 +119,22 @@ export async function criarColaboradorInline(input: {
   const chave = chaveColaborador(parsed.data.nome)
 
   // F67C (PLAN-F67C §2.2 e §3): a pessoa nasce na empresa da FILIAL da movimentação (o `filial_id` do campo); sem filial
-  // (lote multi-filial) é a da OPERAÇÃO (destino F70). A MESMA empresa recorta a busca do homônimo — `nome_chave` é
-  // único POR EMPRESA desde a F65, e o homônimo da outra empresa não é este.
-  const empresa =
-    parsed.data.filial_id == null ? empresaDaOperacao() : await empresaDaFilial(supabase, parsed.data.filial_id)
+  // (lote multi-filial) é a da SESSÃO (F70, `aut.empresaId`, e aí a empresa do render é conferida: decisão 5). A MESMA
+  // empresa recorta a busca do homônimo — `nome_chave` é único POR EMPRESA desde a F65, e o homônimo da outra empresa não é este.
+  let empresa: string | null
+  if (parsed.data.filial_id == null) {
+    const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+    if (mudou) return { ok: false, erro: mudou }
+    empresa = aut.empresaId
+  } else {
+    empresa = await empresaDaFilial(supabase, parsed.data.filial_id)
+  }
   if (empresa === null) return { ok: false, erro: 'Filial não encontrada.' }
 
-  const { data: existente, error: erroBusca } = await supabase
-    .from('colaboradores')
-    .select('id, nome, ativo')
-    .eq('empresa_id', empresa)
+  const { data: existente, error: erroBusca } = await daEmpresa(
+    supabase.from('colaboradores').select('id, nome, ativo'),
+    empresa,
+  )
     .eq('nome_chave', chave)
     .maybeSingle()
   if (erroBusca) {
@@ -195,6 +206,8 @@ export async function criarColaborador(input: {
   matricula?: string | null
   setor?: string | null
   filial_id?: number | null
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário (campo oculto) — conferida sem filial. */
+  empresaDoRender?: string
 }): Promise<CriarColaboradorResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
@@ -205,9 +218,15 @@ export async function criarColaborador(input: {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
 
-  // F67C: filial → a empresa da filial; sem filial → a da operação (destino F70).
-  const empresa =
-    parsed.data.filial_id == null ? empresaDaOperacao() : await empresaDaFilial(supabase, parsed.data.filial_id)
+  // F67C/F70: filial → a empresa da filial; sem filial → a da sessão (`aut.empresaId`), com a empresa do render conferida.
+  let empresa: string | null
+  if (parsed.data.filial_id == null) {
+    const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+    if (mudou) return { ok: false, erro: mudou }
+    empresa = aut.empresaId
+  } else {
+    empresa = await empresaDaFilial(supabase, parsed.data.filial_id)
+  }
   if (empresa === null) return { ok: false, erro: 'Filial não encontrada.' }
 
   const { data, error } = await supabase
@@ -232,10 +251,14 @@ export async function atualizarColaborador(input: {
   setor?: string | null
   filial_id?: number | null
   ativo: boolean
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = atualizarColaboradorSchema.safeParse(input)
   if (!parsed.success) {
@@ -269,10 +292,14 @@ export type ConsolidarResult = ActionResult & {
  */
 export async function consolidarColaboradores(input: {
   chaves: string[]
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou a fila. */
+  empresaDoRender: string
 }): Promise<ConsolidarResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = consolidarColaboradoresSchema.safeParse(input)
   if (!parsed.success) {
@@ -319,10 +346,15 @@ export async function consolidarColaboradores(input: {
   //
   // F67C: a `empresa_id` agora É enviada — cada grupo nasce na empresa da FILIAL dele (uma ida por filial distinta). A VIEW
   // `v_colaboradores_textos` (a fila acima) não tem `empresa_id` e agrega por chave sem empresa: recortá-la exige
-  // migration — limite declarado, destino F70. O que esta action faz não vaza: o INSERT nasce na empresa certa.
+  // migration — limite declarado (F70: a fila recorta pelas unidades da escolhida e a action recusa grupo de outra empresa). O INSERT nasce na empresa certa.
   const empresaPorFilial = await empresasDasFiliais(supabase, aCriar.map((g) => g.filial_id))
   if (aCriar.some((g) => !empresaPorFilial.has(g.filial_id))) {
     return { ok: false, erro: 'Filial não encontrada.' }
+  }
+  // F70: a fila mostra só os nomes da empresa escolhida; um grupo cuja filial é de OUTRA empresa só chega aqui por chave
+  // forjada (a view agrega sem empresa). Cada cadastro nasce na empresa da filial dele, mas a consolidação é da escolhida.
+  if (aCriar.some((g) => empresaPorFilial.get(g.filial_id) !== aut.empresaId)) {
+    return { ok: false, erro: 'Há nomes de outra empresa na seleção. Recarregue a página.' }
   }
   const { data: criados, error } = await supabase
     .from('colaboradores')
@@ -378,9 +410,18 @@ export async function buscarSaldoDoColaborador(
   if (!cargo.ok) return { ok: false, saldos: [], semVinculo: 0, erro: cargo.erro }
 
   try {
+    // F70 (revisão adversarial, achado 3): a RPC do saldo (`rel_saldo_colaborador`, invoker) recebe SÓ o id, e a RLS mostra A+B a
+    // quem alcança as duas. O id vem do cliente: a pessoa tem de ser da empresa da guarda antes de o saldo dela sair daqui.
+    const { data: daEscolhida, error: ePessoa } = await daEmpresa(
+      supabase.from('colaboradores').select('id').eq('id', colaboradorId),
+      cargo.empresaId,
+    ).maybeSingle()
+    if (ePessoa) throw ePessoa
+    if (!daEscolhida) return { ok: false, saldos: [], semVinculo: 0, erro: 'Colaborador não encontrado.' }
+
     const [saldos, semVinculo] = await Promise.all([
       saldoDoColaborador(colaboradorId),
-      lancamentosSemVinculo(),
+      lancamentosSemVinculo(cargo.empresaId),
     ])
     return { ok: true, saldos, semVinculo }
   } catch (err) {
@@ -419,7 +460,7 @@ export async function buscarSaldoPorNomeDeColaborador(
     return { ok: false, saldos: [], semVinculo: 0, cadastrado: false, erro: cargo.erro }
   }
 
-  const vinculos = await resolverColaboradoresPorNome(supabase, [limpo], empresaDaOperacao())
+  const vinculos = await resolverColaboradoresPorNome(supabase, [limpo], cargo.empresaId)
   const id = vinculos.get(chaveColaborador(limpo))
   if (!id) return { ok: true, saldos: [], semVinculo: 0, cadastrado: false }
 

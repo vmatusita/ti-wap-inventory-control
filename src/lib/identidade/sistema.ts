@@ -28,7 +28,7 @@
 // · NÃO é autorização. Quem pode ver o quê é a RLS e as guardas de
 //   `lib/auth/acesso.ts`; trocar a sigla não muda o acesso de ninguém.
 // · NÃO é escopo de dado. `ESCOPO_UNICO` (`lib/escopo/pertencimento.ts`) diz de
-//   quem é o DADO e sai na F62; `chaveDoEscopo()` (`lib/escopo/chave.ts`) é o
+//   quem é o DADO e sai na F62; `chaveDoEscopo(escopo)` (`lib/escopo/chave.ts`, F70: o slug da empresa) é o
 //   prefixo de canal e de storage. Isto é o que a TELA mostra.
 // · NÃO lê variável de ambiente nem banco — e por isso é importável por Server e
 //   por Client Component, inclusive pela superfície do visualizador por senha

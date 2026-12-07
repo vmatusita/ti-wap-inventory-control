@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/actions/empresa.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/actions/empresa.test.ts [ src/lib/actions/empresa.test.ts ]
+Error: Cannot find package '@/lib/actions/empresa' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base/src/lib/actions/empresa.test.ts
+ ❯ src/lib/actions/empresa.test.ts:40:29
+     38| }))
+     39|
+     40| const { escolherEmpresa } = await import('@/lib/actions/empresa')
+       |                             ^
+     41| const { exigirPapel, MSG_FALHA_AO_CONFERIR } = await import('@/lib/aut…
+     42| const { MSG_SEM_ACESSO_A_EMPRESA, COOKIE_EMPRESA_ESCOLHIDA, COOKIE_EMP…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:34:10
+   Duration  330ms (transform 58ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

@@ -97,6 +97,7 @@ import { buscarAtivosParaMovimentacao } from '@/lib/actions/movimentacoes'
 import { casaBusca, normalizarBusca } from '@/lib/ajuda/busca'
 import { rotuloCategoria } from '@/lib/dominio'
 import { lerAtivosRecentes, type AtivoRecente } from '@/lib/ativos/ativos-recentes'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import type { AtivoResumo } from '@/lib/queries/ativos'
 import type { EntradaPaleta } from '@/lib/ajuda/tipos'
 
@@ -349,6 +350,8 @@ export function PaletaComandosProvider({
 }) {
   const router = useRouter()
   const pathname = usePathname()
+  // F70 — "Recentes" é por empresa: a chave leva o slug da escolhida.
+  const escopo = useEscopoDoNavegador()
   const [aberto, setAberto] = useState(false)
   const [query, setQuery] = useState('')
   const [resultados, setResultados] = useState<AtivoResumo[]>([])
@@ -366,9 +369,9 @@ export function PaletaComandosProvider({
     setQuery('')
     setResultados([])
     setCarregando(false)
-    setRecentes(lerAtivosRecentes())
+    setRecentes(lerAtivosRecentes(escopo))
     setAberto(true)
-  }, [])
+  }, [escopo])
 
   // Ctrl+K / Cmd+K abrem (e fecham) a paleta MESMO com o foco num campo de
   // texto — e o padrao universal de paleta e o modificador ja desambigua do

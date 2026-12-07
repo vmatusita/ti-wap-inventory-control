@@ -17,7 +17,7 @@ import { IntegridadePainel } from '@/components/dev/integridade-painel'
 import { AuditoriaPainel } from '@/components/dev/auditoria-painel'
 import { ManutencaoPainel } from '@/components/dev/manutencao-painel'
 import { exportarAuditoriaCSV } from './acoes-export'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -94,11 +94,13 @@ export default async function DevPage({
   const alvo = primeiro(sp.alvo) ?? null
   const page = paginaNumerica(primeiro(sp.page))
 
+  // F70: o diagnóstico (7 contagens), a trilha, as filiais e os autores são os da empresa ESCOLHIDA da sessão.
+  const empresa = await empresaDaSessao()
   const [diagnostico, eventos, filiais, autores] = await Promise.all([
     getDiagnostico(ultimaMigrationDoRepo()),
-    listarEventosAdmin({ acao, autor, de, ate, alvo, page, pageSize: DEV_PAGE_SIZE }),
-    listarFiliaisParaVinculo(empresaDaOperacao()),
-    listarAutoresDaAuditoria(),
+    listarEventosAdmin({ empresaId: empresa, acao, autor, de, ate, alvo, page, pageSize: DEV_PAGE_SIZE }),
+    listarFiliaisParaVinculo(empresa),
+    listarAutoresDaAuditoria(empresa),
   ])
 
   return (
@@ -117,7 +119,7 @@ export default async function DevPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Integridade</CardTitle>
+          <CardTitle>Integridade (do sistema)</CardTitle>
           <CardDescription>
             Varreduras de leitura atrás de estados que não deveriam existir no banco.
           </CardDescription>

@@ -76,7 +76,7 @@ src/lib/
   supabase/ auth/ actions/ queries/ validators/ layout/ storage/               núcleo transv.
   dominio.ts format.ts busca/ escopo/ filtros/ identidade/ unidades/ varredura/ dominio/  idem
   ativos/ movimentacoes/ itens/ pendencias/ relatorios/ import/ termos/  domínio por área
-  colaboradores/ ajuda/ versoes/                                        domínio por área
+  colaboradores/ ajuda/ versoes/ empresa/                               domínio por área
   types/database.ts (GERADO — não editar à mão)
 src/templates/termos/*.docx   7 modelos tagueados, lidos em runtime
 supabase/   migrations/ (verdade do banco) · migrations.lock.json (trava) · tests/ · ci/

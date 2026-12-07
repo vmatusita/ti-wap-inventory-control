@@ -56,8 +56,11 @@ export type LeituraDeRelacao<O extends Relacao = Relacao, S extends string = str
  */
 export type MatrizDeRpc =
   | { readonly tipo: 'sem-argumentos' }
-  // F67: as formas de cargo POR EMPRESA — uma célula, com a empresa legada no parâmetro nomeado (até a F70).
+  // F67: as formas de cargo POR EMPRESA — uma célula, com a empresa legada no parâmetro nomeado.
   | { readonly tipo: 'empresa-legada'; readonly empresa: string }
+  // F70: a empresa OPCIONAL (`p_empresa uuid default null`, o contexto da sessão) — duas células: o nulo ("a primeira") e
+  // a legada (a escolhida pedida).
+  | { readonly tipo: 'empresa-opcional'; readonly empresa: string }
   | { readonly tipo: 'colaborador'; readonly colaborador: string }
   | { readonly tipo: 'filiais'; readonly filiais: string }
   | { readonly tipo: 'filiais-e-data'; readonly filiais: string; readonly data: string }

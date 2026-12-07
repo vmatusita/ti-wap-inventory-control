@@ -1,6 +1,8 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { exigirDev } from '@/lib/auth/acesso'
+import { contextoDoApp } from '@/lib/empresa/contexto'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { registrarFalha } from '@/lib/observabilidade'
 import type { DbClient } from '@/lib/auth/acesso'
@@ -40,11 +42,13 @@ class SemPermissao extends Error {}
 // entra onde o dado está fora do alcance da sessão — e, para o cargo dev, isso é lugar nenhum
 // nas contagens (ele lê tudo: o piso da 0070 é `papel_atual() is not null`, e `eventos_admin`
 // pede `e_admin()`, que o dev atende).
-async function sessaoDeDev(): Promise<DbClient> {
+//
+// F70: devolve também a empresa ESCOLHIDA que a guarda leu (`aut.empresaId`) — as contagens do diagnóstico são dela.
+async function sessaoDeDev(): Promise<{ supabase: DbClient; empresaId: string }> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) throw new SemPermissao(aut.erro)
-  return supabase
+  return { supabase, empresaId: aut.empresaId }
 }
 
 // Mascara o ref do projeto: `pbtjcalbmepmrqzprusb` → `pbtj…rusb`. O ref não é segredo (ele
@@ -68,11 +72,17 @@ export type Diagnostico = {
   refSupabase: string
   migracaoNoBanco: string
   migracaoNoRepo: string
-  contagens: { tabela: string; linhas: number | null }[]
+  /** F70 — o NOME da empresa escolhida (do contexto da sessão): as contagens por empresa são dela. */
+  empresaNome: string
+  /** `doSistema`: a contagem NÃO é da empresa (`profiles` não tem empresa) — a tela a rotula "(do sistema)". */
+  contagens: { tabela: string; linhas: number | null; doSistema: boolean }[]
 }
 
 // As tabelas que valem uma contagem na tela. Lista fixa e curta de propósito: um "conte
 // todas as tabelas" viraria uma varredura cara e mostraria tabela de sistema.
+//
+// F70 (PLAN-F70 decisão 13): SETE contam pela empresa escolhida (`daEmpresa`); `profiles` (a conta não tem empresa) continua
+// do SISTEMA inteiro, e a tela o rotula "(do sistema)".
 const TABELAS_DIAGNOSTICO = [
   'ativos',
   'movimentacoes',
@@ -83,19 +93,24 @@ const TABELAS_DIAGNOSTICO = [
   'profiles',
   'eventos_admin',
 ] as const
+const TABELAS_DO_SISTEMA: readonly string[] = ['profiles']
 
 export async function getDiagnostico(migracaoNoRepo: string): Promise<Diagnostico> {
-  const supabase = await sessaoDeDev()
+  const { supabase, empresaId } = await sessaoDeDev()
 
+  // O nome da escolhida vem do CONTEXTO (memoizado no request; o layout já o leu): o painel mostra "Empresa: <nome>".
+  const desfecho = await contextoDoApp()
+  const empresaNome = desfecho.tipo === 'ok' ? desfecho.contexto.escolhida.nome : 'indisponível'
+
+  // `head: true` daria falso verde contra relação inexistente (o PostgREST devolve 204,
+  // count null e erro null) — a mesma armadilha que o README do smoke documenta. Por isso
+  // se pede uma coluna e se trata o erro.
   const contagens = await Promise.all(
     TABELAS_DIAGNOSTICO.map(async (tabela) => {
-      // `head: true` daria falso verde contra relação inexistente (o PostgREST devolve 204,
-      // count null e erro null) — a mesma armadilha que o README do smoke documenta. Por isso
-      // se pede uma coluna e se trata o erro.
-      const { count, error } = await supabase
-        .from(tabela)
-        .select('*', { count: 'exact', head: true })
-      return { tabela, linhas: error ? null : (count ?? null) }
+      const doSistema = TABELAS_DO_SISTEMA.includes(tabela)
+      const base = supabase.from(tabela).select('*', { count: 'exact', head: true })
+      const { count, error } = doSistema ? await base : await daEmpresa(base as typeof base & { eq(c: 'empresa_id', v: string): typeof base }, empresaId)
+      return { tabela: tabela as string, linhas: error ? null : (count ?? null), doSistema }
     }),
   )
 
@@ -115,6 +130,7 @@ export async function getDiagnostico(migracaoNoRepo: string): Promise<Diagnostic
     refSupabase: mascararRef(process.env.NEXT_PUBLIC_SUPABASE_URL),
     migracaoNoBanco,
     migracaoNoRepo,
+    empresaNome,
     // ⚠ AQUI HAVIA UM `migracoesEmDia`, E ELE SAIU NA F46 (06/09/2026).
     //
     // O cálculo era `migracaoNoBanco >= migracaoNoRepo` — comparação de STRING entre
@@ -281,7 +297,8 @@ export const TOTAL_CHECAGENS = CHECAGENS.length
 export async function rodarChecagens(): Promise<Checagem[]> {
   // Client de SESSÃO: a RPC exige `e_dev()` por dentro, e o service role nunca a satisfaz
   // (ver `sessaoDeDev`). Com o client errado, todas voltavam "não executadas" para sempre.
-  const supabase = await sessaoDeDev()
+  // F70: o resumo de integridade é do SISTEMA inteiro (a RPC não recebe empresa) — a tela o rotula "(do sistema)".
+  const { supabase } = await sessaoDeDev()
 
   const { data, error } = await chamarRpc(supabase, 'dev_checagens_integridade')
   if (error) {

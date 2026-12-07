@@ -14,9 +14,18 @@ import { NUMEROS_ITEM } from '@/lib/ajuda/conteudo/itens-por-quantidade'
 import { efetivar, recorteDe, type RecorteDeLeitura } from '@/lib/auth/recorte-leitura'
 
 // F57 — o recorte chega como `UnidadesEfetivas`; `TODAS` e `marcadas` são as duas formas de hoje.
-const TODAS = efetivar(recorteDe(null), { familia: 'id', modo: 'todas' })
-const marcadas = (ids: number[]) =>
-  efetivar(recorteDe(null), { familia: 'id', modo: 'lista', ids })
+// F70 — o recorte é o da EMPRESA escolhida (`recorteDe` exige o contexto): as três filiais da empresa fictícia abaixo.
+const EMPRESA = '00000000-0000-4000-8000-0000000000a1'
+const RECORTE_DA_EMPRESA = recorteDe({
+  empresaId: EMPRESA,
+  unidades: [
+    { id: 1, slug: 'aurora' },
+    { id: 3, slug: 'cerrado-alto' },
+    { id: 5, slug: 'estancia-velha-do-norte' },
+  ],
+})
+const TODAS = efetivar(RECORTE_DA_EMPRESA, { familia: 'id', modo: 'todas' })
+const marcadas = (ids: number[]) => efetivar(RECORTE_DA_EMPRESA, { familia: 'id', modo: 'lista', ids })
 
 // Filiais INVENTADAS (regra 2 do CLAUDE.md) — nenhuma das cinco da WAP.
 const FILIAIS = [
@@ -66,11 +75,7 @@ describe('escopoDosNumeros — de quem são os números que a tela mostra', () =
   it('F57 — a interseção VAZIA não vira "todas": vira o plural genérico, sem nome', () => {
     // O fail-open da legenda: um recorte que não alcança a filial pedida esvaziava a lista, e a
     // lista vazia fazia a tela afirmar "todas as filiais" embaixo de um número que não é de nenhuma.
-    const restrito: RecorteDeLeitura = {
-      alcance: 'restrito',
-      unidades: [{ id: 1, slug: 'aurora' }],
-      alcancaSemUnidade: false,
-    }
+    const restrito: RecorteDeLeitura = recorteDe({ empresaId: EMPRESA, unidades: [{ id: 1, slug: 'aurora' }] })
     const vazia = efetivar(restrito, { familia: 'id', modo: 'lista', ids: [3] })
     expect(escopoDosNumeros(FILIAIS, vazia)).toEqual({ tipo: 'varias', nomes: [] })
   })

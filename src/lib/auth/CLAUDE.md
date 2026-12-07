@@ -72,16 +72,13 @@ importa para quem mexe NESTE código: implementação, não a política.
   DENTRO do banco (bcrypt, `relatorio_publico_abrir`) e a sessão é uma linha de `sessoes_visualizador`; não recrie hash
   nem assinatura no app.
 - `empresa-legada.ts` — `EMPRESA_LEGADA_ID`, o id da WAP (F62): espelho do literal que
-  `public.empresa_legada()` devolve (`0152`), e `empresa-legada.test.ts` compara os dois. **Desde a F67** ele também
-  exporta `empresaDaOperacao()` — a empresa que o TS passa às RPCs por empresa quando a operação NÃO tem filial de onde
-  tirá-la (o cargo de navegação, a gestão de contas, a mesa, o "tudo" e as linhas da Zona destrutiva). É a legada
-  EXPLÍCITA e o **ponto de injeção da F70** (a empresa da sessão). Quando a operação TEM filial, a empresa é a DELA
-  (`empresaDaFilial`, `src/lib/escopo/empresa-da-filial.ts`). Cada uso do literal e de `empresaDaOperacao()` é contado,
-  arquivo a arquivo, com o destino escrito, por `empresa-legada-catraca.test.ts` — uma ocorrência nova reprova e obriga a
-  decidir: a empresa da filial, a da sessão, ou legada de propósito. **Desde a F67C** (o fim do default) ela também é a
-  empresa de toda ESCRITA sem pai — item, motivo, tipo, kit, filial, o colaborador sem filial, o relatório consolidado, a
-  senha de visualização (destino F68) e as trilhas de conta — e de todo leitor por chave natural sem filial; o tipo
-  `Insert` do `database.ts` exige `empresa_id`, então um escritor novo sem empresa não compila.
+  `public.empresa_legada()` devolve (`0152`), e `empresa-legada.test.ts` compara os dois. **Desde a F70 (v1.80.0) o arquivo
+  tem SÓ o literal**: `empresaDaOperacao()` (a legada explícita que a F67 pôs como "ponto de injeção") SAIU. A empresa de uma
+  operação sem filial é a da SESSÃO — `aut.empresaId` da guarda na Server Action, `empresaDaSessao()` no render
+  (`src/lib/empresa/contexto.ts`); com filial, a DA FILIAL (`empresaDaFilial`, `src/lib/escopo/empresa-da-filial.ts`, ou
+  `aut.empresaId` de `exigirEscrita*`). `empresa-legada-catraca.test.ts` reprova se `empresaDaOperacao` voltar e conta, por
+  arquivo, os usos de `aut.empresaId`/`empresaDaSessao()` e do literal (só scripts, a porta e os testes). O tipo `Insert` do
+  `database.ts` exige `empresa_id`: um escritor novo sem empresa não compila.
 
 ## `acesso.ts` — o que uma guarda nova precisa respeitar
 
@@ -103,14 +100,14 @@ importa para quem mexe NESTE código: implementação, não a política.
   meio do request receberia `ok` sem tocar o banco e o UPDATE afetaria 0 linhas SEM SQLSTATE:
   falso sucesso. Por isso até o ramo "admin escreve em qualquer filial" faz UMA chamada a
   `lerVinculo`.
-- **Desde a F67 o cargo de navegação é POR EMPRESA**: `cargoDoRequest` chama a RPC `papel_na_empresa` com
-  `empresaDaOperacao()`; `papel_atual()` (o piso — o cargo mais forte entre as memberships) é só de policy pareada e
+- **Desde a F67 o cargo de navegação é POR EMPRESA, e desde a F70 é o da EMPRESA ESCOLHIDA**: `cargoDoRequest` lê o contexto da
+  sessão (`contexto_da_sessao`, `src/lib/empresa/contexto.ts`) e devolve o cargo e a empresa da escolhida; `papel_atual()` (o piso — o cargo mais forte entre as memberships) é só de policy pareada e
   nenhum código do app o chama (a catraca o recusa). Toda RPC que decide por cargo recebe `p_empresa` como 1º argumento,
   sem default — o tipo gerado a exige, e o banco confere a linha, a filial e o alvo (42501, frase pt-BR em
   `src/lib/supabase/erros-do-banco.ts`).
-- **O `getOperador` NÃO lê `membros` para saber o cargo (F69B).** O cargo vem de `papel_na_empresa(empresaDaOperacao())`, a MESMA
-  fonte de `lerPapel`/`exigirDev`; a membership só é lida para os vínculos de filial de quem não é dev/admin, e as filiais do
-  escopo ficam restritas à empresa da operação. A plataforma não tem membership: ler `membros` ali a devolveria como `null` e o
+- **O `getOperador` NÃO lê `membros` para saber o cargo (F69B).** O cargo vem do contexto da sessão (desde a F70; antes,
+  `papel_na_empresa` na legada), a MESMA fonte das guardas; a membership só é lida para os vínculos de filial de quem não é dev/admin, e as filiais do
+  escopo ficam restritas à empresa ESCOLHIDA, e `Operador.empresaId` é ela. A plataforma não tem membership: ler `membros` ali a devolveria como `null` e o
   layout a mandaria para `/login?erro=acesso-desativado` — foi o que fez a contração esperar 12 h depois do deploy.
   `acesso-cargo.test.ts` cobre "plataforma com membership → dev" e "plataforma sem membership → dev".
 - **A trava do último administrador conta só o `admin` (F69B, 01/12-5).** `eAdminAtivo` (`validators/admin.ts`) = `papel === 'admin' &&
@@ -135,12 +132,12 @@ admin) · `0073` (`profiles_guarda_dev`, arquivamento) · `0074` (as cinco RPCs 
 `encerrar_sessoes_usuario`) · `0152`–`0158` (F62: `empresas`/`empresa_legada()`, `membros` e
 `membros_guarda_dev`, o vínculo por membership, e a troca de todo leitor do cargo) · `0185`–`0193` (F67: o cargo
 POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`pode_escrever_unidade` —, o piso pelo cargo
-mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
+mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
 `registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
 por função do banco). Porquê e
 como funciona por baixo: ADR-002 §13 (cargo dev), §14 (zona destrutiva), §15 (o cargo por
-empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) e §23 (a plataforma fora de `membros`, F69B) — não repita aqui, edite lá se o comportamento mudar.
+empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) §23 (a plataforma fora de `membros`, F69B) e §24 (a empresa da sessão, F70) — não repita aqui, edite lá se o comportamento mudar.
 
 ## Página fora daqui que este modelo também rege
 
