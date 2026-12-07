@@ -9,7 +9,8 @@ revisão adversarial vai ler o código. O censo dos dois bancos está em
 [`f69b-evidencias/instrumentos.sql`](f69b-evidencias/instrumentos.sql). Ali há só contagem, cargo, nome e texto de esquema,
 configuração e hash.
 
-**SHA de código congelado:** ⟨run de execução — nesta run nenhum commit toca `src/`, `scripts/` ou `supabase/`⟩.
+**SHA de código congelado:** `5828c87a` (04/12/2026 12:32 — a constante L4 de `integridade_tenant` medida no CI; o anterior
+era `2856c0a5`, a versão, e o CI dele reprovou só esse L4). Depois dele, só `docs/**` e `CHANGELOG.md`.
 
 ---
 

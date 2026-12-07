@@ -1,0 +1,13 @@
+MESA PGlite · cada função sozinha · N=21 intercalado · p50 de explain analyze (ms)
+admin_comum.e_plataforma()           antes 0.727 · depois 0.529 · Δ -0.198
+admin_comum.papel_atual()            antes 0.684 · depois 1.232 · Δ 0.548
+admin_comum.empresas_do_membro()     antes 0.637 · depois 1.208 · Δ 0.571
+admin_comum.unidades_de_escrita()    antes 2.229 · depois 2.928 · Δ 0.699
+admin_comum.pode_escrever()          antes 0.772 · depois 1.175 · Δ 0.403
+admin_comum.e_admin()                antes 0.669 · depois 1.204 · Δ 0.535
+plataforma.e_plataforma()            antes 0.794 · depois 0.502 · Δ -0.292
+plataforma.papel_atual()             antes 0.667 · depois 1.070 · Δ 0.403
+plataforma.empresas_do_membro()      antes 0.516 · depois 1.117 · Δ 0.601
+plataforma.unidades_de_escrita()     antes 2.238 · depois 2.661 · Δ 0.423
+plataforma.pode_escrever()           antes 0.690 · depois 1.135 · Δ 0.445
+plataforma.e_admin()                 antes 0.718 · depois 0.959 · Δ 0.241

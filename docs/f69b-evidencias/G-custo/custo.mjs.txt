@@ -1,0 +1,116 @@
+// F69B — a régua de custo da decisão 2 (antes × depois) na MESA PGlite, sobre o MESMO acervo FICTÍCIO nos dois bancos.
+//   node custo.mjs <base-antes.tgz> <base-depois.tgz> [N] [--dobro]
+// antes = a cadeia até a 0223 (sem a F69B); depois = a cadeia até a 0229 (a expansão). Dado 100% fictício (regra 2):
+// contas com uuid fixo, patrimônio WAP00xxxxx gerado. As formas são as do medir-rls.mjs: F0 (a leitura com a RLS de hoje) e
+// F4 (a conjunção da F66 por cima). Como authenticated, com as claims de cada identidade. As amostras se intercalam entre
+// os dois bancos (antes, depois, antes, …) para o ruído da máquina cair igual nos dois.
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readFileSync } from 'node:fs'
+
+const [arqAntes, arqDepois, nArg] = process.argv.slice(2)
+const N = Number(nArg ?? 15)
+const DOBRO = process.argv.includes('--dobro')
+const ATIVOS = DOBRO ? 3266 : 1633
+const MOVS = DOBRO ? 8118 : 4059
+
+const ID = {
+  admin_comum: '00000000-0000-4000-b000-00000000a001',
+  operador: '00000000-0000-4000-b000-00000000a002',
+  plataforma: '00000000-0000-4000-b000-00000000a003',
+}
+
+const SEMEAR = `
+set session_replication_role = replica;
+insert into auth.users (id, email) values
+  ('${ID.admin_comum}', 'admin.ficticio@exemplo.test'),
+  ('${ID.operador}', 'operador.ficticio@exemplo.test'),
+  ('${ID.plataforma}', 'plataforma.ficticia@exemplo.test');
+insert into public.profiles (id) values ('${ID.admin_comum}'), ('${ID.operador}'), ('${ID.plataforma}');
+insert into public.membros (empresa_id, profile_id, papel, ativo) values
+  (public.empresa_legada(), '${ID.admin_comum}', 'admin', true),
+  (public.empresa_legada(), '${ID.operador}', 'operador', true),
+  (public.empresa_legada(), '${ID.plataforma}', 'dev', true);
+insert into public.operador_filiais (usuario_id, filial_id, empresa_id, membro_id)
+  select '${ID.operador}', 1, public.empresa_legada(), m.id from public.membros m where m.profile_id = '${ID.operador}';
+insert into public.plataforma_admins (profile_id) values ('${ID.plataforma}');
+insert into public.ativos (id, categoria, filial_id, empresa_id, patrimonio, service_tag, marca, modelo)
+  select ('00000000-0000-4000-c000-' || lpad(g::text, 12, '0'))::uuid, (enum_range(null::public.categoria_ativo))[1],
+         (g % 5) + 1, public.empresa_legada(), 'WAP' || lpad(g::text, 7, '0'), 'TAG' || g, 'Marca Ficticia', 'Modelo ' || (g % 17)
+    from generate_series(1, ${ATIVOS}) g;
+insert into public.movimentacoes (ativo_id, tipo, filial_id, criado_por, empresa_id, colaborador, observacao)
+  select ('00000000-0000-4000-c000-' || lpad(((g % ${ATIVOS}) + 1)::text, 12, '0'))::uuid,
+         (enum_range(null::public.tipo_movimentacao))[1], ((g % ${ATIVOS}) % 5) + 1, '${ID.admin_comum}',
+         public.empresa_legada(), 'Fulano Ficticio', 'mov ' || g
+    from generate_series(1, ${MOVS}) g;
+set session_replication_role = origin;
+grant usage on schema public to authenticated;
+grant select on all tables in schema public to authenticated;
+analyze;
+`
+
+const CONSULTAS = {
+  ativos: 'select id, patrimonio, service_tag, categoria, marca, modelo, status, colaborador_atual, updated_at, pendencia, filial_id from public.ativos',
+  movimentacoes: 'select id, tipo, data, created_at, colaborador, setor, observacao, ativo_id, filial_id from public.movimentacoes',
+}
+const F4 = ' where empresa_id = any (array (select public.empresas_do_membro()))'
+
+async function abrir(arq) {
+  const db = await PGlite.create({ extensions: { pgcrypto }, loadDataDir: new Blob([readFileSync(arq)]) })
+  try { await db.exec(SEMEAR) } catch (e) { console.error('SEMEAR:', e.message, e.detail ?? ''); process.exit(1) }
+  return db
+}
+
+const subplanos = (no, acc = []) => {
+  if (no['Subplan Name']) acc.push([no['Subplan Name'], no['Actual Loops']])
+  for (const f of no.Plans ?? []) subplanos(f, acc)
+  return acc
+}
+
+async function medir(db, quem, tab, forma) {
+  await db.exec('reset role')
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: ID[quem], role: 'authenticated' })])
+  await db.exec('set role authenticated')
+  const r = await db.query(`explain (analyze, buffers, verbose, format json) ${CONSULTAS[tab]}${forma === 'F4' ? F4 : ''}`)
+  await db.exec('reset role')
+  const p = r.rows[0]['QUERY PLAN'][0]
+  const sp = subplanos(p.Plan)
+  return { exec: p['Execution Time'], linhas: p.Plan['Actual Rows'], subplanos: sp.length, loopsMax: Math.max(0, ...sp.map((s) => s[1])) }
+}
+
+const antes = await abrir(arqAntes)
+const depois = await abrir(arqDepois)
+const bancos = { antes, depois }
+const celulas = []
+for (const quem of Object.keys(ID)) for (const tab of Object.keys(CONSULTAS)) for (const forma of ['F0', 'F4']) celulas.push([quem, tab, forma])
+
+const am = {}
+const forma1 = {}
+// aquecimento
+for (const [quem, tab, forma] of celulas) for (const b of Object.keys(bancos)) await medir(bancos[b], quem, tab, forma)
+for (let i = 0; i < N; i++) {
+  for (const [quem, tab, forma] of celulas) {
+    const ordem = i % 2 === 0 ? ['antes', 'depois'] : ['depois', 'antes']
+    for (const b of ordem) {
+      const m = await medir(bancos[b], quem, tab, forma)
+      const k = `${quem}.${tab}.${forma}`
+      ;((am[k] ??= {})[b] ??= []).push(m.exec)
+      ;(forma1[k] ??= {})[b] ??= { linhas: m.linhas, subplanos: m.subplanos, loopsMax: m.loopsMax }
+    }
+  }
+}
+const mediana = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
+const linhas = []
+let reprova = 0
+for (const k of Object.keys(am)) {
+  const a = mediana(am[k].antes), d = mediana(am[k].depois)
+  const limite = Math.max(a * 0.2, 0.5)
+  const ok = d - a <= limite
+  const fa = forma1[k].antes, fd = forma1[k].depois
+  const formaIgual = fa.subplanos === fd.subplanos && fa.loopsMax <= 1 && fd.loopsMax <= 1 && fa.linhas === fd.linhas
+  if (!ok || !formaIgual) reprova++
+  linhas.push(`${k.padEnd(32)} p50 antes ${a.toFixed(3)} · depois ${d.toFixed(3)} ms · Δ ${(d - a >= 0 ? '+' : '') + (d - a).toFixed(3)} (limite +${limite.toFixed(3)}) ${ok ? 'ok' : 'ACIMA'} · linhas ${fa.linhas}/${fd.linhas} · InitPlan ${fa.subplanos}/${fd.subplanos} · loops máx ${fa.loopsMax}/${fd.loopsMax} ${formaIgual ? 'forma igual' : 'FORMA MUDOU'}`)
+}
+console.log(`MESA PGlite · ${ATIVOS} ativos · ${MOVS} movimentações (fictícios) · N=${N} intercalado · régua: p50 depois − antes ≤ max(20%, 0,5 ms) e a mesma forma`)
+console.log(linhas.join('\n'))
+console.log(`células fora da régua: ${reprova} de ${linhas.length}`)

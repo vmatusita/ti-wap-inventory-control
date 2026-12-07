@@ -1,0 +1,100 @@
+create or replace function public.papel_atual()
+returns public.papel_usuario
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select 'dev'::public.papel_usuario where exists (select 1 from public.plataforma_admins pa join public.profiles pp on pp.id = pa.profile_id where pa.profile_id = (select auth.uid()) and pp.excluido_em is null)),
+    (
+  select m.papel
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+   where m.profile_id = (select auth.uid())
+     and m.ativo
+     and p.excluido_em is null
+   order by case m.papel
+              when 'dev'      then 0
+              when 'admin'    then 1
+              when 'operador' then 2
+              else 3
+            end
+   limit 1
+    )
+  )
+$$;
+create or replace function public.empresas_do_membro()
+returns setof uuid
+language sql stable security definer
+set search_path = ''
+as $$
+  select m.empresa_id
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+   where m.profile_id = (select auth.uid())
+     and m.ativo
+     and p.excluido_em is null
+  union
+  select e.id
+    from public.empresas e
+   where exists (select 1 from public.plataforma_admins pa join public.profiles pp on pp.id = pa.profile_id where pa.profile_id = (select auth.uid()) and pp.excluido_em is null)
+$$;
+create or replace function public.empresas_de_escrita()
+returns setof uuid
+language sql stable security definer
+set search_path = ''
+as $$
+  select m.empresa_id
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+   where m.profile_id = (select auth.uid())
+     and m.ativo
+     and p.excluido_em is null
+     and m.papel in ('dev', 'admin', 'operador')
+  union
+  select e.id
+    from public.empresas e
+   where exists (select 1 from public.plataforma_admins pa join public.profiles pp on pp.id = pa.profile_id where pa.profile_id = (select auth.uid()) and pp.excluido_em is null)
+$$;
+create or replace function public.empresas_de_admin()
+returns setof uuid
+language sql stable security definer
+set search_path = ''
+as $$
+  select m.empresa_id
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+   where m.profile_id = (select auth.uid())
+     and m.ativo
+     and p.excluido_em is null
+     and m.papel in ('dev', 'admin')
+  union
+  select e.id
+    from public.empresas e
+   where exists (select 1 from public.plataforma_admins pa join public.profiles pp on pp.id = pa.profile_id where pa.profile_id = (select auth.uid()) and pp.excluido_em is null)
+$$;
+create or replace function public.unidades_de_escrita()
+returns table (empresa_id uuid, filial_id smallint)
+language sql stable security definer
+set search_path = ''
+as $$
+  select f.empresa_id, f.id
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+    join public.filiais f on f.empresa_id = m.empresa_id
+   where m.profile_id = (select auth.uid()) and m.ativo and p.excluido_em is null
+     and m.papel in ('dev', 'admin')
+  union
+  select f.empresa_id, f.id
+    from public.membros m
+    join public.profiles p on p.id = m.profile_id
+    join public.operador_filiais o on o.membro_id = m.id and o.empresa_id = m.empresa_id
+    join public.filiais f on f.id = o.filial_id and f.empresa_id = m.empresa_id
+   where m.profile_id = (select auth.uid()) and m.ativo and p.excluido_em is null
+     and m.papel = 'operador'
+  union
+  select f.empresa_id, f.id
+    from public.filiais f
+   where exists (select 1 from public.plataforma_admins pa join public.profiles pp on pp.id = pa.profile_id where pa.profile_id = (select auth.uid()) and pp.excluido_em is null)
+$$;

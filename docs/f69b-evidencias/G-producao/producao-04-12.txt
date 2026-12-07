@@ -1,0 +1,58 @@
+F69B — FRENTE G, PASSO 6: PRODUÇÃO (pbtjcalbmepmrqzprusb), 04/12/2026, horário de Brasília. Pelo MCP da Supabase.
+Instrumentos: docs/f69b-evidencias/instrumentos.sql — (1), (1b), (5), (6), (7) com v_alvo 'producao'. Só contagem, cargo,
+nome e texto de esquema, configuração e hash. Nenhuma linha, id, e-mail ou nome.
+Janela da ordem (passo 6): a expansão em produção dentro de 24 h do commit das migrations (04/12 11:07) — feita às 12:49–12:55.
+
+O "ANTES" REFEITO (12:48), logo antes do primeiro apply — = o de 10:41 (antes/antes-04-12.txt)
+  rótulo do banco                  NULL · ledger 207, o último contracao_handle_new_user (a 0223 da F69)
+  funções de public · definer      133 · 81 · (1b) as 116 fora da fase 503480b5286ec329c372d52d84076576
+  policies                         62 · 4b47960002a1d5c030801e850a5af8e8
+  (7) a visão conta a conta        14 contas · md5 5ef44fe009d6ee00bee4e711894c3140
+  (5) os autores                   16 FKs para profiles · ilegivel_com_a_regra_nova 0 · fora_da_empresa_hoje 0 ·
+                                   md5 sem com_autor 86f6a1e6339daa5f1b6c0fbe0bd01987
+
+A EXPANSÃO, UMA A UMA (apply_migration, o texto do arquivo colado; depois de cada uma, o (1b), as policies e as recriadas)
+  versão no ledger       name                              as recriadas: md5(prosrc) · md5(comentário) = md5-esperado.txt
+  20261204124933  plataforma_sem_membership        e_plataforma 99785673… · 3a1f258a…                               ✓
+  20261204125013  piso_e_conjuntos_da_plataforma   papel_atual, empresas_do_membro, empresas_de_escrita,
+                                                   empresas_de_admin, unidades_de_escrita (os cinco pares do ensaio);
+                                                   search_path '' nas cinco; a ACL de antes                         ✓
+  20261204125039  perfis_da_plataforma_legiveis    perfis_de_colegas 5ca3d78a… · 096fca35…                          ✓
+  20261204125107  ultimo_admin_sem_a_plataforma    existe_outro_admin_ativo 3f58b132… · c1eb86f9…; argumentos
+                                                   'p_excluindo uuid, p_escopo uuid' (sem DEFAULT); ACL {postgres}  ✓
+  20261204125208  cargo_dev_da_plataforma          exigir_gestao_de ad8e85b6… · 87beee0b…; vincular_conta 382b59ca… ·
+                                                   8cd53d4f… (ACL postgres + authenticated); profiles_guarda_dev
+                                                   b20ddb3b… · 04536074…; search_path '' nas três                   ✓
+  20261204125446  observabilidade_sem_legada       dev_checagens_integridade 459a0df7… · f625b2f5…;
+                                                   ultima_migracao_aplicada 9e454df0… · cddceab5…;
+                                                   checagens_integridade_resumo f4c79a48… · 75fb56b8…;
+                                                   ledger_de_migracoes 241a6201… · 1eeec965…;
+                                                   checagens_integridade_nucleo 5ba6f0a6… · 802690d7…               ✓
+  depois de CADA uma: 133 · 81; as 116 fora da fase 503480b5… (inalteradas); as 62 policies 4b479600… (inalteradas)
+  depois da última (12:55): ledger 213; nenhuma função de public CHAMA empresa_legada() (a única citação é o comentário do
+  literal em empresas_com_modelo_de_termo, permanente pela decisão 7); as 13 checagens = as de antes: backup_orfao 12 ·
+  arquivo_termo_orfao 3 · conflito_entre_filiais 56 · detentor_em_estado_sem_dono 1 · as outras nove 0
+
+AS PROVAS DEPOIS DA EXPANSÃO (o banco novo com o app velho, 1.78.x no ar)
+  (7) a visão conta a conta (12:55)  14 contas · 23 tabelas + 2 buckets · 15 FKs de autor · md5
+                                5ef44fe009d6ee00bee4e711894c3140 = a de antes · as 14 posições iguais · parciais
+                                storage.termos [351] (= antes) · ileg 0 em todas · histograma: 2 papel=dev/plat=true (tudo T) ·
+                                2 admin · 3 operador ue=1 · 2 operador ue=2 · 5 consulta · divergência 0
+  (5) os autores (12:56)        16 FKs · com_autor 5.413 · da_plataforma 1.074 · fora_da_empresa_hoje 0 · fora_sem_dev 1.072 ·
+                                ilegivel_com_a_regra_nova 0 · md5 sem com_autor 86f6a1e6339daa5f1b6c0fbe0bd01987 = o de antes
+  notify pgrst, 'reload schema'  12:56
+  o smoke (smoke-prod.mjs, da branch, 12:56–13:01)   115 OK · 1 aviso · 0 n/a · 0 falha (exit 0). A linha do aviso caiu
+                                no corte da saída (tail -60); o único aviso que o smoke dá há meses é o de kits_modelos
+                                vazio ("RLS não comprovada"), coerente com kits_modelos=v na visão. As rodadas seguintes
+                                gravam a saída inteira (smoke-pos-deploy.txt, smoke-pos-contracao.txt).
+  os advisors (~13:01)          segurança: INFO rls_enabled_no_policy 8 · WARN anon 2 · WARN authenticated 49 · WARN senha
+                                vazada 1 — IGUAIS · desempenho: unindexed_foreign_keys 38 · no_primary_key 1 · unused_index 6
+                                · multiple_permissive_policies 1 — IGUAIS
+  a paridade ensaio × produção (13:01)   o TSV inteiro das funções de public: 36765a90ec6f69e880683d87a8a5d54c NOS DOIS
+                                (133 · 81) · anon executa as mesmas 2 · 62 policies · gatilhos de identidade e restrições
+                                de membros/plataforma_admins/operador_filiais iguais · ledger: produção 213, ensaio 226 (o
+                                ensaio tem as suas versões de ensaio — o ledger não casa por construção, ADR-003)
+  o conferidor (--alvo=producao, SHA 6fc1363d, ~13:02)   273 pontos · 115.205 linhas · 0 recusadas · com_erro 0 ·
+                                reprovados 0 — a MESMA forma da F69 (G-apply/conferidor-producao-depois.json: 273 · 0 · 0 · 0);
+                                2 descritores sem linha (kits.ativos, kits.admin — não há kit cadastrado) → conferidor-producao.json
+  → o portão para o merge (passo 6 da ordem): smoke 0 falha, conferidor 0 recusadas, checagens iguais, visão igual. Sem rollback.
