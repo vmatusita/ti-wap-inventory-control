@@ -348,6 +348,13 @@ const DA_F38 = [
   '0228',
   '0229',
   '0230',
+  // F70 (dezembro/2026) — a empresa da sessão: a `0231` cria a função `contexto_da_sessao` (nova, não é recriação), a `0232` cinco
+  // índices e a `0233`/`0234` recriam views com `filial_id` no fim (o mecanismo de RECRIACOES_AUTORIZADAS cobre só funções, então
+  // as views não entram lá: PLAN-F70 §5). Nenhuma entrada nova em RECRIACOES_AUTORIZADAS.
+  '0231',
+  '0232',
+  '0233',
+  '0234',
 ]
 
 /**

@@ -30,7 +30,7 @@ const FROM_SESSAO: Record<string, string> = {
   operador_filiais: 'as filiais de escrita das pessoas DA EMPRESA (`.eq(empresa_id)`)',
   profiles: 'o nome e a data dos perfis cujos ids vieram dos membros DA EMPRESA (`.in(id)`)',
   unidades_apelidos: 'os apelidos de unidade DA EMPRESA (`.eq(empresa_id)`)',
-  v_estoque_atual: 'o total de ativos por filial, restrito aos slugs das filiais DA EMPRESA (a view não tem empresa_id)',
+  v_estoque_atual: 'o total de ativos por filial, restrito aos IDS das filiais DA EMPRESA (a view não tem empresa_id; filial_id desde a 0233)',
 }
 
 /** As relações que o client ADMINISTRATIVO lê em `queries/admin.ts` — só onde a decisão não pode depender de policy. */
@@ -152,7 +152,7 @@ describe('fronteira de queries/admin.ts — o que ela lê', () => {
   // As relações SEM empresa_id — o recorte delas vem de outra leitura já filtrada pela empresa, com o motivo.
   const SEM_COLUNA_DE_EMPRESA: Record<string, string> = {
     profiles: 'a conta não tem empresa: os ids vêm dos membros DA EMPRESA (.in(id, ids)) ou é o próprio alvo (getEstadoUsuario/idsDeAdminsAtivos)',
-    v_estoque_atual: 'a view agrupa pelo slug da filial: a leitura se restringe aos slugs das filiais DA EMPRESA (.in(filial, slugs))',
+    v_estoque_atual: 'a view não tem empresa_id: a leitura se restringe aos ids das filiais DA EMPRESA (.in(filial_id, ids), F70)',
   }
 
   it('todo .from(X) de relação com empresa_id filtra .eq(empresa_id, empresaId) na própria cadeia (decisão 11: não depende de policy)', () => {

@@ -16,6 +16,9 @@ import {
 import { CAP_MOVIMENTACOES_DO_ATIVO, paginarTodos } from '@/lib/queries/relatorios/comum'
 import type { UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { unidadesDaConsulta } from '@/lib/ativos/unidades-da-consulta'
+import { ehUuid } from '@/lib/url-params'
 import {
   MIN_PREFIXO_SUGESTAO,
   prefixoSeguro,
@@ -191,13 +194,17 @@ export type UltimaMovimentacaoUsuario = {
   termo_data: string | null
 }
 
+// F70 (§2.6): só as movimentações da empresa `empresaId` (a escolhida): quem opera nas duas empresas repete a ÚLTIMA DA
+// EMPRESA em que está, não a de outra.
 export async function ultimaMovimentacaoDoUsuario(
   userId: string,
+  empresaId: string,
 ): Promise<UltimaMovimentacaoUsuario | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_ULTIMA_MOV_DO_USUARIO.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_ULTIMA_MOV_DO_USUARIO.select),
+    empresaId,
+  )
     .eq('criado_por', userId)
     .neq('tipo', 'estorno')
     .neq('tipo', 'compra')
@@ -229,15 +236,19 @@ export type MovimentacaoParaDuplicar = {
   itens_faltantes: string[] | null
 }
 
+// F70 (§3, decisão 8): consulta de DETALHE com a igualdade da empresa escolhida; `ehUuid` antes do banco (o `?duplicar=`
+// aceitava qualquer texto e o Postgres respondia 22P02). `null` = não é uuid, não existe ou é de outra empresa — a rota
+// diferencia pelo aviso (`conferirRegistrosForaDaEscolhida`).
 export async function buscarMovimentacaoParaDuplicar(
   id: string,
+  empresaId: string,
 ): Promise<MovimentacaoParaDuplicar | null> {
+  if (!ehUuid(id)) return null
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_MOV_PARA_DUPLICAR.select)
-    .eq('id', id)
-    .maybeSingle()
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_MOV_PARA_DUPLICAR.select).eq('id', id),
+    empresaId,
+  ).maybeSingle()
 
   if (error) throw new Error(`Falha ao carregar movimentação: ${error.message}`)
   return linhaDe(data, LEITURA_MOV_PARA_DUPLICAR.forma, LEITURA_MOV_PARA_DUPLICAR.rotulo)
@@ -258,15 +269,19 @@ const JANELA_RECENTES = 30
 // `ultimaMovimentacaoDoUsuario`: o wizard não oferece nenhum dos três, e o nascimento
 // (compra/troca) não é um ativo "movimentado" no sentido operacional. Dedup POR ATIVO
 // em código — o PostgREST não tem DISTINCT ON.
+//
+// F70 (§2.6): só as movimentações da empresa `empresaId` — os recentes de A não oferecem o ativo de B.
 export async function ultimosAtivosMovimentadosDoOperador(
   operadorId: string,
+  empresaId: string,
   limite = 8,
 ): Promise<AtivoResumo[]> {
   if (!operadorId || limite <= 0) return []
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_RECENTES_DO_OPERADOR.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_RECENTES_DO_OPERADOR.select),
+    empresaId,
+  )
     .eq('criado_por', operadorId)
     .neq('tipo', 'estorno')
     .neq('tipo', 'compra')
@@ -292,6 +307,7 @@ export async function ultimosAtivosMovimentadosDoOperador(
   const dups = await patrimoniosDuplicados(
     supabase,
     rows.map((r) => r.patrimonio).filter((p): p is string => p !== null),
+    empresaId,
   )
   return rows.map((r) =>
     resumoDe(r, r.patrimonio !== null && dups.has(r.patrimonio)),
@@ -317,11 +333,13 @@ const MAX_SUGESTOES = 10
 // viraram uma só em `busca/prefixo.ts`: o conjunto neutralizado é regra de
 // segurança do ILIKE, e manter duas listas era garantir que um dia elas divergiriam.
 
-async function sugestoesDeColaborador(termo: string): Promise<string[]> {
+// F70 (§2.6): as duas sugestões leem só a empresa `empresaId` — o histórico de B não vira sugestão em A.
+async function sugestoesDeColaborador(termo: string, empresaId: string): Promise<string[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_SUGESTAO_COLABORADOR_MOV.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_SUGESTAO_COLABORADOR_MOV.select),
+    empresaId,
+  )
     .not('colaborador', 'is', null)
     .ilike('colaborador', `${termo}%`)
     .limit(LINHAS_SUGESTAO)
@@ -333,11 +351,12 @@ async function sugestoesDeColaborador(termo: string): Promise<string[]> {
   ).map((r) => r.colaborador)
 }
 
-async function sugestoesDeSetor(termo: string): Promise<string[]> {
+async function sugestoesDeSetor(termo: string, empresaId: string): Promise<string[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_SUGESTAO_SETOR_MOV.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_SUGESTAO_SETOR_MOV.select),
+    empresaId,
+  )
     .not('setor', 'is', null)
     .ilike('setor', `${termo}%`)
     .limit(LINHAS_SUGESTAO)
@@ -355,12 +374,15 @@ async function sugestoesDeSetor(termo: string): Promise<string[]> {
 async function sugestoesDeColuna(
   coluna: 'colaborador' | 'setor',
   prefixo: string,
+  empresaId: string,
 ): Promise<string[]> {
   const termo = prefixoSeguro(prefixo)
   if (termo.length < MIN_PREFIXO_SUGESTAO) return []
 
   const valoresBrutos =
-    coluna === 'colaborador' ? await sugestoesDeColaborador(termo) : await sugestoesDeSetor(termo)
+    coluna === 'colaborador'
+      ? await sugestoesDeColaborador(termo, empresaId)
+      : await sugestoesDeSetor(termo, empresaId)
 
   // Dedup case-insensitive preservando a 1ª grafia vista; ordem alfabética
   // (pt-BR, para acento não jogar tudo para o fim).
@@ -382,8 +404,8 @@ async function sugestoesDeColuna(
 // histórico. `sugestoesDeColuna` continua genérica de propósito: se um dia o
 // colaborador precisar do caminho simples de novo, ele está aqui inteiro.
 
-export async function sugestoesSetores(prefixo: string): Promise<string[]> {
-  return sugestoesDeColuna('setor', prefixo)
+export async function sugestoesSetores(prefixo: string, empresaId: string): Promise<string[]> {
+  return sugestoesDeColuna('setor', prefixo, empresaId)
 }
 
 // ---------------------------------------------------------------------------
@@ -407,8 +429,11 @@ export type PossivelDuplicataDia = {
   tipo: TipoMovimentacao
 }
 
+//
+// F70 (§2.6): as duas consultas leem só a empresa `empresaId` (a da guarda).
 export async function possiveisDuplicatasDoDia(
   pares: ParMovimentacaoDia[],
+  empresaId: string,
 ): Promise<PossivelDuplicataDia[]> {
   if (pares.length === 0) return []
   const ativoIds = [...new Set(pares.map((p) => p.ativoId))]
@@ -418,9 +443,10 @@ export async function possiveisDuplicatasDoDia(
   const supabase = await createClient()
   // Produto cartesiano dos 3 `in` — superconjunto barato (índice mov_ativo_idx
   // cobre ativo_id + data); o casamento exato da TRINCA é feito em código.
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_CANDIDATAS_DUPLICATA.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_CANDIDATAS_DUPLICATA.select),
+    empresaId,
+  )
     .in('ativo_id', ativoIds)
     .in('tipo', tipos)
     .in('data', datas)
@@ -441,13 +467,13 @@ export async function possiveisDuplicatasDoDia(
   // 2ª consulta (padrão de `getHistoricoLancamentos`): quais candidatas já foram
   // estornadas? Uma movimentação estornada NÃO conta como duplicata.
   const estornadas = new Set<string>()
-  const { data: estornos } = await supabase
-    .from('movimentacoes')
-    .select('estorno_de')
-    .in(
-      'estorno_de',
-      candidatas.map((c) => c.id),
-    )
+  const { data: estornos } = await daEmpresa(
+    supabase.from('movimentacoes').select('estorno_de'),
+    empresaId,
+  ).in(
+    'estorno_de',
+    candidatas.map((c) => c.id),
+  )
   for (const e of estornos ?? []) if (e.estorno_de) estornadas.add(e.estorno_de)
 
   // Uma linha por (ativo, tipo) — 2 saídas no mesmo dia geram 1 aviso só.
@@ -662,7 +688,10 @@ function queryLista(
   // Filial DE ORIGEM (a coluna `filial_id` da movimentação). Numa transferência,
   // a linha aparece no filtro da origem — é onde o evento foi registrado.
   // F25: multi-seleção; a semântica de ORIGEM não muda.
-  q = recortarPorUnidade(q, 'filial_id', params.unidades)
+  // F70 (decisão 10): sem filtro (`todas`) a igualdade de empresa entra aqui — o índice `(empresa_id, data desc, ordem desc)`
+  // da 0232 a serve; com filtro de filial, o `in(filial_id)` das unidades da escolhida fica — e sai quando o pedido cobre
+  // TODAS elas (`unidadesDaConsulta`).
+  q = recortarPorUnidade(q, 'filial_id', unidadesDaConsulta(params.unidades), 'empresa_id')
   // F28/MOV-05 — "Minhas": só o autor da movimentação. A contagem (`count:
   // 'exact'` no select acima) herda o filtro de graça, por ser a mesma query.
   if (params.criadoPor) q = q.eq('criado_por', params.criadoPor)

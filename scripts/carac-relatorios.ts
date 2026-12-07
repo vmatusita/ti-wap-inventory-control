@@ -18,7 +18,14 @@ import { hojeISO } from '@/lib/format'
 import { semanaUtilCorrente } from '@/lib/relatorios/periodo'
 import type { DbClient } from '@/lib/queries/relatorios'
 import { recorteDe } from '@/lib/auth/recorte-leitura'
+import { lerUnidadesDaEmpresa } from '@/lib/empresa/contexto'
 import { EMPRESA_LEGADA_ID } from '@/lib/auth/empresa-legada'
+
+// F70 — o recorte do script é o da EMPRESA (a legada explícita: o script caracteriza os relatórios da WAP). `recorteDe` exige o
+// contexto (`recorteDe(null)` não compila) e o recorte universal é só da porta: as unidades vêm da leitura da empresa.
+async function recorteDaEmpresaLegada(client: DbClient) {
+  return recorteDe({ empresaId: EMPRESA_LEGADA_ID, unidades: await lerUnidadesDaEmpresa(client, EMPRESA_LEGADA_ID) })
+}
 
 type Combo = { filial: string; nome: string; de: string; ate: string }
 
@@ -69,12 +76,12 @@ async function capturarEstavel(outfile: string) {
   )
 
   const v2: Record<string, unknown> = {}
+  const recorte = await recorteDaEmpresaLegada(client)
   for (const c of combos) {
     const chave = `${c.filial}|${c.nome}`
-    // F57 — script de manutenção: service role e nenhuma sessão, então o recorte de hoje
-    // (universal). Na virada, este é um dos pontos que passam a receber a empresa.
-    // F67C: o slug resolve numa empresa — a legada EXPLÍCITA (o script caracteriza os relatórios da WAP; destino F70).
-    v2[chave] = await rel.getSnapshotRelatorioV2(rel.fonteDoOperador(client, EMPRESA_LEGADA_ID), recorteDe(null), c.filial, {
+    // F57 — script de manutenção: service role e nenhuma sessão. F70: o recorte é o da EMPRESA legada explícita (a fonte, o
+    // slug e a fila de pendências leem só ela).
+    v2[chave] = await rel.getSnapshotRelatorioV2(rel.fonteDoOperador(client, EMPRESA_LEGADA_ID), recorte, c.filial, {
       de: c.de,
       ate: c.ate,
       rotulo: c.nome,
@@ -129,7 +136,7 @@ async function equivalencia() {
   for (const filial of FILIAIS) {
     const [v1, v2] = await Promise.all([
       rel.getSnapshotRelatorio(client, filial, periodo),
-      rel.getSnapshotRelatorioV2(client, recorteDe(null), filial, periodo),
+      rel.getSnapshotRelatorioV2(client, await recorteDaEmpresaLegada(client), filial, periodo),
     ])
     // KPIs
     const kOk = kpisIguais(v1.kpis, v2.kpis)

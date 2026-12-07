@@ -8,8 +8,10 @@ import { filiaisDoConsolidado } from '@/lib/queries/relatorios/recorte-filiais'
 import { lerSaldoItensEmNiveis } from '@/lib/queries/relatorios/fonte-operador'
 import type { GrupoItem, TipoLancamento } from '@/lib/dominio'
 import { chamarRpc } from '@/lib/supabase/rpc'
-import { lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { CAP_ITENS, paginarTodos } from '@/lib/queries/relatorios/comum'
+import { lerEscopo, lerUnidades, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import type { LancamentoParaSaldoApos } from '@/lib/itens/saldo-apos'
 import type { LancamentoDeAcessorio, TipoDeAcessorio } from '@/lib/termos/acessorios'
 import type { SaldoDaPessoa } from '@/lib/itens/vinculo-retorno'
@@ -102,12 +104,16 @@ export type UltimoLancamento = {
 }
 
 // Catálogo ativo, para o combobox de lançamento (poucos itens — sem busca server).
-export async function listarItensAtivos(): Promise<ItemCatalogo[]> {
+//
+// F70 (§2.6, decisão 10): os dois leitores do catálogo pedem `empresaId` (a escolhida da sessão) e leem só os itens dela. Sem a
+// igualdade, `rel_saldo_itens_filiais` (INVOKER, `cross join public.itens`) devolvia os itens de B com saldo 0 e o mínimo
+// deles alertava no painel de A.
+export async function listarItensAtivos(empresaId: string): Promise<ItemCatalogo[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('itens')
-    .select(LEITURA_ITENS_ATIVOS.select)
-    .eq('ativo', true)
+  const { data, error } = await daEmpresa(
+    supabase.from('itens').select(LEITURA_ITENS_ATIVOS.select).eq('ativo', true),
+    empresaId,
+  )
     .order('grupo', { ascending: true })
     .order('ordem', { ascending: true })
     .order('nome', { ascending: true })
@@ -116,11 +122,9 @@ export async function listarItensAtivos(): Promise<ItemCatalogo[]> {
 }
 
 // Catálogo completo + contagem de lançamentos (admin decide desativar × excluir).
-export async function listarItensAdmin(): Promise<ItemAdmin[]> {
+export async function listarItensAdmin(empresaId: string): Promise<ItemAdmin[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('itens')
-    .select(LEITURA_ITENS_ADMIN.select)
+  const { data, error } = await daEmpresa(supabase.from('itens').select(LEITURA_ITENS_ADMIN.select), empresaId)
     .order('grupo', { ascending: true })
     .order('ordem', { ascending: true })
     .order('nome', { ascending: true })
@@ -224,13 +228,50 @@ async function lerSaldosEmNiveis(
   return lerSaldoItensEmNiveis(supabase, filiais, hojeISO())
 }
 
+// F70 (§2.6) — OS SALDOS DA EMPRESA: o recorte de filiais só limita os LANÇAMENTOS; `rel_saldo_itens_filiais` (INVOKER) percorre
+// `public.itens` inteiro (o `cross join` dos níveis), e a RLS mostra o catálogo de A+B a quem alcança as duas — o item de B
+// voltava com saldo 0 e aparecia na tela de A. O filtro é pelo catálogo DA EMPRESA (todos os itens dela, ativos ou não: o
+// desativado com saldo continua na conta). Uma leitura de ids a mais, paginada até o fim (a lição do teto de 1.000).
+async function idsDosItensDaEmpresa(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  empresaId: string,
+): Promise<Set<number>> {
+  const linhas = await paginarTodos<{ id: number }>(
+    'Falha ao ler o catálogo da empresa',
+    (from, to) => daEmpresa(supabase.from('itens').select('id'), empresaId).order('id', { ascending: true }).range(from, to),
+    CAP_ITENS,
+  )
+  return new Set(linhas.map((l) => l.id))
+}
+
+/** A empresa do recorte das `unidades` — esta leitura só existe na área logada (o recorte da porta é universal e não passa aqui). */
+function empresaDasUnidades(unidades: UnidadesEfetivas<'id'>): string {
+  const escopo = lerEscopo(unidades)
+  if (escopo === null) throw new Error('Saldos de itens: as unidades chegaram sem a empresa do recorte.')
+  return escopo.empresaId
+}
+
+async function lerSaldosDaEmpresa(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  empresaId: string,
+  filiais: readonly number[],
+): Promise<SaldoItemNivel[]> {
+  const [linhas, doCatalogo] = await Promise.all([
+    lerSaldosEmNiveis(supabase, filiais),
+    idsDosItensDaEmpresa(supabase, empresaId),
+  ])
+  return linhas.filter((l) => doCatalogo.has(l.item_id))
+}
+
 // Saldo/atrelados/falta por item (as-of hoje) do RECORTE `ids` inteiro — o nível do total de UMA
 // chamada. Uma filial: `[id]` (o total de uma filial só é a própria linha dela). O consolidado: a
 // lista de TODAS as filiais (`filiaisDoConsolidado`), nunca `null` (F60). Chamadores: a conferência,
 // o dashboard, `actions/admin.ts` e `actions/itens.ts`.
-export async function getSaldosItens(ids: readonly number[]): Promise<SaldoItem[]> {
+//
+// F70: `empresaId` é a empresa das filiais `ids` (a escolhida, ou a da filial da action) — só os itens do catálogo dela voltam.
+export async function getSaldosItens(ids: readonly number[], empresaId: string): Promise<SaldoItem[]> {
   const supabase = await createClient()
-  return separarNiveisDeSaldo(await lerSaldosEmNiveis(supabase, ids)).total
+  return separarNiveisDeSaldo(await lerSaldosDaEmpresa(supabase, empresaId, ids)).total
 }
 
 // ---------------------------------------------------------------------------
@@ -279,12 +320,16 @@ export async function getSaldosItensDeFiliais(
   switch (vista.modo) {
     case 'todas': {
       const supabase = await createClient()
-      const linhas = await lerSaldosEmNiveis(supabase, await filiaisDoConsolidado(supabase))
+      // F70: `filiaisDoConsolidado` já é o das unidades da escolhida; a empresa vem do escopo das `unidades`.
+      const linhas = await lerSaldosDaEmpresa(supabase, empresaDasUnidades(unidades), await filiaisDoConsolidado(supabase))
       return separarNiveisDeSaldo(linhas).total
     }
     case 'lista': {
       const supabase = await createClient()
-      return somarSaldosDaSelecao(vista.valores, await lerSaldosEmNiveis(supabase, vista.valores))
+      return somarSaldosDaSelecao(
+        vista.valores,
+        await lerSaldosDaEmpresa(supabase, empresaDasUnidades(unidades), vista.valores),
+      )
     }
     case 'somente-sem-unidade':
     case 'nenhuma':
@@ -443,7 +488,10 @@ export function montarSaldosPorFilial(
 // (`filiaisDoConsolidado`), e não a de `filiaisConhecidas` — que são as COLUNAS (as ativas). Com a
 // lista das ativas o consolidado perderia, em silêncio, o estoque da filial desativada que
 // `estoqueForaDasColunas` existe para denunciar.
+//
+// F70: `empresaId` (a escolhida) filtra o catálogo — ver `lerSaldosDaEmpresa`.
 export async function getSaldosPorFilial(
+  empresaId: string,
   filiaisConhecidas?: Filial[],
 ): Promise<SaldosPorFilial> {
   const supabase = await createClient()
@@ -451,7 +499,7 @@ export async function getSaldosPorFilial(
     filiaisConhecidas ?? listarFiliais(),
     filiaisDoConsolidado(supabase),
   ])
-  const linhas = await lerSaldosEmNiveis(supabase, todas)
+  const linhas = await lerSaldosDaEmpresa(supabase, empresaId, todas)
   return { filiais, itens: montarSaldosPorFilial(filiais, linhas) }
 }
 
@@ -516,7 +564,10 @@ function queryHistorico(
   head = false,
 ) {
   let q = supabase.from('lancamentos_item').select(LEITURA_HISTORICO_LANCAMENTOS.select, { count: 'exact', head })
-  q = recortarPorUnidade(q, 'filial_id', opts.unidades)
+  // F70 (decisão 10, índice 0232): o `todas` vira a IGUALDADE de empresa (`daEmpresa`, pelo escopo que `opts.unidades` carrega) —
+  // é ela que o índice `(empresa_id, created_at desc, id desc)` serve; com filtro de filial, o `in(filial_id)` das unidades da
+  // escolhida fica. O histórico e o export (mesma `queryHistorico`) saem da MESMA empresa.
+  q = recortarPorUnidade(q, 'filial_id', opts.unidades, 'empresa_id')
   if (opts.itemId) q = q.eq('item_id', opts.itemId)
   if (opts.tipo) q = q.eq('tipo', opts.tipo)
   if (opts.de) q = q.gte('data', opts.de)
@@ -661,17 +712,17 @@ export async function listarHistoricoParaExport(
 export async function listarLancamentosParaSaldoApos(
   itemId: number,
   filialId: number,
+  empresaId: string,
 ): Promise<LancamentoParaSaldoApos[]> {
   const supabase = await createClient()
   const linhas: LancamentoParaSaldoApos[] = []
 
   for (let volta = 0; volta < MAX_BLOCOS_EXPORT && linhas.length < CAP_EXPORT; volta++) {
     const tamanho = Math.min(BLOCO_EXPORT, CAP_EXPORT - linhas.length)
-    const { data, error } = await supabase
-      .from('lancamentos_item')
-      .select(LEITURA_LANCAMENTOS_SALDO_APOS.select)
-      .eq('item_id', itemId)
-      .eq('filial_id', filialId)
+    const { data, error } = await daEmpresa(
+      supabase.from('lancamentos_item').select(LEITURA_LANCAMENTOS_SALDO_APOS.select).eq('item_id', itemId).eq('filial_id', filialId),
+      empresaId,
+    )
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(linhas.length, linhas.length + tamanho - 1)
@@ -686,12 +737,15 @@ export async function listarLancamentosParaSaldoApos(
 
 // Último lançamento do operador (para "repetir último" — pré-preenche tudo menos
 // a quantidade). Ignora os estornos (o inverso não faz sentido repetir).
-export async function getUltimoLancamento(userId: string): Promise<UltimoLancamento | null> {
+//
+// F70 (decisão 10): só o último DA EMPRESA `empresaId` (a escolhida) — quem alcança A e B não pré-preenche o lançamento de
+// /itens com o item e a filial da outra empresa.
+export async function getUltimoLancamento(userId: string, empresaId: string): Promise<UltimoLancamento | null> {
   const supabase = await createClient()
-  const { data } = await supabase
-    .from('lancamentos_item')
-    .select(LEITURA_ULTIMO_LANCAMENTO.select)
-    .eq('criado_por', userId)
+  const { data } = await daEmpresa(
+    supabase.from('lancamentos_item').select(LEITURA_ULTIMO_LANCAMENTO.select).eq('criado_por', userId),
+    empresaId,
+  )
     .is('estorna_id', null)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -819,11 +873,12 @@ export async function lancamentosJaEstornados(
  * A honestidade que a F37 instalou continua: enquanto houver lançamento antigo sem
  * vínculo, a tela DIZ quantos são, em vez de fingir um total completo.
  */
-export async function lancamentosSemVinculo(): Promise<number> {
+export async function lancamentosSemVinculo(empresaId: string): Promise<number> {
   const supabase = await createClient()
-  const { count, error } = await supabase
-    .from('lancamentos_item')
-    .select('id', { count: 'exact', head: true })
+  const { count, error } = await daEmpresa(
+    supabase.from('lancamentos_item').select('id', { count: 'exact', head: true }),
+    empresaId,
+  )
     .is('colaborador_id', null)
     .not('colaborador', 'is', null)
   if (error) {

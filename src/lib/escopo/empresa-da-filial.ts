@@ -8,8 +8,8 @@ import { chamarRpc } from '@/lib/supabase/rpc'
 // a empresa de novo (a filial, a linha, o alvo) — o TS só a declara (docs/PLAN-F67.md, decisão 13). Nas operações POR
 // FILIAL (o reset de uma filial, a prévia dela, o forçar saldo, o import de startup) a empresa é a DA FILIAL, lida no
 // servidor pela função do banco `empresa_da_filial` (0185) — `filiais` não é tabela do acervo, e a leitura não cita a
-// coluna no TS. Nas operações sem filial (o "tudo", a linha do acervo, as contas, a mesa) a empresa é a legada EXPLÍCITA,
-// `empresaDaOperacao()` (empresa-legada.ts), até a F70 trazer a empresa da sessão.
+// coluna no TS. Nas operações sem filial (o "tudo", a linha do acervo, as contas, a mesa) a empresa é a DA SESSÃO desde a
+// F70: `aut.empresaId` da guarda na Server Action, `empresaDaSessao()` no render (`src/lib/empresa/contexto.ts`).
 
 type Client = SupabaseClient<Database>
 

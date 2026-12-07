@@ -135,7 +135,8 @@ describe('o erro engolido: `const { data } = await` em src/lib/queries', () => {
   it('a rota de RELATÓRIO não engole erro (o caso que a F50 consertou)', () => {
     // F68B: resolverFilialPorSlug mudou de comum.ts para fonte-operador.ts, sem mudança
     const fonte = readFileSync(join(RAIZ, 'relatorios', 'fonte-operador.ts'), 'utf8')
-    expect(fonte).toContain('const { data, error } = await client')
+    // F70: a leitura ganhou a igualdade de empresa (`daEmpresa`), então o `await` abre no wrapper, não em `client`
+    expect(fonte).toContain("const { data, error } = await daEmpresa(client.from('filiais')")
     expect(fonte).toContain('Falha ao resolver a filial')
   })
 })

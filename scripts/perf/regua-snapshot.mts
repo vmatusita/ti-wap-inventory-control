@@ -47,7 +47,8 @@ import { abrirPorta, lerPorta, pedirPorta } from '../../src/lib/supabase/publico
 import { FORMA_SNAPSHOT } from '../../src/lib/queries/formas/relatorios-gerados'
 import { LISTA_DAS_LEITURAS, LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender, projetarPelaLista } from '../../src/lib/relatorios/lista-branca-porta'
 import { resolverPeriodo } from '../../src/lib/relatorios/periodo'
-import { recorteDe } from '../../src/lib/auth/recorte-leitura'
+import { recorteDe, recorteDaPorta } from '../../src/lib/auth/recorte-leitura'
+import { lerUnidadesDaEmpresa } from '../../src/lib/empresa/contexto'
 import { EMPRESA_LEGADA_ID } from '../../src/lib/auth/empresa-legada'
 import { idsDeFiliais } from '../formas/filiais-da-matriz'
 
@@ -123,6 +124,8 @@ const lidas = await db
   .order('id', { ascending: true })
 idsDeFiliais({ data: lidas.data, error: lidas.error, count: lidas.count }, 'filiais da régua')
 const filiais = (lidas.data ?? []).map((f, i) => ({ rotulo: `filial#${i + 1}`, slug: f.slug }))
+// F70 — o recorte do operador é o da EMPRESA (`recorteDe` exige o contexto; o universal é só da porta).
+const recorteDoOperador = recorteDe({ empresaId: EMPRESA_LEGADA_ID, unidades: await lerUnidadesDaEmpresa(db, EMPRESA_LEGADA_ID) })
 const escopos = [{ rotulo: 'geral', slug: 'geral' }, ...filiais]
 
 // Três períodos FECHADOS no passado (fixos: a mesma régua em todas as rodadas da fase): a semana útil anterior ao
@@ -151,7 +154,7 @@ const md5 = (s: string) => createHash('md5').update(s).digest('hex')
 async function montarOperador(slug: string, p: { de: string; ate: string }, incluirPendencias: boolean) {
   return getSnapshotRelatorioV2(
     fonteDoOperador(db, EMPRESA_LEGADA_ID),
-    recorteDe({ papel: 'consulta' }),
+    recorteDoOperador,
     slug,
     { de: p.de, ate: p.ate, rotulo: 'régua F68B' },
     incluirPendencias,
@@ -277,7 +280,7 @@ async function medirPorta() {
     for (const p of periodosDaEquivalencia) {
       for (const e of escopos) {
         const periodo = { de: p.de, ate: p.ate, rotulo: 'régua F68B' }
-        const daPorta = await getSnapshotRelatorioV2(fonteDaPorta(slugEmpresa, token), recorteDe(null), e.slug, periodo, false)
+        const daPorta = await getSnapshotRelatorioV2(fonteDaPorta(slugEmpresa, token), recorteDaPorta(), e.slug, periodo, false)
         const doOperador = await montarOperador(e.slug, p, false)
         const pp = projetarPelaLista(daPorta, LISTA_DO_SNAPSHOT)
         const po = projetarPelaLista(doOperador, LISTA_DO_SNAPSHOT)
@@ -345,7 +348,7 @@ async function medirPorta() {
           fase = `tempos\t${escopo.rotulo}\t${f.rotulo}\t${r}`
           const fonte = fonteDaPorta(slugEmpresa, token)
           await Promise.all([fonte.listarFiliais(), lerPorta('ler_tipos_item', slugEmpresa, token, {})])
-          await getSnapshotRelatorioV2(fonte, recorteDe(null), escopo.slug, { de: f.de, ate: f.ate, rotulo: f.rotulo }, false)
+          await getSnapshotRelatorioV2(fonte, recorteDaPorta(), escopo.slug, { de: f.de, ate: f.ate, rotulo: f.rotulo }, false)
         }
       }
     }

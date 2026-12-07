@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  RECORTE_UNIVERSAL,
   chaveDasUnidades,
   efetivar,
+  recorteDaPorta,
   recorteDe,
   type UnidadesEfetivas,
 } from '@/lib/auth/recorte-leitura'
@@ -110,6 +110,13 @@ const FILIAIS = [
   { id: 13, slug: 'charlie', nome: 'Charlie', cidade: '' },
 ] as const
 
+// F70 — o recorte da sessão é o da EMPRESA (fictícia), com as unidades dela (as do shell e mais quatro ids de apoio dos casos abaixo)
+const RECORTE = recorteDe({
+  empresaId: '00000000-0000-4000-a000-0000000000a1',
+  unidades: [...FILIAIS.map((f) => ({ id: f.id, slug: f.slug })), ...[1, 2, 3, 4].map((id) => ({ id, slug: `apoio-${id}` }))],
+})
+const PORTA = recorteDaPorta()
+
 type Operador = { readonly papel: PapelUsuario; readonly escopoEscrita: readonly number[] }
 
 const CARGOS: [string, Operador][] = [
@@ -128,7 +135,7 @@ function unidadesComoOLayout(
   filiais: readonly (typeof FILIAIS)[number][],
 ): UnidadesEfetivas<'slug'> {
   return efetivar(
-    recorteDe(operador),
+    RECORTE,
     filiais.length > 0 ? selecaoDeUnidadesPorSlug(undefined, operador, filiais) : TODAS_POR_SLUG,
   )
 }
@@ -139,8 +146,8 @@ function unidadesComoAPagina(
   filiais: readonly (typeof FILIAIS)[number][] | 'falhou',
 ): UnidadesEfetivas<'slug'> {
   return filiais === 'falhou'
-    ? efetivar(recorteDe(operador), TODAS_POR_SLUG)
-    : efetivar(recorteDe(operador), selecaoDeUnidadesPorSlug(undefined, operador, filiais))
+    ? efetivar(RECORTE, TODAS_POR_SLUG)
+    : efetivar(RECORTE, selecaoDeUnidadesPorSlug(undefined, operador, filiais))
 }
 
 const semEspaco = (s: string) => s.replace(/\s+/g, '')
@@ -150,10 +157,10 @@ describe('(i) a chave das unidades — primitiva, igual no layout e na página',
     // Se o layout ou a página mudarem a montagem, esta réplica deixa de provar o request real.
     const layout = semEspaco(readFileSync(join(process.cwd(), 'src/app/(app)/layout.tsx'), 'utf8'))
     const pagina = semEspaco(readFileSync(join(process.cwd(), 'src/app/(app)/page.tsx'), 'utf8'))
-    expect(layout).toContain('efetivar(recorteDe(operador),filiaisDoShell.length>0?selecaoDeUnidadesPorSlug(undefined,operador,filiaisDoShell)')
+    expect(layout).toContain('efetivar(recorte,filiaisDoShell.length>0?selecaoDeUnidadesPorSlug(undefined,operador,filiaisDoShell)')
     expect(layout).toContain('contarConflitosAbertos(unidadesDoSelo)')
-    expect(pagina).toContain('efetivar(recorteDe(operador),selecaoDeUnidadesPorSlug(undefined,operador,fs))')
-    expect(pagina).toContain(".catch(()=>efetivar(recorteDe(operador),{familia:'slug',modo:'todas'}))")
+    expect(pagina).toContain('efetivar(recorte,selecaoDeUnidadesPorSlug(undefined,operador,fs))')
+    expect(pagina).toContain(".catch(()=>efetivar(recorte,{familia:'slug',modo:'todas'}))")
     expect(pagina).toContain('contarConflitosAbertos(unidadesDoOperador)')
   })
 
@@ -173,11 +180,13 @@ describe('(i) a chave das unidades — primitiva, igual no layout e na página',
     expect(Object.is(chaveDasUnidades(doLayout), chaveDasUnidades(daPagina))).toBe(true)
   })
 
+  // F70: estas duas provas são da CHAVE, com valores soltos (`a,b`, `1`, 9, 10): rodam no recorte universal da porta, que não
+  // corta por unidade (o da empresa os reduziria todos a `nenhuma`)
   it('a ordem dos valores não muda a chave (a lista é conjunto)', () => {
     const porSlugs = (slugs: string[]) =>
-      efetivar(RECORTE_UNIVERSAL, { familia: 'slug', modo: 'lista', slugs, incluiSemUnidade: false })
+      efetivar(PORTA, { familia: 'slug', modo: 'lista', slugs, incluiSemUnidade: false })
     expect(chaveDasUnidades(porSlugs(['charlie', 'alfa']))).toBe(chaveDasUnidades(porSlugs(['alfa', 'charlie'])))
-    const porIds = (ids: number[]) => efetivar(RECORTE_UNIVERSAL, { familia: 'id', modo: 'lista', ids })
+    const porIds = (ids: number[]) => efetivar(PORTA, { familia: 'id', modo: 'lista', ids })
     // Número por VALOR, não por texto: `[10, 9]` e `[9, 10]` são a mesma lista.
     expect(chaveDasUnidades(porIds([10, 9]))).toBe(chaveDasUnidades(porIds([9, 10])))
   })
@@ -186,10 +195,10 @@ describe('(i) a chave das unidades — primitiva, igual no layout e na página',
     // Sem esta asserção, uma chave CONSTANTE deixaria (i) e (ii) verdes — e serviria o selo de
     // uma filial para a outra.
     const slug = (slugs: string[], incluiSemUnidade = false) =>
-      efetivar(RECORTE_UNIVERSAL, { familia: 'slug', modo: 'lista', slugs, incluiSemUnidade })
+      efetivar(PORTA, { familia: 'slug', modo: 'lista', slugs, incluiSemUnidade })
     const vistas = [
-      efetivar(RECORTE_UNIVERSAL, TODAS_POR_SLUG),
-      efetivar(RECORTE_UNIVERSAL, { familia: 'id', modo: 'todas' }),
+      efetivar(PORTA, TODAS_POR_SLUG),
+      efetivar(PORTA, { familia: 'id', modo: 'todas' }),
       slug([]), // `nenhuma`
       slug([], true), // `somente-sem-unidade`
       slug(['alfa']),
@@ -198,7 +207,7 @@ describe('(i) a chave das unidades — primitiva, igual no layout e na página',
       slug(['a,b']),
       slug(['a', 'b']),
       slug(['1']),
-      efetivar(RECORTE_UNIVERSAL, { familia: 'id', modo: 'lista', ids: [1] }),
+      efetivar(PORTA, { familia: 'id', modo: 'lista', ids: [1] }),
     ]
     const chaves = vistas.map((u) => chaveDasUnidades(u))
     expect(new Set(chaves).size).toBe(chaves.length)

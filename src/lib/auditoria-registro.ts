@@ -24,7 +24,7 @@ export type EventoAdmin = {
   detalhe?: Json | null
   /**
    * A EMPRESA ALVO do evento (F67C, decisão 20 — `eventos_admin.empresa_id` perde o default). Obrigatória: quem chama a
-   * resolve na action, com o client de SESSÃO (`empresaDaFilial`, ou `empresaDaOperacao()` quando o evento não tem
+   * resolve na action, com o client de SESSÃO (`empresaDaFilial`, ou `aut.empresaId` — a escolhida, lida pela guarda — quando o evento não tem
    * filial) — o registrador usa o client administrativo, e `empresa_da_filial` é revogada de `service_role`.
    */
   empresa: string

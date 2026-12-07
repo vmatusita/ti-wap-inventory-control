@@ -29,6 +29,7 @@ import { loadEnvLocal } from '../env-guard'
 import { getSnapshotRelatorioV2 } from '../../src/lib/relatorios/montagem/snapshot'
 import { fonteDoOperador } from '../../src/lib/queries/relatorios/fonte-operador'
 import { recorteDe } from '../../src/lib/auth/recorte-leitura'
+import { lerUnidadesDaEmpresa } from '../../src/lib/empresa/contexto'
 import { periodoAnterior } from '../../src/lib/relatorios/periodo'
 import type { SnapshotRelatorioV2 } from '../../src/lib/relatorios/tipos'
 import { formatDate } from '../../src/lib/format'
@@ -191,10 +192,10 @@ async function main() {
     // v2 apresentaria como "a versão corrigida daquela semana" uma seção que
     // nunca foi daquela semana. O que era as-of na v1 continua as-of na v2; o que
     // não era, a v2 herda congelado da v1 em vez de inventar.
-    // F57 — script de manutenção: service role e nenhuma sessão, então o recorte de hoje
-    // (universal). Na virada, este é um dos pontos que passam a receber a empresa.
-    // F67C: o slug resolve na empresa DA LINHA v1 (a errata é versão nova do mesmo relatório).
-    const novo = await getSnapshotRelatorioV2(fonteDoOperador(client, l.empresa_id), recorteDe(null), escopo, periodo, false)
+    // F57 — script de manutenção: service role e nenhuma sessão. F67C: o slug resolve na empresa DA LINHA v1 (a errata é versão
+    // nova do mesmo relatório). F70: o recorte também é o dessa empresa (`recorteDe` exige o contexto), com as unidades dela.
+    const recorte = recorteDe({ empresaId: l.empresa_id, unidades: await lerUnidadesDaEmpresa(client, l.empresa_id) })
+    const novo = await getSnapshotRelatorioV2(fonteDoOperador(client, l.empresa_id), recorte, escopo, periodo, false)
     novo.pendencias = (l.dados.pendencias ?? []) as SnapshotRelatorioV2['pendencias']
     const antesK = totalDe(l.dados, 'kpis')
     const antesKA = totalDe(l.dados, 'kpisAnterior')

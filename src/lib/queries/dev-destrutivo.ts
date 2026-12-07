@@ -2,6 +2,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { exigirDev } from '@/lib/auth/acesso'
 import type { DbClient } from '@/lib/auth/acesso'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { rotuloDoAtivo } from '@/lib/validators/dev-destrutivo'
 import type { StatusAtivo } from '@/lib/dominio'
 import {
@@ -47,11 +48,14 @@ import {
 
 class SemPermissao extends Error {}
 
-async function sessaoDeDev(): Promise<DbClient> {
+// F70 (07/12/2026, PLAN-F70 §2.4): a guarda devolve também a empresa ESCOLHIDA (`aut.empresaId`, destino S) — a Zona
+// destrutiva lê e apaga dentro dela, e não "o que a RLS mostrar": a plataforma enxerga A+B na mesma busca. A empresa sai
+// da MESMA leitura da guarda (não se relê a sessão), e cada leitura de tabela com `empresa_id` pede `daEmpresa`.
+async function sessaoDeDev(): Promise<{ supabase: DbClient; empresaId: string }> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) throw new SemPermissao(aut.erro)
-  return supabase
+  return { supabase, empresaId: aut.empresaId }
 }
 
 // ---------------------------------------------------------------------------
@@ -85,7 +89,7 @@ const MAX_CANDIDATOS = 25
  * primeiro seria apagar o ativo errado.
  */
 export async function buscarAtivosDestrutivo(termo: string): Promise<CandidatoAtivo[]> {
-  const supabase = await sessaoDeDev()
+  const { supabase, empresaId } = await sessaoDeDev()
   const t = termo.trim()
   if (t.length < 2) return []
 
@@ -99,9 +103,11 @@ export async function buscarAtivosDestrutivo(termo: string): Promise<CandidatoAt
   // o PostgREST o TRADUZ para `%` no ilike.
   const like = `%${t.replace(/[%_*,()\\]/g, ' ')}%`
 
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(LEITURA_CANDIDATOS_DESTRUTIVO.select)
+  // F70: só os ativos da empresa escolhida (a plataforma e a conta compartilhada alcançam duas).
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_CANDIDATOS_DESTRUTIVO.select),
+    empresaId,
+  )
     .or(`patrimonio.ilike.${like},service_tag.ilike.${like},hostname.ilike.${like}`)
     .order('patrimonio', { ascending: true, nullsFirst: false })
     .limit(MAX_CANDIDATOS)
@@ -151,11 +157,14 @@ const MAX_MOVS_DIALOGO = 50
 export async function carregarFichaDestrutiva(
   ativoId: string,
 ): Promise<FichaDestrutiva | null> {
-  const supabase = await sessaoDeDev()
+  const { supabase, empresaId } = await sessaoDeDev()
 
-  const { data: ativoBruto, error: eAtivo } = await supabase
-    .from('ativos')
-    .select(LEITURA_CANDIDATOS_DESTRUTIVO.select)
+  // F70: o ativo é da escolhida ou "não encontrado" — o resto da ficha (movimentações, anotações, pendências, termos) é
+  // lido pelo id desse ativo, então já é da mesma empresa.
+  const { data: ativoBruto, error: eAtivo } = await daEmpresa(
+    supabase.from('ativos').select(LEITURA_CANDIDATOS_DESTRUTIVO.select),
+    empresaId,
+  )
     .eq('id', ativoId)
     .maybeSingle()
   if (eAtivo) throw new Error(`Falha ao carregar o ativo: ${eAtivo.message}`)
@@ -241,39 +250,56 @@ export async function carregarFichaDestrutiva(
  */
 export async function alvoDaMovimentacao(
   movimentacaoId: string,
-): Promise<{ ativoId: string; rotulo: string } | null> {
-  const supabase = await sessaoDeDev()
+): Promise<{ ativoId: string; filialId: number; rotulo: string } | null> {
+  const { supabase, empresaId } = await sessaoDeDev()
 
   // ⚠ DUAS consultas simples em vez de um embed `ativos!inner(...)`, de propósito. O embed do
   // PostgREST devolve OBJETO ou ARRAY conforme ele infere a cardinalidade, e aqui o preço de
   // errar essa inferência seria silencioso e grave: o rótulo cairia para o `id` do ativo, a
   // confirmação digitada NUNCA bateria, e a ferramenta recusaria tudo sem explicar por quê.
   // Duas leituras de chave primária custam nada e não dependem de inferência nenhuma.
-  const { data: mov, error: eMov } = await supabase
-    .from('movimentacoes')
-    .select('ativo_id')
+  // F70: a movimentação é da escolhida ou "não encontrada"; `filial_id` vem na MESMA leitura — é dele que a action tira a
+  // empresa do `p_empresa` (destino F, PLAN §2.3 #37), sem leitura extra.
+  const { data: mov, error: eMov } = await daEmpresa(
+    supabase.from('movimentacoes').select('ativo_id, filial_id'),
+    empresaId,
+  )
     .eq('id', movimentacaoId)
     .maybeSingle()
   if (eMov) throw new Error(`Falha ao carregar a movimentação: ${eMov.message}`)
   if (!mov) return null
 
-  const { data: ativo, error: eAtivo } = await supabase
-    .from('ativos')
-    .select('id, patrimonio, service_tag')
+  const { data: ativo, error: eAtivo } = await daEmpresa(
+    supabase.from('ativos').select('id, patrimonio, service_tag'),
+    empresaId,
+  )
     .eq('id', mov.ativo_id)
     .maybeSingle()
   if (eAtivo) throw new Error(`Falha ao carregar o ativo: ${eAtivo.message}`)
   if (!ativo) return null
 
-  return { ativoId: ativo.id, rotulo: rotuloDoAtivo(ativo) }
+  return { ativoId: ativo.id, filialId: mov.filial_id, rotulo: rotuloDoAtivo(ativo) }
+}
+
+/**
+ * A filial de UM ativo, pelo id — de onde a action de `forcarEstado` tira a empresa do `p_empresa` (destino F, PLAN §2.3
+ * #41). Leitura NOVA da F70 (não havia ficha carregada nessa action): por id, e ainda assim da empresa escolhida — o ativo
+ * de outra empresa é "não encontrado", como nas outras ferramentas da zona.
+ */
+export async function filialDoAtivo(ativoId: string): Promise<number | null> {
+  const { supabase, empresaId } = await sessaoDeDev()
+  const { data, error } = await daEmpresa(supabase.from('ativos').select('filial_id'), empresaId)
+    .eq('id', ativoId)
+    .maybeSingle()
+  if (error) throw new Error(`Falha ao carregar o ativo: ${error.message}`)
+  return data?.filial_id ?? null
 }
 
 /** O nome do item — a confirmação digitada do `apagar_item`. Mesma razão de `alvoDaMovimentacao`. */
 export async function nomeDoItem(itemId: number): Promise<string | null> {
-  const supabase = await sessaoDeDev()
-  const { data, error } = await supabase
-    .from('itens')
-    .select('nome')
+  const { supabase, empresaId } = await sessaoDeDev()
+  // F70: o item do catálogo é da escolhida (catálogo por empresa); de outra, "não encontrado".
+  const { data, error } = await daEmpresa(supabase.from('itens').select('nome'), empresaId)
     .eq('id', itemId)
     .maybeSingle()
   if (error) throw new Error(`Falha ao carregar o item: ${error.message}`)
@@ -293,11 +319,10 @@ export type CandidatoItem = {
 }
 
 export async function listarItensDestrutivo(): Promise<CandidatoItem[]> {
-  const supabase = await sessaoDeDev()
+  const { supabase, empresaId } = await sessaoDeDev()
 
-  const { data, error } = await supabase
-    .from('itens')
-    .select(LEITURA_ITENS_DESTRUTIVO.select)
+  // F70: o catálogo da escolhida — a contagem de lançamentos abaixo é por `item_id`, então já é dela.
+  const { data, error } = await daEmpresa(supabase.from('itens').select(LEITURA_ITENS_DESTRUTIVO.select), empresaId)
     .order('nome', { ascending: true })
   if (error) throw new Error(`Falha ao listar itens: ${error.message}`)
 
@@ -369,7 +394,7 @@ export async function previaDoReset(
   filialId: number | null,
   empresaId: string,
 ): Promise<PreviaReset> {
-  const supabase = await sessaoDeDev()
+  const { supabase } = await sessaoDeDev()
   // `p_filial = null` é o "tudo" DA EMPRESA (F67: todas as filiais dela), valor de domínio — a porta aceita null aqui
   // por `ALCANCE_DO_RESET` (src/lib/supabase/rpc.ts). O rótulo do "tudo" volta do banco com a QUANTIDADE.
   const { data, error } = await chamarRpc(supabase, 'previa_reset', {
@@ -393,6 +418,13 @@ export async function previaDoReset(
  * backup que não bate com o que será apagado é pior do que não ter backup, porque dá confiança
  * falsa. É a mesma razão (e o mesmo idioma) do backup do import.
  *
+ * ⚠ F70 (07/12/2026, PLAN-F70 §2.4) — O "TUDO" É O DA EMPRESA. Com `filialId` nulo o reset apaga as filiais da EMPRESA
+ * (`p_empresa`, F67), mas esta leitura vinha da tabela inteira: com duas empresas alcançáveis (a plataforma), o backup
+ * juntava A+B enquanto a RPC só apagava A — um arquivo que não bate com o que morre. Agora cada tabela do bloco pede
+ * `daEmpresa(…, empresaId)` (as oito do acervo têm `empresa_id` desde a F65, nenhuma precisa de lote de ids), e as
+ * contagens do backup ficam iguais às de `previaDoReset(p_empresa)`. `empresaId` é a do reset: a da guarda no "tudo", a
+ * da filial no por filial (onde o recorte já é pelo ativo da filial).
+ *
  * ⚠ Inclui `pendencias_item`, que `exportarAcervoFilial` NÃO traz: aquele exportador nasceu
  * antes da F18 e nunca aprendeu a tabela — a mesma lacuna que deixou a RPC do import sem
  * apagá-la. Aqui as duas pontas (o que se apaga e o que se salva) são a mesma lista.
@@ -400,8 +432,9 @@ export async function previaDoReset(
 export async function montarBackupDoReset(
   bloco: 'acervo' | 'itens',
   filialId: number | null,
+  empresaId: string,
 ): Promise<Record<string, unknown>> {
-  const supabase = await sessaoDeDev()
+  const { supabase } = await sessaoDeDev()
 
   // F58 — cada tabela lê pela `paginarTodos` compartilhada (que infere a linha do BUILDER, não
   // mais um genérico solto) e confere com a forma FROUXA de backup daquela tabela
@@ -425,7 +458,7 @@ export async function montarBackupDoReset(
               .select(LEITURA_BACKUP_LANCAMENTOS_ITEM.select)
               .order('id')
               .limit(tamanho)
-            if (filialId !== null) q = q.eq('filial_id', filialId)
+            q = filialId !== null ? q.eq('filial_id', filialId) : daEmpresa(q, empresaId)
             return depoisDe === null ? q : q.gt('id', depoisDe)
           },
           chaveDe: (l) => l.id,
@@ -465,7 +498,7 @@ export async function montarBackupDoReset(
       {
         porChave: (depoisDe, tamanho) => {
           let q = supabase.from('ativos').select(LEITURA_BACKUP_ATIVOS.select).order('id').limit(tamanho)
-          if (filialId !== null) q = q.eq('filial_id', filialId)
+          q = filialId !== null ? q.eq('filial_id', filialId) : daEmpresa(q, empresaId)
           return depoisDe === null ? q : q.gt('id', depoisDe)
         },
         chaveDe: (a) => a.id,
@@ -495,7 +528,9 @@ export async function montarBackupDoReset(
           'Falha ao exportar movimentacoes',
           {
             porChave: (depoisDe, tamanho) => {
-              const q = supabase.from('movimentacoes').select(LEITURA_BACKUP_MOVIMENTACOES.select).order('id').limit(tamanho)
+              const q = daEmpresa(supabase.from('movimentacoes').select(LEITURA_BACKUP_MOVIMENTACOES.select), empresaId)
+                .order('id')
+                .limit(tamanho)
               return depoisDe === null ? q : q.gt('id', depoisDe)
             },
             chaveDe: (m) => m.id,
@@ -536,7 +571,9 @@ export async function montarBackupDoReset(
           'Falha ao exportar anotacoes',
           {
             porChave: (depoisDe, tamanho) => {
-              const q = supabase.from('anotacoes').select(LEITURA_BACKUP_ANOTACOES.select).order('id').limit(tamanho)
+              const q = daEmpresa(supabase.from('anotacoes').select(LEITURA_BACKUP_ANOTACOES.select), empresaId)
+                .order('id')
+                .limit(tamanho)
               return depoisDe === null ? q : q.gt('id', depoisDe)
             },
             chaveDe: (a) => a.id,
@@ -577,9 +614,10 @@ export async function montarBackupDoReset(
           'Falha ao exportar pendencias_item',
           {
             porChave: (depoisDe, tamanho) => {
-              const q = supabase
-                .from('pendencias_item')
-                .select(LEITURA_BACKUP_PENDENCIAS_ITEM.select)
+              const q = daEmpresa(
+                supabase.from('pendencias_item').select(LEITURA_BACKUP_PENDENCIAS_ITEM.select),
+                empresaId,
+              )
                 .order('id')
                 .limit(tamanho)
               return depoisDe === null ? q : q.gt('id', depoisDe)
@@ -636,8 +674,8 @@ export async function montarBackupDoReset(
   // ⚠ DEDUPLICAÇÃO: termo de lote que cruze dois lotes de ids volta duas vezes, e linha
   // repetida no backup vira violação de chave primária na restauração.
   //
-  // O alcance GLOBAL (`filialId is null`) continua lendo a tabela inteira — ali não há
-  // recorte a aplicar: o reset global apaga TODOS os termos, e ler tudo é o recorte certo.
+  // O alcance GLOBAL (`filialId is null`) lê os termos da EMPRESA inteira (F70: `daEmpresa`) — o reset "tudo" apaga todos os
+  // termos dela, e só dela.
   let termos_gerados: Record<string, unknown>[]
   if (filialId === null) {
     termos_gerados = linhasDe(
@@ -645,7 +683,9 @@ export async function montarBackupDoReset(
         'Falha ao exportar termos',
         {
           porChave: (depoisDe, tamanho) => {
-            const q = supabase.from('termos_gerados').select(LEITURA_BACKUP_TERMOS_GERADOS.select).order('id').limit(tamanho)
+            const q = daEmpresa(supabase.from('termos_gerados').select(LEITURA_BACKUP_TERMOS_GERADOS.select), empresaId)
+              .order('id')
+              .limit(tamanho)
             return depoisDe === null ? q : q.gt('id', depoisDe)
           },
           chaveDe: (t) => t.id,

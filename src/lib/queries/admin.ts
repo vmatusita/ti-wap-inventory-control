@@ -22,7 +22,7 @@ import {
 // ---------------------------------------------------------------------------------------------------------
 // O primeiro é a porta do visualizador. Este lê PESSOAS: cargo, situação, e-mail, último acesso. Desde a F69:
 //   · TODA função exportada recebe `empresaId` OBRIGATÓRIO, sem default — a empresa vem do chamador
-//     (`empresaDaOperacao()` até a F70, contado na catraca `empresa-legada-catraca.test.ts`); nada aqui sabe da legada;
+//     (a ESCOLHIDA da sessão desde a F70: `aut.empresaId` nas actions, `empresaDaSessao()` nas páginas); nada aqui sabe da legada;
 //   · NADA enumera o projeto Auth: e-mail, último acesso e bloqueio de login vêm das funções do banco por empresa
 //     (`contas_da_empresa`, `conta_por_email` — migration 0219), chamadas com a SESSÃO de quem pede, que recusam (42501)
 //     quem não é administrador da empresa. Até a F69, a enumeração do Auth administrativo percorria até 10 mil contas de TODAS as
@@ -213,15 +213,17 @@ export async function listarFiliaisAdmin(empresaId: string): Promise<FilialAdmin
     client.from('filiais').select('id, slug, nome, ativo, cidade').eq('empresa_id', empresaId).order('nome'),
     client.from('unidades_apelidos').select('id, filial_id, apelido').eq('empresa_id', empresaId).order('apelido'),
   ])
-  // a view do estoque não tem `empresa_id` (agrupa pelo slug da filial): a leitura se restringe aos slugs DESTA empresa
-  const slugs = (filiais ?? []).map((f) => f.slug)
-  const { data: estoque } = slugs.length
-    ? await client.from('v_estoque_atual').select('filial, total').in('filial', slugs)
-    : { data: [] as { filial: string | null; total: number | null }[] }
+  // F70 (PLAN-F70 §2.4): a view do estoque não tem `empresa_id` (a 7c proíbe), e o slug de filial é único só DENTRO da
+  // empresa (0170) — dois slugs iguais em empresas diferentes somariam. A 0233 deu `filial_id` à view: a leitura se
+  // restringe aos IDS de todas as filiais DESTA empresa (ativas e desativadas), e o total sai por id.
+  const ids = (filiais ?? []).map((f) => f.id)
+  const { data: estoque } = ids.length
+    ? await client.from('v_estoque_atual').select('filial_id, total').in('filial_id', ids)
+    : { data: [] as { filial_id: number | null; total: number | null }[] }
 
-  const totalPorSlug = new Map<string, number>()
+  const totalPorFilial = new Map<number, number>()
   for (const e of estoque ?? []) {
-    if (e.filial) totalPorSlug.set(e.filial, (totalPorSlug.get(e.filial) ?? 0) + (e.total ?? 0))
+    if (e.filial_id !== null) totalPorFilial.set(e.filial_id, (totalPorFilial.get(e.filial_id) ?? 0) + (e.total ?? 0))
   }
 
   const apelidosPorFilial = new Map<number, ApelidoDeFilial[]>()
@@ -237,7 +239,7 @@ export async function listarFiliaisAdmin(empresaId: string): Promise<FilialAdmin
     nome: f.nome,
     ativo: f.ativo,
     cidade: f.cidade,
-    totalAtivos: totalPorSlug.get(f.slug) ?? 0,
+    totalAtivos: totalPorFilial.get(f.id) ?? 0,
     apelidos: apelidosPorFilial.get(f.id) ?? [],
   }))
 }

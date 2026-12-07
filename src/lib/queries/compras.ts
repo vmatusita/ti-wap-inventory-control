@@ -2,6 +2,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import type { CategoriaAtivo } from '@/lib/dominio'
 import { ehUuid } from '@/lib/url-params'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { linhaOuFalha } from '@/lib/supabase/linhas'
 import { LEITURA_ULTIMA_COMPRA_DO_OPERADOR } from '@/lib/queries/formas/compras'
 
@@ -123,16 +124,17 @@ export function dedupPorFrequencia(valores: (string | null)[]): string[] {
     .map((s) => s.valor)
 }
 
+// F70 (§2.6): as três sugestões (marca, modelo, fornecedor) leem só a empresa `empresaId` (`aut.empresaId`, a escolhida) —
+// o acervo de B não vira sugestão em A.
+//
 // A4 — marcas já usadas no acervo que começam pelo prefixo digitado.
-export async function sugestoesMarcas(prefixo: string): Promise<string[]> {
+export async function sugestoesMarcas(prefixo: string, empresaId: string): Promise<string[]> {
   const p = sanitizarValor(prefixo)
   if (!prefixoUtil(p)) return []
   const supabase = await createClient()
   const linhas = await coletarEmBlocos(
     (de, ate) =>
-      supabase
-        .from('ativos')
-        .select('marca')
+      daEmpresa(supabase.from('ativos').select('marca'), empresaId)
         .not('marca', 'is', null)
         .ilike('marca', `${p}%`)
         .order('marca', { ascending: true })
@@ -151,6 +153,7 @@ export async function sugestoesMarcas(prefixo: string): Promise<string[]> {
 export async function sugestoesModelos(
   marca: string | null,
   prefixo: string,
+  empresaId: string,
 ): Promise<string[]> {
   const p = sanitizarValor(prefixo)
   if (!prefixoUtil(p)) return []
@@ -158,9 +161,7 @@ export async function sugestoesModelos(
   const supabase = await createClient()
   const linhas = await coletarEmBlocos(
     (de, ate) => {
-      let q = supabase
-        .from('ativos')
-        .select('marca, modelo')
+      let q = daEmpresa(supabase.from('ativos').select('marca, modelo'), empresaId)
         .not('modelo', 'is', null)
         .ilike('modelo', `${p}%`)
       if (marcaFiltro) q = q.ilike('marca', marcaFiltro)
@@ -180,15 +181,13 @@ export async function sugestoesModelos(
 }
 
 // A4 — fornecedores já usados no acervo.
-export async function sugestoesFornecedores(prefixo: string): Promise<string[]> {
+export async function sugestoesFornecedores(prefixo: string, empresaId: string): Promise<string[]> {
   const p = sanitizarValor(prefixo)
   if (!prefixoUtil(p)) return []
   const supabase = await createClient()
   const linhas = await coletarEmBlocos(
     (de, ate) =>
-      supabase
-        .from('ativos')
-        .select('fornecedor')
+      daEmpresa(supabase.from('ativos').select('fornecedor'), empresaId)
         .not('fornecedor', 'is', null)
         .ilike('fornecedor', `${p}%`)
         .order('fornecedor', { ascending: true })
@@ -253,17 +252,20 @@ const CAMPOS_DO_ATIVO =
 // A6 — dados do ativo de referência para "Comprar outro igual" (`?duplicar=`).
 // A guarda de uuid vem de `@/lib/url-params` (`ehUuid`) — mesma família de
 // parsers de parâmetro de URL, uma fonte só.
+//
+// F70 (§3, decisão 8): consulta de DETALHE com a igualdade da empresa escolhida — `null` também para o ativo de outra
+// empresa; a rota (`/ativos/novo`) pergunta de que empresa é e mostra o aviso ou o 404.
 export async function dadosParaDuplicarCompra(
   ativoId: string,
+  empresaId: string,
 ): Promise<DadosCompraInicial | null> {
   if (!ehUuid(ativoId)) return null
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('ativos')
-    .select(`patrimonio, filial_id, ${CAMPOS_DO_ATIVO}`)
-    .eq('id', ativoId)
-    .maybeSingle()
+  const { data, error } = await daEmpresa(
+    supabase.from('ativos').select(`patrimonio, filial_id, ${CAMPOS_DO_ATIVO}`).eq('id', ativoId),
+    empresaId,
+  ).maybeSingle()
   if (error) {
     throw new Error(`Falha ao carregar o ativo de referência: ${error.message}`)
   }
@@ -272,9 +274,10 @@ export async function dadosParaDuplicarCompra(
   // A filial pré-preenchida é a DA COMPRA, não a atual do ativo (que muda a cada
   // transferência). Sem movimentação de compra na linha do tempo (ativo vindo da
   // carga de go-live sem baseline), cai na filial corrente.
-  const { data: compra } = await supabase
-    .from('movimentacoes')
-    .select('filial_id')
+  const { data: compra } = await daEmpresa(
+    supabase.from('movimentacoes').select('filial_id'),
+    empresaId,
+  )
     .eq('ativo_id', ativoId)
     .eq('tipo', 'compra')
     .order('created_at', { ascending: true })
@@ -287,13 +290,16 @@ export async function dadosParaDuplicarCompra(
 // A6 — última compra registrada POR ESTE operador (mesmo caminho de dados do
 // "Repetir última" da movimentação: `movimentacoes` por `criado_por`, mais
 // recente primeiro, com embed do ativo).
+// F70: só as compras da empresa `empresaId` — "repetir última" não traz o equipamento de B para o formulário de A.
 export async function ultimaCompraDoOperador(
   operadorId: string,
+  empresaId: string,
 ): Promise<DadosCompraInicial | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('movimentacoes')
-    .select(LEITURA_ULTIMA_COMPRA_DO_OPERADOR.select)
+  const { data, error } = await daEmpresa(
+    supabase.from('movimentacoes').select(LEITURA_ULTIMA_COMPRA_DO_OPERADOR.select),
+    empresaId,
+  )
     .eq('criado_por', operadorId)
     .eq('tipo', 'compra')
     .order('created_at', { ascending: false })

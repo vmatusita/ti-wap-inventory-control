@@ -127,7 +127,10 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
     // IMEDIATAMENTE antes de cada F69-desfaz (rollback-f69b.test.ts confere o resto). A exceção é a passada "de novo"
     // (idempotência) num banco JÁ desfeito: ali o F69-desfaz roda sozinho — o F69B-2 recusa depois do F69-desfaz
     // (a guarda de ordem), e o rollback-f69b.test.ts reprova a parte da F69B nessa posição
-    expect(inclui[0], `${arquivo}: o F69B-1-desfaz-contracao não é o primeiro rollback do roteiro`).toBe('F69B-1-desfaz-contracao')
+    // F70 (07/12/2026): a F70 fica por cima da F69B — o F70-desfaz é o primeiro rollback e o F69B-1 vem logo depois
+    // (rollback-f70.test.ts confere o resto)
+    expect(inclui[0], `${arquivo}: o F70-desfaz não é o primeiro rollback do roteiro`).toBe('F70-desfaz')
+    expect(inclui[1], `${arquivo}: o F69B-1-desfaz-contracao não vem logo depois do F70-desfaz`).toBe('F69B-1-desfaz-contracao')
     const sql = lf(readFileSync(join(DIR_TESTES, arquivo), 'utf8'))
     // migrations reaplicadas ("M:") e a volta ao savepoint também tiram o banco do estado desfeito
     const seq = [...sql.matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map((m) =>

@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { sanearFiltrosAuditoria } from '@/lib/auditoria'
 import { diaSeguinteISO, inicioDoDiaSP } from '@/lib/format'
 import type { Json } from '@/lib/types/database'
@@ -29,6 +30,8 @@ export type EventoAdminLinha = {
 }
 
 export type ListarEventosAdminParams = {
+  /** F70 — a empresa ESCOLHIDA da sessão: a trilha mostra só os eventos dela (`daEmpresa`, índice da 0232). */
+  empresaId: string
   page?: number
   pageSize?: number
   /** Filtro por verbo. Valor fora do vocabulário de `src/lib/auditoria.ts` é ignorado. */
@@ -75,15 +78,19 @@ export type FiltrosEventos = {
 // quando dois eventos caem no mesmo microssegundo (convite + auditoria em lote).
 function query(
   supabase: Awaited<ReturnType<typeof createClient>>,
+  empresaId: string,
   f: FiltrosEventos,
   head = false,
 ) {
-  let q = supabase
-    .from('eventos_admin')
-    .select(LEITURA_EVENTOS_ADMIN.select, {
+  // F70 (PLAN-F70 decisão 10): a igualdade de empresa pelo helper único — com duas empresas alcançáveis (a plataforma) a RLS
+  // mostra as duas trilhas, e a tela mostra só a da escolhida. O índice (empresa_id, quando desc, id desc) serve a ordem.
+  let q = daEmpresa(
+    supabase.from('eventos_admin').select(LEITURA_EVENTOS_ADMIN.select, {
       count: 'exact',
       head,
-    })
+    }),
+    empresaId,
+  )
   if (f.acao) q = q.eq('acao', f.acao)
   if (f.autor) q = q.eq('autor', f.autor)
   // `quando` é timestamptz e o filtro é por DIA de São Paulo: o fim precisa cobrir o dia
@@ -103,34 +110,56 @@ function query(
 
 // Os nomes que podem aparecer em "Quem fez", para o filtro de AUTOR da /dev.
 //
-// Lê `profiles` e NÃO os autores distintos de `eventos_admin`: a tabela de perfis tem dezenas
-// de linhas e a de eventos cresce sem teto, então filtrar pela pequena é mais barato e não
-// precisa de DISTINCT (que o PostgREST não expressa bem).
+// F70 (PLAN-F70 decisão 13): os MEMBROS DA EMPRESA ESCOLHIDA (qualquer situação) mais as contas da PLATAFORMA, com o rótulo
+// "(suporte do sistema)" — a conta de suporte não é membro de empresa nenhuma (0228/0230) e é quem aparece como autora em
+// toda trilha. Antes eram todos os perfis do sistema: com duas empresas, o filtro oferecia gente de outra empresa.
 //
-// ⚠ SEM o filtro `excluido_em is null`, de propósito — ao contrário de `listarUsuarios`. Quem
-// foi APAGADO continua sendo autor de eventos antigos (a trilha sobrevive à exclusão, migration
-// 0065), e some do filtro seria justamente perder de vista o que essa pessoa fez.
-export async function listarAutoresDaAuditoria(): Promise<{ id: string; nome: string }[]> {
+// Lê `membros` e `profiles` (dezenas de linhas) e NÃO os autores distintos de `eventos_admin`: a tabela de eventos cresce
+// sem teto, e o PostgREST não expressa DISTINCT. `membros` vem uma vez só, sem recorte, porque a partição (membro da
+// escolhida / membro de outra / sem empresa nenhuma = suporte) precisa dos três conjuntos.
+//
+// ⚠ SEM o filtro `excluido_em is null`, de propósito — ao contrário de `listarUsuarios`. Quem foi APAGADO continua sendo
+// autor de eventos antigos (a trilha sobrevive à exclusão, migration 0065), e sumir do filtro seria perder de vista o que
+// essa pessoa fez.
+export const ROTULO_SUPORTE_DO_SISTEMA = '(suporte do sistema)'
+
+export async function listarAutoresDaAuditoria(empresaId: string): Promise<{ id: string; nome: string }[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, nome')
-    .order('nome', { ascending: true })
-  if (error) throw new Error(`Falha ao listar os autores da auditoria: ${error.message}`)
-  return (data ?? []).map((p) => ({ id: p.id, nome: p.nome?.trim() || 'sem nome' }))
+  const [{ data: membros, error: erroMembros }, { data: perfis, error: erroPerfis }] = await Promise.all([
+    supabase.from('membros').select('profile_id, empresa_id'),
+    supabase.from('profiles').select('id, nome').order('nome', { ascending: true }),
+  ])
+  if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`)
+  if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`)
+
+  const daEscolhida = new Set<string>()
+  const comEmpresa = new Set<string>()
+  for (const m of membros ?? []) {
+    comEmpresa.add(m.profile_id)
+    if (m.empresa_id === empresaId) daEscolhida.add(m.profile_id)
+  }
+  const autores: { id: string; nome: string }[] = []
+  for (const p of perfis ?? []) {
+    const nome = p.nome?.trim() || 'sem nome'
+    if (daEscolhida.has(p.id)) autores.push({ id: p.id, nome })
+    // sem membership em empresa nenhuma = a conta de suporte (plataforma): autora possível de qualquer trilha
+    else if (!comEmpresa.has(p.id)) autores.push({ id: p.id, nome: `${nome} ${ROTULO_SUPORTE_DO_SISTEMA}` })
+  }
+  return autores
 }
 
 export async function listarEventosAdmin(
-  params: ListarEventosAdminParams = {},
+  params: ListarEventosAdminParams,
 ): Promise<ListarEventosAdminResult> {
   const supabase = await createClient()
   const pageSize = Math.min(100, Math.max(1, params.pageSize ?? EVENTOS_PAGE_SIZE))
   // Verbo desconhecido na URL não filtra nada (em vez de devolver lista vazia sem explicação
   // — o vocabulário é fechado em src/lib/auditoria.ts). Mesma regra para os demais recortes.
   const filtros = sanearFiltrosAuditoria(params)
+  const { empresaId } = params
 
   const faixa = (p: number) =>
-    query(supabase, filtros).range((p - 1) * pageSize, (p - 1) * pageSize + pageSize - 1)
+    query(supabase, empresaId, filtros).range((p - 1) * pageSize, (p - 1) * pageSize + pageSize - 1)
 
   let page = Math.max(1, params.page ?? 1)
   let { data, error, count } = await faixa(page)
@@ -138,7 +167,7 @@ export async function listarEventosAdmin(
   // `?page=900` (link velho, filtro que encolheu o resultado) não pode derrubar o Server
   // Component: descobre o total e mostra a ÚLTIMA página que existe. Uma tentativa, sem laço.
   if (error?.code === RANGE_INVALIDO) {
-    const { count: total, error: erroTotal } = await query(supabase, filtros, true)
+    const { count: total, error: erroTotal } = await query(supabase, empresaId, filtros, true)
     if (erroTotal) throw new Error(`Falha ao listar a auditoria: ${erroTotal.message}`)
     page = Math.max(1, Math.ceil((total ?? 0) / pageSize))
     ;({ data, error, count } = await faixa(page))

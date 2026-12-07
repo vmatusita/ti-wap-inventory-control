@@ -88,6 +88,21 @@ describe('toda rota que lê `filial` da URL recusa a filial inexistente', () => 
     expect(semHelper, `chame ${HELPER} (src/lib/unidades/pertinencia.ts) nestas rotas`).toEqual([])
   })
 
+  // F70 (revisão adversarial, achado 6): o helper DEVOLVE o aviso "Este registro é da <empresa>" para a filial de outra empresa
+  // alcançável (§3, caso (c)). Chamá-lo como instrução solta (`await recusarFilialInexistente(...)`) descarta o aviso e a rota
+  // segue com a lista vazia — /ativos e /movimentacoes faziam isso. A chamada tem de ser USADA (atribuída e testada).
+  it(`nenhuma rota descarta o aviso que \`${HELPER}\` devolve (F70, §3 caso c)`, () => {
+    const descartam = arquivosDeApp(join(RAIZ, 'src', 'app'))
+      .map((p) => ({ arquivo: posix(p), fonte: limpar(readFileSync(p, 'utf8'), false) }))
+      .filter(({ fonte }) => new RegExp(String.raw`(?:^|[;{}\n])\s*await\s+${HELPER}\s*\(`).test(fonte))
+      .map((r) => r.arquivo)
+    expect(descartam, `use o retorno: const aviso = await ${HELPER}(...); if (aviso) return <RegistroDeOutraEmpresa …/>`).toEqual([])
+    // a guarda do próprio teste: a forma solta é acusada, a atribuída não
+    const solta = new RegExp(String.raw`(?:^|[;{}\n])\s*await\s+${HELPER}\s*\(`)
+    expect(solta.test(`  await ${HELPER}(c, texto(sp.filial), 'id')`)).toBe(true)
+    expect(solta.test(`  const aviso = await ${HELPER}(c, texto(sp.filial), 'id')`)).toBe(false)
+  })
+
   it('o leitor reconhece as formas de ler o parâmetro (guarda do próprio teste)', () => {
     expect(leFilialDaUrl('const sp = await searchParams\nconst f = primeiro(sp.filial)')).toBe(true)
     expect(leFilialDaUrl("const q = await searchParams\nconst f = q['filial']")).toBe(true)

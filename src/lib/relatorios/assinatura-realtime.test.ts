@@ -90,7 +90,8 @@ describe('o componente não monta assinatura à mão, e recebe a empresa do serv
     )
     expect(FONTE_COMPONENTE).not.toMatch(/empresaDaOperacao|EMPRESA_LEGADA_ID/)
     // a empresa entra nas dependências do efeito: trocar a empresa refaz o canal
-    expect(FONTE_COMPONENTE).toContain('[router, empresaId]')
+    // (as dependências podem crescer — o `escopo` da F70 —, mas a empresa tem de estar nelas)
+    expect(FONTE_COMPONENTE).toMatch(/\[router,\s*empresaId(?:,[^\]]*)?\]/)
   })
 
   it('as três montagens passam a empresa do servidor', () => {
@@ -100,7 +101,13 @@ describe('o componente não monta assinatura à mão, e recebe a empresa do serv
       ['itens', 'historico', 'page.tsx'],
     ]) {
       const fonte = readFileSync(join(process.cwd(), 'src', 'app', '(app)', ...pagina), 'utf8')
-      expect(fonte, pagina.join('/')).toContain('<RealtimeRefresh empresaId={empresaDaOperacao()} />')
+      // F70 — a empresa vem da SESSÃO (variável local), não mais da operação.
+      expect(fonte, pagina.join('/')).toMatch(/<RealtimeRefresh empresaId=\{[A-Za-z]+\} \/>/)
+      expect(fonte, pagina.join('/')).not.toContain('empresaDaOperacao')
+      // e a variável que a alimenta é a EMPRESA DA SESSÃO (a escolhida, memoizada por request): `await empresaDaSessao()`
+      expect(fonte, pagina.join('/')).toMatch(/const (empresa|empresaId) = await empresaDaSessao\(\)/)
+      const variavel = fonte.match(/<RealtimeRefresh empresaId=\{([A-Za-z]+)\} \/>/)![1]
+      expect(fonte, pagina.join('/')).toContain(`const ${variavel} = await empresaDaSessao()`)
       expect(fonte, pagina.join('/')).not.toContain('<RealtimeRefresh />')
     }
   })
@@ -122,11 +129,23 @@ describe('o componente não monta assinatura à mão, e recebe a empresa do serv
 
 describe('chaveDoEscopo serve aos DOIS consumidores', () => {
   it('devolve a chave do escopo corrente', () => {
-    expect(chaveDoEscopo()).toBe('wap')
+    expect(chaveDoEscopo('wap')).toBe('wap')
+    expect(chaveDoEscopo('alfa')).toBe('alfa')
+  })
+
+  it('F70 — recusa escopo vazio ou com ":"/espaço (a chave ficaria ambígua)', () => {
+    for (const ruim of ['', 'a:b', 'a b']) expect(() => chaveDoEscopo(ruim), ruim).toThrow()
   })
 
   it('compõe nome de canal (F50)', () => {
-    expect(nomeDoCanal('relatorio-tempo-real')).toBe('wap:relatorio-tempo-real')
+    expect(nomeDoCanal('wap', 'relatorio-tempo-real')).toBe('wap:relatorio-tempo-real')
+  })
+
+  it('F70 — dois slugs, dois canais e duas chaves de storage', () => {
+    expect(nomeDoCanal('alfa', 'relatorio-tempo-real')).toBe('alfa:relatorio-tempo-real')
+    expect(nomeDoCanal('alfa', 'x')).not.toBe(nomeDoCanal('beta', 'x'))
+    expect(chaveDeStorage('alfa', 'compra:defaults')).toBe('alfa:compra:defaults')
+    expect(chaveDeStorage('alfa', 'compra:defaults')).not.toBe(chaveDeStorage('beta', 'compra:defaults'))
   })
 
   it('compõe chave de storage IDÊNTICA às literais de hoje (F61)', () => {
@@ -134,14 +153,14 @@ describe('chaveDoEscopo serve aos DOIS consumidores', () => {
     // mudar, todo rascunho e toda preferência já gravados no navegador viram lixo
     // inalcançável no primeiro deploy. "Sumiu meu rascunho" é o tipo de defeito que
     // ninguém liga à refatoração que o causou.
-    expect(chaveDeStorage('compra:defaults')).toBe('wap:compra:defaults')
-    expect(chaveDeStorage('mov:rascunho')).toBe('wap:mov:rascunho')
-    expect(chaveDeStorage('relatorios:ultimo')).toBe('wap:relatorios:ultimo')
-    expect(chaveDeStorage('ativos:recentes')).toBe('wap:ativos:recentes')
-    expect(chaveDeStorage('ativos:ultima-lista')).toBe('wap:ativos:ultima-lista')
-    expect(chaveDeStorage('compra:rascunho')).toBe('wap:compra:rascunho')
+    expect(chaveDeStorage('wap', 'compra:defaults')).toBe('wap:compra:defaults')
+    expect(chaveDeStorage('wap', 'mov:rascunho')).toBe('wap:mov:rascunho')
+    expect(chaveDeStorage('wap', 'relatorios:ultimo')).toBe('wap:relatorios:ultimo')
+    expect(chaveDeStorage('wap', 'ativos:recentes')).toBe('wap:ativos:recentes')
+    expect(chaveDeStorage('wap', 'ativos:ultima-lista')).toBe('wap:ativos:ultima-lista')
+    expect(chaveDeStorage('wap', 'compra:rascunho')).toBe('wap:compra:rascunho')
     // F61 — a sétima, que esta lista esquecia: a da conferência, com a filial no sufixo.
-    expect(chaveDeStorage('itens:conferencia:3')).toBe('wap:itens:conferencia:3')
+    expect(chaveDeStorage('wap', 'itens:conferencia:3')).toBe('wap:itens:conferencia:3')
   })
 
   // F61 — AS SETE CONSTRUTORAS, e não só a composição. A F61 trocou as constantes de
@@ -149,13 +168,13 @@ describe('chaveDoEscopo serve aos DOIS consumidores', () => {
   // `chaveDeStorage` NO USO. O que protege o rascunho de quem já tem um gravado é esta
   // lista: cada construtora, chamada de verdade, devolve BYTE A BYTE a literal de antes.
   const SETE: readonly [string, () => Promise<string>, string][] = [
-    ['compra:defaults (local)', async () => (await import('@/components/ativos/rascunho-compra')).chaveCompraDefaults(), 'wap:compra:defaults'],
-    ['compra:rascunho', async () => (await import('@/components/ativos/rascunho-compra')).chaveRascunhoCompra(), 'wap:compra:rascunho'],
-    ['mov:rascunho', async () => (await import('@/components/movimentacoes/nova/rascunho')).chaveRascunhoMovimentacao(), 'wap:mov:rascunho'],
-    ['itens:conferencia:<filial>', async () => (await import('@/components/itens/conferencia/rascunho')).chaveRascunhoConferencia(3), 'wap:itens:conferencia:3'],
-    ['ativos:ultima-lista', async () => (await import('@/components/ativos/lista-visitada')).chaveListaAtivos(), 'wap:ativos:ultima-lista'],
-    ['ativos:recentes', async () => (await import('@/lib/ativos/ativos-recentes')).chaveAtivosRecentes(), 'wap:ativos:recentes'],
-    ['relatorios:ultimo', async () => (await import('@/components/relatorios/relatorio-visitado')).chaveRelatorioVisitado(), 'wap:relatorios:ultimo'],
+    ['compra:defaults (local)', async () => (await import('@/components/ativos/rascunho-compra')).chaveCompraDefaults('wap'), 'wap:compra:defaults'],
+    ['compra:rascunho', async () => (await import('@/components/ativos/rascunho-compra')).chaveRascunhoCompra('wap'), 'wap:compra:rascunho'],
+    ['mov:rascunho', async () => (await import('@/components/movimentacoes/nova/rascunho')).chaveRascunhoMovimentacao('wap'), 'wap:mov:rascunho'],
+    ['itens:conferencia:<filial>', async () => (await import('@/components/itens/conferencia/rascunho')).chaveRascunhoConferencia('wap', 3), 'wap:itens:conferencia:3'],
+    ['ativos:ultima-lista', async () => (await import('@/components/ativos/lista-visitada')).chaveListaAtivos('wap'), 'wap:ativos:ultima-lista'],
+    ['ativos:recentes', async () => (await import('@/lib/ativos/ativos-recentes')).chaveAtivosRecentes('wap'), 'wap:ativos:recentes'],
+    ['relatorios:ultimo', async () => (await import('@/components/relatorios/relatorio-visitado')).chaveRelatorioVisitado('wap'), 'wap:relatorios:ultimo'],
   ]
 
   it.each(SETE)('a construtora de %s devolve a chave de antes, byte a byte (F61)', async (_nome, obter, esperada) => {
@@ -172,8 +191,8 @@ describe('chaveDoEscopo serve aos DOIS consumidores', () => {
     vi.resetModules()
     vi.doMock('@/lib/escopo/chave', () => ({
       chaveDoEscopo: () => 'xyz',
-      nomeDoCanal: (base: string) => `xyz:${base}`,
-      chaveDeStorage: (base: string) => `xyz:${base}`,
+      nomeDoCanal: (_escopo: string, base: string) => `xyz:${base}`,
+      chaveDeStorage: (_escopo: string, base: string) => `xyz:${base}`,
     }))
     try {
       const resultados = await Promise.all(SETE.map(async ([nome, obter, esperada]) => ({ nome, obtida: await obter(), esperada })))

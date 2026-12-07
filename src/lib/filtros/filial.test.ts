@@ -262,7 +262,8 @@ describe('selecaoDeUnidadesSemPadrao — /relatorios/gerados (decisão §4.7)', 
 })
 
 describe('F57 — os três casos-limite da ficha, no nível do módulo', () => {
-  const universal = recorteDe(null)
+  // F70: o recorte da sessão é o da EMPRESA (fictícia), com as unidades dela
+  const universal = recorteDe({ empresaId: '00000000-0000-4000-a000-0000000000a1', unidades: [{ id: 1, slug: 'alfa' }, { id: 2, slug: 'bravo' }, { id: 99, slug: 'extinta' }] })
 
   it('caso 1 — o consolidado (filial_id is null) sobrevive em /relatorios/gerados', () => {
     expect(lerUnidades(efetivar(universal, selecaoDeUnidadesSemPadrao(undefined)))).toEqual({
