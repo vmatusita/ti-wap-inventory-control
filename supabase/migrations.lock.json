@@ -232,6 +232,7 @@
     "0227_ultimo_admin_sem_a_plataforma.sql": "57862cec52523d11498bea09b7a7b5a7a3eaccc3bbaaf1fee96a3147e4c2d049",
     "0228_cargo_dev_da_plataforma.sql": "0368ea43791602de30b18ec7822892d5fa13f4b87c93b16c92940946d3ca3f39",
     "0229_observabilidade_sem_legada.sql": "981f518dea68d855471c54486c7c5c55195e49c92d0717e4bbf9f8e8e94c9435",
-    "0230_contracao_plataforma_fora_de_membros.sql": "65079386c4216ce0a432a0203c2d41d7def54501a3a00e67a70ad0b6bfb0e9d7"
+    "0230_contracao_plataforma_fora_de_membros.sql": "65079386c4216ce0a432a0203c2d41d7def54501a3a00e67a70ad0b6bfb0e9d7",
+    "0231_contexto_da_sessao.sql": "b9ed7e3be961fb4e3ee4449a72e088f472ca034f66f56099d779039cdc2c8b64"
   }
 }
