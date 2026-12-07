@@ -1690,15 +1690,18 @@ export type Database = {
         }
         Relationships: []
       }
+      // F70 hand-fix (07/12/2026): à mão antes do apply (0233 — filial_id no fim); a geração do MCP a substitui.
       v_estoque_atual: {
         Row: {
           categoria: Database["public"]["Enums"]["categoria_ativo"] | null
           filial: string | null
+          filial_id: number | null
           status: Database["public"]["Enums"]["status_ativo"] | null
           total: number | null
         }
         Relationships: []
       }
+      // F70 hand-fix (07/12/2026): à mão antes do apply (0234 — filial_id no fim); a geração do MCP a substitui.
       v_fila_pendencias: {
         Row: {
           ativo_id: string | null
@@ -1706,6 +1709,7 @@ export type Database = {
           colaborador_atual: string | null
           desde: string | null
           filial: string | null
+          filial_id: number | null
           filial_nome: string | null
           id: string | null
           item: string | null
@@ -1728,12 +1732,14 @@ export type Database = {
         }
         Relationships: []
       }
+      // F70 hand-fix (07/12/2026): à mão antes do apply (0234 — filial_id no fim); a geração do MCP a substitui.
       v_pendencias: {
         Row: {
           categoria: Database["public"]["Enums"]["categoria_ativo"] | null
           colaborador_atual: string | null
           desde: string | null
           filial: string | null
+          filial_id: number | null
           filial_nome: string | null
           id: string | null
           marca: string | null
@@ -1895,6 +1901,17 @@ export type Database = {
           sou_dev_aqui: boolean
           sou_plataforma: boolean
           tem_outra_empresa: boolean
+        }[]
+      }
+      // F70 hand-fix (07/12/2026): à mão antes do apply (0231); a geração do MCP a substitui.
+      contexto_da_sessao: {
+        Args: { p_empresa?: string }
+        Returns: {
+          escolhida: boolean
+          id: string
+          nome: string
+          papel: Database["public"]["Enums"]["papel_usuario"]
+          slug: string
         }[]
       }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.

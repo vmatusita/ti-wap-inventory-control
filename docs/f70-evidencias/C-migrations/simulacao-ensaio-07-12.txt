@@ -1,0 +1,26 @@
+F70 — A SIMULAÇÃO DAS QUATRO MIGRATIONS NO ENSAIO, SEM GRAVAR NADA. 07/12/2026, depois do "antes" definitivo.
+Pelo MCP da Supabase (execute_sql), no ensaio (sgmvldiizsrjbxzzpmhh), numa chamada só: o texto da 0231, da 0232, da 0233 e
+da 0234, seguido de um bloco `do` que confere o rótulo do ambiente ('desenvolvimento'), monta o vetor conta a conta como
+`authenticated` com as claims de cada conta, e termina SEMPRE em `raise exception 'F70_SIMULACAO …'`. A transação inteira
+voltou: nenhuma função, índice ou view ficou no ensaio (o ledger continua em 227). Só contagem, cargo, nome e texto de
+esquema; nenhuma linha, id, e-mail ou nome de pessoa.
+
+O vetor por conta: pne (papel_na_empresa da WAP) | n (linhas de contexto_da_sessao(null)) | esc (a escolhida é a WAP : o
+cargo dela) | forj (com um uuid aleatório, que não é empresa: a escolhida é a WAP) | pedewap (com o id da WAP: a escolhida é
+a WAP) | nesc (quantas linhas com escolhida = true).
+
+  contas vivas                       5
+  pne=-|n=0|esc=-|forj=-|pedewap=-|nesc=0                              2   (as 2 contas sem empresa: zero linhas)
+  pne=admin|n=1|esc=true:admin|forj=true|pedewap=true|nesc=1           1
+  pne=consulta|n=1|esc=true:consulta|forj=true|pedewap=true|nesc=1     1
+  pne=operador|n=1|esc=true:operador|forj=true|pedewap=true|nesc=1     1
+  → DIVERGÊNCIA 0 contra o "antes" (antes-07-12.txt §4): a escolhida é a WAP, o cargo é o pne, as alcançáveis são `em` (1),
+    as 2 contas sem empresa dão zero linhas; o forjado cai na WAP; uma linha escolhida por conta com empresa.
+
+  a função                           provolatile s (stable) · prosecdef true · proconfig {search_path=""} ·
+                                     proacl {postgres=X/postgres,authenticated=X/postgres}
+  os cinco índices novos             5 no catálogo
+  as três views                      v_estoque_atual, v_pendencias, v_fila_pendencias: reloptions {security_invoker=true},
+                                     última coluna filial_id:smallint
+  filial_id nulo na fila             0
+  linhas (antes → simulado)          v_estoque_atual 66 → 66 · v_pendencias 109 → 109 · v_fila_pendencias 132 → 132

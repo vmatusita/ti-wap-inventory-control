@@ -328,8 +328,15 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // definer` da identidade por empresa (conta_por_email, contas_da_empresa, senhas_acesso_da_empresa, vincular_conta,
     // definir_situacao_na_empresa, conferir_troca_de_email, perfis_de_colegas) e o casamento `email_casa_dominio`; a 0222/0223
     // recriam handle_new_user (nome mantido). `database.ts` atualizado pelo dono da fase; a geração do MCP depois do apply o substitui.
+    //
+    // F70 (07/12/2026): relações 40 -> 40, funções 121 -> 122, colunas +3. A 0231 cria UMA função que o gerador lista
+    // (contexto_da_sessao: security definer, stable, sem coluna empresa_id na saída); a 0233 e a 0234 recriam v_estoque_atual,
+    // v_pendencias e v_fila_pendencias com `filial_id` no fim (+1 coluna em cada; nenhuma relação nova). O `database.ts` foi
+    // atualizado pelo coordenador da fase; a geração do MCP depois do apply o substitui.
     expect(real.relacoes.size).toBe(40)
-    expect(real.funcoes.size).toBe(121)
+    expect(real.funcoes.size).toBe(122)
+    expect(real.funcoes.has('contexto_da_sessao')).toBe(true)
+    for (const v of ['v_estoque_atual', 'v_pendencias', 'v_fila_pendencias']) expect(real.colunas.has(v + '.filial_id'), v).toBe(true)
     expect(real.colunas.size).toBeGreaterThanOrEqual(314)
   })
 

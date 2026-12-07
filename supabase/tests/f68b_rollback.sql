@@ -133,6 +133,7 @@ select set_config('f68brb.antes', pg_temp.f68b_impressao(), true),
        set_config('f68brb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
 \ir ../rollback/F69-desfaz.sql
@@ -204,6 +205,11 @@ delete from public.senha_tentativas where ip = '203.0.113.7';
 \ir ../migrations/0228_cargo_dev_da_plataforma.sql
 \ir ../migrations/0229_observabilidade_sem_legada.sql
 \ir ../migrations/0230_contracao_plataforma_fora_de_membros.sql
+-- F70 (07/12/2026): e a F70 por cima (sai ANTES, nos \ir do F70-desfaz acima); reaplicá-la (0231–0234) devolve o catálogo de antes.
+\ir ../migrations/0231_contexto_da_sessao.sql
+\ir ../migrations/0232_indices_de_lista_por_empresa.sql
+\ir ../migrations/0233_estoque_atual_com_filial.sql
+\ir ../migrations/0234_fila_pendencias_com_filial.sql
 select set_config('f68brb.reaplicado', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_reaplicado', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_reaplicado', pg_temp.f68b_pecas()::text, true),
