@@ -15091,3 +15091,85 @@ revogar o DML do `service_role` em `plataforma_admins` (o seed já não escreve 
 tabela); o código morto do `'dev'` em
 `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`, e a frase "do sistema" da trava (recriaria 3 RPCs); desligar o
 cadastro público (Johnny, antes da F73); o #84, as senhas dos gestores e a issue #103 (Johnny).
+
+## 2026-12-07 · F70 (bloqueio) · o plano com o censo, sem execução — a F69B não fechou
+
+**Contexto.** A ordem `docs/prompts/F70-empresa-da-sessao-ultracode.md` foi colada na manhã de 07/12, com a F69B entregue no
+código (PR #110, 04/12) e a expansão nos dois bancos, mas sem a contração. A ordem traz uma regra de bloqueio: *"A F69B não fechou
+(a `0230` não está nos dois bancos, o PR de documentação da F69B não foi mergeado, a tag `v1.79.0` não existe, ou há trabalho da
+F69B sem commit na árvore). Não comece a Frente C. Entregue só o `PLAN-F70.md` com o censo"*. Às 10:40–10:45, três das quatro
+condições valiam:
+- a `0230` fora dos dois ledgers (o último é a `0229`; produção com 213 linhas, ensaio com 226);
+- `origin/f69b-pos-deploy` sem PR mergeado;
+- a tag `v1.79.0` ausente.
+
+A árvore estava limpa.
+
+**As decisões desta run.**
+- **(a) Parar na Frente A.** 07/12 · a regra de bloqueio. *Escolha:* esta run entrega o `PLAN-F70.md` (os 19 fatos remedidos;
+  as tabelas-verdade da empresa no app, das rotas, das listas e dos índices, e das travas; as vinte decisões; a ordem das
+  migrations e do rollback) e o censo provisório dos dois bancos e do disco (`docs/f70-evidencias/`). Ela não toca `supabase/`,
+  `src/` nem `scripts/`, não abre PR e não escreve em banco. *Motivo:* a F70 parte do estado contraído da F69B (a plataforma sem
+  membership), e a ordem proíbe fechar a F69B por fora da sessão dela.
+- **(b) Sem a versão `1.80.0` e sem a ficha reescrita.** 07/12 · o `/goal` lista as duas como condição comum aos desfechos, e a
+  regra de bloqueio diz "só o `PLAN-F70.md`". *Escolha:* nenhum bump, nenhuma entrada no `CHANGELOG.md` ou no registry, e o
+  `PLANO-MULTIEMPRESA.md` intocado. O texto proposto do registry e das três fichas (F70, F70B, F70C) está no PLAN §10. *Motivo:*
+  - a regra 8 amarra toda versão a uma entrada no CHANGELOG, ao registry e a uma tag, e uma run bloqueada não entrega nada ao
+    operador;
+  - a `1.80.0` publicada sem a fase mentiria no `/versoes`;
+  - na hierarquia da ordem, a regra de bloqueio (específica) ganha do prefixo do `/goal` (genérico).
+- **(c) O "antes" provisório, refeito na execução.** 07/12 · a `0230` muda `membros` e `operador_filiais` em produção, e a visão
+  conta a conta das 2 contas da plataforma muda com ela. *Escolha:* os cinco instrumentos (`docs/f70-evidencias/instrumentos.sql`)
+  rodaram uma vez em cada banco, só leitura, em transação `read only` que termina em `raise exception`. Isso valida o instrumento
+  e dá a linha de comparação. O "antes" definitivo vai em `antes/`, depois do fecho da F69B. *Motivo:* o mesmo da decisão (c) do
+  bloqueio da F69B.
+- **(d) Os pontos em que a medição mudou a ordem.** 07/12 · a hierarquia da ordem: uma medição contra o disco ganha da frase
+  escrita, desde que esteja no relatório. *Escolha:*
+  1. a coluna nova da `v_estoque_atual` é `filial_id`, não `empresa_id`: a 7c de `empresa_no_acervo.sql` reprova toda view de
+     `public` que leia `empresa_id` junto de uma das oito tabelas do acervo, e afrouxar catálogo é proibido. `listarFiliaisAdmin`
+     recorta pelos ids das filiais da escolhida, que são únicos;
+  2. o recorte tem 14 chamadores, não 18;
+  3. o literal da WAP está em `legada-permanente.ts`, não em `porta-rotas.ts`;
+  4. o segundo `ESCOPO_UNICO` (`src/lib/escopo/chave.ts`, a chave dos rascunhos no navegador) e as leituras sem empresa da Zona
+     destrutiva e do backup do reset "tudo" entram no desenho, porque misturariam empresas;
+  5. a contagem `empresaDaSessao(` da catraca nova não é fixada no plano: cada action lê a empresa uma vez, numa constante, porque
+     a doc oficial não garante o `cache()` do React dentro de Server Action.
+
+  *Motivo:* em cada caso, a medição.
+- **(e) A ata das vinte decisões vai na run de execução.** 07/12 · as decisões estão escritas no PLAN §6, que é o gabarito.
+  *Escolha:* esta ata registra só o bloqueio e os pontos que a medição mudou. *Motivo:* uma ata de fase escrita antes de a fase
+  acontecer registraria intenção como se fosse fato.
+- **(f) A revisão adversarial do plano.** 07/12, 11:14–11:37 · três lentes (a empresa no app; o recorte e as rotas; o banco e
+  as travas) e um cético, pelo SHA `8359b401`, só de disco. Foram 45 achados (crítico 1, alto 16, médio 16, baixo 12). O cético
+  viu os 17 críticos e altos e não refutou nenhum. Manteve o crítico e 8 altos, e rebaixou 8 para médio. *Escolha:* os 45
+  aplicados no PLAN; a disposição de cada um está em `docs/f70-evidencias/revisao/plano.md`, e o resumo no PLAN §12.
+
+  O mais grave, e o único crítico: a fonte do relatório lia sem empresa quando o relatório é o Consolidado. Um snapshot de A
+  levaria dado de B e ficaria aberto a membros só de A.
+
+  As mudanças de desenho:
+  1. **o recorte da empresa** (PLAN decisão 6): a tela continua em "todas", e a consulta ganha a igualdade de empresa. O recorte
+     por lista de slugs mudaria a tela da WAP e somaria slugs iguais de empresas diferentes;
+  2. **os leitores diretos** (PLAN §2.6): catálogos, busca, sugestões, painel, gerado aberto e a fonte do relatório. Uma trava
+     nova, a 8, varre e conta, e a lista do PLAN deixa de ser a autoridade;
+  3. **a `0234`**: `v_pendencias` e `v_fila_pendencias` ganham `filial_id`. Os conflitos filtram pela coluna `empresa`, que as
+     duas views já têm desde a `0191`;
+  4. **a empresa chega à action pela guarda**, que a devolve junto do cargo. Isso muda o item 5 da decisão (d): a guarda lê o
+     contexto uma vez, e a action não lê a sessão de novo. A empresa do render viaja com o formulário de destino S, e o envio
+     de uma aba velha é recusado;
+  5. **a troca tem dois modos** (`trocar` e `abrir-registro`) e só grava o cookie depois de o banco confirmar a empresa;
+  6. **a chave do navegador** usa o slug da escolhida, e a WAP continua com `'wap'`;
+  7. **as correções do banco:**
+     - o `create or replace view` repete `with (security_invoker = true)`;
+     - os grants do rollback são condicionais ao default ACL, como no `F69-desfaz`;
+     - o método da medição dos planos (volume declarado, `analyze`, o nome do índice);
+     - `RPCS_POR_EMPRESA` vai de 22 para 21 (o censo dizia 21 hoje: são 22).
+
+  *Motivo:* em cada caso, o código no SHA desmente uma frase do PLAN ou mostra um requisito da ordem sem cobertura.
+
+  Três pontos divergem do texto da ordem e ficam registrados aqui:
+  - **quatro migrations:** a ordem diz "`0231`+";
+  - **`redirect` em vez de "devolve a rota"** (Frente D): cabe na margem que a decisão 7 da ordem deixa ao refresh, e evita um
+    quadro da página velha com a empresa nova;
+  - **nenhuma entrada de view em `RECRIACOES_AUTORIZADAS`** (Frente C): o mecanismo só cobre função, e as migrations entram
+    na lista de cobertura `DA_F38`.

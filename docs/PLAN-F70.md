@@ -8,6 +8,16 @@
 > O "antes" desta página (§8) é **provisório**: a contração `0230` da F69B muda `membros` e `operador_filiais` em produção.
 > A run seguinte refaz o §1 (fatos 1–3 e 18) e o §8 inteiro antes do primeiro commit de `supabase/`, com os instrumentos
 > de `docs/f70-evidencias/instrumentos.sql`.
+>
+> **Revisado.** Uma revisão adversarial (três lentes contra o código no `8359b401`, com cético nos achados críticos e
+> altos) devolveu 45 achados: 1 crítico, 16 altos, 16 médios e 12 baixos. O cético não refutou nenhum: rebaixou 8 dos 16 altos
+> para médio e manteve o crítico. Todos estão aplicados nesta versão, e o destino de cada um está em
+> [`f70-evidencias/revisao/plano.md`](f70-evidencias/revisao/plano.md) (§12). As mudanças de desenho:
+> - **o recorte da empresa:** a tela continua em "todas", e a consulta ganha a igualdade de empresa (decisão 6);
+> - **os leitores diretos** que não passam pelo recorte, com uma trava nova que os conta (§2.6);
+> - **a `0234`:** a fila de pendências ganha `filial_id` (decisão 11);
+> - **a empresa do render viaja com o formulário** (decisão 5);
+> - **a troca tem dois modos** e só grava o cookie depois de o banco confirmar (decisão 7).
 
 Ordem: [`docs/prompts/F70-empresa-da-sessao-ultracode.md`](prompts/F70-empresa-da-sessao-ultracode.md) · relatório:
 [`RELATORIO-F70.md`](RELATORIO-F70.md) · censo: [`f70-evidencias/censo-07-12.md`](f70-evidencias/censo-07-12.md) ·
@@ -53,7 +63,7 @@ Fonte: disco na branch `f70-empresa-da-sessao` (`b58b4136`), produção (`pbtjca
 | 10 | `Permissoes = { papel, escopoEscrita }`; paleta 681 linhas | Igual; paleta com 681 linhas; `permissoes.test.ts` com 1 exceção nominal | nenhuma |
 | 11 | 3 páginas com o tempo real; `pertenceAoEscopo` sempre `true` | Igual. Assinaturas só de INSERT (`movimentacoes`, `lancamentos_item`, `anotacoes`), filtro `empresa_id=eq.<uuid>`. A fechadura é no-op porque `pertencimento.ts:48` tem `ESCOPO_UNICO = { empresa: 'wap' }` | anotação: há um **segundo** `ESCOPO_UNICO = 'wap'` em `src/lib/escopo/chave.ts:34` (`chaveDoEscopo()`), com 8 consumidores no navegador (rascunhos e "visitados" no `localStorage`). Com duas empresas, o rascunho de uma aparece na outra (§2.4) |
 | 12 | `v_estoque_atual` por slug, sem empresa | Igual (`0006`, `security_invoker`); colunas `filial, categoria, status, total`; leitor único `queries/admin.ts:219` | **diverge na forma**: a coluna `empresa_id` faria a 7c de `empresa_no_acervo.sql` reprovar ("nenhuma view de public lê `empresa_id` junto de uma das oito"), e afrouxar catálogo é proibido. A coluna nova é `filial_id` (decisão 11) |
-| 13 | 3 rotas abrem registro; `getDiagnostico` conta 6+ tabelas | 30 `page.tsx` na área logada, 4 dinâmicas (`ajuda/[slug]`, `ativos/[id]`, `relatorios/gerados/[id]`, `relatorios/[filial]`); 8 rotas leem `?filial=`; 3 leituras por id sem `ehUuid`. `getDiagnostico` conta 8 tabelas | anotação: são 8 tabelas, e as leituras da Zona destrutiva (`buscarAtivosDestrutivo`, `carregarFichaDestrutiva`, `alvoDaMovimentacao`, `listarItensDestrutivo`, `montarBackupDoReset` com "tudo") também leem sem empresa |
+| 13 | 3 rotas abrem registro; `getDiagnostico` conta 6+ tabelas | 30 `page.tsx` na área logada, 4 dinâmicas (`ajuda/[slug]`, `ativos/[id]`, `relatorios/gerados/[id]`, `relatorios/[filial]`); 7 rotas leem `?filial=` (5 por id, 2 por slug) e 1 tem a filial no caminho; 3 leituras por id sem `ehUuid`. `getDiagnostico` conta 8 tabelas | anotação: são 8 tabelas, e as leituras da Zona destrutiva (`buscarAtivosDestrutivo`, `carregarFichaDestrutiva`, `alvoDaMovimentacao`, `listarItensDestrutivo`, `montarBackupDoReset` com "tudo") também leem sem empresa |
 | 14 | `.from` concentrado em 6 arquivos (13/12/12/12/10/8); índices; volumes 4.059 / 1.633 / 531 / 130 / 12 | Os 6 arquivos com os mesmos números (131 ocorrências textuais em `src` fora de teste). Índices iguais. Volumes: 4.063 / 1.634 / 531 / 130 / 12 | volumes andaram (+4 movimentações, +1 ativo) |
 | 15 | Trava da F63 com emendas contadas | `EXCECOES_TS_F65`: 13 entradas, 16 usos; `LEITORES_F67C`: 10 entradas, 12 usos; `EMPRESA_ID_NO_APP`: 14 arquivos | nenhuma |
 | 16 | `proxy.ts` chama `updateSession`; nenhum cookie de empresa | Igual. `proxy.ts` lê só os cookies da sessão do Supabase | nenhuma |
@@ -65,7 +75,7 @@ Fonte: disco na branch `f70-empresa-da-sessao` (`b58b4136`), produção (`pbtjca
 
 ## 2. A tabela-verdade da EMPRESA NO APP
 
-### 2.1 As três pessoas e o que o banco responde
+### 2.1 As quatro pessoas e o que o banco responde
 
 Para comparar "hoje" e "depois" num mundo com duas empresas fictícias, A e B: A é a legada (a WAP de hoje), B é outra.
 "Hoje" é o código de hoje (o literal da WAP) diante desse mundo. Produção de hoje só tem A, e todas as contas são P1 de A ou
@@ -76,9 +86,12 @@ P2. Por isso, para a WAP, nada muda (§2.5).
 | **P1** | membro de uma empresa só (A, ou só B) | {a dela} | o cargo dela, ou null se for de B | o cargo dela, ou null se for de A |
 | **P2** | plataforma (`plataforma_admins`, sem membership desde a `0230`) | {A, B} (o ramo `e_plataforma()`) | `dev` | `dev` |
 | **P3** | conta compartilhada: admin em A, consulta em B | {A, B} | `admin` | `consulta` |
+| **P4** | conta compartilhada: admin em A, operador em B (com filiais de B) | {A, B} | `admin` | `operador` |
 
-A leitura (RLS) já é por conjunto desde a F66: P2 e P3 enxergam linhas de A e de B. O que mistura empresas hoje é o
-**app**: o cargo sai sempre de A, e os leitores de filiais e o recorte não pedem empresa.
+A leitura (RLS) já é por conjunto desde a F66: P2, P3 e P4 enxergam linhas de A e de B. O que mistura empresas hoje é o
+**app**: o cargo sai sempre de A, e os leitores de filiais, o recorte e os leitores diretos (§2.6) não pedem empresa. P4 é o
+caso da escrita em lote (decisão 5): o cargo vale na empresa das filiais do lote (`admin` nas de A, `operador` nas de B), e
+um lote que mistura filiais de A e de B é recusado pela mensagem, e não só pelo banco.
 
 ### 2.2 As classes de uso (as 66 chamadas)
 
@@ -86,7 +99,7 @@ A leitura (RLS) já é por conjunto desde a F66: P2 e P3 enxergam linhas de A e 
 |---|---|---|---|---|---|
 | **A · cargo** | o cargo do request (`lerPapel`, `getOperador`) | 2 | P1 de A: o cargo; P1 de B: null (fica fora do app) · P2: `dev` em A · P3: `admin` em A, e as telas leem A+B | P1: o cargo na sua empresa (de A ou de B) · P2: `dev` na escolhida · P3: `admin` com A escolhida, `consulta` com B | roteiro do contexto (cargo = `papel_na_empresa` da escolhida); `acesso-cargo.test.ts` com a empresa da sessão; o conta a conta em produção (divergência 0) |
 | **B · leitura de gestão sem filial** | listas de `/admin` e `/dev` por empresa, o alvo de conta, os admins ativos | 19 | sempre A. P1 de B: não chega (sem cargo) · P2: A · P3: A | a escolhida. P3 com B: `/admin` recusa (cargo `consulta` na escolhida) | `leitores-por-empresa.test.ts` (as duas) com a sessão simulada; `fronteira-admin.test.ts` |
-| **C · RPC de gestão ou destrutiva sem filial** | `p_empresa` das RPCs de conta, senha, mesa, item, reset, faxina; a empresa da trilha | 22 | `p_empresa` = A; o banco recusa quem não é admin/dev em A | `p_empresa` = a escolhida; o banco decide (`e_admin_na`, `e_dev_na`). P3 com B: 42501 | catraca (`RPCS_POR_EMPRESA`, 21 RPCs com `p_empresa:`); os roteiros por empresa da F67 |
+| **C · RPC de gestão ou destrutiva sem filial** | `p_empresa` das RPCs de conta, senha, mesa, item, reset, faxina; a empresa da trilha | 22 | `p_empresa` = A; o banco recusa quem não é admin/dev em A | `p_empresa` = a escolhida; o banco decide (`e_admin_na`, `e_dev_na`). P3 com B: 42501 | catraca (`RPCS_POR_EMPRESA`: 22 entradas hoje, 21 depois, sem `papel_na_empresa`, §5); os roteiros por empresa da F67 |
 | **D · escrita sem filial** | `insert` com `empresa_id` (filial, motivo, item, kit, tipo, colaborador sem filial), o filtro do `update` de motivo | 9 | nasce em A, mesmo quando quem escreve queria B | nasce na escolhida; o `with check` decide (`pode_escrever_na`, `e_admin_na`) | `leitores-por-empresa.test.ts` (homônimo entre empresas); `isolamento_tenant.sql` |
 | **E · a operação TEM filial** | o alvo tem filial (ativo, movimentação, a própria filial, o apelido; os ternários com filial) | 6 (#28, 36, 37, 41, 56, 64; e o ramo com filial dos ternários #31, 32, 35, 39) | A, e a RPC recusa (42501) se a filial for de B | a empresa DA FILIAL (`empresaDaFilial`), como a F67 decidiu; a trilha com a empresa ALVO | catraca da sessão classifica cada um como "da filial"; a RPC confere a mesma empresa |
 | **F · consulta sem filial** | sugestão de colaborador, saldo por nome, relatório gerado e a versão do período, o slug de `/relatorios/[filial]` | 5 | A | a escolhida | `leitores-por-empresa.test.ts`; o teste de rota de `/relatorios/[filial]` (§3) |
@@ -135,14 +148,14 @@ constante no topo (decisão 5), e não por chamada.
 | 31 | `lib/actions/colaboradores.ts:120` | `criarColaboradorInline` | ternário sem/com filial | D/E | S/F |
 | 32 | `lib/actions/colaboradores.ts:210` | `criarColaborador` | ternário sem/com filial | D/E | S/F |
 | 33 | `lib/actions/colaboradores.ts:422` | `buscarSaldoPorNomeDeColaborador` | `resolverColaboradoresPorNome(…, empresa)` | F | S |
-| 34 | `lib/actions/conflitos.ts:208` | `apagarConflito` | a empresa da mesa (`p_empresa`) | C | S |
+| 34 | `lib/actions/conflitos.ts:208` | `apagarConflito` | a empresa da mesa (`p_empresa`) | C | S (a mesa lista só os grupos da escolhida, pela coluna `empresa` da view, §2.4; a RPC recusa id de outra empresa, `exigir_ativos_da_empresa`, `0191`) |
 | 35 | `lib/actions/dev-destrutivo.ts:186` | `calcularPreviaReset` | ternário (bloco "tudo" sem filial) | C/E | S/F |
 | 36 | `lib/actions/dev-destrutivo.ts:234` | `apagarAtivo` | `p_empresa` e a raiz das cópias | E | F (a filial do ativo, da ficha já carregada) |
-| 37 | `lib/actions/dev-destrutivo.ts:298` | `apagarMovimentacao` | `p_empresa` | E | F (a filial da movimentação, de `alvoDaMovimentacao`) |
+| 37 | `lib/actions/dev-destrutivo.ts:298` | `apagarMovimentacao` | `p_empresa` | E | F (a filial da movimentação: `alvoDaMovimentacao` devolve hoje só `{ ativoId, rotulo }` e passa a trazer `filial_id`, na mesma leitura) |
 | 38 | `lib/actions/dev-destrutivo.ts:345` | `apagarItem` | `p_empresa` (item do catálogo, sem filial) | C | S |
 | 39 | `lib/actions/dev-destrutivo.ts:390` | `resetarBloco` | ternário | C/E | S/F |
 | 40 | `lib/actions/dev-destrutivo.ts:515` | `limparTermosSemLinha` | a empresa do carimbo da trilha | C | S |
-| 41 | `lib/actions/dev-destrutivo.ts:552` | `forcarEstado` | `p_empresa` | E | F (a filial do ativo) |
+| 41 | `lib/actions/dev-destrutivo.ts:552` | `forcarEstado` | `p_empresa` | E | F (a filial do ativo: uma leitura nova de `ativos.filial_id` por id, contada na trava da §2.6) |
 | 42 | `lib/actions/dev.ts:71` | `alterarEmailUsuario` | `emailDoUsuario(empresa, id)` | B | S |
 | 43 | `lib/actions/dev.ts:77` | `alterarEmailUsuario` | `p_empresa` | C | S |
 | 44 | `lib/actions/dev.ts:103` | `alterarEmailUsuario` | a empresa da trilha | C | S |
@@ -157,7 +170,7 @@ constante no topo (decisão 5), e não por chamada.
 | 53 | `lib/actions/itens.ts:584` | `criarItem` | `insert` com `empresa_id` | D | S |
 | 54 | `lib/actions/itens.ts:668` | `criarItemInline` | a empresa do item novo | D | S |
 | 55 | `lib/actions/kits.ts:78` | `criarKit` | `insert` com `empresa_id` | D | S |
-| 56 | `lib/actions/movimentacoes.ts:344` | `registrarMovimentacoes` | ternário (o lote com filial usa a dela) | E | F/S |
+| 56 | `lib/actions/movimentacoes.ts:344` | `registrarMovimentacoes` | ternário (o lote com filial usa a dela) | E | S/F |
 | 57 | `lib/actions/movimentacoes.ts:992` | `buscarColaboradoresDoCampo` | `sugestoesDoCampoColaborador(prefixo, empresa)` | F | S |
 | 58 | `lib/actions/relatorios.ts:95` | `gerarRelatorio` | a empresa do slug e do Consolidado | F | S |
 | 59 | `lib/actions/relatorios.ts:267` | `consultarVersaoDoPeriodo` | idem | F | S |
@@ -173,33 +186,146 @@ Contagem por destino: **S** 54 · **F** 5 (#28, 36, 37, 41, 64) · ternários **
 = 66. A catraca da sessão (§5) conta `empresaDaSessao(` por arquivo, e trava em zero `empresaDaOperacao(` e zero
 `EMPRESA_LEGADA_ID` no app fora da lista permanente (o espelho testado `empresa-legada.ts` e `legada-permanente.ts`).
 
-### 2.4 Os leitores de filiais, os "todas", o recorte e o resto do que mistura
+### 2.4 Os leitores de filiais, os "todas" e o recorte
 
-| Ponto | Hoje (P1 · P2 · P3) | Depois | Prova |
+**O recorte da empresa (decisão 6).** O recorte deixa de ser universal, mas não vira uma lista de filiais. Ele separa a
+**vista da tela** do **filtro da consulta**:
+- **Sem filtro pedido,** `efetivar` devolve `modo: 'todas'`, como hoje. Os chips, os textos ("da fila") e o `consolidado` de
+  `/itens` não mudam.
+- **Na consulta,** `recortarPorUnidade` traduz `todas` para a igualdade de empresa, por família:
+  - tabela com `empresa_id` → `daEmpresa(query, escolhida)`;
+  - view sem `empresa_id` (a 7c proíbe) → `.in('filial_id', ids de TODAS as unidades da escolhida, ativas e desativadas)`;
+  - `v_conflitos_filiais` e `_grupos` → `.eq('empresa', escolhida)`.
+- **Com filtro pedido,** o modo é `lista`, como hoje, dentro das unidades da escolhida e sempre pelo **id**.
+- **A família "slug"** deixa de filtrar. O slug fica só na URL e é resolvido para id dentro da escolhida, porque o slug de
+  filial é único só dentro da empresa (`0170`).
+
+Isso responde a quatro achados da revisão:
+- a WAP não vê mudança na tela;
+- dois slugs iguais em A e B não se somam;
+- o layout faz uma condição a mais por leitura, e não uma lista de N slugs mais uma varredura;
+- as unidades têm uma fonte única.
+
+| Ponto | Hoje (P1 · P2/P3/P4) | Depois | Prova |
 |---|---|---|---|
-| `listarFiliais()` (`queries/filiais.ts:30`, 33 chamadas em 29 arquivos) | todas as filiais ativas que a RLS mostra. P1: as da sua · P2: **A+B, misturadas** · P3: **A+B** | as filiais ativas da escolhida (a empresa sai do contexto, dentro da função, que segue sem argumento e com `cache`) | trava "sem mistura" (§5); teste com fixture de duas empresas |
-| `filiaisDoConsolidado()` (`recorte-filiais.ts:42`, 5 usos: `(app)/page.tsx:166`, `dashboard.ts:35`, `itens.ts:282` e `:452`, `recorte-filiais.ts:79`) | todas as filiais da RLS, ativas ou não. P2/P3: **o Consolidado soma A+B** | as filiais da escolhida | idem; o teste do Consolidado com A e B |
-| `recorteDe(sessao)` (`recorte-leitura.ts`; 13 chamadas na área logada) | `RECORTE_UNIVERSAL` para toda sessão: cada lista mostra tudo o que a RLS deixa | `{ tipo: 'restrito', unidades: as filiais da escolhida, alcancaSemUnidade: true }`. "Sem unidade" passa a significar "linha sem filial DA ESCOLHIDA": o relatório gerado do Consolidado (`relatorios_gerados.filial_id` nulo) entra pela igualdade de `empresa_id` (a exceção F65 de `gerados.ts`, recontada) | `recorte.test.ts` (PRESENÇA e a forma nova); o teste das 13 chamadas |
-| `recorteDe(null)` (`app/r/[empresa]/relatorios/[filial]/page.tsx:125`) | universal (a porta, que já recorta pela empresa da senha) | **fica** (a porta é fora). Uma trava conta: `recorteDe(null)` só ali (1) | trava "sem mistura" |
-| `recusarFilialInexistente` (`unidades/pertinencia.ts:63` por id, `:76` por slug) | aceita filial de qualquer empresa alcançável | da escolhida: segue; de outra alcançável: o aviso (§3); não alcançável: 404 | teste de rota |
+| `unidadesDaEscolhida()` (nova, `src/lib/empresa/contexto.ts`) | não existe. `getOperador` lê só os **ids** das filiais **ativas** (`acesso.ts:261`), e só para o `escopoEscrita` | uma leitura de `filiais` por `empresa_id` da escolhida, ativas e desativadas, `{ id, slug, ativo }`. Usa `cache()` no render e é chamada direto dentro de Server Action (uma leitura). É a fonte única das unidades do recorte e das ativas de `getOperador`, que deixa de ter leitura própria de filiais | `recorte.test.ts`; contagem de leituras por request (decisão 4) |
+| `listarFiliais(client?)` (`queries/filiais.ts:30`, 33 chamadas em 29 arquivos; 5 passam o client: `admin/importar:50`, `pendencias:115`, `relatorios/[filial]:134`, `relatorios/gerados:96`, `fonte-operador.ts:743`) | as ativas que a RLS mostra. P1: as da sua · os outros: **A+B, misturadas** | as ativas da escolhida. **Mantém a assinatura `(client?)`.** O client só escolhe a sessão da leitura, e a empresa sai sempre do contexto. O `cache()` é por argumento: quem passa o client não compartilha a entrada, como hoje | trava "sem mistura" (§5); fixture de duas empresas |
+| `filiaisDoConsolidado()` (`recorte-filiais.ts:42`, 5 usos: `(app)/page.tsx:166`, `dashboard.ts:35`, `itens.ts:282` e `:452`, `recorte-filiais.ts:79`) | todas as da RLS, ativas ou não. P2/P3/P4: **o Consolidado soma A+B** | as da escolhida, ativas e desativadas (o mesmo critério de hoje, `recorte-filiais.ts:16-21`) | idem; o teste do Consolidado com A e B |
+| `recorteDe(contexto)` (`recorte-leitura.ts`; 13 chamadas na área logada) | `RECORTE_UNIVERSAL` para toda sessão: cada lista mostra tudo o que a RLS deixa | `{ alcance: 'empresa', empresaId, unidades }` (o campo real é `alcance`). `recorteDe` **exige** o contexto: o tipo não aceita `null` nem `undefined`. A chamada de `actions/relatorios.ts:107` (`{ papel: aut.papel }`) passa a receber a autorização da guarda, que traz a empresa (decisão 5). `alcancaSemUnidade` = as linhas sem filial DA ESCOLHIDA, pela igualdade de `empresa_id` (o Consolidado de `relatorios_gerados`, a exceção F65 de `gerados.ts`, recontada) | `recorte.test.ts` (PRESENÇA e a forma nova); as 13 chamadas uma a uma; `tsc` |
+| `recorteDe(null)` (`app/r/[empresa]/relatorios/[filial]/page.tsx:125`) | universal (a porta, que já recorta pela empresa da senha) | vira `recorteDaPorta()`, nome próprio, só em `src/app/r/**` (1 chamada). A porta continua fora desta fase | trava "sem mistura"; `tsc` (`recorteDe(null)` não compila) |
+| `recusarFilialInexistente` (`unidades/pertinencia.ts:63` por id, `:76` por slug) | aceita filial de qualquer empresa alcançável | da escolhida: segue. De outra alcançável: o aviso (§3). Não alcançável: 404. Lista mista: a regra da §3 | teste de rota |
 | `gerados.ts:82` (filial por slug) | qualquer empresa alcançável | da escolhida | idem |
 | `importar.ts:378`, `termos.ts:140`, `unidades-apelidos.ts:132`, `admin.ts:806` | leitura ou `update` de UMA filial por id já validado | **ficam**: não somam nem listam | nenhuma mudança |
 | `api/saude/route.ts:75` | conta filiais (saúde do sistema, service) | **fica**: não é tela | nenhuma mudança |
 | `resolverFilialPorSlug` (`fonte-operador.ts:79`) | já recorta pela empresa recebida | recebe a escolhida (#13) | `leitores-por-empresa.test.ts` |
-| `chaveDoEscopo()` (`escopo/chave.ts:34`, `ESCOPO_UNICO = 'wap'`, 8 consumidores no navegador) | a chave dos rascunhos e dos "visitados" no `localStorage` é a mesma para toda empresa | a chave leva o id da escolhida, recebido por **prop** de um Server Component (nenhum `'use client'` importa o contexto). Rascunho de A não aparece em B | teste de componente (dois ids, duas chaves) |
+| `v_fila_pendencias` (o painel, `pendencias-detalhe.ts:127` e `:208`, `relatorios/pendencias.ts:28`; e `contarPendenciasAbertas` no layout, em toda rota) | filtra por **slug** (`recortarPorUnidade(…, 'filial', …)`), sem `filial_id` nem empresa. Com o mesmo slug em A e B, a fila de A traz as linhas de B | a view ganha `filial_id` no fim. `v_pendencias` também ganha, porque a fila a lê. As duas estão na `0234` (decisão 11). Os leitores passam para a família id: `todas` → `.in('filial_id', ids de todas as unidades da escolhida)`; `lista` → `.in('filial_id', ids pedidos)` | roteiro das views; teste das queries com o MESMO slug em A e B (o selo, `/pendencias`, o painel) |
+| `v_conflitos_filiais` / `v_conflitos_filiais_grupos` (`queries/conflitos.ts`, 7 + 2 leituras: o selo do layout, `/pendencias`, o painel, o snapshot) | filtra por slug (`.in('filial', slugs)`); a mesma colisão | `todas` → `.eq('empresa', escolhida)`. A coluna `empresa` existe nas duas views desde a `0191`, calculada por `empresa_da_filial`; não é `empresa_id`, e a 7c não a vê. `lista` → `.in('filial_id', ids)`. `contarGruposConflito` deixa de fazer a varredura `chavesDasFiliais` no modo `todas` | idem |
+| `chaveDoEscopo()` (`escopo/chave.ts:34`, `ESCOPO_UNICO = 'wap'`; 8 consumidores: `components/ativos/lista-visitada.ts`, `components/ativos/rascunho-compra.ts`, `components/itens/conferencia/rascunho.ts`, `components/movimentacoes/nova/rascunho.ts`, `components/relatorios/realtime-refresh.tsx`, `components/relatorios/relatorio-visitado.ts`, `lib/ativos/ativos-recentes.ts`, `lib/identidade/sistema.ts`) | a chave dos rascunhos e dos "visitados" no `localStorage` é a mesma para toda empresa | a chave usa o **slug** da escolhida no lugar do literal. A WAP continua com `'wap'`, e nenhum rascunho, preferência ou "visitado" de hoje some. A assinatura vira `chaveDoEscopo(escopo)`, e o `tsc` aponta cada chamada. O valor chega por um provider de cliente (`EscopoDoNavegador`) no layout de `(app)`, que recebe o slug por **prop** do Server Component; os módulos puros recebem o escopo como argumento do componente que os chama. Nenhum `'use client'` importa o contexto | teste de componente (dois slugs, duas chaves); teste de que a chave da WAP é a de hoje |
 | `pertencimento.ts:48` (`ESCOPO_UNICO = { empresa: 'wap' }`) e `urlBackup` (`actions/importar.ts:908`) | a fechadura responde sempre `true` | `escopoDeGestaoAtual()` = a escolhida; `escopoDoImportLog(log)` = a empresa do log (o `select` passa a trazer `empresa_id`: exceção F70 contada, 1 uso). Log de outra empresa: recusa | teste de action com dois logs |
 | `RealtimeRefresh` (3 páginas) | filtro pela WAP | filtro pela escolhida | `assinatura-realtime.test.ts` |
-| `v_estoque_atual` + `listarFiliaisAdmin` (`queries/admin.ts:219`, `.in('filial', slugs)`) | dois slugs iguais em empresas diferentes somariam | a view ganha `filial_id`; `listarFiliaisAdmin` recorta por `.in('filial_id', ids da escolhida)` | roteiro da view; teste da query |
+| `v_estoque_atual` + `listarFiliaisAdmin` (`queries/admin.ts:219`, `.in('filial', slugs)`) | dois slugs iguais em empresas diferentes somariam | a view ganha `filial_id` (a `0233`); `listarFiliaisAdmin` recorta por `.in('filial_id', ids de todas as unidades da escolhida)` | roteiro da view; teste da query |
 | `getDiagnostico` (`queries/dev.ts:87`, 8 tabelas) | contagens do sistema inteiro sob a RLS da plataforma | 7 contagens pela escolhida; `profiles` continua do sistema, com o rótulo "do sistema"; o nome da escolhida no painel | teste da query |
-| Zona destrutiva: `buscarAtivosDestrutivo`, `carregarFichaDestrutiva`, `alvoDaMovimentacao`, `listarItensDestrutivo` | leem por RLS, sem empresa: a plataforma vê A+B na mesma busca | pela escolhida (o recorte das unidades; o item pela igualdade) | teste das queries |
-| `montarBackupDoReset` com o bloco "tudo" (`filialId` nulo) | o backup do reset "tudo" junta A+B, e a RPC só apaga a empresa do `p_empresa` | as filiais da escolhida | teste com duas empresas |
+| Zona destrutiva: `buscarAtivosDestrutivo`, `carregarFichaDestrutiva`, `alvoDaMovimentacao`, `listarItensDestrutivo`, `nomeDoItem` (`queries/dev-destrutivo.ts:272`) | leem por RLS, sem empresa: a plataforma vê A+B na mesma busca | pela escolhida: os ativos e as movimentações pelo recorte; os itens e `nomeDoItem` por `daEmpresa` | teste das queries |
+| `montarBackupDoReset` com o bloco "tudo" (`filialId` nulo, `queries/dev-destrutivo.ts:400`) | lê as tabelas inteiras (`movimentacoes`, `anotacoes`, `pendencias_item`, `termos_gerados`, `lancamentos_item` e as outras do bloco): o backup junta A+B, e a RPC só apaga a empresa do `p_empresa` | `daEmpresa` em cada tabela do bloco. As oito do acervo têm `empresa_id` desde a F65, então nenhuma precisa de lote de ids | as contagens do backup, tabela por tabela, iguais às da prévia `previaDoReset(p_empresa)`, com duas empresas |
+| `listarAutoresDaAuditoria` (`queries/eventos-admin.ts:113`, o filtro "Quem fez" do `/dev`) | todos os perfis do sistema | os membros da escolhida, mais as contas da plataforma com o rótulo "(suporte do sistema)" (o mesmo rótulo que a F70C usa no histórico) | teste da query |
 
 ### 2.5 O que muda para a WAP hoje
 
-Nada visível. Em produção só existe A, e as 14 contas vivas são P1 de A (12) ou P2 (2). A escolhida é sempre A, o seletor não
-aparece (uma empresa), `listarFiliais` devolve as mesmas 6 filiais, o recorte restrito às 6 é igual ao universal, e o cargo
-de cada conta é o mesmo. A prova é a visão conta a conta (§8.4): a função do contexto tem de reproduzir, conta por conta, o
-cargo e a contagem de filiais de hoje (divergência 0).
+**Nada na tela.** Em produção só existe A, e as 14 contas vivas são P1 de A (12) ou P2 (2). A escolhida é sempre A, e o seletor
+não aparece (há uma empresa só). `listarFiliais` devolve as mesmas 6 filiais. O cargo de cada conta é o mesmo.
+
+O recorte da empresa mantém `modo: 'todas'` sem filtro, então os chips, os textos, o `consolidado` de `/itens` e o selo dão
+o mesmo resultado. A chave do `localStorage` continua `'wap'`, pelo slug.
+
+**O que muda é a consulta.** Cada leitura do acervo ganha a igualdade da empresa (ou o `in(filial_id)` das 6 filiais, nas
+views), e essas leituras são o motivo dos índices da §4.
+
+**As provas, escritas antes de medir:**
+- **O conta a conta (§8.4).** A função do contexto reproduz, conta por conta, o cargo e a contagem de filiais de hoje, com
+  divergência 0.
+- **A foto de "nada muda".** Numa fixture de uma empresa só, o HTML das telas tocadas e as URLs do PostgREST que elas montam
+  são comparados antes e depois. Pode diferir só a condição de empresa acrescentada. Os chips, os textos e as contagens têm
+  de sair iguais.
+- **O tempo por rota (§8.6).** A régua é a mesma da F66.
+
+### 2.6 Os leitores diretos: o acervo e o catálogo fora do recorte
+
+O recorte e os leitores de filiais não cobrem tudo. Muitas leituras vão direto a uma tabela com `.from(…)`, confiam na RLS, e
+a RLS mostra A+B para P2/P3/P4. A revisão achou as listadas abaixo, e o cético confirmou cada uma no código. **A lista não é a
+autoridade.** A trava nova 8 (§5) é: ela varre todo `.from('<tabela com empresa_id>')` e toda leitura de view do acervo em
+`src/lib/queries`, `src/lib/actions` e `src/app`, e cada uma tem de passar por um destes caminhos:
+- `daEmpresa`;
+- `recortarPorUnidade`;
+- leitura por id com a regra de rota da §3;
+- exceção nominal com motivo.
+
+A saída vermelha da trava, no commit 1, é o inventário completo. Hoje há 260 ocorrências literais de `.from('<nome>')` em 50
+arquivos fora de teste. O número inclui escrita, Storage e tabelas sem empresa: a trava classifica.
+
+**A fonte do relatório com `filialId` nulo (o Consolidado). Crítico.** A maior parte das leituras de `fonte-operador.ts` não
+tem filtro nenhum quando o relatório é o Consolidado. Só os `rel_*` passam por `recorteDeFiliais`. Ao vivo,
+`/relatorios/geral` soma A+B para P2/P3/P4.
+
+O pior é o snapshot. `gerarRelatorio` monta o relatório com a fonte e grava em `relatorios_gerados` com `empresa_id` = a
+escolhida. Um Consolidado de A levaria dado de B, e a policy de leitura (`0178`) o abriria a qualquer membro de A, inclusive a
+quem não alcança B. É a única lacuna em que uma empresa passaria a ver dado de outra.
+
+| Leitura (`fonte-operador.ts`) | Leva dado de B à saída? | Depois, com `filialId` nulo |
+|---|---|---|
+| `lerEstadoAtual` (`:101`: KPIs, categorias, modelos, reservados, manutenção; o caminho rápido de `estoque.ts`/`snapshot.ts` quando `ate >= hoje`) | sim | o recorte da empresa (`todas` → a igualdade) |
+| `lerRetornosManutencao` (`:240`) | sim | idem |
+| `lerDevolucoesFornecedor` (`:262`) | sim | idem |
+| `lerSerieCurta` (`:361`) | sim | idem |
+| `consultaDaTabela` (`:420`, as três tabelas do período) | sim | idem |
+| `lerLancamentosDoPeriodo` (`:693`) | sim | idem |
+| `lerObservacoesItens` (`:638`) | não: cruza por id com linhas já recortadas (`montagem/itens.ts:105-113`) | `daEmpresa` mesmo assim, para a trava não depender da montagem |
+| `lerMinimosDoCatalogo` (`:546`) | não: idem (`:210-230`) | `daEmpresa` |
+| `lerLancEstornadosAteData` (`:668`) | não: idem | o recorte da empresa |
+
+A prova tem duas partes:
+- um teste da fonte com fixture de duas empresas, em que o KPI do Consolidado de A não conta ativo de B;
+- um teste de action em que o snapshot gravado com `empresa_id` A não contém nenhuma linha de B.
+
+**O painel `/`.**
+- `getUltimasMovimentacoes(client, null, …, 5)` (`(app)/page.tsx:165`; definida em `fonte-operador.ts:816`) passa a ler pelo recorte da empresa.
+- `listarItensAtivos()` (`:167`), o catálogo do card de reposição, passa a ler por `daEmpresa`. Sem isso, `rel_saldo_itens_filiais`
+  (INVOKER, `cross join public.itens`) devolve os itens de B com saldo 0, e o mínimo deles alerta no painel de A.
+- A prova é o teste do Consolidado, que passa a cobrir os dois cards.
+
+**Os catálogos e a gestão.** Todos passam a `daEmpresa(query, escolhida)`, provados em `leitores-por-empresa.test.ts`:
+
+| Leitor | Arquivo:linha | Tela |
+|---|---|---|
+| `listarItensAtivos`, `listarItensAdmin` | `queries/itens.ts:105`, `:119` | `/movimentacoes/nova`, `/admin/itens`, o painel, `/itens/historico` (`:146`) |
+| `listarTiposItemAtivos`, `listarTiposItem`, `listarTiposItemAdmin` | `queries/tipos-item.ts:25`, `:54`, `:68` | `/admin/tipos-item`, os formulários |
+| `listarMotivos` | `queries/motivos.ts:15` | a movimentação |
+| `listarKitsAtivos`, `listarKitsAdmin` | `queries/kits.ts:71`, `:83` | `/admin/kits`, a compra |
+| `listarColaboradoresAdmin`, `filaDeConsolidacao`, `resumoDaConsolidacao` | `queries/colaboradores.ts:141`, `:192`, `:231` | `/admin/colaboradores` |
+
+Só `listarMotivosAdmin(empresa)` (#3) já estava coberto. A escrita cruzada continua recusada pelo banco: as FKs compostas
+`(empresa_id, item_id)` (`0166:98`) e `(empresa_id, motivo)` (`0168:53`) e a policy de update (`0175`). O que muda é a tela, que
+deixa de mostrar o catálogo de B na escolhida A.
+
+**A busca e as sugestões.** Todas passam a `daEmpresa`, ou ao recorte das unidades quando a busca é por filial:
+- `buscarAtivosParaCombobox` (`queries/ativos.ts:484`), chamada por `buscarAtivosParaMovimentacao` (`actions/movimentacoes.ts:799`):
+  a paleta, em toda tela, e o combobox da movimentação. `patrimoniosDuplicados` conta só na escolhida.
+- `buscarAtivosRecentesDoOperador` (`actions/movimentacoes.ts:944`).
+- `ultimaMovimentacaoDoUsuario` (`queries/movimentacoes.ts:194`, lida em `/movimentacoes/nova`).
+- `buscarSugestoesMarca`, `buscarSugestoesModelo`, `buscarSugestoesFornecedor` (`actions/compras.ts:224`, `:228`, `:235`) e
+  `buscarSugestoesSetores` (`actions/movimentacoes.ts:1000`).
+- `resolverPatrimoniosParaLote` (`actions/movimentacoes.ts:851`), que chama `buscarAtivosPorPatrimonios` (`queries/ativos.ts:652`;
+  o "Colar lista" do wizard).
+- `buscarPossiveisDuplicatasDoDia` (`actions/movimentacoes.ts:1017`).
+
+Sem isso, P2 com A escolhida acha na paleta um ativo de B e começa uma movimentação de B: o #56 resolve a empresa pela
+filial, e P2 escreve em B. A prova é um teste de action com o MESMO patrimônio em A e B: a busca de A devolve só A.
+
+**O relatório gerado aberto.**
+- `vizinhosDoRelatorio` (`queries/gerados.ts:222-230`) e a consulta `versaoMaisNova` de `buscarRelatorioGerado` (`:271`, a consulta em `:293-301`)
+  passam a ler com a igualdade da empresa **do próprio gerado**, e não só a da escolhida.
+- Com `filial_id` nulo, hoje o link "há versão mais nova" e o anterior/próximo atravessam para o Consolidado de B do mesmo
+  período.
+- A prova é uma fixture com o Consolidado de A e o de B no mesmo período: a versão e os vizinhos de A ficam em A.
 
 ---
 
@@ -211,12 +337,12 @@ Legenda das três colunas de comportamento: **(a)** o registro é de outra empre
 
 | Rota | Como chega a um registro | (a) outra alcançável | (b) não alcançável | (c) `?filial=` de outra empresa | Prova |
 |---|---|---|---|---|---|
-| `/` | Consolidado (`filiaisDoConsolidado`) | n/a | n/a | n/a (não lê `?filial=`) | teste do Consolidado com A e B |
+| `/` | Consolidado (`filiaisDoConsolidado`), `getUltimasMovimentacoes(client, null, …)` (`:165`) e `listarItensAtivos()` (`:167`, §2.6) | n/a | n/a | n/a (não lê `?filial=`) | teste do Consolidado com A e B, cobrindo os cards de últimas movimentações e de reposição |
 | `/ativos` | `?filial=` (id) e filtros | n/a | n/a | alcançável: aviso; não alcançável: 404 | teste de rota |
-| `/ativos/[id]` | `buscarAtivoPorId(id)` (sem `ehUuid` hoje) | aviso | 404 | n/a | teste de rota (`ehUuid` + aviso + 404) |
+| `/ativos/[id]` | `buscarAtivoPorId(id)` (sem `ehUuid` hoje) e `generateMetadata` (`:80-89`, lê `patrimonio` sem empresa e sem `ehUuid` e o põe no `<title>`) | aviso; o `<title>` é o genérico | 404 | n/a | teste de rota (`ehUuid` + aviso + 404 + o `<title>` com um id de B e A escolhida) |
 | `/ativos/novo` | `?duplicar=<ativo>` (`dadosParaDuplicarCompra`) | aviso | 404 | n/a | teste de rota |
 | `/movimentacoes` | `?filial=` (id) e filtros | n/a | n/a | aviso / 404 | teste de rota |
-| `/movimentacoes/nova` | `?ativos=`, `?ativo=` (`buscarAtivoResumo`), `?duplicar=` (`buscarMovimentacaoParaDuplicar`, sem `ehUuid`) | aviso | 404 (o id inválido segue o caminho de hoje, MOV-14) | n/a | teste de rota |
+| `/movimentacoes/nova` | `?ativos=` (vários ids), `?ativo=` (`buscarAtivoResumo`), `?duplicar=` (`buscarMovimentacaoParaDuplicar`, sem `ehUuid`) | aviso (lista mista: a regra abaixo) | 404 (o id inválido segue o caminho de hoje, MOV-14) | n/a | teste de rota, com lista mista |
 | `/movimentacoes/devolucao-fornecedor` | `?ativo=` (`buscarAtivoPorId`) | aviso | 404 | n/a | teste de rota |
 | `/itens` | `?filial=` (id) | n/a | n/a | aviso / 404 | teste de rota |
 | `/itens/conferencia` | `?filial=` (id) | n/a | n/a | aviso / 404 | teste de rota |
@@ -224,10 +350,10 @@ Legenda das três colunas de comportamento: **(a)** o registro é de outra empre
 | `/pendencias` | `?filial=` (slug) | n/a | n/a | aviso / 404 | teste de rota |
 | `/relatorios/[filial]` | o slug (`resolverFilialPorSlug`) | o slug existe só em outra alcançável: aviso; existe em várias alcançáveis e não na escolhida: um botão por empresa, na ordem do contexto | 404 | n/a | teste de rota (slug repetido em A e B) |
 | `/relatorios/gerados` | `?filial=` (slug) | n/a | n/a | aviso / 404 | teste de rota |
-| `/relatorios/gerados/[id]` | o id (com `ehUuid` desde a F65) | aviso | 404 | n/a | teste de rota |
+| `/relatorios/gerados/[id]` | o id (com `ehUuid` desde a F65); `vizinhosDoRelatorio` e `versaoMaisNova` (§2.6) pela empresa do próprio gerado | aviso | 404 | n/a | teste de rota; fixture com o Consolidado de A e o de B no mesmo período |
 | `/relatorios/acesso` | a senha do visualizador | n/a (outra porta) | n/a | n/a | fora |
 | `/ajuda`, `/ajuda/[slug]`, `/ajuda/manual`, `/versoes` | conteúdo do sistema | n/a | n/a | n/a | sem mudança |
-| `/admin/*` (9 rotas) | listas da escolhida; `/admin/usuarios` com `?aba=`, `?acao=` | n/a (sem registro por URL) | n/a | n/a | guarda `exigirAdmin` pela escolhida |
+| `/admin/*` (9 rotas) | listas da escolhida: as de gestão da §2.3 e os catálogos da §2.6 (itens, kits, tipos, motivos, colaboradores); `/admin/usuarios` com `?aba=`, `?acao=` | n/a (sem registro por URL) | n/a | n/a | guarda `exigirAdmin` pela escolhida; `leitores-por-empresa.test.ts` |
 | `/dev`, `/dev/destrutivo` | `/dev` com `?alvo=`, `?autor=` (filtros da auditoria) | n/a | n/a | n/a | guarda `exigirDev` pela escolhida |
 
 **Como a rota sabe de que empresa é o registro** (decisão 8): a consulta de detalhe vai com a igualdade de empresa (o helper
@@ -235,6 +361,18 @@ da decisão 10). Volta vazia → uma leitura nomeada, `empresaDoRegistro(tabela,
 (exceção F70 contada: `ativos`, `movimentacoes`, `relatorios_gerados`) → se o id está nas alcançáveis do contexto, o aviso
 com o nome que vem do contexto (nunca da linha); senão, `notFound()`. Para `?filial=`, a mesma regra por `filiais` (a
 filial é lida pelo id ou pelo slug, e a empresa dela vem de `empresaDaFilial`).
+
+**A metadata segue a mesma regra.** `generateMetadata`, e qualquer título dinâmico, lê com a mesma igualdade de empresa e o
+mesmo `ehUuid` da consulta de detalhe. Registro de outra empresa ou id inválido dá o título genérico da rota. Hoje só
+`/ativos/[id]` tem metadata dinâmica de registro. `/ajuda/[slug]` é conteúdo do sistema, e a raiz é da F70B. A trava 8 (§5)
+conta as `generateMetadata` que leem o acervo.
+
+**As listas na URL** (`?ativos=` com vários ids, `?filial=` com vários valores):
+- **Todos os itens da escolhida:** segue como hoje.
+- **Algum item de outra empresa, e todos alcançáveis:** o aviso, sem renderizar nenhum item. Se houver mais de uma empresa
+  além da escolhida, aparece um botão por empresa.
+- **Algum item não alcançável, ou um id que não existe:** `notFound()`, como hoje para o inválido.
+- **A prova:** teste de rota com lista mista nos dois parâmetros.
 
 **Os pontos que montam link por id** (18 arquivos fora de teste montam `/ativos/${id}`): todos geram link para registros
 que a própria tela listou, e a tela lista só a escolhida. Nenhum muda.
@@ -263,6 +401,23 @@ O índice com a empresa na frente e a ordem da lista em seguida é a regra de `i
 igualdade na primeira coluna libera a ordem das seguintes, na varredura direta). A documentação não traz o exemplo literal:
 a prova é o EXPLAIN no ensaio com fixture (decisão 9).
 
+**O método da medição** (escrito antes de medir; o censo mostra por que ele é necessário). Nas tabelas pequenas, o planner
+já escolhe Sort sobre Seq Scan mesmo com um índice que casa com a ordem. São exemplos `lancamentos_item` (35 linhas),
+`eventos_admin` (11) e `import_logs` (4) no ensaio, e `import_logs` (12) em produção. Uma fixture de poucas linhas não mostra o
+índice novo. Por isso:
+- **O volume da fixture fica declarado por tabela.** São alguns milhares de linhas por empresa nas cinco, dentro da transação
+  que termina em ROLLBACK. A F66 mediu candidatos parecidos na mesa PG 17.5, com volume fictício de produção (`PLAN-F66.md` §3.2).
+  Com `where empresa_id =`, quatro das cinco saíram sem Sort. A quinta, `eventos_admin`, ficou em Incremental Sort porque
+  o candidato de lá não tinha `id desc`, e o índice desta fase tem.
+- **`analyze` das cinco** roda dentro da transação, depois da fixture.
+- **O plano é assertado pelo NOME do índice novo** em cada uma das cinco listas, e reprovado se tiver nó `Sort` ou
+  `Incremental Sort`. Só "sem Sort" não basta: o índice antigo `movimentacoes_data_ordem_idx` também dá plano sem Sort e
+  mascararia um índice novo com a ordem trocada (decisão 16).
+- **`set local enable_seqscan = off`** só entra como prova de que o índice SERVE à ordem, nunca como a régua, e fica rotulado
+  no roteiro.
+- **Em produção a régua é só "não piora":** sem Seq Scan novo e sem Sort novo. Com 12 linhas em `import_logs`, o Sort é o
+  plano certo, e exigir Index Scan ali seria medir o planner, não o índice.
+
 ### 4.2 Os consumidores dos índices antigos
 
 `pg_stat_user_indexes` em produção (scans acumulados até 07/12). Nenhum índice antigo sai: todos têm consumidor, e os que o
@@ -276,10 +431,13 @@ advisor marca como sem uso (6 em produção) não são das listas.
 | `eventos_admin` | `eventos_admin_quando_idx` 227 · `eventos_admin_pkey` 6 · `eventos_admin_autor_idx` 3 |
 | `import_logs` | `import_logs_created_idx` 187 · `import_logs_pkey` 4 · `import_logs_filial_idx` 2 · `import_logs_filial_hash_idx` 0 |
 
-Os índices de ordem que as listas usam hoje (`movimentacoes_data_ordem_idx`, 60.937 scans; `lanc_item_created_idx`, 866;
-`eventos_admin_quando_idx`, 227; `import_logs_created_idx`, 187) **ficam**. As leituras que não passam pela igualdade (as
-`rel_*`, as `security definer` e a porta, decisão 10) continuam podendo usá-los, e a prova de que nenhuma depende deles não
-foi feita. Sem essa prova, a regra 07/12-3 manda manter.
+Os índices de ordem de hoje **ficam**: `movimentacoes_data_ordem_idx` (60.937 scans), `lanc_item_created_idx` (866),
+`eventos_admin_quando_idx` (227) e `import_logs_created_idx` (187). As três primeiras listas os usam hoje, em Index Scan ou
+Incremental Sort (§4.1). O de `import_logs` existe, mas o planner não o usa na lista, que fica em Sort sobre Seq Scan nos dois
+bancos com 12 e 4 linhas. De onde vêm os 187 scans dele não foi medido: outra consulta ou um plano antigo.
+
+As leituras que não passam pela igualdade (as `rel_*`, as `security definer` e a porta, decisão 10) continuam podendo usar
+esses índices. Não foi feita a prova de que nenhuma depende deles, e sem essa prova a regra 07/12-3 manda manter.
 
 Três índices têm 0 scans: `lancamentos_item_forcado_idx` e `lancamentos_item_regularizacao_idx` (parciais, `where forcado` /
 `where regularizacao`) e `import_logs_filial_hash_idx` (`filial_id, arquivo_hash, created_at desc`, a deduplicação do
@@ -305,10 +463,11 @@ import). Não são índices de lista, e ficam fora desta fase.
 
 | Trava | Exige hoje (medido) | Depois | Commit |
 |---|---|---|---|
-| `empresa-legada-catraca.test.ts` | 66 `empresaDaOperacao(` em 24 arquivos, `legada: 0` em todos; `RPCS_POR_EMPRESA` 21; nega `papel_atual` | **reescrita como a catraca da sessão**: 0 `empresaDaOperacao(`; 0 `EMPRESA_LEGADA_ID` no app fora de `empresa-legada.ts` e `legada-permanente.ts`; `empresaDaSessao(` contado por arquivo (o número sai da implementação: uma constante por action, decisão 5), com o destino (S/F) de cada um; `RPCS_POR_EMPRESA` 21 + `contexto_da_sessao` fora da lista (não decide por cargo de outra empresa, só devolve o conjunto) | B (vermelha) → 5 (verde) |
-| `empresa-acervo-sem-leitura.test.ts` | `EXCECOES_TS_F65` 13 entradas / 16 usos; `LEITORES_F67C` 10 / 12; `EMPRESA_ID_NO_APP` 14 arquivos | emenda **F70**: o helper de igualdade (1 trecho, `src/lib/empresa/`) + `empresaDoRegistro` (3 tabelas) + `urlBackup` (1) + `listarFiliais`/`filiaisDoConsolidado`/`recusarFilialInexistente`/`gerados.ts` (trechos novos em `EMPRESA_ID_NO_APP`); o número exato de usos do helper por arquivo (5 listas + 2 exportações + os detalhes da §3) | B → 6 e 7 |
-| `rpc-unica-porta.test.ts` + mapas de `rpc.ts` | `ISENCOES_DE_SCRIPTS` 9 chaves; `ARGUMENTOS_ANULAVEIS` 4, `COLUNAS_DE_RETORNO_ANULAVEIS` 6, `ESCALARES_ANULAVEIS` 5 | `contexto_da_sessao` chamada só por `chamarRpc`; `p_empresa` anulável entra em `ARGUMENTOS_ANULAVEIS` (5), com o motivo (nulo = "a primeira"); a forma Zod da linha de retorno | 4 |
-| `diff-tipos.test.mts` | 121 funções | 122 | 2 |
+| `empresa-legada-catraca.test.ts` | 66 `empresaDaOperacao(` em 24 arquivos, `legada: 0` em todos; `RPCS_POR_EMPRESA` **22** entradas (medido no `8359b401`; o censo dizia 21), entre elas `papel_na_empresa`, chamada só em `acesso.ts:119`; nega `papel_atual` | **reescrita como a catraca da sessão**: 0 `empresaDaOperacao(`; 0 `EMPRESA_LEGADA_ID` no app fora de `empresa-legada.ts` e `legada-permanente.ts`. A empresa da sessão é contada por arquivo, pela fonte: `aut.empresaId` vindo da guarda, ou `empresaDaSessao(` onde não há guarda (o número sai da implementação, decisão 5), com o destino (S/F) de cada uso. `RPCS_POR_EMPRESA` vai de **22 para 21**: sai `papel_na_empresa`, porque o `it.each` exige ao menos uma chamada e a última some. `contexto_da_sessao` fica fora da lista: não decide por cargo de outra empresa, só devolve o conjunto. Saem também a forma `LEITURA_PAPEL_ATUAL` (`queries/formas/auth.ts:14`, citada em `formas/catalogo.ts`) e a chave `papel_na_empresa` dos mapas de `rpc.ts` | B (vermelha) → 5 (verde) |
+| `empresa-acervo-sem-leitura.test.ts` | `EXCECOES_TS_F65` 13 entradas / 16 usos; `LEITORES_F67C` 10 / 12; `EMPRESA_ID_NO_APP` 14 arquivos | emenda **F70**: o helper de igualdade (1 trecho, `src/lib/empresa/`) + `empresaDoRegistro` (3 tabelas) + `urlBackup` (1) + `listarFiliais`/`filiaisDoConsolidado`/`recusarFilialInexistente`/`gerados.ts` (trechos novos em `EMPRESA_ID_NO_APP`); o número exato de usos do helper por arquivo (5 listas + 2 exportações + os detalhes da §3 + os leitores diretos da §2.6 + o backup "tudo"), medido na implementação e travado | B → 6 e 7 |
+| `rpc-unica-porta.test.ts` + mapas de `rpc.ts` | `ISENCOES_DE_SCRIPTS` 9 chaves; `ARGUMENTOS_ANULAVEIS` 4, `COLUNAS_DE_RETORNO_ANULAVEIS` 6, `ESCALARES_ANULAVEIS` 5 | `contexto_da_sessao` chamada só por `chamarRpc`; `p_empresa` anulável entra em `ARGUMENTOS_ANULAVEIS` (5), com o motivo (nulo = "a primeira"); nenhuma coluna de retorno anulável (as cinco são `not null` na função); `ESCALARES_ANULAVEIS` 5 → 4 (sai `papel_na_empresa`); a forma Zod da linha de retorno é `strictObject` | 4 |
+| Conferidor de formas (`scripts/formas/conferir.mts`) e o catálogo de formas (`queries/formas/catalogo.ts`) | `chamavel()` exige `stable`/`immutable` e sem escrita; a matriz de tipos de argumento não tem "empresa opcional" | a forma nova `LEITURA_CONTEXTO_DA_SESSAO` no catálogo e no conferidor, com um tipo de matriz para `p_empresa uuid default null` (chamada com nulo e com a escolhida); a função nasce `stable` (decisão 1) | 4 |
+| `diff-tipos.test.mts` | 121 funções | 122 funções; e as colunas de relação: +1 em `v_estoque_atual`, `v_pendencias` e `v_fila_pendencias` (`filial_id`). O `database.ts` é regenerado com a função e as três colunas | 2 |
 | `permissoes.test.ts` | `podeLer` = há sessão; 1 exceção (`lancar-item-campos.tsx`) | `podeLer` = há empresa escolhida e cargo nela; a mesma exceção; nenhum componente deriva autorização de lista por prop | B → 7 |
 | `confinamento-viewer.test.ts` | `SUPERFICIE_MINIMA = 104` | igual ou maior (só sobe); o seletor e o aviso não são superfície da porta | 7 |
 | `use-filtros-tabela.test.ts` | 4 asserções; `CampoFiltro` não conhece `empresa` | igual (a trava da ficha "nasce verde" por varredura, com caso sintético) | B |
@@ -318,15 +477,19 @@ import). Não são índices de lista, e ficam fora desta fase.
 | `acesso-cargo.test.ts` | grade 4 cargos × casos; fixtures pela legada | fixtures pela empresa da sessão simulada (cookie); a plataforma com e sem membership continua `dev` | 5 |
 | `leitores-por-empresa.test.ts` (actions e queries) | `EMP_A = EMPRESA_LEGADA_ID` | `EMP_A` = a empresa da sessão simulada | 5 |
 | `assinatura-realtime.test.ts` | trava o texto `empresaDaOperacao()` nas 3 páginas | trava `empresaDaSessao()` (a prop vem do servidor) | 6 |
-| `recorte.test.ts` | PRESENÇA de `recorteDe(…)`; `RECORTE_UNIVERSAL` só no módulo | o recorte restrito; `recorteDe(null)` só na porta (1) | B → 6 |
-| `migrations.lock.json` | 229 entradas, última `0230` | 232 (`0231`–`0233`), `npm run db:lock` em cada commit | 2 |
-| `classificar-migration.mjs` | `-- classe:` a partir da `0159` | as três `ADITIVA` | 2 |
-| `migrations-f38.test.ts` (`RECRIACOES_AUTORIZADAS`, 35 chaves) | | `'0233': ['v_estoque_atual']` (a view é recriada por `drop`+`create`) se a view estiver no universo da trava; conferir na implementação | 2 |
+| `recorte.test.ts` | PRESENÇA de `recorteDe(…)`; `RECORTE_UNIVERSAL` só no módulo | o recorte da empresa (`alcance: 'empresa'`, `todas` sem filtro, a igualdade na consulta); `recorteDaPorta()` só em `src/app/r/**` (1); `recorteDe` sem contexto não compila | B → 6 |
+| `migrations.lock.json` | 229 entradas, última `0230` | 233 (`0231`–`0234`), `npm run db:lock` em cada commit | 2 |
+| `classificar-migration.mjs` | `-- classe:` a partir da `0159` | as quatro `ADITIVA` | 2 |
+| `migrations-f38.test.ts` (`RECRIACOES_AUTORIZADAS`, 35 chaves; a lista de cobertura `DA_F38`) | `RECRIACOES_AUTORIZADAS` cobre só FUNÇÕES: a exaustividade compara `funcoesDefinidas(sql)` com a lista liberada | `DA_F38` += `0231`–`0234` ("nenhuma migration a partir da 0116 fica de fora"). `RECRIACOES_AUTORIZADAS` **sem entrada nova**: a `0231` cria função nova, e a `0233`/`0234` recriam views, que o mecanismo não cobre. Uma entrada com nome de view derrubaria a exaustividade. Diverge da Frente C ("exceção nominal … para cada função ou view recriada"): registrado na ata | 2 |
 | `catalogo_secdef.sql` (`k_secdef` 82) | 81 `security definer` em `public` nos dois bancos (+ a lista) | `k_secdef` 83 (+ `contexto_da_sessao`, ACL só `authenticated`) | 3 |
 | `definer_sem_tenant.sql` (`k_escopo_ok`) | | + `contexto_da_sessao` (chama `papel_na_empresa` por empresa do conjunto) | 3 |
 | `integridade_tenant.sql` L4 (`cede7290…`, 38 funções) | a lista de exclusão duplicada | a constante nova medida no CI (a função entra na lista; a memória diz que constante se mede no CI) | 3 |
-| `empresa_no_acervo.sql` 7b/7c | 7c: nenhuma view com `empresa_id` + uma das oito | igual: a view ganha `filial_id`, não `empresa_id` (decisão 11) | 3 |
-| Injetor (`scripts/db/mutacoes.mjs`) | 225 + 2 em quarentena | 229 (decisão 16) | 8 |
+| `empresa_no_acervo.sql` 7b/7c | 7c: nenhuma view com `empresa_id` + uma das oito | igual: as três views ganham `filial_id`, não `empresa_id` (decisão 11) | 3 |
+| `seguranca_catalogo.sql` (checagem 3: `security_invoker` nas views de `public`) | verde | **continua verde, sem mudar a contagem**: a `0233` e a `0234` repetem `with (security_invoker = true)`, porque o `create or replace view` troca as opções `WITH (…)` inteiras (doc do PG 17, `sql-createview`) | 3 |
+| `colunas-de-view.ts` (`src/lib/supabase/colunas-de-view.ts`, as colunas que o SQL garante) | `v_fila_pendencias` com `id`/`ordem` | + `filial_id` não nulo em `v_fila_pendencias` e `v_estoque_atual` (a junção com `filiais` garante) | 6 |
+| `guardas-de-action.test.ts` (`GUARDAS`: `exigirPapel`, `exigirAdmin`, `exigirDev`, `exigirEscrita`, `exigirEscritaEm`) | todo export de `'use server'` chama uma guarda ou tem isenção nominal | `escolherEmpresa` usa `exigirPapel` com o piso `consulta`: toda empresa do contexto tem cargo (decisão 1), então qualquer logado ativo passa. Nenhuma isenção nova | 4 |
+| Os roteiros de rollback (`supabase/tests/f6*_rollback.sql`, 13 que casam `^f6\d[a-z]?_rollback\.sql$`) e `supabase/CLAUDE.md` | capturam o catálogo da cadeia no início e reaplicam até a `0230` | rodam o `F70-desfaz.sql` antes do `F69B-1` e reaplicam `0231`→`0234` depois da reaplicação que hoje vai até a `0230`. O `supabase/CLAUDE.md` passa a dizer "a reaplicação vai até a 0234". Mais o `f70_rollback.sql` novo | 3 |
+| Injetor (`scripts/db/mutacoes.mjs`) | 225 + 2 em quarentena | 229 (decisão 16); o teto sobe em `mutacoes.test.mts:404` | 8 |
 | Advisors de segurança | WARN `authenticated_security_definer_function_executable` 49 | 50 (cresce pelo desenho: a função nova é definer para `authenticated`); declarado antes do apply | 2 |
 
 **As travas novas** (Frente B, cada uma vermelha antes da correção, com a saída em `docs/f70-evidencias/B-travas/`):
@@ -339,7 +502,17 @@ import). Não são índices de lista, e ficam fora desta fase.
 5. as travas da ficha, que nascem verdes, cada uma com caso sintético: `?empresa=` fora de `/r/[empresa]`; `CampoFiltro`
    sem `empresa`; autorização por lista recebida por prop;
 6. os testes de componente do seletor e do aviso;
-7. o roteiro dos planos (`supabase/tests/planos_listas_f70.sql`).
+7. o roteiro dos planos (`supabase/tests/planos_listas_f70.sql`), pelo nome do índice, sem `Sort` nem `Incremental Sort`
+   (§4.1);
+8. **o leitor direto por empresa** (`src/lib/empresa/leitor-direto.test.ts`). Varre todo `.from('<tabela ou view do acervo e do
+   catálogo>')` e toda `generateMetadata` que lê o acervo, em `src/lib/queries`, `src/lib/actions` e `src/app`. Cada leitura tem
+   de passar por `daEmpresa`, por `recortarPorUnidade`, pela leitura por id com a regra da §3, ou por uma exceção nominal com
+   motivo, e a lista é contada. Nasce vermelha, e a saída vermelha é o inventário da §2.6. Com caso sintético: um
+   `listarItensAtivos` sem empresa plantado reprova;
+9. **a empresa do render** (decisão 5): toda action de destino S que grava compara a empresa do formulário com a da sessão.
+   É um teste de action com duas "abas", em que o formulário de A é enviado depois da troca para B e a gravação é recusada;
+10. **a foto de "nada muda"** (§2.5): com uma empresa só, o HTML das telas tocadas e as URLs do PostgREST antes e depois.
+    Difere só a condição de empresa.
 
 ---
 
@@ -377,6 +550,9 @@ select v.id, v.slug, v.nome, v.papel, v.id = (select id from escolha)
   `select * from contexto_da_sessao(null)` deve dar ≤ 2 ms para o membro comum e para a plataforma. Deve também dar ≤ o
   custo de hoje de `papel_na_empresa(<A>)` + 1 ms. Com N empresas alcançáveis, o custo é N chamadas de `papel_na_empresa`.
   Hoje N = 1. Uma plataforma com dezenas de empresas é assunto da F73: aí a régua se remede.
+- **`stable`, no catálogo de formas e no conferidor.** O `chamavel()` do conferidor exige `stable` ou `immutable` e sem
+  escrita. A forma nova `LEITURA_CONTEXTO_DA_SESSAO` é `strictObject`, com as cinco colunas não nulas (§5). Por isso uma
+  coluna a mais no retorno é uma função nova, e não uma recriação (a nota da F70B, §10).
 
 **2. A primeira empresa.**
 - **A ordem** é `empresas.created_at`, depois `id`. Hoje isso põe a WAP primeiro para todo mundo.
@@ -397,7 +573,8 @@ select v.id, v.slug, v.nome, v.papel, v.id = (select id from escolha)
 | `path` | `/` |
 | `maxAge` | 180 dias |
 
-- **Quem grava:** só a action `escolherEmpresa`.
+- **Quem grava:** só a action `escolherEmpresa`, e só depois de o banco confirmar (decisão 7).
+- **Quem apaga:** só o logout. A trava conta os dois.
 - **Quem lê:** só `src/lib/empresa/contexto.ts`.
 - **Nunca autoriza.** O valor do cookie só chega ao banco como `p_empresa` de `contexto_da_sessao`, e o banco devolve a
   escolhida dentro do conjunto. Um cookie forjado com outra empresa cai na primeira.
@@ -406,85 +583,152 @@ select v.id, v.slug, v.nome, v.papel, v.id = (select id from escolha)
 - **`proxy.ts` nunca lê este cookie** (a doc do Next 16: o proxy faz só checagem "otimista").
 
 **4. O que o contexto carrega.** A escolhida (`id`, `slug`, `nome`, `papel`) e as alcançáveis (`id`, `slug`, `nome`).
-- **Ficam de fora** as unidades e o escopo de escrita. As unidades já são lidas por `getOperador` (as filiais ativas da
-  empresa), e o escopo de escrita sai de `membros`/`operador_filiais` só para o operador.
-- **As leituras por request** ficam iguais: o layout continua com 9 leituras para o operador e 7 para os outros. A RPC do
-  contexto substitui a RPC `papel_na_empresa`.
-- **Na run, conte as leituras antes e depois** com o instrumento da F66 (o número de chamadas ao PostgREST por render).
+- **As unidades** saem de `unidadesDaEscolhida()` (§2.4): uma leitura de `filiais` por empresa, ativas e desativadas, com
+  `{ id, slug, ativo }`. Ela substitui a leitura que `getOperador` faz hoje, que traz só os ids das ativas e só serve ao
+  `escopoEscrita`. O escopo de escrita continua saindo de `membros`/`operador_filiais`, só para o operador.
+- **As leituras por request, o número esperado** (escrito antes de medir):
+  - o layout continua com 9 leituras para o operador e 7 para os outros;
+  - a RPC do contexto substitui a de `papel_na_empresa`, e a leitura das unidades substitui a das filiais ativas;
+  - o selo de pendências e o de conflitos continuam com uma contagem cada: no modo `todas` ganham uma condição (a igualdade,
+    ou o `in` dos ids), e `contarGruposConflito` deixa a varredura `chavesDasFiliais`.
+- **Na run, conte as leituras antes e depois, por cargo,** com o instrumento da F66 (o número de chamadas ao PostgREST por
+  render). Se o número divergir do esperado, a divergência vai para a ata com o motivo.
 
 **5. A empresa da sessão no lugar da operação.**
 - **`empresaDaOperacao()` some.** `EMPRESA_LEGADA_ID` fica só como espelho testado de `empresa_legada()`
   (`empresa-legada.ts`, `legada-permanente.ts`) e na porta.
-- **A função nova** é `empresaDaSessao(): Promise<string>`, em `src/lib/empresa/contexto.ts`. Ela lê `contextoDoApp()` e
-  devolve o id da escolhida, ou lança `SemEmpresaNaSessao`. As actions traduzem o erro para a mensagem "Sua sessão não tem
-  empresa. Entre de novo."
-- **Uma leitura por action.** O `cache()` do React não garante memoização dentro de Server Action, e a doc oficial não
-  afirma isso. Por isso cada action lê a empresa uma vez, numa constante no topo, e repassa. Isso também reduz a contagem
-  da catraca: `dev.ts` vai de 11 chamadas para 3 (uma por action).
+- **O contexto tem três desfechos.** `contextoDoApp()` devolve `{ ok, contexto }`, `{ semEmpresa }` (zero linhas) ou
+  `{ falha }` (erro da RPC: rede, PostgREST, timeout).
+  - Só `semEmpresa` manda para `/login`, com "Sua sessão não tem empresa. Entre de novo."
+  - A falha vira a mensagem `MSG_FALHA_AO_CONFERIR` de `acesso.ts` ("tente de novo"), e o layout não desloga por ela. É a
+    lição da F21: relogar não conserta uma falha de rede.
+  - Teste com a RPC devolvendo `error`.
+- **A empresa chega à action pela guarda.** `exigirPapel`, `exigirAdmin`, `exigirDev`, `exigirEscrita` e `exigirEscritaEm`
+  leem o contexto uma vez e devolvem a `Autorizacao` com `{ papel, empresaId }`. A action usa `aut.empresaId` e não lê a
+  sessão de novo. Assim a guarda e o corpo leem o MESMO momento, e a RPC do contexto é chamada uma vez por action.
+  `empresaDaSessao(): Promise<string>` (em `src/lib/empresa/contexto.ts`) fica para os pontos sem guarda, as páginas, por
+  `cache()`. O `cache()` do React não garante memoização dentro de Server Action, e a doc oficial não afirma isso; o desenho
+  não depende dele.
+- **`exigirEscritaEm(filiais)` lê o cargo na empresa das filiais.** Resolve a empresa de cada filial (`empresaDaFilial`) e
+  exige que todas sejam da mesma. O cargo é lido NESSA empresa (o contexto com `p_empresa` = a da filial), e não na
+  escolhida. Um lote com filiais de duas empresas é recusado com mensagem pt-BR. O atalho de admin, que hoje confere só
+  `ids[0]`, passa a valer para o lote inteiro. É o caso P4 (§2.1). Quando a empresa das filiais é a escolhida, a guarda
+  reaproveita a leitura do contexto; quando não é, faz uma leitura a mais, que o teste conta.
+- **A empresa do render viaja com o formulário.** Toda action de destino S que grava recebe `empresaDoRender`: admin, motivos,
+  senhas, o reset "tudo", o import, itens, kits, tipos e o colaborador sem filial.
+  - O campo é oculto e vem do Server Component que desenhou o formulário.
+  - A guarda compara o campo com a escolhida da sessão. Se divergir (a troca foi feita em outra aba, ou a membership caiu no
+    meio), recusa com "A empresa mudou em outra aba. Recarregue a página.", e nada é gravado.
+  - O destino F não precisa disso: a empresa sai da filial.
+  - A confirmação das ações destrutivas (o reset, apagar usuário) também mostra o nome da empresa.
+  - A trava 9 (§5) prova com duas abas.
+- **`getOperador` devolve `empresaId`,** e `Operador` ganha o campo, que alimenta `Permissoes` (decisão 14).
+- **A catraca** conta a empresa da sessão por arquivo, pela fonte (`aut.empresaId` ou `empresaDaSessao(`). A contagem cai:
+  `dev.ts` vai de 11 usos para 3, um por action.
 - **Os 66 destinos** estão em §2.3.
 - **Onde a operação tem filial,** a empresa é a da filial: #28, 36, 37, 41, 64 e os ramos com filial dos ternários. A trilha
   continua com a empresa ALVO.
 - **`papelAtual` e `podeEscreverFilial`** (0 consumidores) saem do código.
-- **`exigirPapel`, `exigirAdmin` e `exigirDev`** leem o cargo do contexto.
 
-**6. O recorte.** Está na §2.4.
-- **`alcancaSemUnidade`** quer dizer "as linhas sem unidade DA ESCOLHIDA". A prova é pela coluna `empresa_id` de
+**6. O recorte da empresa.** Está na §2.4.
+- **O tipo.** `RecorteDeLeitura` ganha `alcance: 'empresa'` com `{ empresaId, unidades }`. `RECORTE_UNIVERSAL` sai da área
+  logada e fica só em `recorteDaPorta()`.
+- **A vista da tela e o filtro da consulta se separam.** `efetivar` sem filtro devolve `modo: 'todas'`, a tela de hoje.
+  `recortarPorUnidade` traduz `todas` para a igualdade de empresa, por família:
+  - tabela: `daEmpresa`;
+  - view sem `empresa_id`: o `in(filial_id)` de todas as unidades;
+  - os conflitos: `eq('empresa')`.
+
+  Com filtro, o modo é `lista`, por id.
+- **A saída recusada.** Devolver `todas` sem a igualdade voltaria a misturar pendências, conflitos, gerados e saldos de itens,
+  porque o `todas` de hoje não filtra nada (`recorte-consulta.ts:55-56`).
+- **`alcancaSemUnidade`** quer dizer "as linhas sem filial DA ESCOLHIDA". A prova é a igualdade de `empresa_id` em
   `relatorios_gerados` (a exceção F65, recontada).
-- **As 13 chamadas da área logada** são conferidas uma a uma, por teste de PRESENÇA.
-- **Para a plataforma,** o recorte é só a escolhida. Para o membro de uma empresa, é o mesmo conjunto de hoje.
-- **O visualizador por senha** mantém o recorte dele (a empresa da senha, F68).
+- **As 13 chamadas da área logada** são conferidas uma a uma, por teste de PRESENÇA. `recorteDe` exige o contexto.
+- **Para a plataforma,** o recorte é só a escolhida. Para o membro de uma empresa, o resultado é o de hoje.
+- **O visualizador por senha** mantém o recorte dele: `recorteDaPorta()`, a empresa da senha (F68).
 
 **7. O seletor e a troca.**
 - **Onde fica:** `src/components/layout/seletor-empresa.tsx`, no header do desktop e no menu do celular.
 - **Quando aparece:** com 2 ou mais alcançáveis. Com 1, não renderiza nada (nem o rótulo).
 - **O rótulo** é "Empresa". O botão mostra o nome da escolhida, e a lista marca a escolhida com `aria-current`.
-- **A troca chama `escolherEmpresa({ empresaId, rota })`.** A action valida com Zod e calcula o destino por uma função pura,
-  `destinoDaTroca(rota)`:
-  - rota com id ou slug de registro (`/ativos/[id]`, `/relatorios/gerados/[id]`) → a lista da área;
-  - `/relatorios/<filial>` → `/relatorios/geral`;
-  - a URL com `?filial=` → a mesma rota sem o parâmetro;
-  - as outras rotas ficam como estão.
-- **Sem redirecionamento aberto:** a rota só é aceita se começar por `/`, sem `//` nem esquema.
-- **A gravação e o redirect:** a action grava o cookie e faz `redirect(destino)`, que leva o RSC Payload novo na mesma
+- **A troca tem dois modos,** num campo Zod explícito: `escolherEmpresa({ empresaId, rota, modo })`.
+  - **`modo: 'trocar'`** (o seletor): o destino sai da função pura `destinoDaTroca(rota)`:
+    - rota com id ou slug de registro (`/ativos/[id]`, `/relatorios/gerados/[id]`) → a lista da área;
+    - `/relatorios/<filial>` → `/relatorios/geral`;
+    - saem os parâmetros que carregam id ou slug de registro, numa lista fechada com teste: `filial`, `ativo`, `ativos`,
+      `duplicar`, `item`, `alvo`, `autor`;
+    - as outras rotas ficam como estão.
+  - **`modo: 'abrir-registro'`** (o botão do aviso, decisão 8): o destino é a própria rota, só validada. É "a troca e a volta
+    à mesma URL" da ordem.
+- **A confirmação antes do cookie.** A action chama `contexto_da_sessao(p_empresa = empresaId)` pela porta única e só grava o
+  cookie se vier uma linha com `escolhida = true` e `id = empresaId`. Senão, recusa com "Você não tem acesso a essa
+  empresa." e não grava. O teste de action prova que o uuid alheio não grava o cookie (critério 6 da ordem).
+- **A guarda** é `exigirPapel` com o piso `consulta` (§5).
+- **Sem redirecionamento aberto, pela forma canônica.**
+  - `new URL(rota, 'http://x')` tem de dar a origem `http://x`.
+  - O destino é reconstruído de `pathname + search`, nunca da string crua.
+  - `\`, caracteres de controle e `%2F%2F` no começo são recusados.
+  - Os casos `/\host`, `/%2F%2Fhost`, `/<tab>/host`, `//host` e `https:…` estão na tabela de teste de `destinoDaTroca`.
+- **A gravação e o redirect.** A action grava o cookie e faz `redirect(destino)`, que leva o RSC Payload novo na mesma
   resposta. Se o destino for a própria rota, gravar o cookie já re-renderiza a página.
-- **Depois da troca,** o foco vai ao `<main>`, e um `aria-live="polite"` anuncia "Empresa trocada para <nome>".
+  - A ordem diz que a action "devolve a rota" (Frente D). O redirect cabe na margem que a decisão 7 da ordem deixa para o
+    refresh, e evita mostrar um quadro da página velha com a empresa nova.
+  - A divergência está na ata.
+- **Depois da troca confirmada,** o foco vai ao `<main>`, e um `aria-live="polite"` anuncia "Empresa trocada para <nome>".
 
 **8. O registro de outra empresa.** A regra está na §3.
 - **O componente:** `src/components/layout/registro-de-outra-empresa.tsx`. Ele recebe só `{ nomeEmpresa, empresaId, rota }`
   e nenhum campo do registro.
-- **O botão "Abrir na <nome>"** chama a mesma action, com o destino = a própria URL.
+- **O botão "Abrir na <nome>"** chama a mesma action com `modo: 'abrir-registro'`: o destino é a própria URL (decisão 7).
+- **A metadata** segue a mesma regra (§3): o `<title>` de `/ativos/[id]` não leva o patrimônio de um registro de outra
+  empresa.
 - **O slug repetido em várias alcançáveis:** um botão por empresa, na ordem do contexto.
-- **A prova:** o teste de componente mostra que o HTML não tem nenhum campo do registro. O teste de rota mostra que a
-  consulta de detalhe não é feita sem a igualdade, nem depois de vazia.
+- **A prova:**
+  - o teste de componente mostra que o HTML não tem nenhum campo do registro;
+  - o teste de rota mostra que a consulta de detalhe e a `generateMetadata` não são feitas sem a igualdade, nem depois de
+    vazias;
+  - o teste do botão, em cada rota com a coluna (a), termina no registro.
 
 **9. Os índices.** Estão na §4.
 - **Cinco `CREATE INDEX` comuns numa migration só,** com `lock_timeout 2s`. Os cinco têm o mesmo motivo e o mesmo rollback.
 - **A régua:**
-  - no ensaio, com fixture de 2 empresas: Index Scan no índice novo, sem Sort, nas 5 listas;
+  - no ensaio, com a fixture de volume declarado (§4.1): o nome do índice novo no plano, sem `Sort` nem `Incremental Sort`,
+    nas 5 listas;
   - em produção: o plano não piora (sem Seq Scan novo, sem Sort novo).
 - **Os antigos ficam** (§4.2).
 
 **10. A igualdade nas listas.** O helper único é `daEmpresa(query, empresaId)`, em `src/lib/empresa/igualdade.ts`. É o único
 trecho com o literal `empresa_id` nas listas.
-- **Quem usa o helper:** as 5 listas, as 2 exportações e as consultas de detalhe da §3.
+- **Quem usa o helper:** as 5 listas, as 2 exportações, as consultas de detalhe da §3, os leitores diretos da §2.6, o backup
+  "tudo" e o `todas` do recorte nas tabelas (decisão 6).
 - **Quem não usa:** as `rel_*`, as `security definer` e a porta.
 - **O `in(filial_id, …)` redundante** sai da lista quando as unidades pedidas forem TODAS as da escolhida. Com um filtro de
   filial, o filtro fica.
 - **A emenda F70** na trava da F63 conta os usos do helper por arquivo.
 
-**11. `v_estoque_atual`.** A migração da view:
-- **A coluna nova** é `filial_id`, no fim da lista de colunas. Não é `empresa_id`, porque a 7c reprova (fato 12). A view
-  passa a agrupar por `f.id, f.slug, a.categoria, a.status`.
-- **O `create or replace view`** basta para acrescentar coluna no fim. O modo `security_invoker = true` fica, e os grants de
-  hoje ficam (o `create or replace` não mexe em `relacl`).
-- **O rollback** não tira coluna com `create or replace`. Ele faz `drop view` + `create view` na forma da `0006` +
-  `alter view … set (security_invoker = true)`, e devolve os grants.
-  - Em produção e no ensaio, o ACL de hoje é `arwdDxtm` para `postgres`, `anon`, `authenticated` e `service_role`, o
-    mesmo que o default ACL dá.
-  - No CI, o default ACL não existe.
-  - Por isso o rollback faz `grant` explícito, igual ao `relacl` medido, e o roteiro de rollback compara o `relacl`.
-- **Nenhum objeto depende da view:** 0 views e 0 funções dependentes, medido nos dois bancos.
-- **`listarFiliaisAdmin`** passa a recortar por `.in('filial_id', ids da escolhida)`.
+**11. As views com `filial_id`** (a `0233` e a `0234`).
+- **`v_estoque_atual` (a `0233`).** A coluna nova é `filial_id`, no fim da lista de colunas. Não é `empresa_id`, porque a 7c
+  reprova (fato 12). A view passa a agrupar por `f.id, f.slug, a.categoria, a.status`.
+- **`v_pendencias` e `v_fila_pendencias` (a `0234`).** As duas ganham `filial_id` no fim. `v_pendencias` expõe o
+  `a.filial_id` que já junta (`0060`). A fila o repassa nos dois ramos do `union all` (`0052`), e `v_pendencias_item` já tem
+  `pi.filial_id`. Todas as linhas têm filial, porque os dois ramos juntam `filiais` por `join`.
+- **O `create or replace view` repete `with (security_invoker = true)`.**
+  - O replace troca as opções `WITH (…)` inteiras (doc do PG 17, `sql-createview`). Sem a cláusula, a view passaria a rodar
+    como dona.
+  - Repetir a cláusula é a convenção do repositório (`0006`, `0021`, `0028`, …, `0144`).
+  - O `relacl` é preservado.
+  - Depois de cada apply no ensaio, confere-se `pg_class.reloptions` das três views.
+- **Dependentes.** `v_estoque_atual` tem 0, medido nos dois bancos. Os de `v_pendencias` e `v_fila_pendencias` se medem na
+  run, antes do apply. O esperado é que só a fila dependa de `v_pendencias`.
+- **O rollback** não tira coluna com `create or replace`. Ele faz `drop view` (a fila antes de `v_pendencias`) e `create view`
+  nas formas da `0006`, da `0060` e da `0052`, com `security_invoker`.
+  - **Os grants seguem o padrão do `F69-desfaz.sql:73-81`:** o grant a um papel só entra se o `pg_default_acl` daquele banco
+    conceder a ele. Em produção e no ensaio, o default ACL dá `arwdDxtm` aos quatro papéis, e o `drop`+`create` já o herda.
+    No CI não há default ACL: o `relacl` de antes da `0231` é NULL, e nenhum grant entra.
+  - **O critério de "igual"** é o `relacl` do MESMO banco antes da `0231`, nunca o número medido em produção. O
+    `f70_rollback.sql` imprime as três views antes e depois.
+- **`listarFiliaisAdmin`** passa a recortar por `.in('filial_id', ids de todas as unidades da escolhida)`.
 
 **12. O tempo real e o backup.**
 - **As 3 assinaturas** usam a escolhida. A segurança continua sendo a RLS de SELECT de cada assinante. A assinatura é só
@@ -494,10 +738,16 @@ trecho com o literal `empresa_id` nas listas.
 
 **13. O `/dev`.** `getDiagnostico` conta 7 tabelas pela escolhida, e o painel mostra "Empresa: <nome>".
 - `profiles` continua do sistema, com o rótulo "(do sistema)".
-- O resumo de integridade e o ledger continuam do sistema.
+- O resumo de integridade (a `amostra` incluída) e o ledger continuam do sistema, com o rótulo "(do sistema)" ao lado de
+  "Empresa: <nome>".
+- O filtro "Quem fez" (`listarAutoresDaAuditoria`) mostra os membros da escolhida, mais as contas da plataforma com o rótulo
+  "(suporte do sistema)".
+- A Zona destrutiva e o backup "tudo" estão na §2.4: `daEmpresa` em cada tabela do bloco, com as contagens iguais às da
+  prévia.
 
 **14. `Permissoes` e `podeLer`.**
-- O tipo vira `Permissoes = { papel, escopoEscrita, empresaId }`.
+- O tipo vira `Permissoes = { papel, escopoEscrita, empresaId }`. `Operador` ganha `empresaId` (decisão 5), e `Permissoes`
+  continua sendo um subconjunto estrutural dele (`(app)/layout.tsx:115`, `podeLer(operador)`).
 - `podeLer(p)` = `p != null && p.empresaId != null && p.papel != null`.
 - A paleta continua consumindo `podeLer`.
 - Nenhum componente deriva autorização de lista recebida por prop (a trava da F50 continua, com 1 exceção).
@@ -507,7 +757,7 @@ trecho com o literal `empresa_id` nas listas.
 | Camada | O que prova | O que não prova |
 |---|---|---|
 | CI | Fixtures A e B nos roteiros: o forjado, a conta compartilhada, a plataforma, a ordem, os planos | o app |
-| Mesa | Testes de componente e de rota com duas empresas fictícias ("Empresa Alfa", "Empresa Beta") | o banco real |
+| Mesa | Testes de componente e de rota com duas empresas fictícias ("Empresa Alfa", "Empresa Beta"), inclusive com o MESMO slug de filial nas duas; a foto de "nada muda" com uma empresa só (§2.5) | o banco real |
 | Fotos | A prévia fictícia (`scripts/design/previa-f70.tsx`): o seletor e o aviso, claro e escuro, desktop e celular | o fluxo |
 | Ensaio | A segunda empresa só dentro de uma transação com ROLLBACK, conferida pelas contagens de `empresas`, `filiais` e `membros` antes e depois | a persistência |
 | Produção | O contexto conta a conta (divergência 0) e o forjado sem segunda empresa | que uma segunda empresa real funciona |
@@ -516,23 +766,26 @@ trecho com o literal `empresa_id` nas listas.
 
 | Mutação | O que a derruba |
 |---|---|
-| `contexto-aceita-empresa-forjada` (troca o `coalesce` por `p_empresa` cru) | o forjado e o roteiro |
+| `contexto-aceita-empresa-forjada` (troca o `coalesce` por `p_empresa` cru) | o roteiro com `p_empresa` = B forjada exige EXATAMENTE uma linha com `escolhida = true`, e que ela seja A. Só "B não aparece" não mata a mutação: as linhas vêm de `validas`, e o mutante muda só a coluna `escolhida` |
 | `contexto-sem-ramo-plataforma` (troca `empresas_do_membro()` pelo ramo de membership só) | a plataforma no roteiro |
-| `contexto-primeira-sem-ordem` (tira o `order by created_at, id`) | a ordem no roteiro |
-| `indice-lista-ordem-trocada` (`data asc`) | o roteiro dos planos |
+| `contexto-primeira-sem-ordem` (tira o `order by v.created_at, v.id` da CTE `escolha`; o trecho mutado inclui o `limit 1`, porque o `order by` aparece duas vezes no corpo e o `trocarNoCorpo` exige trecho único) | a ordem no roteiro. A fixture insere PRIMEIRO a empresa que não deve ser escolhida e dá `created_at` explícito e mais antigo à que deve. Com o mesmo `created_at` (o `now()` da transação), o mutante seria equivalente |
+| `indice-lista-ordem-trocada` (`data asc`) | o roteiro dos planos, que verifica o NOME do índice novo. Só "sem Sort" não mata a mutação: o antigo `movimentacoes_data_ordem_idx` também dá plano sem Sort |
 
 O teto vai de 225 para 229.
 
 **17. O rollback e a ordem.** `supabase/rollback/F70-desfaz.sql`, idempotente:
 - `drop function if exists public.contexto_da_sessao(uuid)`;
 - `drop index if exists` dos cinco;
-- a view de volta à forma da `0006`.
+- as três views de volta às formas da `0006`, da `0060` e da `0052`, com os grants condicionais (decisão 11).
 
 Ensaiado por `supabase/tests/f70_rollback.sql` até a impressão do catálogo de antes da `0231`, com o irmão de mesa
 `rollback-f70.test.ts`.
 - **A ordem:** revert do PR de código + deploy PRIMEIRO, porque o app novo chama a função. Depois, o `F70-desfaz.sql`.
-- **Nos roteiros de rollback,** o `F70-desfaz.sql` roda ANTES do `F69B-1`. Os rollbacks F62 a F69B são medidos no CI com a
-  F70 no lugar.
+- **Nos roteiros de rollback,** o `F70-desfaz.sql` roda ANTES do `F69B-1`. Cada roteiro que o roda reaplica `0231`→`0234`
+  depois da reaplicação que hoje vai até a `0230`. Sem isso, a comparação com o catálogo da cadeia inteira cai. São 13
+  roteiros e o novo. Os rollbacks F62 a F69B são medidos no CI com a F70 no lugar.
+- **O par contíguo continua:** o `F69B-1`/`F69B-2` → `F69-desfaz` segue contíguo, e o "imediatamente precedido" de
+  `rollback-f69b.test.ts:265-310` não quebra.
 
 **18. O mapa da raiz.** Cria `src/lib/empresa/` (`contexto.ts`, `igualdade.ts`, `destino-da-troca.ts` e os testes) e acrescenta
 só a palavra `empresa/` à linha do mapa do `CLAUDE.md` da raiz (a linha `colaboradores/ ajuda/ versoes/`). Fica registrado na
@@ -555,10 +808,12 @@ fase reprovaria `registry.test.ts`/`cobertura-changelog.test.ts` ou mentiria no 
 |---|---|---|---|---|
 | 1 | `0231_contexto_da_sessao.sql` | ADITIVA | a função (decisão 1), a ACL, o `comment` | `drop function if exists public.contexto_da_sessao(uuid);` |
 | 2 | `0232_indices_de_lista_por_empresa.sql` | ADITIVA | os 5 índices, `set lock_timeout = '2s'` … `reset lock_timeout` | `drop index if exists` dos 5 |
-| 3 | `0233_estoque_atual_com_filial.sql` | ADITIVA | `create or replace view public.v_estoque_atual` com `filial_id` no fim | a view da `0006` + `security_invoker` + os grants medidos |
+| 3 | `0233_estoque_atual_com_filial.sql` | ADITIVA | `create or replace view public.v_estoque_atual with (security_invoker = true)` com `filial_id` no fim | a view da `0006` + `security_invoker` + os grants condicionais ao default ACL |
+| 4 | `0234_fila_pendencias_com_filial.sql` | ADITIVA | `create or replace view` de `v_pendencias` e de `v_fila_pendencias`, `with (security_invoker = true)`, com `filial_id` no fim | `drop view` da fila e de `v_pendencias` + as formas da `0060` e da `0052` + os grants condicionais |
 
-- **A ordem de apply:** ensaio, depois produção, `0231` → `0233`, ANTES do deploy. O app velho não chama nada disso.
-- **A ordem de rollback:** revert do PR de código e deploy → `F70-desfaz.sql` (view, índices, função).
+- **A ordem de apply:** ensaio, depois produção, `0231` → `0234`, ANTES do deploy. O app velho não chama a função e lê as
+  views pelas colunas de hoje: a coluna no fim não o quebra.
+- **A ordem de rollback:** revert do PR de código e deploy → `F70-desfaz.sql` (as views, os índices, a função).
 - **O que o rollback não toca:** nenhum dado.
 
 ---
@@ -638,13 +893,13 @@ Os planos estão na §4.1, produção e ensaio, nas formas "hoje" e "f70".
 | Commit | Conteúdo | Sabotagem que prova a trava (saída real em `B-travas/`) |
 |---|---|---|
 | 0 | este PLAN, o censo, a ordem | n/a |
-| 1 | as travas vermelhas (§5, travas novas 1–7) | cada uma reprova contra o código de hoje |
-| 2 | `0231`, `0232`, `0233`, um commit por migration, com `db:lock` | o roteiro do contexto e o forjado passam; os planos passam |
+| 1 | as travas vermelhas (§5, travas novas 1–10) | cada uma reprova contra o código de hoje; a saída da trava 8 é o inventário da §2.6 |
+| 2 | `0231`, `0232`, `0233`, `0234`, um commit por migration, com `db:lock` | o roteiro do contexto e o forjado passam; os planos passam; `reloptions` das views com `security_invoker` |
 | 3 | roteiros, catálogos (`k_secdef` 83, `k_escopo_ok`, L4), `F70-desfaz.sql` + `f70_rollback.sql` | a L4 com a constante medida no CI |
-| 4 | `src/lib/empresa/contexto.ts`, o cookie, `escolherEmpresa` | o cookie forjado cai na primeira (teste de action) |
-| 5 | a empresa da sessão: a catraca, os 66 usos, o cargo, por área (admin, dev, destrutivo, demais) | a catraca da sessão verde; um `empresaDaOperacao(` plantado reprova |
-| 6 | o recorte, `listarFiliais`, o Consolidado, o tempo real, o backup, a view, o `/dev`, `chaveDoEscopo` | a trava "sem mistura" verde; um `listarFiliais` sem empresa plantado reprova |
-| 7 | o seletor, o aviso, a igualdade nas listas, a prévia e as fotos | o seletor com 1 empresa não renderiza; o aviso sem campo do registro |
+| 4 | `src/lib/empresa/contexto.ts` (os três desfechos), o cookie, `escolherEmpresa` (os dois modos, a confirmação antes do cookie) | o cookie forjado cai na primeira; o uuid alheio não grava o cookie (testes de action) |
+| 5 | a empresa da sessão: a catraca, os 66 usos, a guarda que devolve a empresa, `exigirEscritaEm` por empresa da filial, a empresa do render, por área (admin, dev, destrutivo, demais) | a catraca da sessão verde; um `empresaDaOperacao(` plantado reprova; o formulário de A enviado depois da troca para B reprova (trava 9) |
+| 6 | o recorte da empresa, `unidadesDaEscolhida`, `listarFiliais`, o Consolidado e a fonte do relatório, os leitores diretos da §2.6, a fila e os conflitos por id, o tempo real, o backup, as views, o `/dev`, `chaveDoEscopo` pelo slug | a trava "sem mistura" e a trava 8 verdes; um `listarItensAtivos` sem empresa plantado reprova; o snapshot do Consolidado de A com uma linha de B reprova |
+| 7 | o seletor, o aviso, a metadata, a igualdade nas listas, a foto de "nada muda", a prévia e as fotos | o seletor com 1 empresa não renderiza; o aviso sem campo do registro; o `<title>` genérico; o botão termina no registro |
 | 8 | o injetor (229) | as 4 mutações morrem |
 | 9 | os documentos (a ficha em três, o documento de regras de acesso, o `ADR-002` §24, a `ARQUITETURA` e o RUNBOOK Anexo F70, os `CLAUDE.md` aninhados, a linha do mapa da raiz, a ata, os índices) | n/a |
 | 10 | a versão `1.80.0` | `registry.test.ts`, `cobertura-changelog.test.ts` |
@@ -656,12 +911,16 @@ Os planos estão na §4.1, produção e ensaio, nas formas "hoje" e "f70".
 **A ficha F70, reescrita em três** (para o §7 do `PLANO-MULTIEMPRESA.md`, na run seguinte; a ficha de origem fica embaixo):
 
 - **F70 (a empresa da sessão).** A função `contexto_da_sessao`, o cookie que só seleciona, `contextoDoApp()`, a empresa da
-  sessão nos 66 usos, o recorte pela escolhida, os leitores de filiais e o Consolidado sem mistura, o tempo real, o backup,
-  `v_estoque_atual` com `filial_id`, o `/dev`, `Permissoes.empresaId`, o seletor (só com 2+), o aviso de registro de outra
-  empresa, os 5 índices de lista. As decisões 07/12-1, 07/12-2 e 07/12-3. As divergências: §1 deste plano.
+  sessão nos 66 usos (pela guarda, com a empresa do render), o recorte da empresa, os leitores de filiais, a fonte do
+  relatório, os catálogos, a busca e o Consolidado sem mistura, o tempo real, o backup, `v_estoque_atual` e a fila de
+  pendências com `filial_id`, o `/dev`, `Permissoes.empresaId`, o seletor (só com 2+), o aviso de registro de outra empresa,
+  os 5 índices de lista. As decisões 07/12-1, 07/12-2 e 07/12-3. As divergências: §1 deste plano.
 - **F70B (a cara da empresa).** A marca por empresa, o título, o crédito, a cor e o contraste (`cor_acento`), a máscara de
   patrimônio (`patrimonio_digitos`), a UI da trava de termo, a decisão filial × unidade. O contexto já entrega `id`, `slug` e
-  `nome`. A F70B acrescenta as colunas que a marca precisar, na mesma função (recriação autorizada).
+  `nome`. Uma coluna nova no retorno de uma função `returns table` pede `drop`+`create`, porque o `create or replace` não
+  muda o tipo de retorno. E a forma Zod da F70 é `strictObject`: uma coluna a mais derrubaria a leitura no app na janela entre
+  a migration e o deploy. Por isso a F70B cria uma **função nova**, troca o app para ela e remove a antiga numa migration
+  seguinte.
 - **F70C (a governança na tela).** Os domínios e o convite, a leitura de `empresa_dominios`, "Tirar da empresa", a lista das
   contas da plataforma, o "suporte do sistema" no histórico, a corrida do ban.
 - **Notas.**
@@ -684,12 +943,43 @@ Os planos estão na §4.1, produção e ensaio, nas formas "hoje" e "f70".
 
 ## 11. O que este plano não decide, e os riscos
 
-- **O número final da catraca da sessão.** Depende da constante por action (decisão 5). A run conta e trava o número
-  medido, não um número escrito aqui.
+- **O número final da catraca da sessão.** Depende de quantas actions recebem a empresa pela guarda e de quantos pontos
+  sem guarda leem `empresaDaSessao()` (decisão 5). A run conta e trava o número medido, não um número escrito aqui.
 - **O `in(filial_id)` redundante.** Tirá-lo das listas muda o plano em produção. A régua é "não piora", medida antes e
   depois.
 - **O filtro do Realtime com duas condições** (`empresa_id` e outra) não é usado. Continua uma só condição, como hoje. A doc
   atual diz que vírgula vale como AND, mas isso não foi provado no servidor deste projeto.
-- **`cache()` dentro de Server Action não é garantido pela doc oficial.** A decisão 5 contorna (uma leitura por action). Um
-  teste de action confere que a RPC do contexto é chamada uma vez.
+- **`cache()` dentro de Server Action não é garantido pela doc oficial.** A decisão 5 contorna: a guarda lê o contexto uma
+  vez e o devolve à action. Um teste de action confere que a RPC do contexto é chamada uma vez.
+- **O inventário dos leitores diretos é da trava 8**, não desta página (§2.6). A lista da §2.6 é o que a revisão achou e o
+  cético confirmou. A saída vermelha da trava no commit 1 é a lista completa, e cada leitura nova entra nela com destino.
+- **A empresa do render toca uns 20 formulários** (decisão 5). O custo é um campo oculto e uma comparação na guarda. A
+  alternativa recusada, mostrar só o nome da empresa na confirmação, não impede a gravação na empresa errada.
+- **O `<title>` genérico e a lista mista na URL** (§3) são regras novas, e os testes de rota as fixam.
 - **O risco residual da corrida do ban** (ADR-002 §22) continua, e é da F70C.
+
+---
+
+## 12. A revisão adversarial deste plano
+
+Feita em 07/12, depois do commit `8359b401`, em três lentes: a empresa no app; o recorte e as rotas; o banco e as travas. Cada
+lente leu o PLAN contra o código daquele SHA, e um cético tentou refutar cada achado crítico ou alto. Ninguém tocou banco:
+a revisão foi só de disco. O destino de cada achado está em
+[`f70-evidencias/revisao/plano.md`](f70-evidencias/revisao/plano.md).
+
+| Lente | Achados | Crítico | Alto | Médio | Baixo | Refutados pelo cético |
+|---|---|---|---|---|---|---|
+| A empresa no app | 18 | 0 | 4 → 1 | 8 → 11 | 6 | 0 de 4 |
+| O recorte e as rotas | 15 | 1 → 1 | 9 → 7 | 3 → 5 | 2 | 0 de 10 |
+| O banco e as travas | 12 | 0 | 3 → 0 | 5 → 8 | 4 | 0 de 3 |
+| **Total** | **45** | **1** | **16 → 8** | **16 → 24** | **12** | **0 de 17** |
+
+"→" é a severidade depois do cético, que rebaixou 8 altos para médio e manteve o crítico e os outros 8 altos. Dois pares são
+o mesmo achado visto por duas lentes (a fila e os conflitos por slug; a contradição entre o seletor e o botão do aviso).
+
+**O que a revisão não cobriu** (declarado pelas lentes):
+- nenhum comportamento do Next 16 foi executado;
+- nenhum banco foi lido;
+- não foi conferido se `v_colaboradores_textos` e `v_colaboradores_consolidacao` particionam por empresa (a trava 8 as varre);
+- `loading.tsx` e `error.tsx` das rotas dinâmicas não foram lidos;
+- as suítes de teste citadas não foram lidas.

@@ -155,7 +155,7 @@ Nomes completos, como no catálogo. Os scans são acumulados desde o último res
 | `listarFiliais(` | 33 chamadas em 29 arquivos fora de teste | `grep` |
 | `filiaisDoConsolidado` | 5 usos | `grep` |
 | `.from` das 5 tabelas em `src` fora de teste | 131 ocorrências textuais; `fonte-operador.ts` 13, `movimentacoes.ts` 12, `import-logs.ts` 12, `dev-destrutivo.ts` 12, `ativos.ts` 10, `itens.ts` 8 | `grep -c` |
-| `page.tsx` na área logada / dinâmicas / com `?filial=` | 30 / 4 / 8 | `find` + `grep` |
+| `page.tsx` na área logada / dinâmicas / com `?filial=` / com a filial no caminho | 30 / 4 / 7 / 1 | `find` + `grep` |
 | `'use server'` | 22 arquivos | `grep -l` no início de linha |
 | `notFound()` real | 4 na área logada · 5 em `src/lib` | `grep`, sem comentário |
 | Testes | 298 arquivos (`src` 277, `scripts` 21) | `git ls-files` |
