@@ -497,7 +497,7 @@ import). Não são índices de lista, e ficam fora desta fase.
 | `migrations-f38.test.ts` (`RECRIACOES_AUTORIZADAS`, 35 chaves; a lista de cobertura `DA_F38`) | `RECRIACOES_AUTORIZADAS` cobre só FUNÇÕES: a exaustividade compara `funcoesDefinidas(sql)` com a lista liberada | `DA_F38` += `0231`–`0234` ("nenhuma migration a partir da 0116 fica de fora"). `RECRIACOES_AUTORIZADAS` **sem entrada nova**: a `0231` cria função nova, e a `0233`/`0234` recriam views, que o mecanismo não cobre. Uma entrada com nome de view derrubaria a exaustividade. Diverge da Frente C ("exceção nominal … para cada função ou view recriada"): registrado na ata | 2 |
 | `catalogo_secdef.sql` (`k_secdef` 82) | 81 `security definer` em `public` nos dois bancos (+ a lista) | `k_secdef` 83 (+ `contexto_da_sessao`, ACL só `authenticated`) | 3 |
 | `definer_sem_tenant.sql` (`k_escopo_ok`) | | + `contexto_da_sessao` (chama `papel_na_empresa` por empresa do conjunto) | 3 |
-| `integridade_tenant.sql` L4 (`cede7290…`, 38 funções) | a lista de exclusão duplicada | a constante nova medida no CI (a função entra na lista; a memória diz que constante se mede no CI) | 3 |
+| `integridade_tenant.sql` L4 (`cede7290…`, 38 funções) | a lista de exclusão duplicada | **constante inalterada** (`cede7290…`, 38 funções): `contexto_da_sessao` entra nas DUAS listas de exclusão, e o conjunto medido não muda — ata (i); conferida no CI | 3 |
 | `empresa_no_acervo.sql` 7b/7c | 7c: nenhuma view com `empresa_id` + uma das oito | igual: as três views ganham `filial_id`, não `empresa_id` (decisão 11) | 3 |
 | `seguranca_catalogo.sql` (checagem 3: `security_invoker` nas views de `public`) | verde | **continua verde, sem mudar a contagem**: a `0233` e a `0234` repetem `with (security_invoker = true)`, porque o `create or replace view` troca as opções `WITH (…)` inteiras (doc do PG 17, `sql-createview`) | 3 |
 | `colunas-de-view.ts` (`src/lib/supabase/colunas-de-view.ts`, as colunas que o SQL garante) | `v_fila_pendencias` com `id`/`ordem` | + `filial_id` não nulo em `v_fila_pendencias` e `v_estoque_atual` (a junção com `filiais` garante) | 6 |
@@ -915,6 +915,12 @@ Os planos estão na §4.1, produção e ensaio, nas formas "hoje" e "f70".
 ---
 
 ## 9. A ordem dos commits e as sabotagens
+
+> **Executado em 07/12/2026.** Código CONGELADO no SHA `e02cd274ac4eb9e2ade16b812643fda81b019373` (o commit 8, o injetor): os
+> commits 9 e 10 só mexem em documentação e na versão. Os commits, na ordem: 1 `4bcd4543` · 2 `f997a664` (0231), `7ede5665`
+> (0232), `d9d811ed` (0233), `8749363c` (0234), cada um com a trava só até a própria migration · 3 `40167c29` · 4 `5fde9fde` ·
+> 5 `ee144565` · 6 `999aed8f` · 7 `051494fd` · 8 `e02cd274`. As sabotagens A–J com saída real: `f70-evidencias/D-sabotagens/`
+> (a F, variante do literal, achou um furo na catraca — ata (dd)).
 
 | Commit | Conteúdo | Sabotagem que prova a trava (saída real em `B-travas/`) |
 |---|---|---|

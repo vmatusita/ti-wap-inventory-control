@@ -23,3 +23,19 @@ confirme antes — é uma omissão deliberada (F35), não um esquecimento. Toda 
 `(app)` precisa entrar aqui NO MESMO commit que a cria (junto com `paleta-comandos.tsx` e
 `src/lib/ajuda/conteudo/mapa-das-telas.ts` — `docs/ARQUITETURA.md` §10 tem a lista completa dos
 lugares que uma rota nova toca).
+
+## A empresa da sessão no cromo (F70)
+
+- `seletor-empresa.tsx` — o campo "Empresa" (topo no desktop, linha do menu no celular). **Só aparece com 2 ou mais empresas
+  alcançáveis**; com uma, não desenha nada (nem o rótulo). A troca chama a action `escolherEmpresa` (`src/lib/actions/empresa.ts`),
+  que confere no banco antes de gravar o cookie; o seletor nunca decide nada sozinho. Só a instância do TOPO anuncia "Empresa
+  trocada para <nome>" (a do menu só existe com a gaveta aberta e duplicaria o aviso).
+- `escopo-do-navegador.tsx` — o provider com o slug da escolhida, montado pelo layout de `(app)`. Toda chave de
+  `localStorage`/`sessionStorage` e todo canal de tempo real da área logada sai de `useEscopoDoNavegador()`; o hook LANÇA sem
+  provider, de propósito (um default `wap` gravaria o rascunho de uma empresa na chave de outra). Componente que um teste de DOM
+  renderiza com essas chaves precisa do provider em volta. Ele também ANUNCIA o slug às outras abas (`BroadcastChannel`
+  `empresa-da-sessao`, só o slug): a aba que ouve outra empresa mostra "A empresa mudou em outra aba" com **Recarregar** — o
+  layout não se redesenha na navegação suave, e o cookie é do navegador inteiro (revisão adversarial da F70, achado 7).
+- `registro-de-outra-empresa.tsx` — o aviso "Este registro é da <empresa>." com "Abrir na <empresa>". Recebe SÓ o id e o nome das
+  empresas (do contexto) e a rota: nenhum campo do registro chega aqui (`src/lib/empresa/ficha.test.ts`).
+- `falha-ao-conferir.tsx` — o painel quando o banco não respondeu qual é a empresa da sessão: "Tentar de novo", sem deslogar.

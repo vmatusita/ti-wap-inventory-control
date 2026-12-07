@@ -1,20 +1,15 @@
-# RELATÓRIO F70 — A empresa da sessão (bloqueada em 07/12/2026)
+# RELATÓRIO F70 — A empresa da sessão (em execução em 07/12/2026)
 
 *07/12/2026 · ordem: [`docs/prompts/F70-empresa-da-sessao-ultracode.md`](prompts/F70-empresa-da-sessao-ultracode.md) · plano:
-[`PLAN-F70.md`](PLAN-F70.md) · ata: [`DECISOES.md`](DECISOES.md) (2026-12-07 · F70, bloqueio) · branch `f70-empresa-da-sessao` ·
+[`PLAN-F70.md`](PLAN-F70.md) · ata: [`DECISOES.md`](DECISOES.md) (2026-12-07 · F70) · branch `f70-empresa-da-sessao` ·
 evidências: [`f70-evidencias/`](f70-evidencias/).*
 
-> **Estado: desfecho (b) do `/goal`.** A F69B não fechou, e a run entregou só o plano.
+> **Estado: EM EXECUÇÃO.** O bloqueio da manhã (a F69B aberta) caiu: a F69B fechou à tarde (PR #111, `v1.79.0`), e o Johnny
+> mandou seguir com a F70 na mesma sessão. O código está congelado no SHA `e02cd274` (PLAN §9), com os gates locais verdes,
+> a revisão adversarial resolvida e as sabotagens A–J com saída real. **A seguir:** o CI do PR, o apply das `0231`–`0234` no
+> ensaio e em produção, o merge, o deploy e a Parte B. Este relatório é reescrito no fechamento (o PR de documentação).
 >
-> - **O que falta da F69B:**
->   - a contração `0230` não está em nenhum dos dois bancos;
->   - o PR de documentação dela não foi mergeado;
->   - a tag `v1.79.0` não existe.
-> - **O que a ordem manda neste caso:** "Não comece a Frente C. Entregue só o `PLAN-F70.md` com o censo, e ponha no topo do
->   relatório o que falta da F69B. Não feche a F69B você mesmo".
-> - **O que foi feito:** nenhuma migration, nenhum código e nenhuma versão. Nenhuma escrita em banco vivo. Nenhum PR.
->
-> **O que muda para quem opera a WAP:** nada. Esta run não chegou a produção.
+> O texto abaixo é o relatório do BLOQUEIO da manhã, superado — fica até a reescrita.
 
 ---
 

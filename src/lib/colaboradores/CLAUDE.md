@@ -35,9 +35,12 @@ caminho, só `exigirPapel(…, 'operador')`.
 **A empresa do cadastro (F67C, o fim do default).** A linha nasce com a empresa DITA, nunca por omissão: o colaborador
 criado DENTRO de uma movimentação (`criarColaboradorInline`) nasce na empresa da FILIAL dela (`empresaDaFilial` do
 `filial_id` do campo — com a filial na B, a FK composta da movimentação recusaria um colaborador da WAP); sem filial (o
-lote de várias filiais, o cadastro sem filial), na da operação (`empresaDaOperacao()`, a legada explícita até a F70); a
-consolidação, na da filial de cada grupo. A busca do homônimo (`nome_chave`) recorta pela MESMA empresa — a chave é única
-POR EMPRESA desde a F65. Limite declarado: a view `v_colaboradores_textos` (a consolidação) não tem empresa (F70).
+lote de várias filiais, o cadastro sem filial), na da SESSÃO (F70: `aut.empresaId`, a escolhida que a guarda leu — e o formulário
+leva `empresaDoRender`, conferida com `conferirEmpresaDoRender` antes de gravar); a consolidação, na da filial de cada grupo
+(e só a da escolhida). A busca do homônimo (`nome_chave`) recorta pela MESMA empresa, pelo helper `daEmpresa` — a chave é
+única POR EMPRESA desde a F65. Limite declarado: a view `v_colaboradores_textos` (a fila) não tem `empresa_id` e agrega por
+chave sem empresa: a fila recorta pelas unidades da escolhida (`recortarPorUnidade`, família `unidades`, pela filial de maior
+ocorrência do nome), e `v_colaboradores_consolidacao` (o resumo) não recorta — a partição por empresa é da view (migration).
 
 ## `uso.ts` — o selo "Sem uso" (v1.71.2)
 

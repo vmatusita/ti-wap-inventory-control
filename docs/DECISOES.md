@@ -15233,3 +15233,135 @@ A árvore estava limpa.
 **Contexto.** A F69B fechou à tarde (item (g) acima), e a ordem `docs/prompts/F70-empresa-da-sessao-ultracode.md` passa a
 valer inteira, com o `PLAN-F70.md` (as tabelas-verdade e as vinte decisões, revisadas) como gabarito. As decisões desta
 execução entram abaixo, à medida que a medição as tomar.
+
+- **(a) O ensaio das quatro migrations antes do apply.** 07/12 · a régua da ordem pede a divergência 0 conta a conta antes de
+  qualquer apply. *Escolha:* as quatro migrations rodaram no ENSAIO numa transação que termina sempre em `raise exception` (nada
+  persiste): a função, os 5 índices e as 3 views; a visão conta a conta pelo contexto (cada conta com membership: n = 1, a WAP
+  escolhida, o forjado cai na WAP; as 2 contas sem empresa: 0 linhas), divergência 0; a função `security definer`, `stable`,
+  `search_path=""`, ACL só dono + `authenticated`; as views com `security_invoker` e `filial_id` por último; as contagens das
+  views iguais antes e depois. Evidência: `docs/f70-evidencias/C-migrations/simulacao-ensaio-07-12.txt`. *Motivo:* o ensaio
+  prova que a migration aplica e que o contexto reproduz o cargo de hoje; a segunda empresa só existe na fixture desfeita.
+- **(b) A mesa PGlite antes do CI.** 07/12 · a cadeia até a `0234` aplicada num PG 17.5 em WASM fora do repositório
+  (`base-0234`), com os 73 roteiros: os vermelhos novos são só os que a F70 tem de mexer (as listas de catálogo, a L4 e os
+  rollbacks). *Escolha:* as frentes SQL iteram na mesa; o CI é a autoridade (a constante md5 da L4 se mede lá). *Motivo:* a
+  memória "Mesa com PGlite": cada volta de CI custa ~25 min.
+- **(c) `semEmpresa` com a frase de hoje.** 07/12 · a decisão 5 do PLAN sugere "Sua sessão não tem empresa. Entre de novo.", a
+  decisão 2 manda tratar a sessão sem empresa "como hoje trata a sessão sem perfil ativo" e "nenhuma tela nova". *Escolha:* a
+  guarda devolve `MSG_USUARIO_DESATIVADO` e o layout manda para `/login` com o erro de hoje (`acesso-desativado`). *Motivo:* a
+  decisão 2 é a regra; a frase nova da 5 seria uma tela nova para um estado que hoje já tem nome (o desligado).
+- **(d) `exigirEscrita` (uma filial) também lê o cargo na empresa da filial.** 07/12 · a decisão 5 fala de `exigirEscritaEm`
+  (lote). *Escolha:* as duas guardas de escrita passam por `cargoNaEmpresaDasFiliais`: a empresa da filial (`empresas_da_filial`),
+  o cargo NELA (o contexto relido com `p_empresa` = a da filial só quando ela não é a escolhida) e a `Autorizacao` com a empresa
+  das filiais. *Motivo:* P4 (admin em A, operador em B) escrevendo numa filial de B com A escolhida teria o cargo de A na
+  mensagem; o custo é uma leitura da empresa da filial por escrita.
+- **(e) O `database.ts` à mão antes do apply.** 07/12 · os tipos gerados só existem depois do apply, e o app precisa da função
+  e das três colunas para compilar. *Escolha:* a entrada de `contexto_da_sessao` e o `filial_id` das três views escritos à mão,
+  com o comentário "F70 hand-fix"; a geração pelo MCP depois do apply em produção os substitui e o `diff-tipos` confere.
+  *Motivo:* o mesmo caminho da F69 (memória "Tipos pelo MCP sem token").
+- **(f) O alcance `restrito` sai, entra `empresa`.** 07/12 · o tipo `RecorteDeLeitura` tinha um ramo `restrito` (lista de
+  unidades) só exercitado em teste. *Escolha:* `{ alcance: 'empresa', empresaId, unidades }`; a vista `todas` continua `todas`
+  e a consulta a traduz pela família da fonte (o 4º argumento OBRIGATÓRIO de `recortarPorUnidade`: `empresa_id`, `unidades`,
+  `empresa`). A família slug converte para id (`paraIds`) antes de filtrar. *Motivo:* decisão 6 do PLAN; o slug só é único
+  dentro da empresa (`0170`).
+- **(g) O formato do id na troca.** 07/12 · o Zod 4 `z.string().uuid()` confere versão e variante. *Escolha:* `escolherEmpresa`
+  valida o id com a MESMA forma do leitor do cookie (`ehUuid`), e o banco confere. *Motivo:* um id de empresa fora de v4 (as
+  fixtures de roteiro usam ids "redondos") seria recusado pelo formato antes de o banco responder.
+- **(h) As frentes da execução e o que cada uma decidiu.** 07/12 · dez frentes em arquivos disjuntos (SQL dos roteiros, SQL dos
+  catálogos e do rollback, gestão, Zona destrutiva, recorte e relatórios, ativos e movimentações, itens e catálogos, layout e
+  seletor, a chave do navegador, as travas TS). O que segue é o que elas decidiram além do PLAN, cada um com o motivo.
+- **(i) A constante da L4 de `integridade_tenant` NÃO muda.** 07/12 · o PLAN §5 previa "constante nova". *Escolha:*
+  `contexto_da_sessao` entra nas DUAS listas de exclusão da L4 (a função lê a empresa do conjunto da sessão, não a do alvo), o
+  conjunto medido continua com as mesmas 38 funções. *Motivo:* a L4 mede as funções que leem `empresa_id` por linha; o
+  contexto não é uma delas. O CI confirma.
+- **(j) O `F70-desfaz` no encadeamento dos 13 rollbacks.** 07/12 · *Escolha:* nos 12 roteiros `f6*_rollback.sql` o
+  `F70-desfaz` roda ANTES do `F69B-1`; no `f69b_rollback.sql`, só na cadeia final (o isolamento da F69B e o ciclo
+  reaplicar-desfazer ficam com a F70 aplicada, para as impressões intermediárias continuarem comparáveis). A reaplicação das
+  0231–0234 vai só em `f68b_rollback.sql` e `f69_rollback.sql` (os dois que comparam com o "antes" da cadeia inteira). O
+  desfaz recria as views com `create view` e devolve só o grant que o `pg_default_acl` dá e falta (relacl idêntico com default
+  ACL; nulo sem ele, como no CI). *Motivo:* a cadeia de rollback da F69B tem de continuar provada com a F70 por cima.
+- **(k) O campo da empresa do render, além da lista do brief.** 07/12 · *Escolha:* também em `gerarLinkDeAcesso` e nas três
+  actions do `/dev` (trocar e-mail, apagar conta, encerrar sessões — destino S, gravam, e apagar é destrutiva); no import
+  (`aplicarImport` confere a escolhida antes de ler ou gravar; a empresa do import continua a da filial do plano). Nos
+  catálogos (item, kit, tipo, colaborador sem filial, consolidar) o "campo oculto" virou a prop `empresaId` dos diálogos (as
+  actions recebem objeto, não formulário) e a conferência vem antes do `safeParse`. Sem o campo, o botão "Criar" do item
+  inline some, em vez de enviar o campo vazio. *Motivo:* decisão 5: toda escrita de destino S confere a empresa do render.
+- **(l) As isentas nominais da trava 9.** 07/12 · *Escolha:* `apagarItem` e `limparTermosSemLinha` (Zona destrutiva) leem o
+  alvo por `daEmpresa(escolhida)` — um alvo de outra empresa vira "não encontrado" — e não recebem o campo; `apagarConflito`
+  (a RPC recusa alvo de outra empresa com 42501), `gerarRelatorio`, `urlBackup`, `registrarCompra`,
+  `registrarMovimentacoes` e `devolverAoFornecedor` (destino F, a empresa é a das filiais) também não. *Motivo:* o campo
+  existe para impedir a escrita na empresa errada; nesses o alvo já carrega a empresa, e a trava conta a lista.
+- **(m) O slug da porta ao criar senha.** 07/12 · *Escolha:* `criarSenhaAcesso` monta o endereço `/r/<slug>/…` com o slug que o
+  contexto da sessão devolve para `aut.empresaId`, nunca do formulário (`SLUG_EMPRESA_LEGADA` saiu dali). *Motivo:* a senha é
+  da empresa escolhida; custa uma RPC a mais só ao criar senha.
+- **(n) Os autores da auditoria.** 07/12 · `plataforma_admins` não é legível por `authenticated` (0154). *Escolha:* membros
+  da escolhida + perfis sem membership em empresa nenhuma, rotulados "(suporte do sistema)". *Ressalva:* um perfil órfão sem
+  membership também aparece com o rótulo. *Motivo:* a plataforma está fora de `membros` desde a F69B.
+- **(o) O que é "do sistema" no `/dev`.** 07/12 · *Escolha:* o cartão de integridade e a versão do banco ganham "(do sistema)"
+  (a RPC e o ledger não recebem empresa), as contagens por tabela leem a escolhida, e o painel mostra "Empresa: <nome>".
+  *Motivo:* não fingir que um número do banco inteiro é da empresa.
+- **(p) A Zona destrutiva é toda da escolhida.** 07/12 · *Escolha:* as buscas, a ficha e o "tudo" (backup por `daEmpresa` em
+  cada tabela; o texto "O sistema inteiro" virou "Todas as filiais de <Empresa>"); um ativo de outra empresa responde "não
+  encontrado". O apagar ativo/movimentação e o forçar estado usam a empresa DA FILIAL na RPC e na raiz das cópias do bucket.
+  O campo da empresa do render só no "tudo" (por filial a empresa sai da filial). *Motivo:* §2.3 #34–#41.
+- **(q) O Consolidado e a fonte do operador.** 07/12 · *Escolha:* `fonteDoOperador(client, empresa)` recebe a empresa como
+  argumento (a fonte também roda em script, nunca lê `cookies()`) e põe `daEmpresa` em toda leitura de tabela;
+  `filiaisDoConsolidado()` devolve as unidades da escolhida; `recusarFilialInexistente` devolve o aviso de outra empresa (ou
+  404 se algum valor é inalcançável). *Motivo:* fecha o Consolidado de A somando B (§2.4).
+- **(r) As rotas de duplicar e de lote.** 07/12 · *Escolha (divergência consciente do §3):* em `/movimentacoes/nova`
+  (`?ativo=`, `?ativos=`, `?duplicar=`) e `/ativos/novo` (`?duplicar=`) o id inexistente ou oculto segue o caminho de hoje
+  (MOV-14 e o aviso "ficaram de fora" do ATV-03) e só vira 404 quando MISTURADO com id de outra empresa; a ficha dá 404.
+  *Motivo:* sob a RLS "não alcançável" e "apagado" são indistinguíveis, e 404 em id apagado regrediria o ATV-03.
+- **(s) A lista que cobre todas as unidades vira `todas`.** 07/12 · `unidadesDaConsulta` (`src/lib/ativos/`): a lista pedida
+  que cobre TODAS as unidades da escolhida chega à consulta como `todas` (a igualdade de empresa, servida pelo índice da
+  0232); subconjunto mantém o `in`. Só afeta a consulta, não os chips. *Motivo:* o índice novo serve a igualdade.
+- **(t) O catálogo de itens nos saldos.** 07/12 · `rel_saldo_itens_filiais` (invoker) percorre `itens` inteiro e a RLS mostra
+  A+B a quem alcança as duas. *Escolha:* `queries/itens.ts` filtra pelo catálogo da empresa (`idsDosItensDaEmpresa`,
+  paginada, uma leitura de ids a mais). *Limite declarado:* `lerSaldoItensEmNiveis` (o Consolidado do relatório) continua
+  devolvendo o catálogo das unidades pedidas (que já são só da escolhida). *Motivo:* o item de B voltava com saldo 0 em A.
+- **(u) As views de colaboradores não particionam por empresa.** 07/12 · `v_colaboradores_textos` e
+  `v_colaboradores_consolidacao` agrupam por `nome_chave` sem empresa (a 7c proíbe `empresa_id` em view). *Escolha:* a fila
+  recorta pela família `unidades` (`in(filial_id)` das unidades da escolhida); o resumo não recorta (exceção nominal da trava
+  8). *Limite declarado:* um nome presente nas duas empresas é um grupo só, atribuído à filial de maior ocorrência; o número
+  do resumo pode divergir da fila quando houver duas empresas. `consolidarColaboradores` recusa grupo de filial de outra
+  empresa. A partição por empresa é migration — vai para a F70B (backlog no relatório). *Motivo:* só existe UMA empresa com
+  dado hoje; o limite só aparece com a segunda.
+- **(v) O seletor anuncia a troca.** 07/12 · *Escolha:* a instância do topo guarda a última escolhida no `sessionStorage`
+  (exceção nominal `PREFERENCIAS_DO_APARELHO` na trava das chaves: guarda a ANTERIOR, então não leva o slug da atual) e, quando
+  ela muda, escreve "Empresa trocada para <nome>" numa região `role=status` e põe o foco no `<main>` (`tabIndex=-1`).
+  *Motivo:* o redirect da action não remonta o cabeçalho; sem o anúncio a troca é silenciosa para leitor de tela.
+- **(w) A falha ao conferir não desloga.** 07/12 · *Escolha:* falha de `contexto_da_sessao` com sessão viva mostra o painel
+  `FalhaAoConferir` ("Tentar de novo"); `semEmpresa` segue para `/login?erro=acesso-desativado` (item (c)). *Motivo:* a lição da
+  F21 — relogar não conserta rede.
+- **(x) A chave do navegador por empresa.** 07/12 · *Escolha:* `chaveDoEscopo(escopo)` recebe o slug e recusa vazio, `:` e
+  espaço; o provider `EscopoDoNavegador` (montado no layout com o slug da escolhida) LANÇA sem provider (um default `wap`
+  gravaria o rascunho de uma empresa na chave de outra). Na porta por senha o escopo é o slug da própria rota — a porta
+  (`src/app/r/**`, `viewer-nav.tsx`) recebeu só esse argumento; para a WAP a chave é a mesma de hoje. *Motivo:* §2.4 e decisão
+  18; a mudança na porta é a mínima que o tipo novo exige, sem efeito para a WAP.
+- **(y) O contexto sem empresa pedida não manda nulo.** 07/12 · o corpo da 0231 trata o ausente pela igualdade que nunca casa
+  (`where v.eid = p_empresa`), não pela forma canônica `coalesce(p_empresa, …)` que a trava `rpc-mapas-sql` exige de um
+  argumento anulável. *Escolha:* sem cookie o app OMITE o argumento (o default da função é NULL), e `contexto_da_sessao` sai
+  do mapa `ARGUMENTOS_ANULAVEIS`. *Motivo:* a migration já tem evidência medida (mesa, md5, fixtures); trocar o texto dela por
+  causa de uma trava de TS custaria todas as medições.
+- **(z) O catálogo de tipos do termo.** 07/12 · *Escolha:* a preparação do termo lê os rótulos dos tipos da empresa DA
+  FILIAL do 1º ativo do lote (destino F), não da escolhida. *Motivo:* o termo de uma movimentação de outra empresa, aberto de
+  uma aba antiga, sai com os rótulos dela.
+- **(aa) A revisão adversarial antes do 1º commit.** 07/12 · 4 lentes com voto cético por achado: 9 confirmados, 5
+  refutados (`docs/f70-evidencias/revisao/achados-e-veredictos.md`). *Escolha:* os 8 primeiros corrigidos AGORA, cada um com
+  teste que reprova sem a correção (`src/lib/actions/revisao-f70.test.ts`, trava 9, `rotas.test.ts`, o provider do escopo, a
+  trava de filiais); o 9º (a trava 8 aprova por declaração, não por consulta) fica declarado no cabeçalho da trava e vai ao
+  backlog da F70B. *Motivo:* os achados 1–6 eram leitura ou escrita na empresa errada para a conta que alcança duas empresas —
+  exatamente o que a fase existe para fechar; deixar para depois do deploy era abrir a porta que a F70 promete fechar.
+- **(bb) Reabrir pendência é do administrador NA EMPRESA DO REGISTRO.** 07/12 · `exigirAdmin` lê o cargo na escolhida;
+  `exigirEscritaEm` devolve o cargo na empresa das filiais do lote. *Escolha:* depois da segunda, `papelAtende(aut.papel,
+  'admin')`. Varredura: nenhuma outra action combina as duas guardas. *Motivo:* a régua da F28 (reabrir apaga o desfecho de
+  outra pessoa) vale na empresa onde o desfecho mora.
+- **(cc) A outra aba ouve a troca.** 07/12 · o layout de `(app)` não se redesenha na navegação suave e o cookie é do
+  navegador inteiro. *Escolha:* `BroadcastChannel('empresa-da-sessao')` no provider do escopo — cada aba anuncia o slug com que
+  montou; a que ouve outro mostra o aviso com Recarregar (sem recarregar à força: pode haver formulário aberto, e a escrita dele
+  já é recusada pela conferência do render). Nada sai do navegador; só o slug trafega. *Motivo:* achado 7; a alternativa
+  (ler o cookie no cliente) exigiria tirar o `httpOnly`.
+- **(dd) A sabotagem F achou um furo na catraca.** 07/12 · o UUID da WAP escrito à mão num arquivo do app passava: a catraca
+  procurava só o NOME `EMPRESA_LEGADA_ID`. *Escolha:* um caso novo na catraca da sessão — o valor cru, fora de comentário, só
+  mora em `empresa-legada.ts` (com a guarda de que a régua não está cega). A sabotagem foi refeita e reprova
+  (`docs/f70-evidencias/D-sabotagens/F2-literal-da-wap.md`, com a nota da primeira passada verde). *Motivo:* a ordem pede
+  "um `empresaDaOperacao()` OU o literal da WAP"; a trava tem de pegar as duas formas.

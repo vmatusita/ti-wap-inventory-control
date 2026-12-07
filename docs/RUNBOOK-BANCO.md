@@ -2684,3 +2684,61 @@ A conta da plataforma não consegue entrar, ou entra e vê "acesso desativado" o
 - Que o DML do `service_role` em `plataforma_admins` tenha sido revogado: não foi (backlog, quando o seed escrever pela conexão SQL);
   nenhum caminho de `src/` toca a tabela.
 - Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F69B.md` ⟨G: a medir⟩.
+
+## Anexo F70 — a empresa da sessão: a ordem de apply, o rollback e o que olhar se uma tela misturar empresas (07/12/2026)
+
+A F70 deu ao app a empresa ESCOLHIDA da sessão. Quatro migrations, todas ADITIVAS (nenhuma linha muda, nenhuma policy muda de
+texto): `0231` (a função `contexto_da_sessao(p_empresa uuid default null)`, `stable`, `security definer`, `search_path = ''`, só
+`authenticated`), `0232` (os 5 índices de lista com `empresa_id` na frente), `0233` (`v_estoque_atual` com `filial_id` no fim) e
+`0234` (`v_pendencias` e `v_fila_pendencias` com `filial_id` no fim). O desenho está nas vinte decisões do `docs/PLAN-F70.md` §6;
+o porquê, no ADR-002 §24; as regras, na emenda F70 de `docs/MATRIZ-REGRAS.md`. Funções de `public` 134 → 135; `security definer`
+82 → 83; o advisor `authenticated_security_definer_function_executable` 49 → 50 (cresce pelo desenho: a função nova é definer
+para `authenticated`); `unindexed_foreign_keys` 38 → 36 (os índices de `eventos_admin` e `import_logs` cobrem a FK de empresa).
+
+### Receita (a) — a ordem de apply
+
+1. **O "antes"** logo antes do primeiro apply (`docs/f70-evidencias/instrumentos.sql`): o catálogo, as 13 checagens, a visão da
+   empresa conta a conta (o cargo por `papel_na_empresa` da legada e a contagem de filiais), os planos das 5 listas, os advisors.
+2. **O ensaio das quatro** numa transação que termina SEMPRE em `raise exception` (nada persiste): a visão conta a conta pelo
+   contexto (divergência 0), a função no catálogo, os índices, as views com `security_invoker` e `filial_id` por último.
+3. **Apply** `0231` → `0234`, UMA migration por vez, ensaio primeiro e produção depois, com o texto EXATO do arquivo, ANTES do
+   deploy. O app velho não chama a função e lê as views pelas colunas de hoje: a coluna no fim não o quebra. Depois de cada
+   `0233`/`0234`: `pg_class.reloptions` das três views com `security_invoker=true` (o `create or replace view` troca as opções
+   inteiras; a migration as repete).
+4. **Depois do apply em produção:** a visão conta a conta pelo contexto (divergência 0); o forjado (`p_empresa` = um uuid que a
+   conta não alcança devolve a primeira como escolhida, uma linha escolhida só); os planos das 5 listas "não pioram" (sem Seq Scan
+   novo, sem Sort novo); as 13 checagens na linha travada; os advisors (49 → 50, 38 → 36).
+5. **Merge e deploy.** `/api/saude` com `1.80.0`; o smoke; o tempo por rota (a régua: p50 ≤ max(1,15 × antes, antes + 40 ms)).
+6. **`npm run db:lock`** no commit de cada migration; os catálogos (`catalogo_secdef.sql` 82 → 83, `definer_sem_tenant.sql`,
+   `integridade_tenant.sql` L4 com a constante medida no CI, `migrations-f38.test.ts` `DA_F38`) no mesmo PR.
+
+### O rollback da F70 — o app PRIMEIRO
+
+- **Quando:** o smoke reprovou; uma tela mostrou empresa errada ou vazia; a troca de empresa não grava.
+- **A ordem:** (1) o revert do PR de código e o deploy — o app NOVO chama `contexto_da_sessao` em todo request, e sem a função ele
+  cai no desfecho "falha" em toda tela; (2) só então `supabase/rollback/F70-desfaz.sql`, pelo `execute_sql` com o conteúdo EXATO
+  que o CI ensaiou (`supabase/tests/f70_rollback.sql`), ou pelo SQL do painel.
+- **O que o arquivo faz** (idempotente): `drop function if exists public.contexto_da_sessao(uuid)`; `drop index if exists` dos
+  cinco; as três views de volta às formas da `0006`, da `0060` e da `0052` (a fila antes de `v_pendencias`), com
+  `security_invoker` e os grants condicionais ao `pg_default_acl` do banco (o padrão do `F69-desfaz.sql`).
+- **Nos roteiros de rollback** o `F70-desfaz.sql` roda ANTES do `F69B-1-desfaz-contracao.sql`, e a reaplicação vai até a `0234`.
+- **O que o rollback não toca:** nenhum dado. O cookie `empresa_escolhida` que ficar nos navegadores é inerte para o app velho
+  (nada o lê) e morre sozinho em 180 dias.
+
+### O que olhar se uma tela misturar empresas, ou mostrar a empresa errada
+
+1. **A conta alcança quais empresas?** No ensaio (nunca em produção com escrita), como a conta: `select * from
+   contexto_da_sessao(null)`. Uma linha por empresa alcançável, uma escolhida. Zero linhas = a conta sem empresa (o layout a manda
+   para `/login`).
+2. **O cookie só seleciona.** Um cookie com uma empresa que a conta não alcança cai na primeira; não é defeito.
+3. **A tela lê sem a empresa?** A trava 8 (`src/lib/empresa/leitor-direto.test.ts`) lista cada leitura direta com o caminho dela
+   (`daEmpresa`, `recortarPorUnidade` com a família da fonte, a regra da rota, ou a exceção nominal). Uma leitura nova sem caminho
+   reprova a mesa.
+4. **O Consolidado soma duas empresas?** `filiaisDoConsolidado()` e a fonte do relatório (`fonte-operador.ts`) leem pela escolhida;
+   o teste da fonte com duas empresas é a prova.
+
+### O que este anexo NÃO promete
+
+- Que a segunda empresa real funcione ponta a ponta (F73): a F70 provou com fixtures desfeitas no ensaio e na mesa.
+- A cara da empresa (F70B) e a governança na tela (F70C).
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70.md`.
