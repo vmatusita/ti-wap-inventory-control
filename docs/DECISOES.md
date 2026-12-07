@@ -15365,3 +15365,47 @@ execução entram abaixo, à medida que a medição as tomar.
   mora em `empresa-legada.ts` (com a guarda de que a régua não está cega). A sabotagem foi refeita e reprova
   (`docs/f70-evidencias/D-sabotagens/F2-literal-da-wap.md`, com a nota da primeira passada verde). *Motivo:* a ordem pede
   "um `empresaDaOperacao()` OU o literal da WAP"; a trava tem de pegar as duas formas.
+- **(ee) O CI do PR esperou a queda do GitHub Actions.** 07/12, 16:27 · a primeira execução do CI do PR #112 (`29b93776`)
+  terminou em `startup_failure` sem job nenhum, com a anotação de erro interno do GitHub ("An unexpected error has occurred"); o
+  `ci.yml` é o mesmo da `main`. O commit vazio `a6944bdb` e a reabertura do PR não criaram execução nova: o status público do
+  GitHub abriu o incidente "Disruption with GitHub Actions" (Actions em `major_outage`) às 19:29Z. *Escolha:* esperar a volta do
+  Actions, sem contornar o portão. *Motivo:* a ordem diz "nenhuma migration toca banco real sem o CI tê-la rodado"; a mesa PGlite
+  já tinha rodado a cadeia até a `0234` (ata (b)), mas ela não substitui o `banco-sem-docker`. Enquanto isso, só leitura: o
+  "antes" refeito no ensaio (`E-ensaio/antes-refeito.txt`) e o tempo por rota de produção antes do deploy (`G-tempo/`).
+- **(ff) O smoke e o conferidor não rodam juntos.** 07/12, 17:05–17:12 · depois do apply em produção rodei o conferidor de
+  formas e o smoke EM PARALELO. Os dois entram com a mesma conta, e o `signOut()` do fim do conferidor
+  (`scripts/formas/conferir.mts:392`, escopo global) revogou a sessão do smoke no meio da Parte C. O resultado foram 63 OK e 53
+  avisos "sessão não aceita", com 0 falha (`F-producao/smoke-pos-apply-sessao-derrubada.txt`). *Escolha:* o smoke refeito
+  sozinho vale (115 OK · 1 aviso · 0 falha, `F-producao/smoke-pos-apply.txt`); a rodada derrubada fica na evidência, declarada.
+  Daqui em diante smoke, conferidor e `medir.mjs` rodam em série. *Motivo:* erro de procedimento, não do sistema. O aviso
+  "sessão não aceita" é exatamente o que um `signOut` global de outra sessão da mesma conta produz. Trocar o `signOut()` do
+  conferidor por `scope: 'local'` mudaria `scripts/formas/` fora do escopo desta ordem (regra 1): fica no backlog.
+- **(gg) O SHA de código congelado.** 07/12 · o PLAN §9 grava `e02cd274` (o commit 8, o injetor) como o último commit de
+  código. Depois dele vieram o `93b8012e`, que mexe em 5 `CLAUDE.md` aninhados dentro de `src/` e `supabase/` (documentação), e
+  o `29b93776`, que mexe em `package.json`, `registry.ts` e `CHANGELOG.md`. Este último é a versão, que a ordem põe no passo 1
+  da Frente G, ANTES do congelamento. *Escolha:* registrar a divergência em vez de reescrever a história (sem amend nem push
+  forçado). A rigor, o SHA congelado é o `29b93776`. *Motivo:* o CI verde (verificar + banco-sem-docker) é sobre o
+  `a6944bdb`, que contém os três, e o apply usou o texto das migrations desse mesmo SHA. Nada que o CI não rodou foi para banco
+  ou para produção.
+- **(hh) O tempo por rota passou na régua, e o TTFB de ~4,3 s tem causa medida (fora da fase).** 07/12, 17:16–17:37.
+  - **O tempo.** `G-tempo/depois.json` (17:19–17:36) × `antes.json` (16:38–16:53): 19 de 19 rotas dentro da régua do PLAN §8
+    (p50 depois ≤ max(1,15 × antes, antes + 40 ms)), 0 falhas. O deslocamento das 15 rotas logadas, porém, é sistemático: a
+    mediana dos Δ é +233 ms (≈ +5%), e o maior é `/ativos`, com +618 ms (+14%, a 34 ms do teto). As 4 públicas não mudaram.
+    *Escolha:* o portão passa (a régua foi escrita antes de medir e foi cumprida), e o deslocamento NÃO é declarado ruído.
+    A F70 acrescenta a leitura do contexto em todo request (uma ida ao PostgREST; a função custa < 1 ms no banco) e as
+    conferências de empresa, e o candidato é a ida e volta. Fica medido e declarado no relatório (§8), com destino na entrega
+    avulsa abaixo.
+  - **A causa do TTFB alto, que já estava no "antes".** O layout de `(app)` conta os conflitos em todo request
+    (`contarConflitosAbertos`). Em produção, EXPLAIN ANALYZE só leitura: `count` em `v_conflitos_filiais_grupos` pela
+    escolhida leva 2.761 ms como operador e 1.823 ms como admin, e 43 ms como o dono, sem RLS. O plano é o mesmo; a diferença
+    é a RLS avaliada por linha dentro da view `security_invoker` (`G-tempo/achado-ttfb.txt`). *Escolha:* não tocar.
+    Mexer nas views de conflito ou nas policies está fora desta ordem (regra 1; a ordem proíbe o texto de policy). O achado
+    vai para uma **entrega avulsa de desempenho**, proposta como sessão própria no fim da run. *Motivo:* é o maior pedaço
+    medido do TTFB de toda rota logada, e ele precede a fase.
+- **(ii) A acessibilidade do seletor por sonda, não por `medir-acessibilidade.mjs`.** 07/12, 17:40 · o critério 9 cita
+  `medir-acessibilidade.mjs`. Rodado na prévia, ele não diz nada: o instrumento da F44 só mede `<details>`. *Escolha:* uma
+  sonda pela árvore de acessibilidade do Chromium (CDP) sobre a mesma prévia, fora do repositório (`scripts/**` congelado),
+  com o método e a saída em `previa/acessibilidade.txt`. Os gatilhos são `button`, com nome "Empresa: <nome>. Trocar de
+  empresa" e `aria-haspopup=menu`, e o Tab os alcança. O anúncio e o foco depois da troca ficam com o teste de DOM.
+  *Observação:* o gatilho do topo em 1366 tem 32 px; o do menu (toque) tem 40 px, a régua da casa. Vai para a F70B, que
+  redesenha o topo. *Motivo:* o critério pede a prova pelo leitor de tela, e o instrumento citado não alcança um menu.

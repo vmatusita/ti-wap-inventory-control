@@ -1,0 +1,39 @@
+F70 — A ACESSIBILIDADE DO SELETOR E DO AVISO NA PRÉVIA FICTÍCIA (07/12/2026, 17:4x; Empresa Alfa/Beta, sem banco, sem .env)
+
+(1) node scripts/design/medir-acessibilidade.mjs previa/f70__claro.html previa/f70__escuro.html — exit 0
+    Esse instrumento (F44) só mede <details>/<summary>; a prévia da F70 não tem nenhum, então ele não diz nada sobre o seletor:
+    
+    ### f70__claro.html
+      (nenhum <details> nesta página)
+    
+    ### f70__escuro.html
+      (nenhum <details> nesta página)
+
+(2) A sonda pela árvore de acessibilidade do Chromium (Playwright + CDP Accessibility.getPartialAXTree), sobre o HTML estático
+    da prévia (sem o JS do app): para cada gatilho "Trocar de empresa", o papel e o nome que um leitor de tela recebe, o
+    tabIndex, a altura do alvo e o aria-haspopup; depois, se o Tab alcança o gatilho; e o aviso de registro de outra empresa.
+    (O script ficou fora do repositório — scripts/** congelado depois do SHA da fase; o método está descrito aqui.)
+    ﻿
+    ### f70__claro.html
+      [data-seletor-empresa] no HTML: 0 (a prévia é anterior ao marcador) · gatilhos "Trocar de empresa": 2
+      seletor 1 · controle 1: <button> papel=button nome="Empresa: Empresa Alfa. Trocar de empresa" tabIndex=0 altura=32px aria-haspopup=menu/expanded=false
+      seletor 2 · controle 1: <button> papel=button nome="Empresa: Empresa Beta. Trocar de empresa" tabIndex=0 altura=40px aria-haspopup=menu/expanded=false
+      Tab alcança o seletor: sim, no 1º Tab
+      aviso "Este registro é d…": 2 · controles "Abrir na …" com papel link/botão: 3
+    
+    ### f70__escuro.html
+      [data-seletor-empresa] no HTML: 0 (a prévia é anterior ao marcador) · gatilhos "Trocar de empresa": 2
+      seletor 1 · controle 1: <button> papel=button nome="Empresa: Empresa Alfa. Trocar de empresa" tabIndex=0 altura=32px aria-haspopup=menu/expanded=false
+      seletor 2 · controle 1: <button> papel=button nome="Empresa: Empresa Beta. Trocar de empresa" tabIndex=0 altura=40px aria-haspopup=menu/expanded=false
+      Tab alcança o seletor: sim, no 1º Tab
+      aviso "Este registro é d…": 2 · controles "Abrir na …" com papel link/botão: 3
+
+LEITURA
+  - os dois gatilhos (o do topo, 1366, e o do menu, 390) são <button> com papel button, nome "Empresa: <nome>. Trocar de
+    empresa", aria-haspopup=menu e aria-expanded=false (o DropdownMenu do kit), focáveis; o Tab chega no 1º passo;
+  - o aviso aparece 2 vezes e os 3 "Abrir na <nome>" têm papel de link ou botão;
+  - o gatilho do topo em 1366 tem 32 px de altura (a densidade do cabeçalho); a régua de alvo de toque da casa (F44) é 40 px,
+    cumprida pelo gatilho do menu (40 px), que é o do toque. Observação para a F70B (a cara da empresa no topo);
+  - o anúncio "Empresa trocada para <nome>" (região viva) e o foco no <main> depois da troca estão provados no teste de DOM
+    src/components/layout/seletor-empresa.dom.test.tsx (o HTML estático não roda a troca);
+  - a prévia é anterior ao marcador data-seletor-empresa (16:16): o smoke confere o marcador no app no ar, não na prévia.

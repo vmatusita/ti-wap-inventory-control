@@ -1,0 +1,133 @@
+
+Smoke do Estoque TI WAP — OS-F12 §W5 + OS-F13 §1.4.4 (parte C)
+  app.......: https://ti-wap-inventory-control.vercel.app
+  supabase..: https://pbtjcalbmepmrqzprusb.supabase.co
+  credenciais: presentes (mascaradas)
+  .env.local: 0 variável(is) carregada(s)
+
+PARTE A — sem sessão · https://ti-wap-inventory-control.vercel.app
+  [OK   ] /login — HTTP 200 (pública)
+  [OK   ] / — HTTP 307 → /login
+  [OK   ] /ativos — HTTP 307 → /login
+  [OK   ] /ativos/novo — HTTP 307 → /login
+  [OK   ] /itens — HTTP 307 → /login
+  [OK   ] /itens/historico — HTTP 307 → /login
+  [OK   ] /itens/conferencia — HTTP 307 → /login
+  [OK   ] /movimentacoes — HTTP 307 → /login
+  [OK   ] /movimentacoes/nova — HTTP 307 → /login
+  [OK   ] /pendencias — HTTP 307 → /login
+  [OK   ] /ajuda — HTTP 307 → /login
+  [OK   ] /admin/itens — HTTP 307 → /login
+  [OK   ] /admin/motivos — HTTP 307 → /login
+  [OK   ] /admin/usuarios — HTTP 307 → /login
+  [OK   ] /admin/importar — HTTP 307 → /login
+  [OK   ] /relatorios/acesso — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /relatorios/geral — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /relatorios/gerados — HTTP 308 → /r/wap/relatorios/acesso
+  [OK   ] /r/wap/relatorios/acesso — HTTP 200 (pública)
+  [OK   ] /r/wap/relatorios/gerados — HTTP 307 → /r/wap/relatorios/acesso
+  [OK   ] /r/wap/relatorios/geral — HTTP 307 → /r/wap/relatorios/acesso
+  [OK   ] /r/f68-smoke-inexistente/relatorios/acesso — HTTP 404 (empresa inexistente)
+  [OK   ] /api/saude — banco ok · versao 1.79.0 · commit 0b6acb6
+  [OK   ] rpc/relatorio_publico_dados — HTTP 200 · {"ok": false, "recusa": "sessao"} (a sessão inventada é recusada; nada escrito)
+  [OK   ] rpc/relatorio_publico_dados — HTTP 200 · {"ok": false, "recusa": "sessao"} (a sessão inventada é recusada; nada escrito)
+
+PARTE B — logado · https://pbtjcalbmepmrqzprusb.supabase.co
+  [OK   ] sessão · login — sessão de operador aberta (conta mascarada)
+  [OK   ] ativos · campos do celular (F25) — telefone, imei e pulsus presentes
+  [OK   ] filiais · cidade do termo (F25) — 6 filiais com cidade; nenhuma ativa sem
+  [OK   ] ativos · contagem — 1634 ativos
+  [OK   ] ativos · shape da lista — 11 colunas conferidas (join de filiais ok)
+  [OK   ] movimentacoes · 1 página (30) — 4077 no total · 30 linhas na página · shape ok
+  [OK   ] v_fila_pendencias · contagem (dashboard, selo e /pendencias) — 105 linhas na fila (não-item + itens abertos)
+  [OK   ] v_fila_pendencias · shape — 14 colunas conferidas
+  [OK   ] v_pendencias · contagem (base não-item da fila) — 57 pendências abertas
+  [OK   ] v_pendencias · shape — 11 colunas conferidas
+  [OK   ] filiais · ativas — 6 filiais ativas
+  [OK   ] itens · catálogo ativo — 25 itens ativos
+  [OK   ] rpc rel_saldo_itens_filiais · consolidado — 25 itens no saldo consolidado (nível do total, 6 filiais) · shape ok
+  [OK   ] rpc rel_saldo_itens_filiais · por filial — 25 linhas para 1 filial (+ 25 do nível do total)
+  [OK   ] rpc rel_resumo_filiais · últimos 30 dias — respondeu (39 linha(s))
+  [OK   ] rpc rel_mov_por_mes_filiais · 12 meses — 13 linhas (mês × tipo)
+  [OK   ] v_estoque_atual · por filial — 63 linhas
+  [OK   ] lancamentos_item · contagem — 532 lançamentos
+  [OK   ] termos_gerados · contagem — 357 termos gerados
+  [OK   ] relatorios_gerados · contagem — 15 snapshots
+  [OK   ] profiles · operadores — 17 operadores
+  [OK   ] itens.estoque_minimo (I5) — coluna estoque_minimo legível
+  [OK   ] kits_modelos (M12) · leitura autenticada — 0 kits (leitura de operador ok)
+  [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+  [OK   ] busca do combobox (B2) · devolve resultado — 12 resultado(s) (teto 12) · shape ok
+  [OK   ] lancamentos_item · vínculo com movimentação e pendência (F38) — shape ok · 357 lançamento(s) com vínculo de movimentação
+  [OK   ] rel_saldo_colaborador · a conta por pessoa (F38) — respondeu · 0 linha(s) para a primeira pessoa
+
+PARTE C — rotas do app COM sessão · https://ti-wap-inventory-control.vercel.app
+  [OK   ] / — HTTP 200 (115030 bytes)
+  [OK   ] /ativos — HTTP 200 (408995 bytes)
+  [OK   ] /ativos?filial=1,2 — HTTP 200 (410995 bytes)
+  [OK   ] /ativos?filial=todas — HTTP 200 (410287 bytes)
+  [OK   ] /ativos?filial=abc,99999 — HTTP 200 (410303 bytes)
+  [OK   ] /ativos/novo — HTTP 200 (121003 bytes)
+  [OK   ] /itens — HTTP 200 (312005 bytes)
+  [OK   ] /itens?visao=consolidado — HTTP 200 (312077 bytes)
+  [OK   ] /itens?visao=filiais — HTTP 200 (312065 bytes)
+  [OK   ] /itens/historico — HTTP 200 (234185 bytes)
+  [OK   ] /itens?tipo=saida&de=2026-08-01 — HTTP 307 → /itens/historico?tipo=saida&de=2026-08-01
+  [OK   ] /itens/conferencia — HTTP 200 (142372 bytes)
+  [AVISO] /movimentacoes — HTTP 307 → /login?next=%2Fmovimentacoes (sessão não aceita — check inconclusivo)
+  [AVISO] /movimentacoes/nova — HTTP 307 → /login?next=%2Fmovimentacoes%2Fnova (sessão não aceita — check inconclusivo)
+  [AVISO] /pendencias — HTTP 307 → /login?next=%2Fpendencias (sessão não aceita — check inconclusivo)
+  [AVISO] /pendencias?tipo=conflito — HTTP 307 → /login?next=%2Fpendencias%3Ftipo%3Dconflito (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda — HTTP 307 → /login?next=%2Fajuda (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/usuarios — HTTP 307 → /login?next=%2Fadmin%2Fusuarios (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/itens — HTTP 307 → /login?next=%2Fadmin%2Fitens (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/colaboradores — HTTP 307 → /login?next=%2Fadmin%2Fcolaboradores (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/tipos-item — HTTP 307 → /login?next=%2Fadmin%2Ftipos-item (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/kits — HTTP 307 → /login?next=%2Fadmin%2Fkits (sessão não aceita — check inconclusivo)
+  [AVISO] /admin/importar — HTTP 307 → /login?next=%2Fadmin%2Fimportar (sessão não aceita — check inconclusivo)
+  [AVISO] /relatorios/geral — HTTP 308 → /r/wap/relatorios/acesso?next=%2Fr%2Fwap%2Frelatorios%2Fgeral (sessão não aceita — check inconclusivo)
+  [AVISO] /relatorios/gerados — HTTP 308 → /r/wap/relatorios/acesso?next=%2Fr%2Fwap%2Frelatorios%2Fgerados (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/manual — HTTP 307 → /login?next=%2Fajuda%2Fmanual (sessão não aceita — check inconclusivo)
+  [AVISO] /dev — HTTP 307 → /login?next=%2Fdev (sessão não aceita — check inconclusivo)
+  [AVISO] /dev/destrutivo — HTTP 307 → /login?next=%2Fdev%2Fdestrutivo (sessão não aceita — check inconclusivo)
+  [AVISO] /versoes — HTTP 307 → /login?next=%2Fversoes (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/comece-aqui — HTTP 307 → /login?next=%2Fajuda%2Fcomece-aqui (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/conceito-movimentacao — HTTP 307 → /login?next=%2Fajuda%2Fconceito-movimentacao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/identidade-do-equipamento — HTTP 307 → /login?next=%2Fajuda%2Fidentidade-do-equipamento (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/acesso-e-sessoes — HTTP 307 → /login?next=%2Fajuda%2Facesso-e-sessoes (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/mapa-das-telas — HTTP 307 → /login?next=%2Fajuda%2Fmapa-das-telas (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/registrar-movimentacao — HTTP 307 → /login?next=%2Fajuda%2Fregistrar-movimentacao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/colar-e-bipar-lote — HTTP 307 → /login?next=%2Fajuda%2Fcolar-e-bipar-lote (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/kits-de-movimentacao — HTTP 307 → /login?next=%2Fajuda%2Fkits-de-movimentacao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/entregar-emprestar-reservar — HTTP 307 → /login?next=%2Fajuda%2Fentregar-emprestar-reservar (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/devolucao-e-triagem — HTTP 307 → /login?next=%2Fajuda%2Fdevolucao-e-triagem (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/manutencao — HTTP 307 → /login?next=%2Fajuda%2Fmanutencao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/transferir-defasar-descartar — HTTP 307 → /login?next=%2Fajuda%2Ftransferir-defasar-descartar (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/corrigir-estorno-ajuste — HTTP 307 → /login?next=%2Fajuda%2Fcorrigir-estorno-ajuste (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/cadastrar-compra — HTTP 307 → /login?next=%2Fajuda%2Fcadastrar-compra (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/termos-de-responsabilidade — HTTP 307 → /login?next=%2Fajuda%2Ftermos-de-responsabilidade (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/ficha-do-ativo — HTTP 307 → /login?next=%2Fajuda%2Fficha-do-ativo (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/lista-de-ativos — HTTP 307 → /login?next=%2Fajuda%2Flista-de-ativos (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/lista-de-movimentacoes — HTTP 307 → /login?next=%2Fajuda%2Flista-de-movimentacoes (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/lancar-itens — HTTP 307 → /login?next=%2Fajuda%2Flancar-itens (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/saldos-e-estoque-minimo — HTTP 307 → /login?next=%2Fajuda%2Fsaldos-e-estoque-minimo (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/conferencia-de-estoque — HTTP 307 → /login?next=%2Fajuda%2Fconferencia-de-estoque (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/resolver-pendencias — HTTP 307 → /login?next=%2Fajuda%2Fresolver-pendencias (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/administracao — HTTP 307 → /login?next=%2Fajuda%2Fadministracao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/usuarios-e-senhas — HTTP 307 → /login?next=%2Fajuda%2Fusuarios-e-senhas (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/import-de-startup — HTTP 307 → /login?next=%2Fajuda%2Fimport-de-startup (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/relatorio-ao-vivo — HTTP 307 → /login?next=%2Fajuda%2Frelatorio-ao-vivo (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/relatorios-gerados — HTTP 307 → /login?next=%2Fajuda%2Frelatorios-gerados (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/status-do-ativo — HTTP 307 → /login?next=%2Fajuda%2Fstatus-do-ativo (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/tipos-de-movimentacao — HTTP 307 → /login?next=%2Fajuda%2Ftipos-de-movimentacao (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/itens-por-quantidade — HTTP 307 → /login?next=%2Fajuda%2Fitens-por-quantidade (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/limites-e-atalhos — HTTP 307 → /login?next=%2Fajuda%2Flimites-e-atalhos (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/versoes-do-sistema — HTTP 307 → /login?next=%2Fajuda%2Fversoes-do-sistema (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/mensagens-de-erro — HTTP 307 → /login?next=%2Fajuda%2Fmensagens-de-erro (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/problemas-comuns — HTTP 307 → /login?next=%2Fajuda%2Fproblemas-comuns (sessão não aceita — check inconclusivo)
+  [AVISO] /ajuda/problemas-import-e-acesso — HTTP 307 → /login?next=%2Fajuda%2Fproblemas-import-e-acesso (sessão não aceita — check inconclusivo)
+  sessão encerrada (signOut).
+
+========================================================================
+RESUMO · 63 OK · 53 aviso · 0 n/a · 0 falha
+========================================================================
