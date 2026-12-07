@@ -285,8 +285,14 @@ function celulas(m: MatrizDeRpc): Celula[] {
     case 'sem-argumentos':
       return [{ rotulo: 'única', args: {} }]
     case 'empresa-legada':
-      // F67: o cargo POR EMPRESA, perguntado na empresa legada — a mesma que o app pergunta (empresaDaOperacao).
+      // F67: o cargo POR EMPRESA, perguntado na empresa legada (a WAP — a que o smoke tem; desde a F70 o app pergunta a da sessão).
       return [{ rotulo: 'empresa legada', args: { [m.empresa]: EMPRESA_LEGADA_ID } }]
+    case 'empresa-opcional':
+      // F70: a empresa opcional do contexto da sessão — sem o argumento (o default NULL: a primeira alcançável) e a legada pedida.
+      return [
+        { rotulo: 'sem empresa pedida', args: {} },
+        { rotulo: 'empresa legada', args: { [m.empresa]: EMPRESA_LEGADA_ID } },
+      ]
     case 'colaborador':
       return pessoas.map((id, i) => ({ rotulo: `pessoa #${i + 1}`, args: { [m.colaborador]: id } }))
     case 'filiais':

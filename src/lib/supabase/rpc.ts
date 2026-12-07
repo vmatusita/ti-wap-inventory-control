@@ -189,11 +189,6 @@ export const ESCALARES_ANULAVEIS = {
       'o PISO (F67, recriado na F69B): quem não é a plataforma (que recebe dev antes de olhar membership) e não tem membership ATIVA em empresa nenhuma, conta arquivada ou sem sessão, o select não acha linha e o coalesce devolve NULL — é "sem cargo", não erro',
     evidencia: 'where public.e_plataforma()),',
   },
-  papel_na_empresa: {
-    motivo:
-      'o cargo NUMA empresa (F67): empresa nula, sem membership ATIVA nela (e sem ser a plataforma, que responde dev em toda empresa que existe, com ou sem membership), conta arquivada ou sem sessão devolve NULL — é "sem cargo naquela empresa", não erro',
-    evidencia: 'when p_empresa is null then null::public.papel_usuario',
-  },
   empresa_da_filial: {
     motivo: 'filial que não existe (ou que a RLS de quem pede não mostra) não tem empresa: o select sql devolve NULL',
     evidencia: 'from public.filiais f where f.id = p_filial',
