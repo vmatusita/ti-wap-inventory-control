@@ -15217,3 +15217,19 @@ A árvore estava limpa.
     quadro da página velha com a empresa nova;
   - **nenhuma entrada de view em `RECRIACOES_AUTORIZADAS`** (Frente C): o mecanismo só cobre função, e as migrations entram
     na lista de cobertura `DA_F38`.
+- **(g) O fecho da F69B por esta sessão, e a execução da F70 na mesma run.** 07/12, 13:30–13:57 · o Johnny pediu no chat
+  "veja de finalizar f69b para continuar essa" e, com o CI do PR de documentação rodando, "continue com a F70 depois do
+  merge". *Escolha:* a sessão fez os passos 9 a 12 da Frente G da F69B (a simulação e a contração `0230` nos dois bancos, a
+  evidência, o PR #111 e a tag `v1.79.0`; o registro com os números é o item (i) da ata da F69B, 2026-12-04), trouxe a `main`
+  para esta branch por merge (`110012ca`), refez o "antes" (`docs/f70-evidencias/antes/antes-07-12.txt`) e segue a ordem da
+  F70 a partir da Frente B, com o `PLAN-F70.md` como gabarito. *Motivo:* o pedido no chat é posterior à ordem e vem do dono
+  dela; ele substitui a frase "Não feche a F69B você mesmo" e a instrução de colar a ordem de novo numa sessão nova. A
+  decisão (a) registra o que valia de manhã. *O que o "antes" mudou:* as funções (134/82, `f9e9aa2a…`, pela `0230`) e
+  `conflito_entre_filiais` em produção (56 → 54 entre 13:39 e 13:55, sem escrita da F70; a linha travada é 54). A visão conta
+  a conta e os planos são os do provisório.
+
+## 2026-12-07 · F70 (execução) · a empresa da sessão
+
+**Contexto.** A F69B fechou à tarde (item (g) acima), e a ordem `docs/prompts/F70-empresa-da-sessao-ultracode.md` passa a
+valer inteira, com o `PLAN-F70.md` (as tabelas-verdade e as vinte decisões, revisadas) como gabarito. As decisões desta
+execução entram abaixo, à medida que a medição as tomar.

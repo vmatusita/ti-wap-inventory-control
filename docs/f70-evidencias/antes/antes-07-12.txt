@@ -1,0 +1,78 @@
+F70 — O "ANTES" DEFINITIVO, depois do fecho da F69B (a contração 0230 nos dois bancos, 13:35 ensaio / 13:39 produção; o
+PR #111 mergeado em 0b6acb6d; a tag v1.79.0 publicada). 07/12/2026, 13:54–13:56 (horário de Brasília). Pelo MCP da
+Supabase, só leitura, com os blocos de docs/f70-evidencias/instrumentos.sql. Só contagem, cargo, nome e texto de esquema,
+plano, configuração e hash. Nenhuma linha, id, e-mail ou nome.
+
+(1) O CATÁLOGO — idêntico nos dois bancos (a paridade)
+                                   produção (pbtjcalbmepmrqzprusb)          ensaio (sgmvldiizsrjbxzzpmhh)
+  funções em public / definer      134 / 82                                 134 / 82
+  md5 das funções (TSV)            f9e9aa2a36635638d2c299a41c069d99         f9e9aa2a36635638d2c299a41c069d99
+  policies / md5                   62 / 4b47960002a1d5c030801e850a5af8e8    62 / 4b47960002a1d5c030801e850a5af8e8
+  índices (ativos, import_logs,    9 · 4 · 3 · 14 · 13                      9 · 4 · 3 · 14 · 13
+   eventos_admin, movimentacoes,   md5 916a0af4d5e26e7330dd6cb7d75b2b4f     md5 916a0af4d5e26e7330dd6cb7d75b2b4f
+   lancamentos_item)
+  v_estoque_atual                  def 7dfa2ed9ceae80605a6090eb1ef262c6 · {security_invoker=true} · colunas
+                                   filial,categoria,status,total · ACL arwdDxtm a postgres/anon/authenticated/service_role
+                                   (o default ACL dos dois bancos vivos) — igual nos dois
+  funções ^contexto                0                                        0
+  ledger                           214, o último contracao_plataforma_      227, o último contracao_plataforma_
+                                   fora_de_membros (a 0230)                 fora_de_membros (a 0230)
+  PostgreSQL                       17.6                                     17.11
+  → a primeira migration da F70 é a 0231 (a F69B fechou sem migration nova) e a versão é 1.80.0.
+  → o md5 das funções mudou desde o "antes" provisório (2f1748fd…, 133/81): é a 0230 (membros_guarda_dev reescrita +
+    plataforma_admins_fora_de_membros, +1 função e +1 definer). Policies e índices iguais ao provisório.
+
+(3) AS 13 CHECAGENS — só chave e total (a linha TRAVADA da fase)
+  produção (13:55)                 backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+                                   detentor_em_estado_sem_dono 1 · as outras nove 0
+  ensaio (13:55)                   operador_sem_filial 1 · as outras doze 0
+  → conflito_entre_filiais era 56 às 13:36 e às 13:39 (contracao-07-12.txt, antes e depois da contração) e é 54 às 13:55:
+    o dado de produção andou sozinho entre 13:39 e 13:55. A F70 não tinha escrito nada, e a causa não foi medida (do banco
+    só sai a contagem). O número travado é o de agora: 54. Subir é bloqueio; cair é dado.
+
+(4) A VISÃO DA EMPRESA CONTA A CONTA (o vetor pne|plat|em|wap|fil|fa|ue, com as claims de cada conta, read only + raise)
+  produção (13:55)                 14 contas · md5 d3691c37a3c5df3eb4074652cf4d2c9a (= o provisório da manhã)
+                                   pne=dev|plat=true|em=1|wap=true|fil=6|fa=6|ue=6           2  (a plataforma, SEM membership
+                                                                                                desde a 0230: o pne=dev vem do
+                                                                                                ramo da plataforma)
+                                   pne=admin|plat=false|em=1|wap=true|fil=6|fa=6|ue=6        2
+                                   pne=consulta|plat=false|em=1|wap=true|fil=6|fa=6|ue=0     5
+                                   pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=1     3
+                                   pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=2     2
+  ensaio (13:55)                   5 contas · md5 7f842dc68396154e5234536423902962 (= o provisório)
+                                   pne=-|plat=false|em=0|wap=false|fil=0|fa=0|ue=0           2  (sem empresa: o contexto
+                                                                                                tem de devolver ZERO linhas)
+                                   pne=admin|plat=false|em=1|wap=true|fil=6|fa=6|ue=6        1
+                                   pne=consulta|plat=false|em=1|wap=true|fil=6|fa=6|ue=0     1
+                                   pne=operador|plat=false|em=1|wap=true|fil=6|fa=6|ue=0     1
+  → A LINHA QUE O CONTEXTO TEM DE REPRODUZIR, conta a conta: a escolhida = a WAP; papel = pne; alcançáveis = em; as 2
+    contas sem empresa do ensaio, zero linhas. A contração não mudou o vetor (o PLAN §8.4 previa: o pne da plataforma
+    continua dev pelo ramo dela).
+
+(5) OS PLANOS DAS CINCO LISTAS (EXPLAIN sem analyze, como authenticated, claims de uma conta admin/dev da WAP)
+  produção (13:55)                 mov hoje/f70: Index Scan[movimentacoes_data_ordem_idx], sem Sort (os dois)
+                                   ativos hoje/f70: Sort > Seq Scan
+                                   lanc hoje/f70: Incremental Sort > Index Scan[lanc_item_created_idx]
+                                   eventos hoje/f70: Incremental Sort > Index Scan[eventos_admin_quando_idx]
+                                   import hoje/f70: Sort > Seq Scan
+  ensaio (13:55)                   mov hoje: Index Scan[movimentacoes_data_ordem_idx]; f70: Sort > Index Scan[movimentacoes_
+                                   empresa_id_uidx] · ativos hoje: Sort > Bitmap[ativos_empresa_id_uidx]; f70: Sort > Index
+                                   Scan[ativos_empresa_id_uidx] · lanc, eventos, import (hoje e f70): Sort > Seq Scan
+  → iguais aos da manhã (PLAN-F70 §4.1). A régua de produção depois dos índices: "não piora" (sem Seq Scan novo, sem Sort
+    novo). A de "Index Scan no índice novo, sem Sort" é a do ensaio com fixture.
+
+ADVISORS
+  produção, segurança (13:55)      INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                   WARN authenticated_security_definer_function_executable 49 · WARN
+                                   auth_leaked_password_protection 1
+  produção, desempenho, e o ensaio as contagens das 13:40 (f69b-evidencias/G-contracao/contracao-07-12.txt, depois da
+                                   contração; nada mudou no catálogo desde então): unindexed_foreign_keys 38 ·
+                                   no_primary_key 1 · unused_index 6 (produção) · multiple_permissive_policies 1
+  esperado depois da F70           authenticated_security_definer_function_executable 49 → 50 (a função nova, pelo desenho);
+                                   unindexed_foreign_keys 38 → 36 (os índices novos de eventos_admin e import_logs cobrem as
+                                   FKs de uma coluna); o resto igual.
+
+O QUE ESTE "ANTES" NÃO TEM
+  o tempo por rota (medir.mjs) e o conferidor: medidos na Frente G, a partir da branch, com --env-file (o .env.local não é
+  aberto). A régua do tempo por rota, escrita antes de medir (PLAN-F70 §8.6): p50 do TTFB por rota depois ≤ max(1,15 × antes,
+  antes + 40 ms); o p95 só se registra.

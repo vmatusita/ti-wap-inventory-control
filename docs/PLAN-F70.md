@@ -1,13 +1,11 @@
 # PLAN-F70: a empresa da sessão
 
-> **Estado: run bloqueada pela F69B (desfecho b do `/goal`).** Medido em 07/12/2026, entre 10:40 e 11:10. A F69B não
-> fechou (§0), e a ordem manda: "Não comece a Frente C. Entregue só o `PLAN-F70.md` com o censo". Este plano tem o censo,
-> as tabelas-verdade e as vinte decisões, e é o gabarito da run que vier depois da F69B. Nada aqui tocou `supabase/`,
-> `src/` ou `scripts/`. Nenhum banco recebeu escrita.
->
-> O "antes" desta página (§8) é **provisório**: a contração `0230` da F69B muda `membros` e `operador_filiais` em produção.
-> A run seguinte refaz o §1 (fatos 1–3 e 18) e o §8 inteiro antes do primeiro commit de `supabase/`, com os instrumentos
-> de `docs/f70-evidencias/instrumentos.sql`.
+> **Estado: em execução desde 07/12/2026, à tarde.** A run da manhã parou aqui (desfecho b do `/goal`): a F69B não tinha
+> fechado. À tarde, a pedido do Johnny no chat, a mesma sessão fechou a F69B (a contração `0230` nos dois bancos às 13:35 e
+> 13:39, o PR #111 mergeado em `0b6acb6d`, a tag `v1.79.0`), trouxe a `main` para esta branch (`110012ca`) e refez o "antes"
+> às 13:54–13:56: [`f70-evidencias/antes/antes-07-12.txt`](f70-evidencias/antes/antes-07-12.txt). O §0 e o §8 abaixo
+> registram as duas medições; as tabelas-verdade (§2 a §5) e as vinte decisões (§6) valem como estão, e são o gabarito da
+> execução.
 >
 > **Revisado.** Uma revisão adversarial (três lentes contra o código no `8359b401`, com cético nos achados críticos e
 > altos) devolveu 45 achados: 1 crítico, 16 altos, 16 médios e 12 baixos. O cético não refutou nenhum: rebaixou 8 dos 16 altos
@@ -25,7 +23,23 @@ instrumentos: [`f70-evidencias/instrumentos.sql`](f70-evidencias/instrumentos.sq
 
 ---
 
-## 0. A F69B não fechou
+## 0. A F69B: aberta de manhã, fechada à tarde
+
+**À tarde (13:30–13:57), a F69B fechou** nesta sessão, a pedido do Johnny no chat ("veja de finalizar f69b para continuar
+essa"):
+
+| O que a ordem exige para começar | Medido depois do fecho | Fecha? |
+|---|---|---|
+| A `0230` nos dois bancos | aplicada no ensaio às 13:35 (ledger 227) e em produção às 13:39 (ledger 214), depois da simulação com divergência 0 | sim |
+| O PR de documentação da F69B mergeado | PR #111, merge `0b6acb6d` às 13:53, com `verificar` e `banco-sem-docker` verdes | sim |
+| A tag `v1.79.0` publicada | anotada no `0b6acb6d` e publicada | sim |
+| Nenhum trabalho da F69B sem commit na árvore | árvore limpa; a `main` trazida para esta branch por merge (`110012ca`) | sim |
+| `RELATORIO-F69B.md` sem marcador `⟨G⟩` | todos preenchidos no PR #111 | sim |
+
+A primeira migration da F70 é a **`0231`** e a versão é **`1.80.0`**: a F69B fechou sem migration nova. A medição da manhã,
+que bloqueou a run, segue abaixo como registro.
+
+**De manhã (10:40–10:58), a F69B não tinha fechado:**
 
 | O que a ordem exige para começar | Medido às 10:40–10:58 | Fecha? |
 |---|---|---|
@@ -818,7 +832,19 @@ fase reprovaria `registry.test.ts`/`cobertura-changelog.test.ts` ou mentiria no 
 
 ---
 
-## 8. O "antes" (provisório)
+## 8. O "antes"
+
+**O definitivo** (07/12, 13:54–13:56, depois do fecho da F69B): [`f70-evidencias/antes/antes-07-12.txt`](f70-evidencias/antes/antes-07-12.txt).
+O que mudou em relação ao provisório abaixo:
+- **as funções:** 134 / 82, md5 `f9e9aa2a36635638d2c299a41c069d99`, nos dois bancos (a `0230` acrescentou
+  `plataforma_admins_fora_de_membros` e reescreveu `membros_guarda_dev`). Policies, índices e a view: iguais;
+- **o ledger:** produção 214, ensaio 227, os dois terminando na `0230`;
+- **as checagens de produção:** `conflito_entre_filiais` 54 (era 56 até as 13:39; o dado andou sozinho, a F70 não tinha
+  escrito nada). **A linha travada** é backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+  detentor_em_estado_sem_dono 1 · as outras 0; no ensaio, operador_sem_filial 1;
+- **a visão conta a conta e os planos:** iguais aos do provisório (produção `d3691c37…`, 14 contas; ensaio `7f842dc6…`, 5).
+
+**O provisório** (07/12, 10:57–11:06, antes do fecho da F69B), que fica como registro:
 
 Medido em 07/12, entre 10:57 e 11:06, com `docs/f70-evidencias/instrumentos.sql`. Só contagem, nome de objeto, texto de
 esquema, plano e hash. Detalhe: [`f70-evidencias/censo-07-12.md`](f70-evidencias/censo-07-12.md).
