@@ -1,0 +1,11 @@
+F69B — A RÉGUA DA LISTA DE USUÁRIOS DEPOIS DA CONTRAÇÃO (scripts/f69/regua-pagina-usuarios.mts --parcial), produção, só leitura
+A página /admin/usuarios do app no ar (1.79.0) com a sessão da conta do smoke; sai só o tamanho e os md5. 07/12/2026 13:40 -03.
+Esperado (PLAN-F69B): n 12 e k4 3de1f4ec… — a régua de antes (n 14 · k4 2c042470…, antes/antes-04-12.txt e
+G-producao/regua-lista-pos-deploy.txt) MENOS as 2 linhas da plataforma.
+
+{"parciais":{"k1":"029827ac78006d600b1b29a8d3b3749d","k2":"8fdf82759cb15324d475c1403ca467a3","k3":"2636056231042a6368a5629db43aad93","k4":"3de1f4ec9288512d61440c385fb2efc8","k5":"14a17673271fa03a5d075772743da67f","k6":"c1e4f32217a005f6ace4164f40cd05cd"},"alvo":"producao","ref":"pbtjcalbmepmrqzprusb","pagina":"/admin/usuarios","versao_no_ar":"1.79.0","caminho":"o do app no ar","n":12,"regua":"c1e4f32217a005f6ace4164f40cd05cd","regua_com_vinculos":"ff8ba61871175058639173d852083d76","medido_em":"2026-12-07T16:40:35.888Z"}
+
+→ n 12 · k4 3de1f4ec9288512d61440c385fb2efc8 = o previsto. As parciais são md5 CUMULATIVOS por campo, em ordem de id (k1 id;
+k2 +cargo; k3 +situação; k4 +banido; k5 +último acesso; k6 +md5 do e-mail). O k4 é a régua de igualdade: id|cargo|situação|banido,
+sem o último acesso e o e-mail, que andam com o login. Ele casa com o alvo que o "antes" calculou tirando as 2 contas da
+plataforma dos 14 (antes/antes-04-12.txt, "a régua da lista de usuários"). k5 e k6 mudam com o uso.

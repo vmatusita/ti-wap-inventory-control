@@ -15052,6 +15052,21 @@ execução; *contexto · escolha · motivo*):
   recuperar cerca de 0,5 ms por consulta seria desproporcional. O "bloqueio" do PLAN era o portão ANTES do apply, que esta run não
   executou, e o desvio vai ao topo do relatório. O ganho, se houver, fica com a F72 (dona do piso com o ramo da plataforma), medido
   no ENSAIO, nativo, antes × depois.
+- **(i) O fecho (passos 9 a 12 da Frente G) em 07/12, pela sessão da F70.** 07/12 · A run de 04/12 parou esperando o T1 da janela
+  (05/12, 01:04). A F70 foi colada em 07/12 e parou no bloqueio dela: a F69B não tinha fechado. A ordem da F70 diz "não feche a F69B
+  você mesmo", mas o Johnny pediu no chat: *"veja de finalizar f69b para continuar essa"*. *Escolha:* a mesma sessão fez os passos
+  9 a 12 da Frente G, na ordem escrita e com os instrumentos da fase:
+  - o "antes" refeito nos dois bancos;
+  - a contração no ensaio (0 linhas);
+  - a simulação em produção (divergência 0);
+  - a contração em produção;
+  - a visão conta a conta, os autores, a régua da lista, os advisors, o smoke e a Parte B;
+  - este PR de documentação e a tag.
+
+  *Motivo:* um pedido do Johnny no chat se sobrepõe a uma frase de ordem escrita por ele, e o trabalho é o roteiro fechado da
+  própria F69B, sem decisão de desenho nova. Nada da F70 entrou: a F70 fica no PLAN dela, na branch `f70-empresa-da-sessao`.
+  *Ressalva:* o md5 do texto do apply foi medido no banco (`select md5($arq0230$…)`) antes de cada apply, porque esta sessão não
+  tinha o rascunho de 04/12. Deu o md5 do arquivo, `e90c862d…`.
 
 **A revisão adversarial da execução (04/12, quatro frentes — app, banco, contração, provas — sobre o SHA do injetor; achado → o
 que foi feito):**
@@ -15100,13 +15115,18 @@ que foi feito):**
   de `integridade_tenant`, que só se mede no CI: `cede7290…`, 38 funções) e `6fc1363d` verde (`verificar` e `banco-sem-docker`,
   12:33–12:40). A expansão no ensaio às 12:41–12:46 e em produção às 12:49–12:55. O merge `0d1bf942` às 13:03; o deploy pronto às
   13:04:28 (o T0 da janela de 12 h).
-- Funções · definer depois da expansão: 133 · 81 nos dois bancos (a função nova vem na `0230`); depois da contração ⟨G: a medir,
-  esperado 134 · 82⟩. O universo de `definer_sem_tenant` é 36 (1a no CI).
+- Funções · definer depois da expansão: 133 · 81 nos dois bancos (a função nova vem na `0230`). Depois da contração (07/12): 134 ·
+  82 nos dois, com o TSV `04eeaf32…` igual nos dois e as 2 funções da `0230` com o md5 do arquivo. O universo de
+  `definer_sem_tenant` é 36 (1a no CI).
 - Teto do injetor 225, 225/225 detectadas pelo cenário nomeado; quarentena 2. Roteiros e asserções do CI: 73 · 1.612.
 - A régua de custo: a forma cumprida; o p50 sem o "antes" vivo (o desvio (h)). A régua da lista de usuários depois do deploy: n 14,
-  `2c042470…` (= o antes; a contração a leva a n 12, `3de1f4ec…`) ⟨G: depois da contração⟩.
+  `2c042470…` (= o antes). Depois da contração: n 12, `3de1f4ec…`, o previsto.
 - A visão conta a conta depois da expansão: produção `5ef44fe0…` (14 contas) e ensaio `a12e3b48…` (5), IGUAIS ao antes, divergência
-  0; na simulação e depois da contração ⟨G: a medir⟩. As 13 checagens depois da expansão: iguais às de antes nos dois bancos.
+  0. Na simulação (07/12 13:37) e depois da contração (13:39): produção `5ef44fe0…`, as 14 posições iguais, divergência 0. No ensaio,
+  `a12e3b48…`. As 13 checagens: iguais às de antes nos dois bancos, depois da expansão, na simulação e depois da contração.
+- A contração (07/12): ensaio às 13:35 (ledger `20261207133508`, 0 linhas) e produção às 13:39 (ledger `20261207133916`). Em
+  produção, membros 17 → 15 e vínculos 25 → 19, com 42 pares em 8 chaves; 0 autor ilegível. A Parte B (run `47869500646`) saiu com a
+  deriva sem pendente e os 2 achados de dados do #84, os de antes. Evidência em `docs/f69b-evidencias/G-contracao/`.
 
 **O que ficou para depois** (backlog, fora desta ordem): a F70 (a lista das contas de plataforma, a escolha de empresa pela
 plataforma, o Consolidado que mistura empresas, os leitores de filiais sem `empresa_id`); as frases do `CLAUDE.md` da raiz (F71); o

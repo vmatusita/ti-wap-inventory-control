@@ -1887,8 +1887,13 @@ A contração apaga **8 linhas** (2 memberships e 6 vínculos), guardadas em **4
 `operador_filiais` 25 → 19, `backups_migration` 0 → 42. Sem a decisão 01/12-6, 1.071 linhas de autoria ficariam com autor
 ilegível; com ela, 0.
 
-Depois dos applies (a preencher no fecho, Frente G): funções · definer 134 · 82 (esperado); o md5 do TSV, o ledger, a visão conta a
-conta, a régua da lista (esperada: a de antes menos as 2, n 12), as 13 checagens, os advisors e o teto do injetor ⟨G: a medir⟩.
+Depois dos applies (medido no fecho, 07/12):
+- funções · definer **134 · 82** nos dois bancos, com o TSV `04eeaf32…` igual nos dois;
+- o ledger: produção 214 e ensaio 227, o último `contracao_plataforma_fora_de_membros`;
+- a visão conta a conta das 14 contas `5ef44fe0…` = o antes, divergência 0;
+- a régua da lista **n 12 · `3de1f4ec…`**, a de antes menos as 2;
+- as 13 checagens iguais, e os advisors iguais;
+- o teto do injetor 225, medido no CI do PR #110.
 
 **As divergências medidas contra a ficha de origem** (PLAN-F69B §1, §6 e §14):
 
@@ -1918,9 +1923,15 @@ conta, a régua da lista (esperada: a de antes menos as 2, n 12), as 13 checagen
 morto do `'dev'` em `apagar_usuario`, `definir_papel_usuario` e `definir_status_usuario`, e a frase "do sistema" da trava (backlog);
 revogar o DML do `service_role` em `plataforma_admins` (backlog: quando o seed escrever pela conexão SQL).
 
-**Pronto quando — o estado.** *Entrega real* (preenchida no fecho): SHA de código congelado ⟨G: a medir⟩ e CI verde sobre ele;
-as migrations `0224`–`0229` no ensaio e em produção ⟨G: a medir⟩; o deploy com `/api/saude` em `1.79.0` ⟨G: a medir⟩; a simulação
-da contração sem divergência ⟨G: a medir⟩; a `0230` nos dois bancos ⟨G: a medir⟩. Critérios: a visão conta a conta das 14 contas
+**Pronto quando — o estado.** *Entrega real* (preenchida no fecho, ✅ **fechada em 07/12/2026**):
+- o SHA de código congelado `5828c87a`, com CI verde sobre `6fc1363d`;
+- as migrations `0224`–`0229` no ensaio e em produção em 04/12, 12:41–12:55;
+- o deploy com `/api/saude` em `1.79.0` · `0d1bf94` em 04/12, 13:04;
+- a simulação da contração sem divergência em 07/12, 13:37;
+- a `0230` nos dois bancos em 07/12 (ensaio 13:35 com 0 linhas, produção 13:39 com 2 + 6 linhas e 42 pares);
+- a tag `v1.79.0` no merge do PR de documentação.
+
+Critérios: a visão conta a conta das 14 contas
 igual antes e depois (divergência 0, as 2 da plataforma inclusive); 0 autor ilegível; a lista de usuários igual à de antes menos
 as 2 linhas; as 13 checagens iguais (o #84 travado); a plataforma lê e escreve nas duas empresas fictícias do CI e um membro de A
 lê o nome dela e não lê perfil de B; a trava recusa rebaixar o único admin; as catracas (a da legada, as três camadas da trava, os
