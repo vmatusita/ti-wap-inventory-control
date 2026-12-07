@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ColaboradoresTabela } from './colaboradores-tabela'
-import { COLABORADORES_FICTICIOS, FILIAIS_FICTICIAS } from './colaboradores-tabela-fixtures'
+import { COLABORADORES_FICTICIOS, EMPRESA_FICTICIA, FILIAIS_FICTICIAS } from './colaboradores-tabela-fixtures'
 
 // v1.71.2 — o selo "Sem uso" de Administração › Colaboradores, em render estático (grau 1). Os dois filhos da linha
 // ("Editar" e "Com esta pessoa") importam Server Actions e o roteador: dublês, como em nova-compra-form.dom.test.tsx.
@@ -16,7 +16,7 @@ vi.mock('@/lib/actions/colaboradores', () => ({
 }))
 
 const html = renderToStaticMarkup(
-  <ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} />,
+  <ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} empresaId={EMPRESA_FICTICIA} />,
 )
 /** O trecho do HTML da linha de uma pessoa (do nome até a próxima linha da tabela). */
 function linha(nome: string, fonte = html): string {
@@ -71,7 +71,7 @@ describe('ColaboradoresTabela — o selo "Sem uso"', () => {
 
 describe('ColaboradoresTabela — sem o uso calculado (a leitura degradou)', () => {
   const semUso = COLABORADORES_FICTICIOS.map((c) => ({ ...c, uso: null }))
-  const h = renderToStaticMarkup(<ColaboradoresTabela colaboradores={semUso} filiais={FILIAIS_FICTICIAS} />)
+  const h = renderToStaticMarkup(<ColaboradoresTabela colaboradores={semUso} filiais={FILIAIS_FICTICIAS} empresaId={EMPRESA_FICTICIA} />)
 
   it('a lista sai inteira, sem selo, e a tela diz que o uso não pôde ser calculado', () => {
     expect(h).toContain('Fulano ZZ Estornado')

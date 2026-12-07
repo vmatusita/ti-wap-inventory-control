@@ -31,6 +31,7 @@ import { useDialogoSemeado } from '@/components/dialogos/use-dialogo-semeado'
 // não descobrir a regra por tentativa e erro, mas quem recusa é a action.
 export function EditarUsuarioDialog({
   usuarioId,
+  empresaId,
   nome,
   papelAtual,
   vinculosAtuais,
@@ -39,6 +40,8 @@ export function EditarUsuarioDialog({
   bloqueio,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
   nome: string
   papelAtual: PapelUsuario
   vinculosAtuais: readonly number[]
@@ -120,7 +123,7 @@ export function EditarUsuarioDialog({
       // Sem o catch, um throw de rede sobe pelo startTransition e apaga a tela no error
       // boundary (F19) — o admin não saberia se o cargo mudou.
       try {
-        const res = await editarUsuario({ usuarioId, papel, filiais: escolhidas })
+        const res = await editarUsuario({ usuarioId, papel, filiais: escolhidas, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

@@ -4,9 +4,9 @@ import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { exigirAdmin } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
-import type { DbClient } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
+import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
+import type { Autorizacao, DbClient } from '@/lib/auth/acesso'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
@@ -125,10 +125,14 @@ export async function convidarUsuario(input: {
   email: string
   papel: PapelUsuario
   filiais: number[]
+  /** F70 (decisão 5) — a empresa com que o formulário foi DESENHADO; a guarda a compara com a da sessão. */
+  empresaDoRender: string
 }): Promise<ConviteResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   // Mesmo schema do formulário (mínimo 1 filial para Operador vem de `validarVinculosDoPapel`): a validação do
   // cliente é conveniência, esta é a que vale.
@@ -141,7 +145,7 @@ export async function convidarUsuario(input: {
   // F69B: pedir o cargo dev já não chega aqui (o `papelSchema` só aceita `CARGOS_CONCEDIVEIS`) e `decidirConvite`
   // recusa de novo; o banco também (0228).
 
-  const empresa = empresaDaOperacao() // F67: a da operação até a F70 (a empresa da sessão)
+  const empresa = aut.empresaId // F70: a ESCOLHIDA da sessão, lida UMA vez pela guarda (destino S)
 
   // A busca NO BANCO, antes de qualquer link. Falha FECHADA: sem resposta, a decisão recusa.
   let resposta: RespostaConta | null
@@ -179,7 +183,7 @@ export async function convidarUsuario(input: {
     const semLinkPorOutraEmpresa = decisao.caminho === 'vincular-e-link' && v.resposta?.temOutraEmpresa !== false
     if (decisao.caminho === 'vincular-sem-link' || semLinkPorOutraEmpresa) {
       await registrarEventoAdmin({
-        empresa, // F67C: a empresa ALVO (a da operação, destino F70)
+        empresa, // F67C/F70: a empresa ALVO (a escolhida, lida pela guarda)
         acao: 'convite_gerado',
         autor: aut.uid,
         alvo: email,
@@ -195,7 +199,7 @@ export async function convidarUsuario(input: {
     }
 
     // vincular-e-link: o acesso JÁ foi gravado. O link é o que falta — e a trilha sai de qualquer jeito.
-    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut, decisao)
     await registrarEventoAdmin({
       empresa,
       acao: 'convite_gerado',
@@ -219,7 +223,7 @@ export async function convidarUsuario(input: {
 
   // Conta desta empresa: o link de RECUPERAÇÃO (reenvio, cargo intocado).
   if (decisao.caminho === 'link') {
-    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut.uid, decisao)
+    const r = await gerarLinkDeRecuperacao(admin, origem!, email, aut, decisao)
     if (r) return r
     return { ok: false, erro: 'Não foi possível gerar o link de acesso agora. Tente de novo em instantes.' }
   }
@@ -245,7 +249,7 @@ export async function convidarUsuario(input: {
   // o cargo e as filiais pela RPC, com a sessão de quem convida.
   const v = await vincularNaEmpresa(supabase, empresa, convite.data.user.id, papel, filiais)
   await registrarEventoAdmin({
-    empresa, // F67C: a empresa ALVO (a da operação, destino F70)
+    empresa, // F67C/F70: a empresa ALVO (a escolhida, lida pela guarda)
     acao: 'convite_gerado',
     autor: aut.uid,
     alvo: email,
@@ -338,7 +342,7 @@ async function gerarLinkDeRecuperacao(
   admin: ReturnType<typeof createAdminClient>,
   origem: string,
   email: string,
-  autorUid: string,
+  aut: Extract<Autorizacao, { ok: true }>,
   decisao: DecisaoComLink,
 ): Promise<{ ok: true; link: string; reenvio: true; aviso?: string } | null> {
   const recovery = await admin.auth.admin.generateLink({
@@ -350,9 +354,9 @@ async function gerarLinkDeRecuperacao(
   // a conta DESATIVADA é a armadilha: o link é gerado e a pessoa até define a senha, mas não entra nesta empresa
   const aviso = decisao.caminho === 'link' ? decisao.aviso : undefined
   await registrarEventoAdmin({
-    empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+    empresa: aut.empresaId, // F67C/F70: a MESMA da RPC de conta (a escolhida)
     acao: 'convite_reenviado',
-    autor: autorUid,
+    autor: aut.uid,
     alvo: email,
     detalhe: aviso ? { conta_desativada: true } : decisao.caminho === 'vincular-e-link' ? { vinculada_agora: true } : null,
   })
@@ -369,10 +373,12 @@ async function gerarLinkDeRecuperacao(
 // recuperação, cargo intocado), com o e-mail da linha — e a MESMA decisão por banco: quem abre um link de recuperação
 // DEFINE A SENHA daquela conta, então a conta de outra empresa só a plataforma, e a dev só um dev desta empresa
 // (`decidirLinkDeAcesso`). Falha FECHADA: sem a resposta do banco, recusa.
-export async function gerarLinkDeAcesso(input: { email: string }): Promise<LinkResult> {
+export async function gerarLinkDeAcesso(input: { email: string; empresaDoRender: string }): Promise<LinkResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
   const parsed = conviteSchema.safeParse(input)
   if (!parsed.success) {
@@ -382,7 +388,7 @@ export async function gerarLinkDeAcesso(input: { email: string }): Promise<LinkR
 
   let resposta: RespostaConta | null
   try {
-    resposta = await contaPorEmail(empresaDaOperacao(), email)
+    resposta = await contaPorEmail(aut.empresaId, email)
   } catch (err) {
     if (err instanceof ErroDeBuscaDeConta) return { ok: false, erro: err.message }
     registrarFalha({ escopo: 'admin.usuarios-email-acesso', erro: err, operador: aut.uid })
@@ -396,7 +402,7 @@ export async function gerarLinkDeAcesso(input: { email: string }): Promise<LinkR
     return { ok: false, erro: 'Não foi possível montar o link (endereço do site ausente).' }
   }
 
-  const r = await gerarLinkDeRecuperacao(createAdminClient(), origem, email, aut.uid, decisao)
+  const r = await gerarLinkDeRecuperacao(createAdminClient(), origem, email, aut, decisao)
   if (!r) {
     return {
       ok: false,
@@ -441,12 +447,13 @@ function traduzErroDeGestao(mensagem: string, codigo?: string): string {
 
 async function aplicarCargoEVinculos(
   supabase: DbClient,
+  empresa: string,
   usuarioId: string,
   papel: PapelUsuario,
   filiais: readonly number[],
 ): Promise<GravacaoCargo> {
   const { error: erroPapel } = await chamarRpc(supabase, 'definir_papel_usuario', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresa,
     p_alvo: usuarioId,
     p_papel: papel,
   })
@@ -467,7 +474,7 @@ async function aplicarCargoEVinculos(
   // coluna "Filiais de escrita" passaria a exibir vínculo que não vale nada — e um dia
   // alguém acreditaria nela.
   const { error: erroVinculos } = await chamarRpc(supabase, 'definir_vinculos_usuario', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresa,
     p_alvo: usuarioId,
     p_filiais: [...filiais],
   })
@@ -486,12 +493,13 @@ async function aplicarCargoEVinculos(
 // autoproteção (validators/admin.ts). Lidos juntos e sempre na hora — a decisão "isto
 // deixaria o sistema sem administrador?" não pode sair de cache nem do cliente.
 async function carregarAlvo(
+  empresa: string,
   usuarioId: string,
 ): Promise<{ estado: EstadoUsuario; adminsAtivosIds: string[] } | { erro: string }> {
   try {
     const [estado, adminsAtivosIds] = await Promise.all([
-      getEstadoUsuario(empresaDaOperacao(), usuarioId),
-      idsDeAdminsAtivos(empresaDaOperacao()),
+      getEstadoUsuario(empresa, usuarioId),
+      idsDeAdminsAtivos(empresa),
     ])
     if (!estado) return { erro: 'Usuário não encontrado. Atualize a página e tente de novo.' }
     return { estado, adminsAtivosIds }
@@ -508,8 +516,8 @@ async function carregarAlvo(
 // Nome do alvo para a trilha de auditoria: o e-mail (do membro DESTA empresa, pela função do banco — F69, sem o Auth
 // administrativo), senão o nome do perfil, senão o id. `alvo` é texto LEGÍVEL (comment da coluna, migration 0065) —
 // quem for ler a trilha seis meses depois precisa reconhecer a pessoa.
-async function alvoLegivel(estado: EstadoUsuario): Promise<string> {
-  const email = await emailDoUsuario(empresaDaOperacao(), estado.id).catch(() => null)
+async function alvoLegivel(empresa: string, estado: EstadoUsuario): Promise<string> {
+  const email = await emailDoUsuario(empresa, estado.id).catch(() => null)
   return email ?? estado.nome?.trim() ?? estado.id
 }
 
@@ -526,10 +534,15 @@ export async function editarUsuario(input: {
   usuarioId: string
   papel: PapelUsuario
   filiais: number[]
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<UsuarioResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
   const parsed = editarUsuarioSchema.safeParse(input)
   if (!parsed.success) {
@@ -537,7 +550,7 @@ export async function editarUsuario(input: {
   }
   const { usuarioId, papel, filiais } = parsed.data
 
-  const ctx = await carregarAlvo(usuarioId)
+  const ctx = await carregarAlvo(empresa, usuarioId)
   if ('erro' in ctx) return { ok: false, erro: ctx.erro }
   const { estado, adminsAtivosIds } = ctx
 
@@ -554,13 +567,13 @@ export async function editarUsuario(input: {
   const trocouVinculos = !mesmasFiliais(filiais, estado.vinculos)
   if (!trocouPapel && !trocouVinculos) return { ok: true }
 
-  const r = await aplicarCargoEVinculos(supabase, usuarioId, papel, filiais)
+  const r = await aplicarCargoEVinculos(supabase, empresa, usuarioId, papel, filiais)
 
   // A trilha registra o que REALMENTE foi gravado — não o que foi pedido.
-  const alvo = await alvoLegivel(estado)
+  const alvo = await alvoLegivel(empresa, estado)
   if (trocouPapel && r.papelGravado) {
     await registrarEventoAdmin({
-      empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+      empresa, // F67C/F70: a MESMA da RPC de conta (a escolhida)
       acao: 'papel_alterado',
       autor: aut.uid,
       alvo,
@@ -569,7 +582,7 @@ export async function editarUsuario(input: {
   }
   if (r.vinculosGravados && trocouVinculos) {
     await registrarEventoAdmin({
-      empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+      empresa, // F67C/F70: a MESMA da RPC de conta (a escolhida)
       acao: 'vinculos_alterados',
       autor: aut.uid,
       alvo,
@@ -597,10 +610,15 @@ export async function editarUsuario(input: {
 export async function definirStatusUsuario(input: {
   usuarioId: string
   ativo: boolean
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<UsuarioResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
   const parsed = definirStatusUsuarioSchema.safeParse(input)
   if (!parsed.success) {
@@ -608,7 +626,7 @@ export async function definirStatusUsuario(input: {
   }
   const { usuarioId, ativo } = parsed.data
 
-  const ctx = await carregarAlvo(usuarioId)
+  const ctx = await carregarAlvo(empresa, usuarioId)
   if ('erro' in ctx) return { ok: false, erro: ctx.erro }
   const { estado, adminsAtivosIds } = ctx
 
@@ -625,7 +643,6 @@ export async function definirStatusUsuario(input: {
   // A membership PRIMEIRO, nos dois sentidos: é o lado que tem efeito no REQUEST SEGUINTE (o cargo nesta empresa
   // some e toda policy fecha). F22: pela RPC (client de SESSÃO) — a proteção do dev vale no banco. F69: a RPC devolve,
   // na mesma transação, se a conta tinha e se ainda tem vínculo ativo em ALGUMA empresa.
-  const empresa = empresaDaOperacao() // F67: a da operação até a F70
   const { data: situacao, error: erroStatus } = await chamarRpc(supabase, 'definir_situacao_na_empresa', {
     p_empresa: empresa,
     p_alvo: usuarioId,
@@ -641,10 +658,10 @@ export async function definirStatusUsuario(input: {
   const login = await aplicarLoginNoAuth(createAdminClient(), usuarioId, decisaoLogin, aut.uid)
 
   await registrarEventoAdmin({
-    empresa, // F67C: a empresa ALVO (a MESMA da RPC de conta; destino F70)
+    empresa, // F67C/F70: a empresa ALVO (a MESMA da RPC de conta; a escolhida)
     acao: ativo ? 'usuario_reativado' : 'usuario_desativado',
     autor: aut.uid,
-    alvo: await alvoLegivel(estado),
+    alvo: await alvoLegivel(empresa, estado),
     detalhe: { papel: estado.papel, login_no_auth: login },
   })
 
@@ -683,10 +700,14 @@ export async function criarFilial(input: {
   nome: string
   slug: string
   cidade?: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado: a filial nasce nela. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const client = await createClient()
   const aut = await exigirAdmin(client)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
   const parsed = filialSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
@@ -698,7 +719,7 @@ export async function criarFilial(input: {
   // migration 0139) é a garantia real; esta pré-checagem só nomeia a filial dona
   // sem esperar o SQLSTATE. `filialAlvoId: null` — filial em criação nunca
   // colide "consigo mesma".
-  const vocabularioUnidades = await listarVocabularioDeUnidades(empresaDaOperacao())
+  const vocabularioUnidades = await listarVocabularioDeUnidades(aut.empresaId) // F70: onde a filial nasce (a escolhida)
   const donoDoNome = encontrarDonoDoTermo(
     parsed.data.nome,
     vocabularioUnidades.filiais,
@@ -707,8 +728,8 @@ export async function criarFilial(input: {
   const colisaoDeNome = mensagemColisaoNomeFilial(parsed.data.nome, null, donoDoNome)
   if (colisaoDeNome) return { ok: false, erro: colisaoDeNome }
 
-  // F67C: a filial nova nasce na empresa da OPERAÇÃO (a legada explícita) — não há pai de onde tirar. Destino F70: a da sessão.
-  const { error } = await client.from('filiais').insert({ ...parsed.data, empresa_id: empresaDaOperacao() })
+  // F70: a filial nova nasce na empresa ESCOLHIDA (a que a guarda leu) — não há pai de onde tirar.
+  const { error } = await client.from('filiais').insert({ ...parsed.data, empresa_id: aut.empresaId })
   if (error) {
     if (casaConstraint(error.message, 'filiais_slug_key')) {
       return { ok: false, erro: 'Já existe uma filial com esse slug.' }
@@ -740,7 +761,10 @@ export async function atualizarFilial(input: {
   // mudou, ou nem isso) não é colisão; renomear para um apelido dela mesma É
   // ("remova o apelido antes") — `mensagemColisaoNomeFilial` trata as duas
   // diferenças a partir do `filialAlvoId`.
-  const vocabularioUnidades = await listarVocabularioDeUnidades(empresaDaOperacao())
+  // F70 (#28, destino F): o vocabulário é o da empresa da PRÓPRIA filial editada (a mesma do banco), não o da escolhida.
+  const empresaDaFilialEditada = await empresaDaFilial(client, id)
+  if (empresaDaFilialEditada === null) return { ok: false, erro: 'Filial não encontrada.' }
+  const vocabularioUnidades = await listarVocabularioDeUnidades(empresaDaFilialEditada)
   const donoDoNome = encontrarDonoDoTermo(nome, vocabularioUnidades.filiais, vocabularioUnidades.apelidos)
   const colisaoDeNome = mensagemColisaoNomeFilial(nome, id, donoDoNome)
   if (colisaoDeNome) return { ok: false, erro: colisaoDeNome }
@@ -763,7 +787,7 @@ export async function atualizarFilial(input: {
   if (!ativo) {
     const [{ count, error: eContagem }, saldos] = await Promise.all([
       client.from('ativos').select('*', { count: 'exact', head: true }).eq('filial_id', id),
-      getSaldosItens([id]),
+      getSaldosItens([id], empresaDaFilialEditada), // F70: o catálogo da empresa da PRÓPRIA filial (destino F)
     ])
     // Sem isto o guarda falha ABERTO: em erro o PostgREST devolve `count: null`,
     // `(null ?? 0) > 0` é falso e a desativação passa como se a filial estivesse
@@ -822,17 +846,21 @@ export async function criarMotivo(input: {
   codigo: string
   rotulo: string
   aplica_a: string[]
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado: o motivo nasce nela. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const client = await createClient()
   const aut = await exigirAdmin(client)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
   const parsed = motivoSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
 
-  // F67C: o motivo nasce na empresa da OPERAÇÃO (destino F70: a da sessão).
-  const { error } = await client.from('motivos').insert({ ...parsed.data, empresa_id: empresaDaOperacao() })
+  // F70: o motivo nasce na empresa ESCOLHIDA (a que a guarda leu).
+  const { error } = await client.from('motivos').insert({ ...parsed.data, empresa_id: aut.empresaId })
   if (error) {
     if (casa(error.message, FRASES_DO_MOTOR.duplicata)) {
       return { ok: false, erro: 'Já existe um motivo com esse código.' }
@@ -849,10 +877,14 @@ export async function atualizarMotivo(input: {
   rotulo: string
   aplica_a: string[]
   ativo: boolean
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const client = await createClient()
   const aut = await exigirAdmin(client)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
   const parsed = atualizarMotivoSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
@@ -860,12 +892,12 @@ export async function atualizarMotivo(input: {
   const { codigo, rotulo, aplica_a, ativo } = parsed.data
 
   // F67C (leitor (b), PLAN-F67C §3): o `codigo` é único POR EMPRESA desde a F65 — sem o recorte, o UPDATE alcançaria o
-  // motivo de mesmo código de TODAS as empresas. Recorta pela empresa de quem escreve (destino F70: a da sessão) e CONTA
+  // motivo de mesmo código de TODAS as empresas. Recorta pela empresa ESCOLHIDA (F70: a da guarda) e CONTA
   // as linhas: 0 = o motivo não existe nela (a RLS também filtra em silêncio).
   const { data: alterados, error } = await client
     .from('motivos')
     .update({ rotulo, aplica_a, ativo })
-    .eq('empresa_id', empresaDaOperacao())
+    .eq('empresa_id', aut.empresaId)
     .eq('codigo', codigo)
     .select('id')
   if (error) return { ok: false, erro: traduzErroBanco(error.message, error.code) }

@@ -25,12 +25,15 @@ import { DOMINIOS_OPERADOR, DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/d
 // Diálogo CONTROLADO, sem gatilho próprio: quem abre é o menu "⋯" da linha.
 export function AlterarEmailDialog({
   usuarioId,
+  empresaId,
   nome,
   emailAtual,
   open,
   onOpenChange,
 }: {
   usuarioId: string
+  /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
+  empresaId: string
   nome: string
   /** Só contexto: mostra de qual endereço se está saindo. */
   emailAtual: string | null
@@ -62,7 +65,7 @@ export function AlterarEmailDialog({
       // Sem o catch, um throw de rede sobe pelo startTransition e apaga a tela no error
       // boundary (F19) — quem executou não saberia se o e-mail mudou.
       try {
-        const res = await alterarEmailUsuario({ usuarioId, email: valor })
+        const res = await alterarEmailUsuario({ usuarioId, email: valor, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro, { duration: 10000 })
           return

@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { listarFiliais } from '@/lib/queries/filiais'
 import { listarImportLogs } from '@/lib/queries/import-logs'
 import { lerVocabularioImport } from '@/lib/queries/vocabulario-import'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 import { paraCliente, VocabularioImportInvalidoError } from '@/lib/import'
 import { registrarFalha } from '@/lib/observabilidade'
 import { formatDateTime } from '@/lib/format'
@@ -46,15 +46,17 @@ export const maxDuration = 300
 // Leituras pelo client autenticado (com a sessão de admin).
 export default async function AdminImportarPage() {
   const client = await createClient()
+  // F70: a empresa ESCOLHIDA da sessão (decisão 5): o histórico, o vocabulário e o campo "empresaDoRender" do wizard.
+  const empresa = await empresaDaSessao()
   const [filiais, logs, leituraVocabulario] = await Promise.all([
     listarFiliais(client),
-    listarImportLogs(client),
+    listarImportLogs(client, empresa),
     // F56 · revisão adversarial final (achado baixo) — as duas actions do motor já
     // tratavam a falha de leitura do vocabulário com mensagem própria; a PÁGINA caía no
     // boundary genérico. Um vocabulário que `conferirVocabulario` recusa (ambíguo ou
     // incompleto) derruba só o wizard, com o motivo à vista — o histórico continua lá.
-    // F67C: o vocabulário é o da empresa da OPERAÇÃO (a página ainda não escolheu filial; destino F70: a da sessão).
-    lerVocabularioImport(client, empresaDaOperacao()).then(
+    // F67C/F70: o vocabulário é o da empresa ESCOLHIDA (a página ainda não escolheu filial).
+    lerVocabularioImport(client, empresa).then(
       (vocabulario) => ({ ok: true as const, vocabulario }),
       (erro: unknown) => ({ ok: false as const, erro }),
     ),
@@ -83,7 +85,11 @@ export default async function AdminImportarPage() {
           recebem só o que precisam para EXIBIR (Select, "Definir como", o painel do
           hostname) — nunca julgam com ele. */}
       {leituraVocabulario.ok ? (
-        <ImportarWizard filiais={filiais} vocabulario={paraCliente(leituraVocabulario.vocabulario)} />
+        <ImportarWizard
+          filiais={filiais}
+          vocabulario={paraCliente(leituraVocabulario.vocabulario)}
+          empresaId={empresa}
+        />
       ) : (
         <Aviso intencao="erro">
           <p>

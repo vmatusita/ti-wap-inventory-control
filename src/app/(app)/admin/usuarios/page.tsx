@@ -11,7 +11,7 @@ import { AbasUsuarios, ABA_AUDITORIA } from '@/components/admin/usuarios/abas-us
 import { UsuariosTabela } from '@/components/admin/usuarios/usuarios-tabela'
 import { AuditoriaFiltro } from '@/components/admin/usuarios/auditoria-filtro'
 import { AuditoriaTabela } from '@/components/admin/usuarios/auditoria-tabela'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { contextoDoApp, empresaDaSessao } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -85,9 +85,14 @@ export default async function AdminUsuariosPage({
 // só ele tem. `getOperador()` é memoizado por request, então o cargo não custa uma consulta a
 // mais — ele já foi lido ali em cima.
 async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUsuario }) {
+  // F70: a empresa ESCOLHIDA da sessão (decisão 5) — a lista, as filiais e o campo "empresaDoRender" dos diálogos. O NOME
+  // vem do contexto (memoizado no request): a confirmação de apagar conta diz em qual empresa ela será apagada.
+  const empresa = await empresaDaSessao()
+  const desfecho = await contextoDoApp()
+  const empresaNome = desfecho.tipo === 'ok' ? desfecho.contexto.escolhida.nome : ''
   const [{ usuarios, avisoAuth }, filiais] = await Promise.all([
-    listarUsuarios(empresaDaOperacao()),
-    listarFiliaisParaVinculo(empresaDaOperacao()),
+    listarUsuarios(empresa),
+    listarFiliaisParaVinculo(empresa),
   ])
   const ativos = usuarios.filter((u) => u.ativo).length
 
@@ -98,7 +103,7 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
           {ativos} com acesso ativo
           {usuarios.length > ativos && ` · ${usuarios.length - ativos} desativado(s)`}
         </p>
-        <ConvidarUsuarioDialog filiais={filiais.filter((f) => f.ativo)} />
+        <ConvidarUsuarioDialog filiais={filiais.filter((f) => f.ativo)} empresaId={empresa} />
       </div>
 
       {/* O `catch {}` vazio de antes escondia a falha do Auth e mostrava e-mail em branco
@@ -115,6 +120,8 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
         filiais={filiais}
         euId={euId}
         euPapel={euPapel}
+        empresaId={empresa}
+        empresaNome={empresaNome}
         // F29/ADM-02a — com o Auth fora do ar, `ultimoAcesso` vem null para TODO
         // MUNDO; sem este sinal a tabela acusaria a equipe inteira de nunca ter
         // entrado, bem embaixo do aviso que diz que a leitura falhou.
@@ -125,9 +132,11 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
 }
 
 async function SecaoAuditoria({ acao, page }: { acao: string | null; page: number }) {
+  // F70: a trilha e as filiais são as da empresa ESCOLHIDA da sessão.
+  const empresa = await empresaDaSessao()
   const [eventos, filiais] = await Promise.all([
-    listarEventosAdmin({ acao, page, pageSize: EVENTOS_PAGE_SIZE }),
-    listarFiliaisParaVinculo(empresaDaOperacao()),
+    listarEventosAdmin({ empresaId: empresa, acao, page, pageSize: EVENTOS_PAGE_SIZE }),
+    listarFiliaisParaVinculo(empresa),
   ])
 
   return (

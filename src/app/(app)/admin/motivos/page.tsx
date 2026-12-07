@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { MotivoDialog } from '@/components/admin/motivo-dialog'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -29,7 +29,9 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminMotivosPage() {
-  const motivos = await listarMotivosAdmin(empresaDaOperacao())
+  // F70: a empresa ESCOLHIDA da sessão (decisão 5) — alimenta a lista e o campo "empresaDoRender" dos formulários.
+  const empresa = await empresaDaSessao()
+  const motivos = await listarMotivosAdmin(empresa)
 
   return (
     <div className="space-y-4">
@@ -37,7 +39,7 @@ export default async function AdminMotivosPage() {
         <p className="text-sm text-muted-foreground">
           Vocabulário de motivos oferecido na tela de movimentação.
         </p>
-        <MotivoDialog />
+        <MotivoDialog empresaId={empresa} />
       </div>
 
       <div className="overflow-hidden rounded-lg border">
@@ -77,7 +79,7 @@ export default async function AdminMotivosPage() {
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <MotivoDialog motivo={m} />
+                  <MotivoDialog motivo={m} empresaId={empresa} />
                 </TableCell>
               </TableRow>
             ))}

@@ -16,7 +16,7 @@ import { PainelAtivo } from '@/components/dev/destrutivo/painel-ativo'
 import { PainelItens } from '@/components/dev/destrutivo/painel-itens'
 import { PainelReset } from '@/components/dev/destrutivo/painel-reset'
 import { PainelTermosSemLinha } from '@/components/dev/destrutivo/painel-termos-sem-linha'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { contextoDoApp } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 //
@@ -70,8 +70,14 @@ export default async function DevDestrutivoPage() {
   if (!operador) redirect('/login')
   if (!eDev(operador.papel)) redirect('/')
 
+  // F70 (PLAN §2.3 #9): a zona trabalha na empresa ESCOLHIDA. O layout já recusou a sessão sem empresa; o contexto é o
+  // mesmo desfecho memoizado dele, e o nome da empresa vai à confirmação do reset "tudo" (decisão 5).
+  const desfecho = await contextoDoApp()
+  if (desfecho.tipo !== 'ok') redirect('/login')
+  const empresa = desfecho.contexto.escolhida
+
   const [filiais, itens, checagens] = await Promise.all([
-    listarFiliaisParaVinculo(empresaDaOperacao()),
+    listarFiliaisParaVinculo(empresa.id),
     listarItensDestrutivo(),
     rodarChecagens(),
   ])
@@ -131,13 +137,14 @@ export default async function DevDestrutivoPage() {
         <CardHeader>
           <CardTitle>Resetar em bloco</CardTitle>
           <CardDescription>
-            Esvaziar o acervo ou os lançamentos de itens — de uma filial ou do sistema inteiro.
+            Esvaziar o acervo ou os lançamentos de itens — de uma filial ou de todas as filiais de{' '}
+            <strong>{empresa.nome}</strong>.
             Cadastros (filiais, motivos, catálogo de itens, kits, senhas, usuários), relatórios
             gerados e a trilha de auditoria <strong>não são tocados</strong>.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <PainelReset filiais={filiais} />
+          <PainelReset filiais={filiais} empresaId={empresa.id} empresaNome={empresa.nome} />
         </CardContent>
       </Card>
 

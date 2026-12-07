@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { FilialDialog } from '@/components/admin/filial-dialog'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -28,7 +28,9 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminFiliaisPage() {
-  const filiais = await listarFiliaisAdmin(empresaDaOperacao())
+  // F70: a empresa ESCOLHIDA da sessão (decisão 5) — alimenta a lista e o campo "empresaDoRender" dos formulários.
+  const empresa = await empresaDaSessao()
+  const filiais = await listarFiliaisAdmin(empresa)
 
   return (
     <div className="space-y-4">
@@ -36,7 +38,7 @@ export default async function AdminFiliaisPage() {
         <p className="text-sm text-muted-foreground">
           {filiais.length} filial(is) cadastrada(s).
         </p>
-        <FilialDialog />
+        <FilialDialog empresaId={empresa} />
       </div>
 
       <div className="overflow-hidden rounded-lg border">
@@ -86,7 +88,7 @@ export default async function AdminFiliaisPage() {
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <FilialDialog filial={f} />
+                  <FilialDialog filial={f} empresaId={empresa} />
                 </TableCell>
               </TableRow>
             ))}

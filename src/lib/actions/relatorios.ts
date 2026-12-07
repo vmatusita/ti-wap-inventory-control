@@ -3,8 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
-import { exigirPapel } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirPapel } from '@/lib/auth/acesso'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { recorteDaEmpresa } from '@/lib/empresa/recorte'
 import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
 import { createClient } from '@/lib/supabase/server'
 import { registrarFalha } from '@/lib/observabilidade'
@@ -16,7 +17,6 @@ import {
   type VersaoExistente,
 } from '@/lib/relatorios/versao-snapshot'
 import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
-import { recorteDe } from '@/lib/auth/recorte-leitura'
 import {
   fonteDoOperador,
   getSnapshotRelatorioV2,
@@ -59,6 +59,8 @@ export async function gerarRelatorio(input: {
   de: string
   ate: string
   observacao?: string
+  /** F70: a empresa em que a tela foi desenhada — a aba velha (troca em outra aba) é recusada, não gera na empresa nova. */
+  empresaDoRender: string
 }): Promise<GerarRelatorioResult> {
   const parsed = periodoSchema.safeParse(input)
   if (!parsed.success) {
@@ -89,10 +91,16 @@ export async function gerarRelatorio(input: {
   // do repositório fora das constantes de `auth/acesso`.
   const aut = await exigirPapel(client, 'operador')
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  // F70 (revisão adversarial, achado 5): ANTES de qualquer leitura. Sem ela, o Consolidado aberto com A e gerado depois da troca
+  // para B em outra aba congelaria um snapshot de B; e o slug de filial (único só DENTRO da empresa) seria resolvido em B.
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
-  // F67C: a empresa do relatório — a da operação (destino F70: a da sessão) resolve o slug; a do relatório POR FILIAL é
-  // a da filial, e o CONSOLIDADO é da operação. Resolvida UMA vez, antes do laço de retry de versão.
-  const empresaDaOp = empresaDaOperacao()
+  // F67C: a empresa do relatório — resolve o slug; a do relatório POR FILIAL é a da filial, e o CONSOLIDADO é a da sessão.
+  // F70 (#58): a empresa é a ESCOLHIDA que a guarda autorizou (`aut.empresaId`) — lida UMA vez, aqui, antes do laço de retry de
+  // versão; a action não relê a sessão. Com ela a fonte lê só A (o Consolidado de A não soma o de B), e o snapshot gravado com
+  // `empresa_id` A não leva linha de B.
+  const empresaDaOp = aut.empresaId
   const filial =
     filialSlug === SLUG_CONSOLIDADO ? null : await resolverFilialPorSlug(client, filialSlug, empresaDaOp)
   if (filialSlug !== SLUG_CONSOLIDADO && !filial) {
@@ -104,7 +112,7 @@ export async function gerarRelatorio(input: {
 
   let snapshot
   try {
-    snapshot = await getSnapshotRelatorioV2(fonteDoOperador(client, empresaDaOp), recorteDe({ papel: aut.papel }), filialSlug, {
+    snapshot = await getSnapshotRelatorioV2(fonteDoOperador(client, empresaDaOp), await recorteDaEmpresa(client, empresaDaOp), filialSlug, {
       de,
       ate,
       rotulo: `${formatDate(de)} a ${formatDate(ate)}`,
@@ -215,10 +223,7 @@ async function lerUltimaVersao(
   // F67C (leitor (d)): a versão é por (empresa, período, filial) — a empresa do relatório recorta os dois ramos.
   empresa: string,
 ): Promise<LeituraVersao> {
-  let q = client
-    .from('relatorios_gerados')
-    .select(LEITURA_ULTIMA_VERSAO_RELATORIO.select)
-    .eq('empresa_id', empresa)
+  let q = daEmpresa(client.from('relatorios_gerados').select(LEITURA_ULTIMA_VERSAO_RELATORIO.select), empresa)
     .eq('periodo_de', de)
     .eq('periodo_ate', ate)
   q = filialId === null ? q.is('filial_id', null) : q.eq('filial_id', filialId)
@@ -264,7 +269,8 @@ export async function consultarVersaoDoPeriodo(input: {
   const aut = await exigirPapel(client, 'operador')
   if (!aut.ok) return null
 
-  const empresaDaOp = empresaDaOperacao()
+  // F70 (#59): a mesma empresa de `gerarRelatorio` — a da guarda
+  const empresaDaOp = aut.empresaId
   const filial =
     filialSlug === SLUG_CONSOLIDADO ? null : await resolverFilialPorSlug(client, filialSlug, empresaDaOp)
   if (filialSlug !== SLUG_CONSOLIDADO && !filial) return null

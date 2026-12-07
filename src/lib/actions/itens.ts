@@ -2,8 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirAdmin, exigirEscrita, exigirPapel } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirAdmin, exigirEscrita, exigirPapel } from '@/lib/auth/acesso'
 import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
@@ -24,6 +23,7 @@ import {
 import type { GrupoItem, TipoLancamento } from '@/lib/dominio'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { chaveItem } from '@/lib/itens/chave'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 import { avisoDeRegularizacao, textoDaRegularizacao } from '@/lib/itens/regularizacao'
 import { planejarEstorno } from '@/lib/itens/estorno'
 import { observacoesDaTransferencia } from '@/lib/itens/transferencia'
@@ -529,7 +529,7 @@ export async function buscarSaldosItens(filialId: number): Promise<SaldosDaFilia
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return vazio
-    const saldos = await getSaldosItens([filialId])
+    const saldos = await getSaldosItens([filialId], aut.empresaId)
     const emUso: Record<number, number> = {}
     for (const s of saldos) emUso[s.item_id] = emUsoDoSaldo(s)
     return { estoque: estoquePorItem(saldos), emUso }
@@ -565,10 +565,14 @@ export async function criarItem(input: {
   grupo: string
   ordem: number
   estoque_minimo: number
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário (campo oculto). */
+  empresaDoRender: string
 }): Promise<CriarItemResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = itemCatalogoSchema.safeParse(input)
   if (!parsed.success) {
@@ -580,8 +584,8 @@ export async function criarItem(input: {
   // `atualizarItem` logo abaixo, cuja lista explícita precisa ser mantida à mão.
   const { data, error } = await supabase
     .from('itens')
-    // F67C: o item de catálogo nasce na empresa da OPERAÇÃO (destino F70: a da sessão).
-    .insert({ ...parsed.data, empresa_id: empresaDaOperacao() })
+    // F67C/F70: o item de catálogo nasce na empresa da SESSÃO, a que a guarda leu (`aut.empresaId`, destino S).
+    .insert({ ...parsed.data, empresa_id: aut.empresaId })
     .select('id')
     .single()
   if (error) {
@@ -638,10 +642,14 @@ export async function criarItemInline(input: {
   nome: string
   grupo: string
   tipo_id?: number | null
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou a tela onde o item nasce (prop → campo oculto). */
+  empresaDoRender: string
 }): Promise<CriarItemResult> {
   const supabase = await createClient()
   const aut = await exigirPapel(supabase, 'operador')
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = itemInlineSchema.safeParse(input)
   if (!parsed.success) {
@@ -663,13 +671,10 @@ export async function criarItemInline(input: {
   // `ilike` transformaria um `%` no nome em curinga.
   //
   // F67C (leitor (a), PLAN-F67C §3): `nome_chave` é única POR EMPRESA desde a F65 — o homônimo é o da empresa de quem
-  // cria (a da operação; destino F70: a da sessão), e o INSERT nasce nela.
+  // cria (F70: a da sessão, `aut.empresaId`), e o INSERT nasce nela.
   const chave = chaveItem(parsed.data.nome)
-  const empresa = empresaDaOperacao()
-  const { data: homonimo, error: erroBusca } = await supabase
-    .from('itens')
-    .select('id, nome, ativo')
-    .eq('empresa_id', empresa)
+  const empresa = aut.empresaId
+  const { data: homonimo, error: erroBusca } = await daEmpresa(supabase.from('itens').select('id, nome, ativo'), empresa)
     .eq('nome_chave', chave)
     .maybeSingle()
   if (erroBusca) {
@@ -707,10 +712,12 @@ export async function criarItemInline(input: {
     return { ok: true, id: homonimo.id, reativado: true }
   }
 
-  const { data: maior, error } = await supabase
-    .from('itens')
-    .select('ordem')
-    .eq('grupo', parsed.data.grupo)
+  // F70: a maior ordem do grupo é a da EMPRESA (o catálogo é por empresa) — sem a igualdade, a RLS de quem alcança A e B
+  // somaria a ordem de B e o item novo de A nasceria com um buraco na numeração.
+  const { data: maior, error } = await daEmpresa(
+    supabase.from('itens').select('ordem').eq('grupo', parsed.data.grupo),
+    empresa,
+  )
     .order('ordem', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -753,10 +760,14 @@ export async function atualizarItem(input: {
   ordem: number
   ativo: boolean
   estoque_minimo: number
+  /** F70 (decisão 5): a empresa com que o Server Component desenhou o formulário. */
+  empresaDoRender: string
 }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const parsed = atualizarItemSchema.safeParse(input)
   if (!parsed.success) {
@@ -785,10 +796,12 @@ export async function atualizarItem(input: {
 
 // Exclusão só quando NÃO houver lançamentos (senão o histórico ficaria órfão);
 // caso contrário, a tela oferece desativar.
-export async function excluirItem(input: { id: number }): Promise<ActionResult> {
+export async function excluirItem(input: { id: number; empresaDoRender: string }): Promise<ActionResult> {
   const supabase = await createClient()
   const aut = await exigirAdmin(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const mudou = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (mudou) return { ok: false, erro: mudou }
 
   const id = Number(input.id)
   if (!Number.isInteger(id) || id <= 0) return { ok: false, erro: 'Item inválido.' }

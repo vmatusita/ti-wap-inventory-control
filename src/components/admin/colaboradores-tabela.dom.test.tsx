@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ColaboradoresTabela } from './colaboradores-tabela'
-import { COLABORADORES_FICTICIOS, FILIAIS_FICTICIAS } from './colaboradores-tabela-fixtures'
+import { COLABORADORES_FICTICIOS, EMPRESA_FICTICIA, FILIAIS_FICTICIAS } from './colaboradores-tabela-fixtures'
 
 // v1.71.2 — GRAU 2 (interação real) do filtro "Uso" de Administração › Colaboradores: escolher "Sem uso" deixa só as
 // linhas com o selo, "Em uso" só quem tem uso efetivo, e "Uso: todos" volta tudo. Estado local, como os outros dois
@@ -34,7 +34,7 @@ async function escolher(user: ReturnType<typeof userEvent.setup>, opcao: string)
 describe('ColaboradoresTabela — o filtro "Uso"', () => {
   it('"Sem uso" deixa só as linhas com o selo; "Em uso" só quem tem uso; "Uso: todos" volta tudo', async () => {
     const user = userEvent.setup()
-    render(<ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} />)
+    render(<ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} empresaId={EMPRESA_FICTICIA} />)
     expect(nomesNaTabela()).toHaveLength(4)
 
     await escolher(user, 'Sem uso')
@@ -52,7 +52,7 @@ describe('ColaboradoresTabela — o filtro "Uso"', () => {
 
   it('o filtro "Uso" soma com a busca: "Sem uso" + "nunca" deixa uma linha só', async () => {
     const user = userEvent.setup()
-    render(<ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} />)
+    render(<ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} empresaId={EMPRESA_FICTICIA} />)
     await escolher(user, 'Sem uso')
     await user.type(screen.getByRole('textbox', { name: /Buscar colaborador/ }), 'nunca')
     expect(nomesNaTabela()).toEqual(['Fulano ZZ Nunca Usado'])
@@ -63,7 +63,7 @@ describe('ColaboradoresTabela — o filtro "Uso"', () => {
     // refresh a leitura do uso falhar, o controle desliga — e não pode desligar PRESO em "Sem uso", com a tela vazia.
     const user = userEvent.setup()
     const { rerender } = render(
-      <ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} />,
+      <ColaboradoresTabela colaboradores={COLABORADORES_FICTICIOS} filiais={FILIAIS_FICTICIAS} empresaId={EMPRESA_FICTICIA} />,
     )
     await escolher(user, 'Sem uso')
     expect(nomesNaTabela()).toHaveLength(2)
@@ -72,6 +72,7 @@ describe('ColaboradoresTabela — o filtro "Uso"', () => {
       <ColaboradoresTabela
         colaboradores={COLABORADORES_FICTICIOS.map((c) => ({ ...c, uso: null }))}
         filiais={FILIAIS_FICTICIAS}
+        empresaId={EMPRESA_FICTICIA}
       />,
     )
     expect(nomesNaTabela()).toHaveLength(4)
@@ -86,6 +87,7 @@ describe('ColaboradoresTabela — o filtro "Uso"', () => {
       <ColaboradoresTabela
         colaboradores={COLABORADORES_FICTICIOS.map((c) => ({ ...c, uso: null }))}
         filiais={FILIAIS_FICTICIAS}
+        empresaId={EMPRESA_FICTICIA}
       />,
     )
     expect(screen.getByRole('combobox', { name: 'Filtrar por uso' }).hasAttribute('disabled')).toBe(true)

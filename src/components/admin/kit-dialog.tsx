@@ -70,7 +70,10 @@ export function KitDialog({
   motivos,
   duplicarDe,
   gatilho,
+  empresaId,
 }: {
+  /** F70 (decisão 5) — a empresa com que o Server Component desenhou o formulário: viaja com a gravação (`empresaDoRender`) e a action a compara com a da sessão — a troca de empresa em outra aba recusa em vez de gravar na empresa errada. */
+  empresaId: string
   kit?: KitEdit
   // Motivos ATIVOS (listarMotivos, carregado na page). O filtro por tipo é
   // replicado aqui — o fluxo de nova movimentação faz o mesmo inline e não
@@ -180,8 +183,8 @@ export function KitDialog({
       // (apaga a tela no error boundary) e o operador fica sem feedback.
       try {
         const res = edicao
-          ? await atualizarKit({ id: kit.id, nome: nome.trim(), payload, ativo })
-          : await criarKit({ nome: nome.trim(), payload })
+          ? await atualizarKit({ id: kit.id, nome: nome.trim(), payload, ativo, empresaDoRender: empresaId })
+          : await criarKit({ nome: nome.trim(), payload, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

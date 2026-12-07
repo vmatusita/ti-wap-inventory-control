@@ -47,8 +47,11 @@ type Gerado =
 // é do suporte do sistema e não se concede a ninguém.
 export function ConvidarUsuarioDialog({
   filiais,
+  empresaId,
 }: {
   filiais: readonly FilialOpcao[]
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada; a action a confere com a da sessão. */
+  empresaId: string
 }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
@@ -102,6 +105,7 @@ export function ConvidarUsuarioDialog({
           email: email.trim(),
           papel,
           filiais: filiaisEscolhidas,
+          empresaDoRender: empresaId,
         })
         if (!res.ok) {
           toast.error(res.erro)

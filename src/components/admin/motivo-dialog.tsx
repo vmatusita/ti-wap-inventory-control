@@ -43,7 +43,14 @@ type MotivoEdit = {
 
 // Criar/editar motivo (OS-F3 3.7.3). Nunca exclui — só edita/desativa (o
 // histórico referencia o código).
-export function MotivoDialog({ motivo }: { motivo?: MotivoEdit }) {
+export function MotivoDialog({
+  motivo,
+  empresaId,
+}: {
+  motivo?: MotivoEdit
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component); a action a confere. */
+  empresaId: string
+}) {
   const router = useRouter()
   const edicao = !!motivo
   const [rotulo, setRotulo] = useState(motivo?.rotulo ?? '')
@@ -91,8 +98,14 @@ export function MotivoDialog({ motivo }: { motivo?: MotivoEdit }) {
       // (apaga a tela no error boundary) e o operador fica sem feedback.
       try {
         const res = edicao
-          ? await atualizarMotivo({ codigo: motivo.codigo, rotulo: rotulo.trim(), aplica_a, ativo })
-          : await criarMotivo({ codigo, rotulo: rotulo.trim(), aplica_a })
+          ? await atualizarMotivo({
+              codigo: motivo.codigo,
+              rotulo: rotulo.trim(),
+              aplica_a,
+              ativo,
+              empresaDoRender: empresaId,
+            })
+          : await criarMotivo({ codigo, rotulo: rotulo.trim(), aplica_a, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

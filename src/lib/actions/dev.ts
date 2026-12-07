@@ -3,8 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { exigirDev } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { conferirEmpresaDoRender, exigirDev } from '@/lib/auth/acesso'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco } from '@/lib/actions/erros'
@@ -57,10 +56,15 @@ type DevResult = { ok: true; aviso?: string } | { ok: false; erro: string }
 export async function alterarEmailUsuario(input: {
   usuarioId: string
   email: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
 }): Promise<DevResult> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
   const parsed = alterarEmailUsuarioSchema.safeParse(input)
   if (!parsed.success) {
@@ -68,13 +72,13 @@ export async function alterarEmailUsuario(input: {
   }
   const { usuarioId, email } = parsed.data
 
-  const antes = await emailDoUsuario(empresaDaOperacao(), usuarioId)
+  const antes = await emailDoUsuario(empresa, usuarioId)
   if (antes && antes.toLowerCase() === email) {
     return { ok: true }   // já é esse e-mail; não é erro nem evento
   }
 
   const { error: recusa } = await chamarRpc(supabase, 'conferir_troca_de_email', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresa,
     p_alvo: usuarioId,
     p_email: email,
   })
@@ -100,7 +104,7 @@ export async function alterarEmailUsuario(input: {
   }
 
   await registrarEventoAdmin({
-    empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+    empresa, // F67C/F70: a MESMA da RPC de conta (a escolhida)
     acao: 'email_alterado',
     autor: aut.uid,
     alvo: email,
@@ -127,10 +131,15 @@ export async function alterarEmailUsuario(input: {
 export async function apagarUsuario(input: {
   usuarioId: string
   confirmacao: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado (a confirmação mostra o nome dela). */
+  empresaDoRender: string
 }): Promise<DevResult> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
   const parsed = apagarUsuarioSchema.safeParse(input)
   if (!parsed.success) {
@@ -141,9 +150,9 @@ export async function apagarUsuario(input: {
   let estado, adminsAtivosIds, email
   try {
     ;[estado, adminsAtivosIds, email] = await Promise.all([
-      getEstadoUsuario(empresaDaOperacao(), usuarioId),
-      idsDeAdminsAtivos(empresaDaOperacao()),
-      emailDoUsuario(empresaDaOperacao(), usuarioId),
+      getEstadoUsuario(empresa, usuarioId),
+      idsDeAdminsAtivos(empresa),
+      emailDoUsuario(empresa, usuarioId),
     ])
   } catch (err) {
     // FALHA FECHADA, como em `carregarAlvo` de actions/admin.ts: sem saber quantas contas de
@@ -170,7 +179,7 @@ export async function apagarUsuario(input: {
 
   // 1º — o banco. Aqui mora a trava de verdade (a RPC exige o dev DA EMPRESA — `e_dev_na`, F67).
   const { error: erroRpc } = await chamarRpc(supabase, 'apagar_usuario', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresa,
     p_alvo: usuarioId,
   })
   if (erroRpc) return { ok: false, erro: traduzErroBanco(erroRpc.message, erroRpc.code) }
@@ -182,7 +191,7 @@ export async function apagarUsuario(input: {
   const contaRemovida = !del.error
 
   await registrarEventoAdmin({
-    empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+    empresa, // F67C/F70: a MESMA da RPC de conta (a escolhida)
     acao: 'usuario_apagado',
     autor: aut.uid,
     alvo: email ?? estado.nome ?? estado.id,
@@ -242,10 +251,13 @@ export async function apagarUsuario(input: {
 // Não existe caminho pela API do Supabase para isto: `admin.signOut()` recebe um JWT (o token
 // de UMA sessão), não o id de um usuário — e o servidor não tem o token de outra pessoa. Quem
 // faz é a RPC `encerrar_sessoes_usuario` (0074), apagando as linhas de `auth.sessions`.
-export async function encerrarSessoes(input: { usuarioId: string }): Promise<DevResult> {
+export async function encerrarSessoes(input: { usuarioId: string; empresaDoRender: string }): Promise<DevResult> {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
   const parsed = encerrarSessoesSchema.safeParse(input)
   if (!parsed.success) {
@@ -254,17 +266,17 @@ export async function encerrarSessoes(input: { usuarioId: string }): Promise<Dev
   const { usuarioId } = parsed.data
 
   const { data, error } = await chamarRpc(supabase, 'encerrar_sessoes_usuario', {
-    p_empresa: empresaDaOperacao(),
+    p_empresa: empresa,
     p_alvo: usuarioId,
   })
   if (error) return { ok: false, erro: traduzErroBanco(error.message, error.code) }
 
   const quantas = typeof data === 'number' ? data : 0
   await registrarEventoAdmin({
-    empresa: empresaDaOperacao(), // F67C: a MESMA da RPC de conta (destino F70)
+    empresa, // F67C/F70: a MESMA da RPC de conta (a escolhida)
     acao: 'sessoes_encerradas',
     autor: aut.uid,
-    alvo: (await emailDoUsuario(empresaDaOperacao(), usuarioId)) ?? usuarioId,
+    alvo: (await emailDoUsuario(empresa, usuarioId)) ?? usuarioId,
     detalhe: { sessoes: quantas },
   })
   revalidatePath('/admin/usuarios')

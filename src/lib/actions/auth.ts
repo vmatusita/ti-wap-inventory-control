@@ -1,7 +1,9 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { COOKIE_EMPRESA_ESCOLHIDA } from '@/lib/empresa/contexto'
 import {
   loginSchema,
   definirAcessoSchema,
@@ -44,9 +46,12 @@ export async function signIn(
 }
 
 // Encerra a sessao e volta para o login.
+// F70 (decisão 3): o logout APAGA o cookie da empresa escolhida, por cortesia — o único ponto que o apaga. Ele nunca
+// autorizou nada (o banco confere a cada leitura), mas a conta seguinte no mesmo navegador começa da primeira empresa.
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
+  ;(await cookies()).set(COOKIE_EMPRESA_ESCOLHIDA, '', { path: '/', maxAge: 0 })
   redirect('/login')
 }
 

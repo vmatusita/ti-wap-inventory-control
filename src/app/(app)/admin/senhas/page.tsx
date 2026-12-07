@@ -12,7 +12,7 @@ import {
 import { CriarSenhaDialog } from '@/components/admin/criar-senha-dialog'
 import { SenhaAcoes } from '@/components/admin/senha-acoes'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -32,7 +32,9 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminSenhasPage() {
-  const senhas = await listarSenhasAcesso(empresaDaOperacao())
+  // F70: a empresa ESCOLHIDA da sessão (decisão 5) — alimenta a lista e o campo "empresaDoRender" dos formulários.
+  const empresa = await empresaDaSessao()
+  const senhas = await listarSenhasAcesso(empresa)
 
   return (
     <div className="space-y-4">
@@ -43,7 +45,7 @@ export default async function AdminSenhasPage() {
           </p>
           <LinkAjuda pagina="usuarios-e-senhas" rotulo="Ajuda sobre as senhas de acesso" />
         </div>
-        <CriarSenhaDialog />
+        <CriarSenhaDialog empresaId={empresa} />
       </div>
 
       {senhas.length === 0 ? (
@@ -94,7 +96,7 @@ export default async function AdminSenhasPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <SenhaAcoes id={s.id} ativa={s.ativa} rotulo={s.rotulo} />
+                    <SenhaAcoes id={s.id} ativa={s.ativa} rotulo={s.rotulo} empresaId={empresa} />
                   </TableCell>
                 </TableRow>
               ))}

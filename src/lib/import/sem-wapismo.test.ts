@@ -155,11 +155,13 @@ const LINHAS_PERMITIDAS: Record<string, string> = {
   // `removerApelido` desceu as três uma linha: 170/196/199 → 171/197/200. Mesmo texto.
   // F61 — `useDialogoSemeado` (o diálogo semeia na abertura) desceu as três onze linhas:
   // 171/197/200 → 182/208/211. Mesmo texto.
-  'src/components/admin/filial-dialog.tsx:182': 'exemplo de slug no texto de ajuda do diálogo',
-  'src/components/admin/filial-dialog.tsx:208': 'placeholder de exemplo do campo Cidade',
-  'src/components/admin/filial-dialog.tsx:211': 'exemplo de assinatura de termo no texto de ajuda',
+  // F70 — o campo oculto da empresa do render (`empresaDoRender`, decisão 5) desceu as três sete linhas, 182/208/211 →
+  // 189/215/218, e o rótulo da senha cinco, 204 → 209. Mesmo texto.
+  'src/components/admin/filial-dialog.tsx:189': 'exemplo de slug no texto de ajuda do diálogo',
+  'src/components/admin/filial-dialog.tsx:215': 'placeholder de exemplo do campo Cidade',
+  'src/components/admin/filial-dialog.tsx:218': 'exemplo de assinatura de termo no texto de ajuda',
   'src/components/admin/filial-apelidos.tsx:109': 'placeholder de exemplo do campo "novo apelido"',
-  'src/components/admin/criar-senha-dialog.tsx:204': 'placeholder de exemplo do campo Rótulo',
+  'src/components/admin/criar-senha-dialog.tsx:209': 'placeholder de exemplo do campo Rótulo',
 }
 
 function permitido(arquivoRel: string, linha: number): boolean {

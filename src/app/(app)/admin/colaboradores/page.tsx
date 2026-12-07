@@ -4,6 +4,9 @@ import {
   resumoDaConsolidacao,
 } from '@/lib/queries/colaboradores'
 import { listarFiliais } from '@/lib/queries/filiais'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { efetivar } from '@/lib/auth/recorte-leitura'
 import { ColaboradorDialog } from '@/components/admin/colaborador-dialog'
 import { ColaboradoresTabela } from '@/components/admin/colaboradores-tabela'
 import { FilaConsolidacao } from '@/components/admin/fila-consolidacao'
@@ -26,9 +29,13 @@ export const metadata = {
 export const maxDuration = 60
 
 export default async function AdminColaboradoresPage() {
+  // F70: o cadastro e a fila são os da empresa ESCOLHIDA; a mesma empresa desce aos formulários (`empresaDoRender`, decisão 5).
+  const empresaId = await empresaDaSessao()
+  // a fila lê uma view sem `empresa_id`: recorta pelas unidades da escolhida (a vista `todas`, sem filtro de filial)
+  const unidades = efetivar(await recorteDaSessao(), { familia: 'id', modo: 'todas' })
   const [colaboradores, fila, resumo, filiais] = await Promise.all([
-    listarColaboradoresAdmin(),
-    filaDeConsolidacao(),
+    listarColaboradoresAdmin(empresaId),
+    filaDeConsolidacao(unidades),
     resumoDaConsolidacao(),
     listarFiliais(),
   ])
@@ -42,13 +49,13 @@ export default async function AdminColaboradoresPage() {
             movimentação escolhe daqui — e continua podendo digitar um nome novo, que
             aparece na fila abaixo para virar cadastro.
           </p>
-          <ColaboradorDialog filiais={filiais} />
+          <ColaboradorDialog filiais={filiais} empresaId={empresaId} />
         </div>
 
-        <ColaboradoresTabela colaboradores={colaboradores} filiais={filiais} />
+        <ColaboradoresTabela colaboradores={colaboradores} filiais={filiais} empresaId={empresaId} />
       </div>
 
-      <FilaConsolidacao fila={fila} resumo={resumo} filiais={filiais} />
+      <FilaConsolidacao fila={fila} resumo={resumo} filiais={filiais} empresaId={empresaId} />
     </div>
   )
 }

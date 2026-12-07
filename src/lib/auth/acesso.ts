@@ -7,13 +7,16 @@ import { registrarFalha } from '@/lib/observabilidade'
 import { PAPEL_ROTULO, eAdmin, escopoDeEscrita, papelAtende } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import type { Database } from '@/lib/types/database'
-import { linhaOuFalha, valorOuFalha } from '@/lib/supabase/linhas'
+import { linhaOuFalha } from '@/lib/supabase/linhas'
+import { LEITURA_MEMBRO_OPERADOR, LEITURA_PERFIL_OPERADOR } from '@/lib/queries/formas/auth'
 import {
-  LEITURA_MEMBRO_OPERADOR,
-  LEITURA_PAPEL_ATUAL,
-  LEITURA_PERFIL_OPERADOR,
-} from '@/lib/queries/formas/auth'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+  contextoDaSessao,
+  contextoDoApp,
+  lerContexto,
+  unidadesDaEscolhida,
+  type ContextoDaSessao,
+} from '@/lib/empresa/contexto'
+import { empresasDasFiliais } from '@/lib/escopo/empresa-da-filial'
 
 // Fonte única de `DbClient` (reauditoria de 18/09/2026, item AJ — antes também
 // declarado, duplicado, em `queries/relatorios/comum.ts`, que agora reexporta
@@ -40,6 +43,11 @@ export type Operador = {
    * o login é por e-mail corporativo).
    */
   email: string | null
+  /**
+   * F70 — a empresa ESCOLHIDA da sessão (`contexto_da_sessao`, 0231): a empresa que todas as telas mostram. Alimenta
+   * `Permissoes.empresaId` (components/layout/permissoes.ts) e o `podeLer`.
+   */
+  empresaId: string
 }
 
 // Mensagem única de "sessão expirada" — antes escrita em 4 variações espalhadas
@@ -68,6 +76,15 @@ export const MSG_SO_DEV =
 export const MSG_FALHA_AO_CONFERIR =
   'Não foi possível conferir seu acesso agora. Tente de novo em instantes.'
 
+// F70 (decisão 5) — o formulário desenhado com a empresa A e enviado depois da troca para B (em outra aba), ou com a
+// membership caída no meio: a guarda compara a empresa do render com a escolhida da sessão e recusa, sem gravar nada.
+export const MSG_EMPRESA_MUDOU = 'A empresa mudou em outra aba. Recarregue a página.'
+
+// F70 (decisão 5) — o lote que toca filiais de DUAS empresas. O banco também recusaria (cada linha é conferida na empresa
+// dela), mas a mensagem tem de sair antes, em pt-BR, e sem gravar a parte de uma empresa só.
+export const MSG_LOTE_DE_DUAS_EMPRESAS =
+  'O lote inclui filiais de empresas diferentes. Faça uma operação por empresa.'
+
 export function msgSemEscritaNaFilial(filial?: string | null): string {
   return filial
     ? `Você não tem permissão de escrita na filial ${filial}. Fale com um administrador.`
@@ -92,57 +109,18 @@ export async function idOperador(supabase: DbClient): Promise<string | null> {
 // Cargo e vínculos
 // ---------------------------------------------------------------------------
 
-// Cargo vigente de quem está pedindo, lido do BANCO — F67: pela forma POR EMPRESA,
-// `papel_na_empresa(p_empresa)` (0185), com a empresa da operação (a legada EXPLÍCITA até a F70:
-// `empresaDaOperacao()`). O cargo SEM empresa (`papel_atual()`) é só piso de policy desde a F67. Devolve null sem sessão, sem perfil OU com o perfil
-// DESATIVADO — é o que faz a desativação valer no request seguinte.
+// F70 — o cargo de quem pede vem do CONTEXTO DA SESSÃO (`contexto_da_sessao`, 0231, por `src/lib/empresa/contexto.ts`): a
+// empresa ESCOLHIDA (o cookie só seleciona; o banco decide) e o cargo NELA. Até a F70 era `papel_na_empresa` da legada
+// explícita (`empresaDaOperacao()`, que saiu). O cargo SEM empresa (`papel_atual()`) continua só piso de policy (F67).
+// `papelAtual` e `podeEscreverFilial`, sem consumidor desde a F67, saíram na F70.
 //
-// Por que via RPC e não por um `select papel from profiles`: assim a action e a policy
-// consultam a MESMA fonte. Se um dia a regra do papel mudar no banco, as duas mudam juntas
-// e não há como divergirem (o §4 da ordem F21 exige que concordem).
-// ⚠ NÃO memoizar esta nem `podeEscreverFilial` com `cache()`. Quem é memoizado por request é a
-// resolução de CARGO (`cargoDoRequest`, abaixo), e só ela: memoizar o VÍNCULO mataria a
-// revogação no request seguinte, que é a razão de ser da doutrina (ADR-002 §4). Memoizar
-// `papelAtual` isolada seria pior: ela devolve null em qualquer erro transitório, e o cache
-// fixaria esse null pelo request inteiro.
-export async function papelAtual(supabase: DbClient): Promise<PapelUsuario | null> {
-  const r = await lerPapel(supabase)
-  return r.ok ? r.papel : null
-}
+// Por que via RPC e não por um `select papel from membros`: assim a action e a policy consultam a MESMA fonte
+// (`papel_na_empresa` por dentro da função do contexto). Se a regra do papel mudar no banco, as duas mudam juntas.
 
-// A leitura CRUA, que distingue "não tem papel" de "não deu para saber". `papelAtual` acima
-// mantém a assinatura antiga (null nos dois casos) para os chamadores que só querem o cargo;
-// quem monta MENSAGEM usa esta, porque a diferença muda o texto (ver MSG_FALHA_AO_CONFERIR).
-type LeituraPapel = { ok: true; papel: PapelUsuario | null } | { ok: false }
-
-async function lerPapel(supabase: DbClient): Promise<LeituraPapel> {
-  const { data, error } = await chamarRpc(supabase, 'papel_na_empresa', { p_empresa: empresaDaOperacao() })
-  if (error) {
-    // Logado ALTO: é assim que se descobre que o banco caiu, em vez de ler o sintoma como
-    // "todo mundo foi desativado".
-    registrarFalha({ escopo: 'acesso.papel-atual', erro: error })
-    return { ok: false }
-  }
-  // A forma errada é "não deu para saber" — o MESMO caminho do erro de banco acima (o
-  // registrarFalha já aconteceu dentro da porta). `null` continua sendo "sem cargo".
-  const lido = valorOuFalha(data, LEITURA_PAPEL_ATUAL.forma, LEITURA_PAPEL_ATUAL.rotulo)
-  if (!lido.ok) return { ok: false }
-  return { ok: true, papel: lido.valor }
-}
-
-// Espelho de `pode_escrever_filial(fid)` do banco. Mesma razão de cima: uma fonte só para o
-// predicado do vínculo. F67: a função responde pela EMPRESA DA FILIAL (`pode_escrever_unidade`).
-export async function podeEscreverFilial(
-  supabase: DbClient,
-  filialId: number,
-): Promise<boolean> {
-  const r = await lerVinculo(supabase, filialId)
-  return r.ok ? r.pode : false
-}
-
-// Mesma divisão de `lerPapel`: falha de leitura ≠ ausência de vínculo. As guardas usam esta
-// para não dizer "você não tem permissão nesta filial" quando a verdade é "o banco não
-// respondeu" — a recusa continua acontecendo (falha fechada), só o TEXTO muda.
+// Espelho de `pode_escrever_filial(fid)` do banco — desde a F67 a função responde pela EMPRESA DA FILIAL
+// (`pode_escrever_unidade`). A divisão "falha de leitura ≠ ausência de vínculo" fica: as guardas não dizem "você não tem
+// permissão nesta filial" quando a verdade é "o banco não respondeu" — a recusa continua (falha fechada), só o TEXTO muda.
+// ⚠ NUNCA memoizar: é a releitura a cada chamada que faz a revogação valer no request seguinte (ADR-002 §4).
 type LeituraVinculo = { ok: true; pode: boolean } | { ok: false }
 
 async function lerVinculo(
@@ -219,14 +197,13 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
   } = await supabase.auth.getUser()
   if (!user) return null
 
-  // F69B: o que é da CONTA (nome, arquivamento) vem de `profiles`; o CARGO vem de
-  // `papel_na_empresa(empresaDaOperacao())` — a MESMA fonte de `lerPapel`/`exigirDev` (a plataforma, as
-  // contas de `plataforma_admins`, é 'dev' em toda empresa SEM membership; o membro comum, o da membership
-  // ATIVA com o perfil vivo). A membership só é lida aqui para o id dos VÍNCULOS de quem é operador: para
-  // dev/admin eles não importam (o escopo é todas as filiais ATIVAS da empresa) e a plataforma nem tem linha.
-  const [{ data: perfilBruto, error: erroPerfil }, lidoPapel] = await Promise.all([
+  // F69B: o que é da CONTA (nome, arquivamento) vem de `profiles`. F70: o CARGO e a EMPRESA vêm do contexto da sessão
+  // (`contexto_da_sessao`, a escolhida e o cargo nela) — a MESMA fonte das guardas (a plataforma, as contas de
+  // `plataforma_admins`, é 'dev' em toda empresa SEM membership; o membro comum, o da membership ATIVA). A membership só é
+  // lida para o id dos VÍNCULOS de quem é operador NA ESCOLHIDA.
+  const [{ data: perfilBruto, error: erroPerfil }, desfecho] = await Promise.all([
     supabase.from('profiles').select(LEITURA_PERFIL_OPERADOR.select).eq('id', user.id).maybeSingle(),
-    lerPapel(supabase),
+    contextoDoApp(),
   ])
 
   // O `error` era DESCARTADO aqui, e falha de leitura virava indistinguível de "desativado":
@@ -239,36 +216,37 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
     registrarFalha({ escopo: 'acesso.perfil-operador', erro: erroPerfil })
     return null
   }
-  if (!lidoPapel.ok) return null
+  // Sem empresa (zero linhas) ou falha do contexto: fecha, como fechava a falha do cargo. O layout distingue os dois
+  // (`contextoDoApp`): a falha mostra "tente de novo" e NÃO desloga; o `semEmpresa` vai para o login.
+  if (desfecho.tipo !== 'ok') return null
 
   // A forma errada fecha pelo MESMO caminho do erro de banco acima (registrarFalha já
   // aconteceu dentro da porta) — nenhum `catch` novo, e o mesmo "return null" de sempre.
   const lidoPerfil = linhaOuFalha(perfilBruto, LEITURA_PERFIL_OPERADOR.forma, LEITURA_PERFIL_OPERADOR.rotulo)
   if (!lidoPerfil.ok) return null
   const perfil = lidoPerfil.linha
-  const papel = lidoPapel.papel
+  const papel = desfecho.contexto.escolhida.papel
+  const empresa = desfecho.contexto.escolhida.id
 
-  // Sem perfil, sem cargo na empresa (sem sessão, membership DESATIVADA ou ausente e não é a
-  // plataforma) ou conta APAGADA: fecha. `papel_na_empresa` já devolve NULL ao arquivado; o terceiro
-  // teste é cinto e suspensório para o estado híbrido que um UPDATE manual no painel produziria.
-  if (!perfil || !papel || perfil.excluido_em) return null
+  // Sem perfil ou conta APAGADA: fecha. O contexto já não devolve empresa ao arquivado (`papel_na_empresa` dá NULL e a
+  // linha sai de `validas`); o segundo teste é cinto e suspensório para o estado híbrido de um UPDATE manual no painel.
+  if (!perfil || perfil.excluido_em) return null
 
-  // Filiais de escrita: admin/dev recebem todas as ATIVAS DA EMPRESA (a plataforma lê toda empresa, então
-  // o filtro de empresa é obrigatório); operador, as vinculadas; consulta, nenhuma. As leituras são baratas
-  // (tabelas de dezenas de linhas) e valem por request, não por action.
-  const empresa = empresaDaOperacao()
-  const [{ data: ativas, error: erroAtivas }, vinculos] = await Promise.all([
-    supabase.from('filiais').select('id').eq('ativo', true).eq('empresa_id', empresa),
+  // Filiais de escrita: admin/dev recebem todas as ATIVAS DA ESCOLHIDA (`unidadesDaEscolhida`, a fonte única das unidades,
+  // decisão 4 — a plataforma alcança toda empresa, então o recorte pela escolhida é obrigatório); operador, as vinculadas;
+  // consulta, nenhuma. As leituras são baratas (tabelas de dezenas de linhas) e valem por request, não por action.
+  const [ativas, vinculos] = await Promise.all([
+    unidadesDaEscolhida().then(
+      (us) => us.filter((u) => u.ativo).map((u) => u.id),
+      // Falha aqui continua FECHANDO (escopo vazio = não escreve em filial nenhuma neste request), com rastro (o
+      // registro já aconteceu na leitura). As guardas das actions não dependem disto: elas releem o vínculo ao vivo.
+      () => [] as number[],
+    ),
     lerVinculosDoOperador(supabase, user.id, empresa, papel),
   ])
-  // Falha aqui continua FECHANDO (escopo vazio = não escreve em filial nenhuma neste
-  // request), mas não pode ser muda: sem o rastro, "o operador perdeu a escrita" e "o
-  // banco piscou" seriam indistinguíveis — a mesma razão do `erroPerfil` acima. As
-  // guardas das actions não dependem disto: elas releem o vínculo ao vivo.
-  if (erroAtivas) registrarFalha({ escopo: 'acesso.filiais-ativas', erro: erroAtivas })
   if (vinculos === 'falha') return null
 
-  const escopoEscrita = escopoDeEscrita(papel, vinculos, (ativas ?? []).map((f) => f.id))
+  const escopoEscrita = escopoDeEscrita(papel, vinculos, ativas)
 
   return {
     id: user.id,
@@ -276,6 +254,7 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
     papel,
     escopoEscrita,
     email: user.email ?? null,
+    empresaId: empresa,
   }
 })
 
@@ -293,45 +272,49 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
 //   // aut.uid é o autor (o que `idOperador` devolvia)
 
 export type Autorizacao =
-  | { ok: true; uid: string; papel: PapelUsuario }
+  | {
+      ok: true
+      uid: string
+      papel: PapelUsuario
+      /**
+       * F70 — a empresa da operação que a guarda autorizou: nas guardas de CARGO (`exigirPapel`/`exigirAdmin`/`exigirDev`),
+       * a ESCOLHIDA da sessão (o destino S da §2.3: a action usa `aut.empresaId` e não lê a sessão de novo); nas de
+       * ESCRITA por filial (`exigirEscrita`/`exigirEscritaEm`), a empresa DAS FILIAIS (o destino F), onde o cargo foi lido.
+       */
+      empresaId: string
+    }
   | { ok: false; erro: string }
 
-type Cargo = { uid: string; papel: PapelUsuario } | { erro: string }
+type Cargo = { uid: string; papel: PapelUsuario; empresaId: string; contexto: ContextoDaSessao } | { erro: string }
 
-// Resolve sessão + cargo de uma vez, distinguindo "sem sessão" de "desativado" (e dos dois,
-// "não deu para conferir") para a mensagem sair certa — dizer "faça login" a quem foi desligado
-// manda a pessoa girar em falso na tela de login.
+// Resolve sessão + contexto de uma vez, distinguindo "sem sessão" de "sem empresa" (o desligado) e dos dois "não deu para
+// conferir", para a mensagem sair certa — dizer "faça login" a quem foi desligado manda a pessoa girar em falso.
 //
-// MEMOIZADA POR REQUISIÇÃO, pelo mesmo mecanismo de `getOperador` e pelo mesmo motivo: 12
-// actions de escrita chamam DUAS guardas (`exigirPapel` para o cargo, `exigirEscrita*` para o
-// vínculo — ver o comentário longo em actions/ativos.ts), e cada uma refazia `getUser` +
-// `papel_atual`. Agora a segunda reaproveita a resolução da primeira: 2 idas ao banco a menos
-// por escrita, sem tocar assinatura nem call site nenhum.
+// MEMOIZADA POR REQUISIÇÃO, pelo mesmo mecanismo de `getOperador`: 12 actions de escrita chamam DUAS guardas
+// (`exigirPapel` para o cargo, `exigirEscrita*` para o vínculo), e a segunda reaproveita a resolução da primeira.
 //
-// A CHAVE É O CLIENT, de propósito. `cache()` memoiza por identidade dos argumentos, e as duas
-// guardas de uma action recebem a MESMA instância (todas fazem um `createClient()` só). Se
-// alguém passar um client diferente, o memo simplesmente ERRA e a resolução acontece de novo, ao
-// vivo: degrada para o comportamento de antes — o lado SEGURO, nunca o permissivo.
+// A CHAVE É O CLIENT, de propósito. `cache()` memoiza por identidade dos argumentos, e as duas guardas de uma action
+// recebem a MESMA instância. Client diferente → o memo erra e a resolução acontece de novo, ao vivo: o lado SEGURO.
+// (O `cache()` do React não é garantido dentro de Server Action pela doc oficial; sem ele, a guarda só relê — o desenho
+// da F70 não depende do memo: a action recebe a empresa da guarda e não relê a sessão.)
 //
-// ⚠ O QUE ISTO NÃO MEMOIZA, e não pode: o VÍNCULO. `lerVinculo` é chamado na hora, toda vez, e é
-// ele que faz a revogação valer no request seguinte (ADR-002 §4). Além disso
-// `pode_escrever_filial()` reconfere `papel_atual()` POR DENTRO (migration 0062), de modo que
-// sessão, cargo e `ativo` continuam validados NO BANCO a cada verificação de vínculo — é isso
-// que torna o reaproveitamento do cargo inócuo em substância, e não a memoização em si.
+// ⚠ O QUE ISTO NÃO MEMOIZA, e não pode: o VÍNCULO. `lerVinculo` é chamado na hora, toda vez — é ele que faz a revogação
+// valer no request seguinte (ADR-002 §4), e `pode_escrever_filial()` reconfere o cargo POR DENTRO, no banco.
 const cargoDoRequest = cache(async (supabase: DbClient): Promise<Cargo> => {
   const uid = await idOperador(supabase)
   if (!uid) return { erro: MSG_SESSAO_EXPIRADA }
-  const r = await lerPapel(supabase)
-  if (!r.ok) return { erro: MSG_FALHA_AO_CONFERIR }
-  if (!r.papel) return { erro: MSG_USUARIO_DESATIVADO }
-  return { uid, papel: r.papel }
+  const d = await contextoDaSessao(supabase)
+  if (d.tipo === 'falha') return { erro: MSG_FALHA_AO_CONFERIR }
+  // sem empresa alcançável = sem cargo em empresa nenhuma: o mesmo estado (e a mesma frase) do desligado de antes
+  if (d.tipo === 'semEmpresa') return { erro: MSG_USUARIO_DESATIVADO }
+  return { uid, papel: d.contexto.escolhida.papel, empresaId: d.contexto.escolhida.id, contexto: d.contexto }
 })
 
 async function resolverCargo(supabase: DbClient): Promise<Cargo> {
   return cargoDoRequest(supabase)
 }
 
-// Exige um cargo MÍNIMO na hierarquia admin ⊃ operador ⊃ consulta.
+// Exige um cargo MÍNIMO na hierarquia admin ⊃ operador ⊃ consulta — NA EMPRESA ESCOLHIDA (F70).
 export async function exigirPapel(
   supabase: DbClient,
   minimo: PapelUsuario,
@@ -347,38 +330,77 @@ export async function exigirPapel(
           : `Esta ação exige o cargo ${PAPEL_ROTULO[minimo]} ou superior.`,
     }
   }
-  return { ok: true, uid: r.uid, papel: r.papel }
+  return { ok: true, uid: r.uid, papel: r.papel, empresaId: r.empresaId }
 }
 
-// Exige NÍVEL ADMINISTRADOR (admin ou dev). Usada por tudo que vive em /admin/** (usuários,
-// senhas, filiais, motivos, catálogo de itens, kits) e pelo import de startup.
+// Exige NÍVEL ADMINISTRADOR (admin ou dev) NA EMPRESA ESCOLHIDA. Usada por tudo que vive em /admin/** (usuários, senhas,
+// filiais, motivos, catálogo de itens, kits) e pelo import de startup.
 //
-// ⚠ F22: era `r.papel !== 'admin'`. Com a igualdade, o dev seria recusado AQUI, antes de
-// tocar o Postgres — e o banco, que desde a 0072 tem `e_admin() = papel_atual() in
-// ('admin','dev')`, o aceitaria. As duas camadas divergiriam, e a mais amigável seria a que
-// nega: a pessoa veria "restrita a administradores" numa tela que o RLS lhe abriria.
+// ⚠ F22: era `r.papel !== 'admin'`. Com a igualdade, o dev seria recusado AQUI, antes de tocar o Postgres — e o banco,
+// que trata dev como admin, o aceitaria. As duas camadas divergiriam, e a mais amigável seria a que nega.
 export async function exigirAdmin(supabase: DbClient): Promise<Autorizacao> {
   const r = await resolverCargo(supabase)
   if ('erro' in r) return { ok: false, erro: r.erro }
   if (!papelAtende(r.papel, 'admin')) return { ok: false, erro: MSG_SO_ADMIN }
-  return { ok: true, uid: r.uid, papel: r.papel }
+  return { ok: true, uid: r.uid, papel: r.papel, empresaId: r.empresaId }
 }
 
-// Exige EXATAMENTE o cargo dev. Espelha `e_dev()` (0072) e a guarda interna das RPCs de
-// gestão avançada (0074). Usada pelas actions de src/lib/actions/dev.ts (trocar e-mail,
-// apagar conta, encerrar sessões) e pelo layout de /dev.
-//
-// Igualdade é a intenção aqui, e não hierarquia: não há cargo acima de dev, e escrever
-// `papelAtende(r.papel, 'dev')` sugeriria que pode haver.
+// Exige EXATAMENTE o cargo dev (a plataforma) — igualdade, não hierarquia: não há cargo acima de dev. Usada pelas actions
+// de src/lib/actions/dev.ts (trocar e-mail, apagar conta, encerrar sessões) e pelo layout de /dev.
 export async function exigirDev(supabase: DbClient): Promise<Autorizacao> {
   const r = await resolverCargo(supabase)
   if ('erro' in r) return { ok: false, erro: r.erro }
   if (r.papel !== 'dev') return { ok: false, erro: MSG_SO_DEV }
-  return { ok: true, uid: r.uid, papel: r.papel }
+  return { ok: true, uid: r.uid, papel: r.papel, empresaId: r.empresaId }
 }
 
-// Exige poder ESCREVER na filial informada: admin sempre; operador só na vinculada;
-// consulta nunca. `filialNome` só melhora a mensagem — é opcional.
+/**
+ * F70 (decisão 5) — a EMPRESA DO RENDER: o formulário de destino S (admin, motivos, senhas, o reset "tudo", o import,
+ * itens, kits, tipos, o colaborador sem filial) leva num campo oculto a empresa com que o Server Component o desenhou. A
+ * action a compara com a da guarda; divergiu (a troca foi feita em outra aba, ou a membership caiu no meio) → a frase de
+ * `MSG_EMPRESA_MUDOU`, e nada é gravado. Devolve a mensagem de recusa, ou `null` quando confere.
+ */
+export function conferirEmpresaDoRender(
+  aut: Extract<Autorizacao, { ok: true }>,
+  empresaDoRender: unknown,
+): string | null {
+  return typeof empresaDoRender === 'string' && empresaDoRender === aut.empresaId ? null : MSG_EMPRESA_MUDOU
+}
+
+/** O cargo da sessão NA EMPRESA das filiais de uma escrita (F70, decisão 5) — ou a frase da recusa. */
+type CargoNaEmpresa = { papel: PapelUsuario; empresaId: string } | { erro: string }
+
+async function cargoNaEmpresaDasFiliais(
+  supabase: DbClient,
+  r: Extract<Cargo, { uid: string }>,
+  ids: readonly number[],
+): Promise<CargoNaEmpresa> {
+  const semPermissao = ids.length > 1
+    ? 'O lote inclui filial em que você não tem permissão de escrita. Fale com um administrador.'
+    : msgSemEscritaNaFilial(null)
+  let mapa: Map<number, string>
+  try {
+    mapa = await empresasDasFiliais(supabase, ids)
+  } catch (erro) {
+    registrarFalha({ escopo: 'acesso.empresa-das-filiais', erro })
+    return { erro: MSG_FALHA_AO_CONFERIR }
+  }
+  // filial que não existe (ou que a RLS de quem pede não mostra) não tem empresa: recusa, como o vínculo recusaria
+  if (mapa.size < ids.length) return { erro: r.papel === 'consulta' ? MSG_SOMENTE_LEITURA : semPermissao }
+  const empresas = new Set(mapa.values())
+  if (empresas.size > 1) return { erro: MSG_LOTE_DE_DUAS_EMPRESAS }
+  const [empresa] = empresas
+  // a empresa das filiais é a escolhida: reaproveita a leitura do contexto (nenhuma ida a mais)
+  if (empresa === r.empresaId) return { papel: r.papel, empresaId: empresa }
+  // outra empresa: o cargo NELA (o contexto com p_empresa = a das filiais) — uma leitura a mais
+  const d = await lerContexto(supabase, empresa)
+  if (d.tipo === 'falha') return { erro: MSG_FALHA_AO_CONFERIR }
+  if (d.tipo === 'semEmpresa' || d.contexto.escolhida.id !== empresa) return { erro: semPermissao }
+  return { papel: d.contexto.escolhida.papel, empresaId: empresa }
+}
+
+// Exige poder ESCREVER na filial informada: admin sempre; operador só na vinculada; consulta nunca. Desde a F70 o cargo é
+// o da sessão NA EMPRESA DA FILIAL (a escrita tem filial: o destino F). `filialNome` só melhora a mensagem.
 export async function exigirEscrita(
   supabase: DbClient,
   filialId: number | null | undefined,
@@ -386,53 +408,54 @@ export async function exigirEscrita(
 ): Promise<Autorizacao> {
   const r = await resolverCargo(supabase)
   if ('erro' in r) return { ok: false, erro: r.erro }
-  if (r.papel === 'consulta') return { ok: false, erro: MSG_SOMENTE_LEITURA }
   if (filialId == null) {
-    return { ok: false, erro: 'Filial não informada para esta operação.' }
+    return { ok: false, erro: r.papel === 'consulta' ? MSG_SOMENTE_LEITURA : 'Filial não informada para esta operação.' }
   }
+  const c = await cargoNaEmpresaDasFiliais(supabase, r, [filialId])
+  if ('erro' in c) return { ok: false, erro: c.erro }
+  if (c.papel === 'consulta') return { ok: false, erro: MSG_SOMENTE_LEITURA }
   const v = await lerVinculo(supabase, filialId)
   if (!v.ok) return { ok: false, erro: MSG_FALHA_AO_CONFERIR }
   if (!v.pode) return { ok: false, erro: msgSemEscritaNaFilial(filialNome) }
-  return { ok: true, uid: r.uid, papel: r.papel }
+  return { ok: true, uid: r.uid, papel: c.papel, empresaId: c.empresaId }
 }
 
-// Versão de LOTE: exige escrita em TODAS as filiais tocadas pela operação. Existe porque
-// vários fluxos são multi-filial por natureza — lote de movimentação (o conjunto sai do
-// `filial_id` corrente de cada ativo), termo de lote, resolução de pendências em lote.
-// Recusar o lote inteiro (em vez de gravar a parte permitida) é deliberado: uma escrita
-// parcial silenciosa é pior que uma recusa clara.
+// Versão de LOTE: exige escrita em TODAS as filiais tocadas pela operação. Existe porque vários fluxos são multi-filial
+// por natureza — lote de movimentação (o conjunto sai do `filial_id` corrente de cada ativo), termo de lote, resolução de
+// pendências em lote. Recusar o lote inteiro (em vez de gravar a parte permitida) é deliberado: uma escrita parcial
+// silenciosa é pior que uma recusa clara.
+//
+// F70 (decisão 5): o cargo é lido NA EMPRESA DAS FILIAIS, não na escolhida — e todas têm de ser da MESMA empresa (o lote
+// misto é recusado com `MSG_LOTE_DE_DUAS_EMPRESAS`). É o caso da conta compartilhada (admin em A, operador em B): o lote
+// de filiais de B vale pelo cargo de operador em B.
 export async function exigirEscritaEm(
   supabase: DbClient,
   filiaisIds: readonly (number | null | undefined)[],
 ): Promise<Autorizacao> {
   const r = await resolverCargo(supabase)
   if ('erro' in r) return { ok: false, erro: r.erro }
-  if (r.papel === 'consulta') return { ok: false, erro: MSG_SOMENTE_LEITURA }
 
   const ids = [...new Set(filiaisIds.filter((f): f is number => f != null))]
   if (ids.length === 0) {
-    return { ok: false, erro: 'Filial não informada para esta operação.' }
+    return { ok: false, erro: r.papel === 'consulta' ? MSG_SOMENTE_LEITURA : 'Filial não informada para esta operação.' }
   }
-  // Admin escreve em qualquer filial e não precisa das N chamadas — mas esta guarda NÃO devolve
-  // `ok` sem UMA leitura viva, e o motivo é concreto. Nos outros ramos o `lerVinculo` abaixo é
-  // sempre executado, e ele reconfere `papel_atual()` por dentro (0062): sessão, cargo e `ativo`
-  // seguem validados no banco a cada verificação. Neste atalho não havia nada — e com o cargo
-  // memoizado por request ele passaria a responder `ok` sem tocar o banco NENHUMA vez.
-  // Isso importa porque o RLS não grita neste caminho: o USING de uma policy de UPDATE é FILTRO
-  // DE LINHA, não erro (`ativos` "operador atualiza", `pendencias_item` "operador resolve"), então
-  // um admin desligado no meio do request receberia `ok` aqui, o UPDATE afetaria 0 linhas SEM
-  // SQLSTATE e `resolverPendenciaItem` devolveria SUCESSO com a fila intacta — falso sucesso.
-  // Uma chamada basta: para admin ATIVO `pode_escrever_filial` é true em qualquer filial (0062)
-  // e `ids[0]` é garantidamente não-nulo, logo não há recusa falsa; para admin DESATIVADO é
-  // false, que é exatamente a recusa desejada.
-  // F22: `eAdmin` (NÍVEL) e não `=== 'admin'` — o dev também escreve em toda filial
-  // (`pode_escrever_filial` da 0072), e sem isto ele cairia no laço abaixo e receberia
-  // "o lote inclui filial em que você não tem permissão" no primeiro lote multi-filial.
-  if (eAdmin(r.papel)) {
+  const c = await cargoNaEmpresaDasFiliais(supabase, r, ids)
+  if ('erro' in c) return { ok: false, erro: c.erro }
+  if (c.papel === 'consulta') return { ok: false, erro: MSG_SOMENTE_LEITURA }
+
+  // Admin escreve em qualquer filial DA EMPRESA DO LOTE e não precisa das N chamadas — mas esta guarda NÃO devolve `ok`
+  // sem UMA leitura viva. Nos outros ramos o `lerVinculo` abaixo é sempre executado, e ele reconfere o cargo por dentro:
+  // sessão, cargo e `ativo` seguem validados no banco a cada verificação. Sem isto, com o cargo memoizado por request, o
+  // atalho responderia `ok` sem tocar o banco NENHUMA vez — e o RLS não grita neste caminho (o USING de uma policy de
+  // UPDATE é FILTRO DE LINHA, não erro): um admin desligado no meio do request teria falso sucesso.
+  // Uma chamada basta, e vale para o LOTE INTEIRO desde a F70: todas as filiais já foram conferidas na MESMA empresa, e
+  // para admin ATIVO dela `pode_escrever_filial` é true em qualquer filial dela; para admin DESATIVADO é false.
+  // F22: `eAdmin` (NÍVEL) e não `=== 'admin'` — o dev (a plataforma) também escreve em toda filial.
+  if (eAdmin(c.papel)) {
     const v = await lerVinculo(supabase, ids[0])
     if (!v.ok) return { ok: false, erro: MSG_FALHA_AO_CONFERIR }
     if (!v.pode) return { ok: false, erro: MSG_USUARIO_DESATIVADO }
-    return { ok: true, uid: r.uid, papel: r.papel }
+    return { ok: true, uid: r.uid, papel: c.papel, empresaId: c.empresaId }
   }
 
   for (const id of ids) {
@@ -448,8 +471,9 @@ export async function exigirEscritaEm(
       }
     }
   }
-  return { ok: true, uid: r.uid, papel: r.papel }
+  return { ok: true, uid: r.uid, papel: c.papel, empresaId: c.empresaId }
 }
+
 
 // `getOperador()` devolve null em DOIS casos que, para a UI, são coisas diferentes:
 //   (a) não há sessão Supabase nenhuma;

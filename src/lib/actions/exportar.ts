@@ -30,7 +30,8 @@ import {
   type SaldoItemFiliais,
 } from '@/lib/queries/itens'
 import { listarTiposItem } from '@/lib/queries/tipos-item'
-import { listarFiliais, type Filial } from '@/lib/queries/filiais'
+import { listarFiliaisDaEmpresa, type Filial } from '@/lib/queries/filiais'
+import { recorteDaEmpresa } from '@/lib/empresa/recorte'
 import { efeitoNoEstoque } from '@/lib/itens/efeito-lancamento'
 // F42 — as MESMAS funções puras que a tabela de `/itens` usa. O arquivo e a tela
 // somam pela mesma conta ou não somam.
@@ -41,7 +42,7 @@ import {
   type NumerosDoItem,
 } from '@/lib/itens/lista'
 import { getOperador } from '@/lib/auth/acesso'
-import { efetivar, lerUnidades, recorteDe, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
+import { efetivar, lerUnidades, type RecorteDeLeitura, type UnidadesEfetivas } from '@/lib/auth/recorte-leitura'
 import { dataISO, idNumerico } from '@/lib/url-params'
 import {
   selecaoDeUnidades,
@@ -117,10 +118,14 @@ function falha(erro: string): ResultadoExportCsv {
 // dele expirar, porque as policies de SELECT seguem `using (true)` por-design. A ordem
 // dizia "só exige estar LOGADO"; a decisão registrada aqui é que "logado" pós-F21
 // significa "com perfil ativo", que é a doutrina de revogação no request seguinte.
-async function barrado(): Promise<string | null> {
+//
+// F70 — a guarda devolve também a EMPRESA ESCOLHIDA (`aut.empresaId`): é a que recorta o arquivo (o recorte da empresa e as
+// filiais dela) — a action lê a empresa UMA vez, aqui, e não relê a sessão. Antes o export lia o que a RLS mostrava (A+B para
+// a plataforma e a conta compartilhada) e o CSV saía com o acervo das duas empresas.
+async function barrado(): Promise<{ ok: true; empresaId: string } | { ok: false; erro: string }> {
   const supabase = await createClient()
   const aut = await exigirPapel(supabase, 'consulta')
-  return aut.ok ? null : aut.erro
+  return aut.ok ? { ok: true, empresaId: aut.empresaId } : { ok: false, erro: aut.erro }
 }
 
 // ---------------------------------------------------------------------------
@@ -141,12 +146,22 @@ function texto(p: URLSearchParams, chave: string): string | undefined {
 // da tela, então precisa dos MESMOS insumos do Server Component: quem está pedindo
 // e as filiais ativas. Sem isto, um operador exportaria o acervo inteiro enquanto a
 // tela mostrava só as filiais dele — sem erro nenhum, que é a pior forma de errar.
-async function contextoFilial(): Promise<{
+/** O que cada parser de filtro recebe: quem pede, as filiais ativas e o recorte da EMPRESA escolhida (F70). */
+type ContextoDeExport = {
   operador: OperadorDoFiltro
   filiais: Filial[]
-}> {
-  const [operador, filiais] = await Promise.all([getOperador(), listarFiliais()])
-  return { operador, filiais }
+  recorte: RecorteDeLeitura
+  empresaId: string
+}
+
+async function contextoFilial(empresaId: string): Promise<ContextoDeExport> {
+  const supabase = await createClient()
+  const [operador, filiais, recorte] = await Promise.all([
+    getOperador(),
+    listarFiliaisDaEmpresa(supabase, empresaId),
+    recorteDaEmpresa(supabase, empresaId),
+  ])
+  return { operador, filiais, recorte, empresaId }
 }
 
 // O recorte de filial das telas de item — saldos (`/itens`) e histórico
@@ -165,7 +180,7 @@ async function contextoFilial(): Promise<{
 // `UnidadesEfetivas`, e é o parser COMUM do saldo e do histórico.
 function filiaisDeItens(
   p: URLSearchParams,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): UnidadesEfetivas<'id'> {
   return unidadesPorId(texto(p, 'filial'), ctx)
 }
@@ -178,10 +193,10 @@ function filiaisDeItens(
 // no próprio corpo — é nessa fatia que `exportar-filtros.test.ts` confere a sincronia tela × CSV.
 function unidadesPorId(
   param: string | undefined,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): UnidadesEfetivas<'id'> {
   return efetivar(
-    recorteDe(ctx.operador),
+    ctx.recorte,
     selecaoDeUnidades(
       param,
       ctx.operador,
@@ -192,10 +207,10 @@ function unidadesPorId(
 
 function unidadesPorSlug(
   param: string | undefined,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): UnidadesEfetivas<'slug'> {
   return efetivar(
-    recorteDe(ctx.operador),
+    ctx.recorte,
     selecaoDeUnidadesPorSlug(param, ctx.operador, ctx.filiais),
   )
 }
@@ -225,7 +240,7 @@ const TIPOS_LANCAMENTO: readonly TipoLancamento[] = [
 // Espelha src/app/(app)/ativos/page.tsx (a paginação não vale no export).
 function filtrosAtivos(
   p: URLSearchParams,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): ListarAtivosParams {
   const categoriaRaw = texto(p, 'categoria')
   const status = (texto(p, 'status') ?? '')
@@ -254,7 +269,7 @@ function filtrosAtivos(
 // Espelha src/app/(app)/pendencias/page.tsx.
 function filtrosPendencias(
   p: URLSearchParams,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): FiltrosPendencias {
   const tipoRaw = texto(p, 'tipo')
   return {
@@ -269,7 +284,7 @@ function filtrosPendencias(
 // itens/page.tsx, e cada tela manda a própria querystring para o próprio export.
 function filtrosHistorico(
   p: URLSearchParams,
-  ctx: { operador: OperadorDoFiltro; filiais: Filial[] },
+  ctx: ContextoDeExport,
 ): FiltrosHistorico {
   const tipoRaw = texto(p, 'tipo')
   const unidades = filiaisDeItens(p, ctx)
@@ -448,10 +463,10 @@ const COLUNAS_HISTORICO: ColunaCsv<LinhaExportHistorico>[] = [
 // ---------------------------------------------------------------------------
 
 export async function exportarAtivosCSV(filtros: string): Promise<ResultadoExportCsv> {
-  const negado = await barrado()
-  if (negado) return falha(negado)
+  const guarda = await barrado()
+  if (!guarda.ok) return falha(guarda.erro)
   try {
-    const params = filtrosAtivos(new URLSearchParams(filtros), await contextoFilial())
+    const params = filtrosAtivos(new URLSearchParams(filtros), await contextoFilial(guarda.empresaId))
     const { linhas, total } = await listarAtivosParaExport(params, CAP_EXPORT)
     return {
       nome: nomeArquivoCsv('ativos', hojeISO()),
@@ -467,11 +482,11 @@ export async function exportarAtivosCSV(filtros: string): Promise<ResultadoExpor
 }
 
 export async function exportarPendenciasCSV(filtros: string): Promise<ResultadoExportCsv> {
-  const negado = await barrado()
-  if (negado) return falha(negado)
+  const guarda = await barrado()
+  if (!guarda.ok) return falha(guarda.erro)
   try {
     const p = new URLSearchParams(filtros)
-    const ctx = await contextoFilial()
+    const ctx = await contextoFilial(guarda.empresaId)
 
     // F24 — a aba de conflitos tem fonte e colunas PRÓPRIAS (uma linha por cadastro, com a
     // chave do grupo para os pares ficarem adjacentes no Excel). Sem este desvio, o botão
@@ -530,11 +545,11 @@ export async function exportarPendenciasCSV(filtros: string): Promise<ResultadoE
 // funções puras de `@/lib/itens/lista`, as mesmas que a tabela usa: é o que
 // garante, por construção, que arquivo e tela não podem divergir.
 export async function exportarItensSaldosCSV(filtros: string): Promise<ResultadoExportCsv> {
-  const negado = await barrado()
-  if (negado) return falha(negado)
+  const guarda = await barrado()
+  if (!guarda.ok) return falha(guarda.erro)
   try {
     const p = new URLSearchParams(filtros)
-    const ctx = await contextoFilial()
+    const ctx = await contextoFilial(guarda.empresaId)
     const grupoRaw = texto(p, 'grupo')
     const grupo = GRUPO_ITEM_ORDEM.includes(grupoRaw as GrupoItem)
       ? (grupoRaw as GrupoItem)
@@ -545,9 +560,9 @@ export async function exportarItensSaldosCSV(filtros: string): Promise<Resultado
     const idsDoRecorte = vista.modo === 'lista' ? vista.valores : null
 
     const [{ itens }, catalogo, tipos] = await Promise.all([
-      getSaldosPorFilial(ctx.filiais),
-      listarItensAtivos(),
-      listarTiposItem(),
+      getSaldosPorFilial(ctx.empresaId, ctx.filiais),
+      listarItensAtivos(ctx.empresaId),
+      listarTiposItem(ctx.empresaId),
     ])
 
     // As filiais que viram COLUNA: as do recorte quando há um, todas quando não há
@@ -597,10 +612,10 @@ export async function exportarItensSaldosCSV(filtros: string): Promise<Resultado
 export async function exportarItensHistoricoCSV(
   filtros: string,
 ): Promise<ResultadoExportCsv> {
-  const negado = await barrado()
-  if (negado) return falha(negado)
+  const guarda = await barrado()
+  if (!guarda.ok) return falha(guarda.erro)
   try {
-    const params = filtrosHistorico(new URLSearchParams(filtros), await contextoFilial())
+    const params = filtrosHistorico(new URLSearchParams(filtros), await contextoFilial(guarda.empresaId))
     const { linhas, total } = await listarHistoricoParaExport(params, CAP_EXPORT)
     return {
       nome: nomeArquivoCsv('itens-historico', hojeISO()),

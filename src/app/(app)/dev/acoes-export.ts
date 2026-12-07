@@ -20,7 +20,7 @@ import type { Json } from '@/lib/types/database'
 import { registrarFalha } from '@/lib/observabilidade'
 import { linhasDe } from '@/lib/supabase/linhas'
 import { LEITURA_EVENTOS_ADMIN } from '@/lib/queries/formas/eventos-admin'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { daEmpresa } from '@/lib/empresa/igualdade'
 
 // Export CSV da TRILHA DE AUDITORIA — só do cargo Desenvolvedor (F22).
 //
@@ -86,6 +86,7 @@ function colunas(nomeFilial: (id: number) => string): ColunaCsv<LinhaAuditoria>[
 // truncado. Mesma disciplina de `listarAtivosParaExport`.
 async function lerTrilha(
   supabase: DbClient,
+  empresaId: string,
   f: FiltrosEventos,
 ): Promise<{ linhas: LinhaAuditoria[]; total: number }> {
   const linhas: LinhaAuditoria[] = []
@@ -96,9 +97,13 @@ async function lerTrilha(
     const ate = Math.min(offset + BLOCO_EXPORT, CAP_EXPORT) - 1
     // `count: 'exact'` só no 1º bloco: o total não muda entre os blocos e a contagem exata
     // custa uma varredura a cada request.
-    let q = supabase
-      .from('eventos_admin')
-      .select(LEITURA_EVENTOS_ADMIN.select, volta === 0 ? { count: 'exact' } : undefined)
+    // F70 (decisão 10): a igualdade da empresa ESCOLHIDA pelo helper único — o arquivo é a trilha da empresa que a tela mostra.
+    let q = daEmpresa(
+      supabase
+        .from('eventos_admin')
+        .select(LEITURA_EVENTOS_ADMIN.select, volta === 0 ? { count: 'exact' } : undefined),
+      empresaId,
+    )
     // Os MESMOS recortes da tela — se o arquivo trouxesse outro conjunto de linhas, o
     // export deixaria de ser "o que estou vendo" e viraria uma segunda verdade.
     if (f.acao) q = q.eq('acao', f.acao)
@@ -165,8 +170,8 @@ export async function exportarAuditoriaCSV(filtros: string): Promise<ResultadoEx
     })
 
     const [{ linhas, total }, filiais] = await Promise.all([
-      lerTrilha(supabase, recorte),
-      listarFiliaisParaVinculo(empresaDaOperacao()),
+      lerTrilha(supabase, aut.empresaId, recorte),
+      listarFiliaisParaVinculo(aut.empresaId),
     ])
     const nomeFilial = (id: number) =>
       filiais.find((f) => f.id === id)?.nome ?? `filial ${id}`

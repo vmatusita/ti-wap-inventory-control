@@ -12,7 +12,6 @@ import {
 } from '@/lib/storage/copiar-antes-de-remover'
 import { caminhoBackupConflito, carimboDeArquivo, prefixoDasCopias, raizDoConflito } from '@/lib/storage/caminho'
 import { exigirAdmin } from '@/lib/auth/acesso'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 import { registrarFalha } from '@/lib/observabilidade'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { traduzErroBanco } from '@/lib/actions/erros'
@@ -146,7 +145,8 @@ export async function resumoExclusaoConflito(input: {
   if (ids.length === 0) return { ok: false, erro: 'Selecione ao menos um cadastro.' }
 
   try {
-    const lados = await ladosDosAtivos(supabase, ids)
+    // F70 (revisão, achado 1): a empresa da guarda — os ids vêm do cliente, e a RLS mostra A+B a quem alcança as duas.
+    const lados = await ladosDosAtivos(supabase, ids, aut.empresaId)
     return {
       ok: true,
       dados: {
@@ -203,9 +203,10 @@ export async function apagarConflito(input: {
   if (recusa) return { ok: false, erro: recusa }
 
   // ---- backup em ARQUIVO só acima do cap ----
-  // F67: a empresa da mesa é a da operação (a legada EXPLÍCITA até a F70); o banco recusa id de outra empresa (42501).
+  // F67/F70: a empresa da mesa é a ESCOLHIDA (`aut.empresaId`, PLAN-F70 §2.3 #34): a mesa lista só os grupos dela
+  // (coluna `empresa` da view) e o banco recusa id de outra empresa (42501, `exigir_ativos_da_empresa`).
   // F67B: ela entra também no CAMINHO do backup e das cópias (a policy de backups-import decide por ela).
-  const empresaDaMesa = empresaDaOperacao()
+  const empresaDaMesa = aut.empresaId
   let backupPath: string | null = null
   if (exigeBackupEmArquivo(ativoIds.length)) {
     try {
@@ -216,8 +217,8 @@ export async function apagarConflito(input: {
       // Guardar só o resumo daria um "backup" que descreve o que sumiu e não restaura
       // nada, que é a pior espécie: o defeito só aparece na hora de usar.
       const [acervo, lados] = await Promise.all([
-        acervoDosAtivos(supabase, ativoIds),
-        ladosDosAtivos(supabase, ativoIds),
+        acervoDosAtivos(supabase, ativoIds, empresaDaMesa),
+        ladosDosAtivos(supabase, ativoIds, empresaDaMesa),
       ])
       const corpo = new Blob(
         [

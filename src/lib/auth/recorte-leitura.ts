@@ -6,7 +6,16 @@
 // ativo (o índice por filial da 0091) e — o que não tinha nome nenhum — o recorte de LEITURA:
 // o que essa sessão pode ver. Este módulo é a casa do quarto.
 //
-// ⚠ O QUE ELE É HOJE: um NO-OP. `recorteDe()` devolve o recorte UNIVERSAL para toda sessão, e
+// ⚠ F70 (07/12/2026, PLAN-F70 decisão 6) — A VIRADA CHEGOU. O recorte da área logada é o da EMPRESA ESCOLHIDA da sessão
+// (`{ alcance: 'empresa', empresaId, unidades }`), e `recorteDe` EXIGE esse contexto (o tipo não aceita `null`). O universal
+// ficou só para a porta pública, com nome próprio: `recorteDaPorta()` (`src/app/r/**`, a empresa da senha já recorta lá).
+// A VISTA DA TELA e o FILTRO DA CONSULTA se separam: sem filtro pedido, `efetivar` continua dando `modo: 'todas'` (os
+// chips e os textos de hoje), e `recortarPorUnidade` (queries/recorte-consulta.ts) traduz esse `todas` para a igualdade de
+// empresa, pela família da fonte. Com filtro, o modo é `lista`, por id, dentro das unidades da escolhida.
+//
+// (O que segue é o cabeçalho da F57, mantido como registro do porquê do tipo nominal.)
+//
+// ⚠ O QUE ELE ERA ATÉ A F70: um NO-OP. `recorteDe()` devolve o recorte UNIVERSAL para toda sessão, e
 // isso é a RESPOSTA CORRETA, não um atalho: a ADR-001 e a ADR-002 dão o sistema inteiro em
 // modo leitura a todo logado ativo (o piso é `papel_atual() is not null` no banco, migrations
 // 0070/0073), e o visualizador por senha lê os relatórios inteiros. Nada muda para quem opera.
@@ -32,7 +41,6 @@
 // interseção de verdade, que hoje só recebe o recorte universal — alimentada com um recorte
 // RESTRITO ela corta, e `recorte.test.ts` prova exatamente isso.
 
-import type { PapelUsuario } from '@/lib/auth/papeis'
 import type { SelecaoDeUnidades, SelecaoDeUnidadesPorSlug } from '@/lib/filtros/filial'
 
 // ---------------------------------------------------------------------------
@@ -45,41 +53,46 @@ import type { SelecaoDeUnidades, SelecaoDeUnidadesPorSlug } from '@/lib/filtros/
 export type UnidadeDoRecorte = { readonly id: number; readonly slug: string }
 
 export type RecorteDeLeitura =
-  /** Lê todas as unidades, e também as linhas que não pertencem a unidade nenhuma. */
+  /** A PORTA pública (`recorteDaPorta`): todas as unidades que a sessão da porta lê, e as linhas sem unidade. */
   | { readonly alcance: 'universal' }
+  /**
+   * A área logada (F70): as unidades da EMPRESA ESCOLHIDA (ativas e desativadas), e as linhas SEM unidade dessa empresa
+   * (o Consolidado de `relatorios_gerados`) — "sem unidade" é SEMPRE "sem unidade DA ESCOLHIDA", pela igualdade de
+   * empresa na consulta.
+   */
   | {
-      readonly alcance: 'restrito'
+      readonly alcance: 'empresa'
+      readonly empresaId: string
       readonly unidades: readonly UnidadeDoRecorte[]
-      /** Alcança as linhas SEM unidade (o consolidado de `/relatorios/gerados`)? */
-      readonly alcancaSemUnidade: boolean
     }
 
-/** O único recorte que existe hoje. Congelado: é compartilhado por toda sessão. */
-export const RECORTE_UNIVERSAL: RecorteDeLeitura = Object.freeze({ alcance: 'universal' })
+/** O recorte da porta pública — o ÚNICO universal. Congelado: é compartilhado por toda sessão da porta. */
+const RECORTE_UNIVERSAL: RecorteDeLeitura = Object.freeze({ alcance: 'universal' })
+
+/** O contexto de que o recorte da área logada precisa: a empresa escolhida e as unidades dela (ativas e desativadas). */
+export type ContextoDoRecorte = {
+  readonly empresaId: string
+  readonly unidades: readonly UnidadeDoRecorte[]
+}
 
 /**
- * O menor recorte de sessão de que a pergunta precisa. Estrutural de propósito — `Operador`
- * (`auth/acesso.ts`, só-servidor), `Permissoes` (`components/layout/permissoes.ts`) e
- * `OperadorDoFiltro` (`filtros/filial.ts`) servem, e nenhuma tela importa módulo de servidor
- * para chamar isto. `null`/`undefined` é o visualizador por senha e a sessão sem perfil.
+ * O que esta sessão da área logada pode ler: a empresa ESCOLHIDA e as unidades dela. Desde a F70 o contexto é
+ * OBRIGATÓRIO — `recorteDe(null)` não compila. No render, `recorteDaSessao()` (`src/lib/empresa/recorte.ts`) monta o
+ * contexto; na Server Action, a empresa vem da guarda (`aut.empresaId`) e as unidades de `lerUnidadesDaEmpresa`.
  */
-export type SessaoDoRecorte = { readonly papel: PapelUsuario } | null | undefined
+export function recorteDe(contexto: ContextoDoRecorte): RecorteDeLeitura {
+  return Object.freeze({
+    alcance: 'empresa',
+    empresaId: contexto.empresaId,
+    unidades: Object.freeze(contexto.unidades.map((u) => Object.freeze({ id: u.id, slug: u.slug }))),
+  })
+}
 
 /**
- * O que esta sessão pode ler.
- *
- * ⚠ PONTO DE INJEÇÃO (F70/F72): aqui passa a sair o recorte da EMPRESA da sessão. O parâmetro
- * já existe e já é passado por todos os chamadores — é isso que torna a virada uma troca de
- * CORPO, e não uma caçada por call-sites.
- *
- * O parâmetro é aceito e IGNORADO hoje, e isso é deliberado (o mesmo argumento de
- * `escopoDoImportLog`): todo cargo lê tudo (ADR-001/002), então o universal é a resposta certa
- * para qualquer sessão.
+ * O recorte da PORTA pública (`src/app/r/**`, a sessão por senha da F68): universal no TS, porque quem recorta lá é o banco
+ * (a empresa da senha, por `relatorio_publico_dados`). Só a porta chama (a trava "sem mistura" conta: 1 chamada).
  */
-export function recorteDe(sessao: SessaoDoRecorte): RecorteDeLeitura {
-  // `void` e não `_sessao`: o prefixo com underline calaria o lint mas apagaria o nome, e o
-  // nome é metade da documentação. A linha diz em código o que o comentário diz em prosa.
-  void sessao
+export function recorteDaPorta(): RecorteDeLeitura {
   return RECORTE_UNIVERSAL
 }
 
@@ -119,6 +132,17 @@ export type VistaDasUnidades<T> =
 const MARCA: unique symbol = Symbol('UnidadesEfetivas')
 
 /**
+ * O ESCOPO que viaja com as unidades efetivas (F70): de que empresa elas são e quais são TODAS as unidades dela — é o que
+ * `recortarPorUnidade` precisa para traduzir o modo `todas` em filtro (a igualdade de empresa, ou o `in` de todas as
+ * unidades). `null` na porta (o universal: o `todas` não filtra no TS).
+ */
+export type EscopoDasUnidades = {
+  readonly empresaId: string
+  readonly ids: readonly number[]
+  readonly slugs: readonly UnidadeDoRecorte[]
+} | null
+
+/**
  * As unidades que uma query ou uma action pode ler: o recorte da sessão ∩ o que foi pedido.
  *
  * NOMINAL — só `efetivar` produz. Toda função que filtra por filial recebe isto, nunca
@@ -131,6 +155,7 @@ export type UnidadesEfetivas<F extends FamiliaDeUnidade = 'id'> = {
   readonly [MARCA]: {
     readonly familia: F
     readonly vista: VistaDasUnidades<ValorDaFamilia<F>>
+    readonly escopo: EscopoDasUnidades
   }
 }
 
@@ -178,11 +203,21 @@ function intersectar<T>(
   return Object.freeze(semUnidade ? { modo: 'somente-sem-unidade' } : { modo: 'nenhuma' })
 }
 
+function escopoDe(recorte: RecorteDeLeitura): EscopoDasUnidades {
+  if (recorte.alcance === 'universal') return null
+  return Object.freeze({
+    empresaId: recorte.empresaId,
+    ids: Object.freeze(recorte.unidades.map((u) => u.id)),
+    slugs: recorte.unidades,
+  })
+}
+
 function embrulhar<F extends FamiliaDeUnidade>(
   familia: F,
   vista: VistaDasUnidades<ValorDaFamilia<F>>,
+  escopo: EscopoDasUnidades,
 ): UnidadesEfetivas<F> {
-  return Object.freeze({ [MARCA]: Object.freeze({ familia, vista }) })
+  return Object.freeze({ [MARCA]: Object.freeze({ familia, vista, escopo }) })
 }
 
 /**
@@ -201,36 +236,70 @@ export function efetivar(
   recorte: RecorteDeLeitura,
   selecao: SelecaoDeUnidades | SelecaoDeUnidadesPorSlug,
 ): UnidadesEfetivas<'id'> | UnidadesEfetivas<'slug'> {
+  const escopo = escopoDe(recorte)
+  // F70: com o recorte da empresa, o `todas` pedido continua `todas` (a vista da tela); a tradução para a igualdade de
+  // empresa é da consulta (`recortarPorUnidade`, pelo escopo). A lista pedida é intersectada com as unidades da escolhida.
+  // As linhas sem unidade que o recorte alcança são SEMPRE as da escolhida (a igualdade entra na consulta).
   if (selecao.familia === 'id') {
     return embrulhar(
       'id',
       intersectar<number>(
-        recorte.alcance === 'universal'
+        recorte.alcance === 'universal' || selecao.modo === 'todas'
           ? null
           : {
               valores: recorte.unidades.map((u) => u.id),
-              alcancaSemUnidade: recorte.alcancaSemUnidade,
+              alcancaSemUnidade: true,
             },
         // A família por id não tem linha "sem unidade" a pedir: `filial_id` é obrigatório nas
         // tabelas que ela filtra.
         selecao.modo === 'todas' ? null : { valores: selecao.ids, incluiSemUnidade: false },
       ),
+      escopo,
     )
   }
   return embrulhar(
     'slug',
     intersectar<string>(
-      recorte.alcance === 'universal'
+      recorte.alcance === 'universal' || selecao.modo === 'todas'
         ? null
         : {
             valores: recorte.unidades.map((u) => u.slug),
-            alcancaSemUnidade: recorte.alcancaSemUnidade,
+            alcancaSemUnidade: true,
           },
       selecao.modo === 'todas'
         ? null
         : { valores: selecao.slugs, incluiSemUnidade: selecao.incluiSemUnidade },
     ),
+    escopo,
   )
+}
+
+/**
+ * F70 — a família SLUG deixa de filtrar: o slug é único só DENTRO da empresa (0170), e `.in('filial', slugs)` numa view
+ * que atravessa empresas traria a filial homônima de outra. A consulta converte para a família ID pelas unidades da
+ * escolhida (o slug pedido que não é dela já saiu na interseção). Na porta (universal) não há como converter: lança.
+ */
+export function paraIds(unidades: UnidadesEfetivas<'slug'>): UnidadesEfetivas<'id'> {
+  const { vista, escopo } = unidades[MARCA]
+  if (escopo === null) throw new Error('paraIds: a família slug só converte com o recorte da empresa (não na porta).')
+  switch (vista.modo) {
+    case 'todas':
+    case 'somente-sem-unidade':
+    case 'nenhuma':
+      return embrulhar('id', vista, escopo)
+    case 'lista': {
+      const ids = vista.valores
+        .map((slug) => escopo.slugs.find((u) => u.slug === slug)?.id)
+        .filter((id): id is number => id !== undefined)
+      return embrulhar(
+        'id',
+        naoVazia(ids)
+          ? Object.freeze({ modo: 'lista', valores: Object.freeze(ids) as readonly number[] as readonly [number, ...number[]], incluiSemUnidade: vista.incluiSemUnidade })
+          : Object.freeze(vista.incluiSemUnidade ? { modo: 'somente-sem-unidade' } : { modo: 'nenhuma' }),
+        escopo,
+      )
+    }
+  }
 }
 
 /** A leitura das unidades efetivas — o que a query aplica. */
@@ -238,6 +307,11 @@ export function lerUnidades<F extends FamiliaDeUnidade>(
   unidades: UnidadesEfetivas<F>,
 ): VistaDasUnidades<ValorDaFamilia<F>> {
   return unidades[MARCA].vista
+}
+
+/** O escopo (a empresa e todas as unidades dela) que viaja com as unidades efetivas — `null` na porta. */
+export function lerEscopo<F extends FamiliaDeUnidade>(unidades: UnidadesEfetivas<F>): EscopoDasUnidades {
+  return unidades[MARCA].escopo
 }
 
 /** Ordem total e estável entre valores da MESMA família: número por valor, slug por unidade de código. */
@@ -273,8 +347,10 @@ function compararValores(a: string | number, b: string | number): number {
  * esta chave. `JSON.stringify` e não `join(',')`: um slug com vírgula não pode colidir com dois slugs.
  */
 export function chaveDasUnidades<F extends FamiliaDeUnidade>(unidades: UnidadesEfetivas<F>): string {
-  const { familia, vista } = unidades[MARCA]
-  if (vista.modo !== 'lista') return JSON.stringify([familia, vista.modo])
+  const { familia, vista, escopo } = unidades[MARCA]
+  // F70: a EMPRESA entra na chave — o `todas` de A e o de B são leituras diferentes
+  const empresa = escopo?.empresaId ?? null
+  if (vista.modo !== 'lista') return JSON.stringify([familia, vista.modo, empresa])
   const valores: (string | number)[] = [...vista.valores].sort(compararValores)
-  return JSON.stringify([familia, vista.modo, valores, vista.incluiSemUnidade])
+  return JSON.stringify([familia, vista.modo, valores, vista.incluiSemUnidade, empresa])
 }

@@ -216,8 +216,12 @@ function Stepper({ passo }: { passo: number }) {
 export function ImportarWizard({
   filiais,
   vocabulario,
+  empresaId,
 }: {
   filiais: Filial[]
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada (campo oculto do Server Component): o "Substituir tudo" a
+   *  envia e a guarda a compara com a da sessão, recusando se a troca foi feita em outra aba. */
+  empresaId: string
   /** F56 · Frente D — a fatia de CLIENTE do vocabulário (`paraCliente`, lida uma
    *  vez pela página): categorias/estados IMPORTÁVEIS (com rótulo) e os prefixos
    *  de patrimônio. Só para EXIBIR — o servidor nunca julga com o que veio daqui;
@@ -441,6 +445,7 @@ export function ImportarWizard({
           confirmacaoTexto: confirmacao,
           custoPreview: previa.custo,
           correcoes,
+          empresaDoRender: empresaId,
         })
         if (!res.ok) {
           toast.error(res.erro)

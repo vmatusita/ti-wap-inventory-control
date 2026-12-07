@@ -25,7 +25,16 @@ import { gerarLinkDeAcesso } from '@/lib/actions/admin'
 //
 // O link aparece no MESMO padrão de cópia do convite: <code> com quebra + botão que
 // vira "Copiado" por 2s.
-export function GerarLinkAcesso({ email, nome }: { email: string; nome: string }) {
+export function GerarLinkAcesso({
+  email,
+  nome,
+  empresaId,
+}: {
+  email: string
+  nome: string
+  /** F70 (decisão 5) — a empresa com que a tela foi desenhada; a action a confere com a da sessão. */
+  empresaId: string
+}) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [link, setLink] = useState<string | null>(null)
@@ -38,7 +47,7 @@ export function GerarLinkAcesso({ email, nome }: { email: string; nome: string }
       // F19 — sem o catch, o throw de rede some dentro do startTransition e quem
       // clicou fica sem retorno nenhum.
       try {
-        const res = await gerarLinkDeAcesso({ email })
+        const res = await gerarLinkDeAcesso({ email, empresaDoRender: empresaId })
         if (!res.ok) {
           toast.error(res.erro)
           return

@@ -40,7 +40,19 @@ const GLOBAL = 'global'
 // `rotuloContagemReset` (rotulos-reset.ts): rótulo curado para as seis chaves que as RPCs de
 // reset conhecem hoje, com o replace como FALLBACK — não removido, só rebaixado a plano B — para
 // uma chave nova que uma migration futura acrescente.
-export function PainelReset({ filiais }: { filiais: Filial[] }) {
+//
+// ⚠ F70 (07/12/2026, PLAN-F70 decisão 5) — O "TUDO" É O DA EMPRESA ESCOLHIDA, e a tela diz o NOME dela. `empresaId` é a
+// empresa que o servidor desenhou (campo "empresaDoRender" do reset "tudo": a action o compara com a escolhida e recusa
+// se a troca foi feita em outra aba), `empresaNome` é só o texto da confirmação.
+export function PainelReset({
+  filiais,
+  empresaId,
+  empresaNome,
+}: {
+  filiais: Filial[]
+  empresaId: string
+  empresaNome: string
+}) {
   const [bloco, setBloco] = useState<'acervo' | 'itens'>('acervo')
   const [alcance, setAlcance] = useState<string>('')
   const [previa, setPrevia] = useState<PreviaReset | null>(null)
@@ -52,7 +64,7 @@ export function PainelReset({ filiais }: { filiais: Filial[] }) {
 
   function calcular() {
     if (filialId === undefined) {
-      toast.error('Escolha o alcance: uma filial ou o sistema inteiro.')
+      toast.error('Escolha o alcance: uma filial ou todas as filiais da empresa.')
       return
     }
     startPrevia(async () => {
@@ -107,7 +119,7 @@ export function PainelReset({ filiais }: { filiais: Filial[] }) {
                   {f.nome}
                 </SelectItem>
               ))}
-              <SelectItem value={GLOBAL}>O sistema inteiro</SelectItem>
+              <SelectItem value={GLOBAL}>Todas as filiais de {empresaNome}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -187,7 +199,7 @@ export function PainelReset({ filiais }: { filiais: Filial[] }) {
           onOpenChange={setAberto}
           titulo={
             previa.filial_id === null
-              ? `Resetar ${bloco === 'acervo' ? 'o acervo' : 'os lançamentos'} do SISTEMA INTEIRO?`
+              ? `Resetar ${bloco === 'acervo' ? 'o acervo' : 'os lançamentos'} de TODAS as filiais de ${empresaNome}?`
               : `Resetar ${bloco === 'acervo' ? 'o acervo' : 'os lançamentos'} de ${previa.rotulo}?`
           }
           descricao={
@@ -205,6 +217,8 @@ export function PainelReset({ filiais }: { filiais: Filial[] }) {
               filialId: previa.filial_id,
               confirmacao,
               justificativa,
+              // F70: só o "tudo" confere a empresa do render (por filial ela sai da filial).
+              ...(previa.filial_id === null ? { empresaDoRender: empresaId } : {}),
             })
             if (res.ok) setPrevia(null)
             return res
