@@ -23,6 +23,19 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.80.0',
+    data: '2026-12-07',
+    fase: 'F70',
+    titulo: 'Quem trabalha em mais de uma empresa escolhe em qual está',
+    mudancas: [
+      'Se a sua conta tem acesso a mais de uma empresa, o topo da tela ganha o campo Empresa: escolha uma e todas as telas passam a mostrar só ela.',
+      'Listas, relatórios e o Consolidado mostram só a empresa escolhida, sem somar filiais de outra.',
+      'Ao abrir o link de um registro de outra empresa sua, a tela avisa "Este registro é da …" e oferece o botão "Abrir na …".',
+      'Para quem usa uma empresa só, nada muda: o campo Empresa nem aparece.',
+      'As listas de movimentações, ativos, histórico de itens, auditoria e importações foram preparadas para continuar rápidas quando o número de registros crescer.',
+    ],
+  },
+  {
     versao: '1.79.0',
     data: '2026-12-04',
     fase: 'F69B',
