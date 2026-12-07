@@ -234,6 +234,7 @@
     "0229_observabilidade_sem_legada.sql": "981f518dea68d855471c54486c7c5c55195e49c92d0717e4bbf9f8e8e94c9435",
     "0230_contracao_plataforma_fora_de_membros.sql": "65079386c4216ce0a432a0203c2d41d7def54501a3a00e67a70ad0b6bfb0e9d7",
     "0231_contexto_da_sessao.sql": "b9ed7e3be961fb4e3ee4449a72e088f472ca034f66f56099d779039cdc2c8b64",
-    "0232_indices_de_lista_por_empresa.sql": "52ea31042bf44735225d6fcb1e39e361a3a399c377a17132867a7dad82e3653a"
+    "0232_indices_de_lista_por_empresa.sql": "52ea31042bf44735225d6fcb1e39e361a3a399c377a17132867a7dad82e3653a",
+    "0233_estoque_atual_com_filial.sql": "8cdc4478bb9ec1edba0a4ac701b889839234af306a4d8f7320c18b8611535a1f"
   }
 }
