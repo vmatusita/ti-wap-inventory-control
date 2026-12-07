@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { lembrarAtivoRecente } from '@/lib/ativos/ativos-recentes'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 
 // F29/UXG-10b — grava na sessão que ESTE ativo foi aberto, para a paleta de comandos
 // mostrar "Recentes" em vez de abrir vazia. Não renderiza nada.
@@ -19,9 +20,10 @@ export function LembrarAtivoRecente({
   patrimonio: string
   descricao: string
 }) {
+  const escopo = useEscopoDoNavegador()
   useEffect(() => {
-    lembrarAtivoRecente({ id, patrimonio, descricao })
-  }, [id, patrimonio, descricao])
+    lembrarAtivoRecente(escopo, { id, patrimonio, descricao })
+  }, [escopo, id, patrimonio, descricao])
 
   return null
 }

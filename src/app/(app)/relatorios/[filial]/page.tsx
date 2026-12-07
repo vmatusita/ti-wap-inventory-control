@@ -26,13 +26,14 @@ import { CorpoRelatorio } from '@/components/relatorios/corpo-relatorio'
 import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
 import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
 import { RealtimeRefresh } from '@/components/relatorios/realtime-refresh'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { GerarRelatorioDialog } from '@/components/relatorios/gerar-relatorio-dialog'
 import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
 import { registrarFalha } from '@/lib/observabilidade'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
-import { recorteDe } from '@/lib/auth/recorte-leitura'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2). Estático (não por filial): o nome
 // exato da filial já está no `<h1>` da própria tela.
@@ -102,16 +103,26 @@ export default async function RelatorioFilialPage({
   // F57 — a MESMA régua das outras sete rotas. Esta já recusava o slug inexistente (logo abaixo,
   // e aquela recusa fica: é ela que resolve o id); o helper entra para a regra morar num lugar só
   // e para `unidades/rotas.test.ts` poder exigi-la de toda rota que lê `filial`.
-  await recusarFilialInexistente(acesso.client, filialSlug, 'slug', { aceitaConsolidado: true })
+  // F70 (§3, a linha desta rota): o slug que só existe em OUTRA empresa alcançável abre o aviso (um botão por empresa, se o slug
+  // se repete em várias); em nenhuma alcançável, 404. Nenhum dado de relatório é lido antes disso.
+  const avisoDeEmpresa = await recusarFilialInexistente(acesso.client, filialSlug, 'slug', { aceitaConsolidado: true })
+  if (avisoDeEmpresa) {
+    return (
+      <RegistroDeOutraEmpresa
+        empresas={avisoDeEmpresa.empresas}
+        rota={rotaComBusca(`/relatorios/${filialSlug}`, sp)}
+      />
+    )
+  }
 
   // F16/T4 — o id numérico da filial (o filtro de /ativos é por id, não pelo slug)
   // para os KPI tiles clicáveis do operador. `geral` → null (sem filtro de filial).
-  // F67C: a empresa que resolve o slug — a da operação (F70: a da sessão; F68: a da senha, no visualizador). A mesma vai
-  // ao snapshot e ao filtro do tempo real.
-  const empresaDaOp = empresaDaOperacao()
+  // F70: a empresa ESCOLHIDA da sessão resolve o slug (único por empresa, 0170) e recorta toda a fonte. A mesma vai ao
+  // snapshot e ao filtro do tempo real (#13, #14).
+  const empresa = await empresaDaSessao()
   let filialId: number | null = null
   if (filialSlug !== 'geral') {
-    const f = await resolverFilialPorSlug(acesso.client, filialSlug, empresaDaOp)
+    const f = await resolverFilialPorSlug(acesso.client, filialSlug, empresa)
     if (!f) notFound()
     filialId = f.id
   }
@@ -130,17 +141,18 @@ export default async function RelatorioFilialPage({
   // pelo mesmo motivo: a sessão por SENHA roda com o client administrativo, e uma
   // leitura feita com a sessão comum devolveria vazio para ela — o relatório
   // impresso sairia com o slug cru no lugar do rótulo do item faltante.
+  const recorte = await recorteDaSessao()
   const [filiais, snapshot, tiposItem] = await Promise.all([
     listarFiliais(acesso.client),
     getSnapshotRelatorioV2(
       // F68B — a fonte do operador (as consultas de sempre, pelo client de sessão) com a empresa da operação
-      fonteDoOperador(acesso.client, empresaDaOp),
-      // F57 — o recorte de quem pede; o visualizador por senha não tem cargo (`null`).
-      recorteDe(acesso.operador),
+      fonteDoOperador(acesso.client, empresa),
+      // F57 — o recorte de quem pede. F70: o da EMPRESA ESCOLHIDA (a fila de pendências do relatório filtra por ele).
+      recorte,
       filialSlug,
       { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
     ),
-    listarTiposItem(acesso.client).catch((err): TipoItem[] => {
+    listarTiposItem(empresa, acesso.client).catch((err): TipoItem[] => {
       // Degrada, nunca derruba: sem o mapa, o item faltante sai com o slug cru —
       // o fallback desenhado. Derrubar o relatório inteiro por causa de um
       // vocabulário de exibição seria trocar o essencial pelo acessório.
@@ -178,7 +190,7 @@ export default async function RelatorioFilialPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <RealtimeRefresh empresaId={empresaDaOperacao()} />
+          <RealtimeRefresh empresaId={empresa} />
           <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-7">
             <Link href="/relatorios/gerados" aria-label="Relatórios gerados">
               <FileClock className="size-4" />
@@ -192,6 +204,7 @@ export default async function RelatorioFilialPage({
               vivo e o arquivo, mas não gera. */}
           {podeEscrever(acesso.operador.papel) && (
             <GerarRelatorioDialog
+              empresaId={empresa}
               filialSlug={filialSlug}
               filialNome={snapshot.meta.filialNome}
               ehGeral={snapshot.meta.ehGeral}

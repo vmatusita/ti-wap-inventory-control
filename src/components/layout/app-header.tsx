@@ -15,6 +15,8 @@ import { RodapeSidebar } from '@/components/layout/rodape-sidebar'
 import { SidebarNav } from '@/components/layout/sidebar-nav'
 import { UserMenu } from '@/components/layout/user-menu'
 import { Marca } from '@/components/layout/marca'
+import { SeletorEmpresa } from '@/components/layout/seletor-empresa'
+import type { EmpresaDoSeletor } from '@/components/layout/seletor-empresa'
 import { useAbrirPaleta } from '@/components/layout/paleta-comandos'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 
@@ -36,6 +38,7 @@ export function AppHeader({
   eDev = false,
   hrefRelatorios,
   versao,
+  empresas,
 }: {
   nome: string
   papel?: PapelUsuario
@@ -53,6 +56,8 @@ export function AppHeader({
   hrefRelatorios?: string
   /** F35 — a versão no ar, mostrada no pé do menu (aqui, o Sheet do celular). */
   versao: string
+  /** F70 — a empresa escolhida e as alcançáveis (id e nome, do contexto da sessão). O seletor só aparece com 2 ou mais. */
+  empresas?: { escolhida: EmpresaDoSeletor; alcancaveis: readonly EmpresaDoSeletor[] }
 }) {
   const [aberto, setAberto] = useState(false)
   // Gatilho da paleta global (OS-F11 / T1). `null` fora do provider — nesse caso
@@ -79,6 +84,7 @@ export function AppHeader({
             </SheetTitle>
           </SheetHeader>
           <div className="px-3 pt-1 pb-3">
+            {empresas ? <SeletorEmpresa variante="menu" {...empresas} /> : null}
             <SidebarNav
               onNavigate={() => setAberto(false)}
               pendencias={pendencias}
@@ -111,6 +117,7 @@ export function AppHeader({
       </Link>
 
       <div className="ml-auto flex items-center gap-3">
+        {empresas ? <SeletorEmpresa variante="topo" {...empresas} /> : null}
         {/* F29/UXG-10a — a única porta VISÍVEL da busca global era um botão-fantasma
             de 28px, e o centro do header ficava vazio no desktop. Agora é um
             campo-placebo: parece um campo de busca (o gesto que todo mundo conhece),

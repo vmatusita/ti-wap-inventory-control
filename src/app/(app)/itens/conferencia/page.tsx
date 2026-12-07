@@ -13,8 +13,10 @@ import { CabecalhoDaPagina, Pagina } from '@/components/layout/pagina'
 import { AvisoSemFilialDeEscrita } from '@/components/layout/aviso-sem-escrita'
 import { ConferenciaEstoque } from '@/components/itens/conferencia/conferencia-estoque'
 import { idNumerico } from '@/lib/url-params'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
 import { createClient } from '@/lib/supabase/server'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 
 export const metadata = {
   title: 'Conferência de estoque',
@@ -67,7 +69,17 @@ export default async function ConferenciaPage({
   // F57 — a filial que NÃO EXISTE responde 404, como nas outras rotas. A que EXISTE e este cargo
   // não escreve continua caindo no seletor logo abaixo: aqui o parâmetro governa ESCRITA, e o
   // seletor é a resposta certa para "existe, mas não é sua".
-  await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  //
+  // F70 (§3, caso (c)): a filial de OUTRA empresa alcançável abre o aviso "Este registro é da <empresa>" (nenhum dado da
+  // conferência é lido); a de empresa não alcançável é 404.
+  const aviso = await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  if (aviso) {
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={aviso.empresas} rota={rotaComBusca('/itens/conferencia', sp)} />
+      </Pagina>
+    )
+  }
 
   // A filial da URL só vale se este cargo ESCREVE nela — conferir é gravar
   // ajustes. Filial inválida, ausente ou fora do alcance cai no seletor, nunca
@@ -133,7 +145,8 @@ export default async function ConferenciaPage({
     )
   }
 
-  const saldos = await getSaldosItens([filial.id])
+  // F70: só os itens do catálogo da empresa escolhida (a filial é dela: `filiais` é a lista da escolhida).
+  const saldos = await getSaldosItens([filial.id], await empresaDaSessao())
 
   if (saldos.length === 0) {
     return (

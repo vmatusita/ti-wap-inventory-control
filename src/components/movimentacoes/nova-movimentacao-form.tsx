@@ -43,6 +43,7 @@ import {
   salvarRascunho,
   type Rascunho,
 } from '@/components/movimentacoes/nova/rascunho'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import { decidirAplicacaoKit } from '@/components/movimentacoes/nova/aplicar-kit'
 import {
   CAMPOS_DO_TIPO_VAZIOS,
@@ -116,6 +117,7 @@ type KitAplicado = {
 export function NovaMovimentacaoForm({
   filiais,
   motivos,
+  empresaId,
   kits = [],
   ativoInicial,
   ativosIniciais,
@@ -132,6 +134,9 @@ export function NovaMovimentacaoForm({
 }: {
   filiais: Filial[]
   motivos: Motivo[]
+  // F70 (decisão 5): a empresa ESCOLHIDA com que o Server Component desenhou o wizard. Desce até os pontos que CADASTRAM no
+  // catálogo (item do checklist, colaborador sem filial): a action a compara com a escolhida e recusa se mudou em outra aba.
+  empresaId: string
   // Kits ATIVOS (F12/M12). Lista vazia = o controle "Aplicar kit" nem aparece,
   // igual ao "Repetir última" sem última movimentação.
   kits?: Kit[]
@@ -175,6 +180,8 @@ export function NovaMovimentacaoForm({
   itensCatalogo?: ItemDoCatalogo[]
 }) {
   const router = useRouter()
+  // F70 — o rascunho do lote leva o slug da empresa escolhida na chave.
+  const escopo = useEscopoDoNavegador()
   // F39 — o mapa slug→rótulo dos tipos, para o resumo da revisão. `useMemo` só
   // para não remontar o objeto a cada render do wizard.
   const rotulosTipo = useMemo(() => mapaRotulosTipo(tiposItemTodos), [tiposItemTodos])
@@ -610,7 +617,7 @@ export function NovaMovimentacaoForm({
     const veioDeLink = Boolean(ativosDeAbertura.length > 0 || configInicial)
     // Estado alterado dentro do callback (react-hooks/set-state-in-effect).
     const t = setTimeout(() => {
-      if (!veioDeLink) setRascunhoPendente(lerRascunho())
+      if (!veioDeLink) setRascunhoPendente(lerRascunho(escopo))
       setHidratado(true)
     }, 0)
     return () => clearTimeout(t)
@@ -631,7 +638,7 @@ export function NovaMovimentacaoForm({
     }
     if (itens.length === 0) {
       pendenteDeGravar.current = null
-      const vazio = setTimeout(() => limparRascunho(), 400)
+      const vazio = setTimeout(() => limparRascunho(escopo), 400)
       return () => clearTimeout(vazio)
     }
     const rascunho: Rascunho = {
@@ -671,9 +678,10 @@ export function NovaMovimentacaoForm({
     }
     // O mesmo rascunho fica à mão para o flush da desmontagem (abaixo).
     pendenteDeGravar.current = rascunho
-    const t = setTimeout(() => salvarRascunho(rascunho), 400)
+    const t = setTimeout(() => salvarRascunho(escopo, rascunho), 400)
     return () => clearTimeout(t)
   }, [
+    escopo,
     hidratado,
     podeSalvar,
     rascunhoPendente,
@@ -694,9 +702,9 @@ export function NovaMovimentacaoForm({
   useEffect(() => {
     return () => {
       const r = pendenteDeGravar.current
-      if (r) salvarRascunho(r)
+      if (r) salvarRascunho(escopo, r)
     }
-  }, [])
+  }, [escopo])
 
   async function restaurarRascunho() {
     const r = rascunhoPendente
@@ -840,7 +848,7 @@ export function NovaMovimentacaoForm({
   }
 
   function descartarRascunho() {
-    limparRascunho()
+    limparRascunho(escopo)
     setRascunhoPendente(null)
   }
 
@@ -1042,7 +1050,7 @@ export function NovaMovimentacaoForm({
     if (res.criadas > 0) {
       // Sucesso fecha o rascunho: o que entrou nao pode ser reoferecido como
       // "lote não registrado" na proxima visita (M6).
-      limparRascunho()
+      limparRascunho(escopo)
     }
 
     if (res.ok) {
@@ -1195,7 +1203,7 @@ export function NovaMovimentacaoForm({
     setKitAplicado(null)
     setPasso(1)
     setSucesso(null)
-    limparRascunho()
+    limparRascunho(escopo)
     // Form zerado = montagem intocada de novo (não regrava o que acabou de sair).
     setPodeSalvar(false)
   }
@@ -1419,6 +1427,7 @@ export function NovaMovimentacaoForm({
           errosPorAtivo={errosPorAtivo}
           tiposItem={tiposItem}
           itensCatalogo={itensCatalogo}
+          empresaId={empresaId}
           filiais={filiais}
           papel={papel}
           escopoEscrita={escopoEscrita}

@@ -10,8 +10,11 @@ import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
 import { listarPendencias, type TipoPendencia } from '@/lib/queries/pendencias-detalhe'
 import { ehFiltroDeFilial, paginaNumerica } from '@/lib/url-params'
 import { selecaoDeUnidadesPorSlug } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar, lerUnidades } from '@/lib/auth/recorte-leitura'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { formatDate } from '@/lib/format'
 import { ClipboardCheck, Filter } from 'lucide-react'
 import { EstadoVazio } from '@/components/layout/estado-vazio'
@@ -111,11 +114,15 @@ export default async function PendenciasPage({
   // e aqui ele é por SLUG (a view `v_fila_pendencias` expõe o slug), então a
   // tradução id→slug precisa da lista.
   // F57 — slug que não é de filial nenhuma responde 404 (inclusive `geral`, que aqui não é filial).
-  await recusarFilialInexistente(client, primeiro(sp.filial), 'slug')
+  // F70 (§3 caso (c)): `?filial=` de OUTRA empresa alcançável → o aviso (sem renderizar a fila nem a mesa); não alcançável → 404.
+  const avisoDeEmpresa = await recusarFilialInexistente(client, primeiro(sp.filial), 'slug')
+  if (avisoDeEmpresa) {
+    return <RegistroDeOutraEmpresa empresas={avisoDeEmpresa.empresas} rota={rotaComBusca('/pendencias', sp)} />
+  }
   const filiais = await listarFiliais(client)
-  // F57 — o que as QUERIES recebem: os chips, a fila, a mesa e o chip de conflito.
+  // F57 — o que as QUERIES recebem: os chips, a fila, a mesa e o chip de conflito. F70: o recorte é o da EMPRESA ESCOLHIDA.
   const unidades = efetivar(
-    recorteDe(operador),
+    await recorteDaSessao(),
     selecaoDeUnidadesPorSlug(primeiro(sp.filial), operador, filiais),
   )
   const vistaDasUnidades = lerUnidades(unidades)
@@ -207,7 +214,7 @@ export default async function PendenciasPage({
     naMesa ? listarConflitos({ unidades, q, page }) : Promise.resolve(null),
     // O chip de conflito é contado SEMPRE (ele aparece em qualquer aba, como os demais).
     contarGruposConflito(client, unidades),
-    listarTiposItem().catch((err): TipoItem[] => {
+    listarTiposItem(await empresaDaSessao()).catch((err): TipoItem[] => {
       // Degrada, nunca derruba: o mapa serve só ao RÓTULO, e sem ele
       // `rotuloTipoItem` cai no slug cru — o fallback desenhado. Derrubar pendencias
       // inteira por causa de um vocabulário de exibição seria trocar o essencial

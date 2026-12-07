@@ -1,6 +1,10 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getOperador, temSessaoSupabase } from '@/lib/auth/acesso'
+import { getOperador, temSessaoSupabase, MSG_FALHA_AO_CONFERIR } from '@/lib/auth/acesso'
+import { contextoDoApp } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { EscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
+import { FalhaAoConferir } from '@/components/layout/falha-ao-conferir'
 import { redirectAcessoRelatorios } from '@/lib/auth/otp'
 import { contarPendenciasAbertas } from '@/lib/queries/pendencias-detalhe'
 import { contarConflitosAbertos } from '@/lib/queries/conflitos'
@@ -10,7 +14,7 @@ import { SidebarColapsoProvider } from '@/components/layout/sidebar-colapso'
 import { SCRIPT_SIDEBAR } from '@/components/layout/sidebar-preferencia'
 import { rotaRelatorioPadrao } from '@/lib/relatorios/rota-padrao'
 import { selecaoDeUnidadesPorSlug } from '@/lib/filtros/filial'
-import { efetivar, recorteDe } from '@/lib/auth/recorte-leitura'
+import { efetivar } from '@/lib/auth/recorte-leitura'
 import { listarFiliais } from '@/lib/queries/filiais'
 import {
   BarraProgressoNavegacao,
@@ -56,6 +60,21 @@ export default async function AppLayout({
 
   const operador = await getOperador()
   if (operador) {
+    // F70 — o contexto (a escolhida + as alcançáveis) já foi lido por `getOperador` (memoizado por request): aqui só desce
+    // por prop ao header. `ok` é garantido (operador não nulo exige contexto ok); o `?.` é o cinto.
+    const desfechoDoContexto = await contextoDoApp()
+    // F70 (decisão 18) — o SLUG da escolhida desce ao `EscopoDoNavegador`: é o prefixo das chaves de rascunho/"visitado" no
+    // navegador e do nome do canal de tempo real. `ok` é garantido para o operador; sem ele, nenhum filho que o exige monta.
+    const escopoDoNavegador =
+      desfechoDoContexto.tipo === 'ok' ? desfechoDoContexto.contexto.escolhida.slug : null
+    if (escopoDoNavegador === null) return <FalhaAoConferir mensagem={MSG_FALHA_AO_CONFERIR} />
+    const empresas =
+      desfechoDoContexto.tipo === 'ok'
+        ? {
+            escolhida: { id: desfechoDoContexto.contexto.escolhida.id, nome: desfechoDoContexto.contexto.escolhida.nome },
+            alcancaveis: desfechoDoContexto.contexto.alcancaveis.map((e) => ({ id: e.id, nome: e.nome })),
+          }
+        : undefined
     // Badge de pendências (OS-F9 / T2): contagem só DEPOIS de confirmar o
     // operador — a v_pendencias é negada pela RLS na sessão de visualizador por
     // senha, e antecipar a chamada derrubaria o shell dos relatórios. Sem
@@ -85,17 +104,26 @@ export default async function AppLayout({
     })
     // F57 — sem a lista de filiais (a leitura falhou), o selo cai no GLOBAL, como antes — agora
     // pela seleção `todas`, com nome, e não por uma lista vazia.
-    const unidadesDoSelo = efetivar(
-      recorteDe(operador),
-      filiaisDoShell.length > 0
-        ? selecaoDeUnidadesPorSlug(undefined, operador, filiaisDoShell)
-        : { familia: 'slug', modo: 'todas' },
-    )
-    const [pendenciasFila, conflitos] = await Promise.all([
-      contarPendenciasAbertas(unidadesDoSelo),
-      contarConflitosAbertos(unidadesDoSelo),
-    ])
-    const pendencias = pendenciasFila + conflitos
+    // F70 — o recorte vem da SESSÃO (`recorteDaSessao`: a empresa escolhida e as unidades dela). Se a leitura das unidades
+    // falhar, o selo some (0) em vez de derrubar o shell inteiro: mesma disciplina das contagens, que engolem o próprio erro.
+    const recorte = await recorteDaSessao().catch((e) => {
+      registrarFalha({ escopo: 'layout.recorte-shell', erro: e, operador: operador.id })
+      return null
+    })
+    let pendencias = 0
+    if (recorte) {
+      const unidadesDoSelo = efetivar(
+        recorte,
+        filiaisDoShell.length > 0
+          ? selecaoDeUnidadesPorSlug(undefined, operador, filiaisDoShell)
+          : { familia: 'slug', modo: 'todas' },
+      )
+      const [pendenciasFila, conflitos] = await Promise.all([
+        contarPendenciasAbertas(unidadesDoSelo),
+        contarConflitosAbertos(unidadesDoSelo),
+      ])
+      pendencias = pendenciasFila + conflitos
+    }
     // F21 — o CARGO é resolvido UMA vez, aqui, e desce por prop para o shell
     // inteiro (header, sidebar, paleta, atalhos). Nada de cada peça consultar o
     // banco outra vez: `getOperador()` já traz papel + filiais de escrita.
@@ -127,6 +155,7 @@ export default async function AppLayout({
         : undefined
     return (
       <TooltipProvider delayDuration={300}>
+        <EscopoDoNavegador escopo={escopoDoNavegador}>
         {/* UXG-13 — o anti-flash da sidebar recolhida, na mesma disciplina do
             tema: um script que roda ANTES da primeira pintura e marca o <html>,
             de onde o CSS tira a largura. Sem ele, quem recolheu veria 240px
@@ -170,6 +199,7 @@ export default async function AppLayout({
                 eDev={dev}
                 hrefRelatorios={hrefRelatorios}
                 versao={VERSAO_ATUAL}
+                empresas={empresas}
               />
               <div className="flex flex-1">
                 <SidebarLateral
@@ -179,12 +209,14 @@ export default async function AppLayout({
                   hrefRelatorios={hrefRelatorios}
                   versao={VERSAO_ATUAL}
                 />
-                <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+                {/* F70 — `tabIndex={-1}`: depois da troca de empresa o seletor leva o foco para cá (decisão 7). */}
+                <main tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none md:p-6">{children}</main>
               </div>
             </div>
           </PaletaComandosProvider>
         </ProgressoNavegacaoProvider>
         </SidebarColapsoProvider>
+        </EscopoDoNavegador>
       </TooltipProvider>
     )
   }
@@ -195,7 +227,13 @@ export default async function AppLayout({
   //   (a) uma sessão VÁLIDA com o perfil DESATIVADO (F21 — `getOperador()` devolve null também nesse caso): vai para o
   //       login com o motivo, nunca para uma porta que não explica nada;
   //   (b) um request que escapou do proxy: a entrada da porta da legada, com o destino traduzido (FLX-01).
-  if (await temSessaoSupabase()) redirect('/login?erro=acesso-desativado')
+  if (await temSessaoSupabase()) {
+    // F70 (decisão 5) — três desfechos do contexto. Só `semEmpresa` (zero linhas: sessão sem perfil/membership ativa) é
+    // "sem acesso" e vai ao login com a mensagem de hoje. `falha` (rede, timeout da RPC) NÃO desloga: relogar não conserta
+    // rede (lição da F21) — vira o painel com "Tentar de novo".
+    if ((await contextoDoApp()).tipo === 'falha') return <FalhaAoConferir mensagem={MSG_FALHA_AO_CONFERIR} />
+    redirect('/login?erro=acesso-desativado')
+  }
   redirect(redirectAcessoRelatorios(pathname, search))
 }
 

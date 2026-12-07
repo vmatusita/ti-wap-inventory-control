@@ -34,8 +34,8 @@ import { chaveDeStorage } from '@/lib/escopo/chave'
  * F61 — montada por `chaveDeStorage`, com a filial no sufixo: `wap:itens:conferencia:<id>`,
  * byte a byte a de antes.
  */
-export function chaveRascunhoConferencia(filialId: number): string {
-  return chaveDeStorage(`itens:conferencia:${filialId}`)
+export function chaveRascunhoConferencia(escopo: string, filialId: number): string {
+  return chaveDeStorage(escopo, `itens:conferencia:${filialId}`)
 }
 
 export type RascunhoConferencia = {
@@ -140,11 +140,11 @@ function sessao(): Storage | null {
   }
 }
 
-export function lerRascunhoConferencia(filialId: number): RascunhoConferencia | null {
+export function lerRascunhoConferencia(escopo: string, filialId: number): RascunhoConferencia | null {
   const s = sessao()
   if (!s) return null
   try {
-    const r = desserializarRascunhoConferencia(s.getItem(chaveRascunhoConferencia(filialId)))
+    const r = desserializarRascunhoConferencia(s.getItem(chaveRascunhoConferencia(escopo, filialId)))
     // Cinto-e-suspensórios: mesmo com a chave por filial, um rascunho cujo
     // `filialId` interno não bate com a chave é lixo (storage adulterado, versão
     // antiga do app que usava a chave global) e não é oferecido.
@@ -154,21 +154,21 @@ export function lerRascunhoConferencia(filialId: number): RascunhoConferencia | 
   }
 }
 
-export function salvarRascunhoConferencia(r: RascunhoConferencia): void {
+export function salvarRascunhoConferencia(escopo: string, r: RascunhoConferencia): void {
   const s = sessao()
   if (!s) return
   try {
-    s.setItem(chaveRascunhoConferencia(r.filialId), JSON.stringify(r))
+    s.setItem(chaveRascunhoConferencia(escopo, r.filialId), JSON.stringify(r))
   } catch {
     // Cota estourada / storage bloqueado: segue sem rascunho.
   }
 }
 
-export function limparRascunhoConferencia(filialId: number): void {
+export function limparRascunhoConferencia(escopo: string, filialId: number): void {
   const s = sessao()
   if (!s) return
   try {
-    s.removeItem(chaveRascunhoConferencia(filialId))
+    s.removeItem(chaveRascunhoConferencia(escopo, filialId))
   } catch {
     // idem
   }

@@ -24,7 +24,7 @@ import {
   type LinhaDeSaldoPorFilial,
   type NumerosDoItem,
 } from '@/lib/itens/lista'
-import { efetivar, recorteDe } from '@/lib/auth/recorte-leitura'
+import { efetivar, recorteDe, type RecorteDeLeitura } from '@/lib/auth/recorte-leitura'
 import type { MinimosPorItem } from '@/lib/itens/repor'
 import type { Filial } from '@/lib/queries/filiais'
 
@@ -242,8 +242,14 @@ function tiposDaPrevia(): Readonly<Record<number, string | null>> {
  * aceitam lista crua.
  */
 export function unidadesDaPrevia(filialIds: readonly number[]) {
+  // F70 — o recorte é o da EMPRESA escolhida (`recorteDe` exige o contexto): as cinco filiais da prévia e a desativada
+  // (`FILIAL_FORA`), que continua sendo da empresa e ainda tem saldo.
+  const recorte: RecorteDeLeitura = recorteDe({
+    empresaId: '00000000-0000-4000-8000-0000000000a1',
+    unidades: [...FILIAIS_PREVIA, { id: FILIAL_FORA, slug: 'filial-desativada' }].map((f) => ({ id: f.id, slug: f.slug })),
+  })
   return efetivar(
-    recorteDe(null),
+    recorte,
     filialIds.length > 0
       ? { familia: 'id', modo: 'lista', ids: filialIds }
       : { familia: 'id', modo: 'todas' },

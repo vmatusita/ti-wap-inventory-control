@@ -5,6 +5,12 @@ import {
   type AtivoEmManutencao,
 } from '@/components/movimentacoes/devolucao-fornecedor-form'
 import { buscarAtivoPorId } from '@/lib/queries/ativos'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import {
+  conferirRegistrosForaDaEscolhida,
+  rotaComBusca,
+} from '@/lib/ativos/registro-fora-da-escolhida'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { ultimoEnvioManutencao } from '@/lib/queries/movimentacoes'
 import { listarFiliais } from '@/lib/queries/filiais'
 import { rotuloStatus } from '@/lib/dominio'
@@ -52,7 +58,20 @@ export default async function DevolucaoFornecedorPage({
   const sp = await searchParams
   const ativoId = texto(sp.ativo)
 
-  const ativo = ativoId ? await buscarAtivoPorId(ativoId) : null
+  // F70 (§3): o ativo é lido com a igualdade da empresa ESCOLHIDA. Vazio e de OUTRA empresa alcançável → só o aviso (nenhum
+  // campo do ativo); inalcançável → 404. Sem `?ativo=` ou id que não existe: a mensagem de hoje.
+  const empresa = await empresaDaSessao()
+  const ativo = ativoId ? await buscarAtivoPorId(ativoId, empresa) : null
+  if (ativoId && !ativo) {
+    const d = await conferirRegistrosForaDaEscolhida({ tabela: 'ativos', ausentes: [ativoId], inexistente: 'segue' })
+    if (d.tipo === 'aviso') {
+      return (
+        <div className="mx-auto max-w-3xl space-y-6">
+          <RegistroDeOutraEmpresa empresas={d.empresas} rota={rotaComBusca('/movimentacoes/devolucao-fornecedor', sp)} />
+        </div>
+      )
+    }
+  }
 
   const voltar = (
     <Link

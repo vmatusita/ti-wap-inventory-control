@@ -75,7 +75,7 @@ if (typeof globalThis.sessionStorage === 'undefined') {
 }
 
 beforeEach(() => {
-  sessionStorage.removeItem(chaveRelatorioVisitado())
+  sessionStorage.removeItem(chaveRelatorioVisitado(EMPRESA))
 })
 
 afterEach(() => {
@@ -83,7 +83,7 @@ afterEach(() => {
   // degradação deixa `sessionStorage` stubado como `undefined`, e chamar
   // `removeItem` antes de desfazer o stub lançaria aqui no afterEach.
   vi.unstubAllGlobals()
-  sessionStorage.removeItem(chaveRelatorioVisitado())
+  sessionStorage.removeItem(chaveRelatorioVisitado(EMPRESA))
 })
 
 describe('ehSlugDeRelatorio', () => {
@@ -185,35 +185,43 @@ describe('hrefDoRelatorioVisitado — a função que fecha o buraco de seguranç
 // NÃO diga "do Node 26" aqui: foi essa suposição de runtime que quebrou o CI.
 describe('I/O (lembrarRelatorioVisitado / lerHrefAoVivo) — contra storage real', () => {
   it('sem memória gravada, lê o fallback', () => {
-    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
+    expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/geral`)
   })
 
   it('grava e lê de volta — o caminho feliz', () => {
-    lembrarRelatorioVisitado('matriz')
-    expect(sessionStorage.getItem(chaveRelatorioVisitado())).toBe('matriz')
-    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/matriz`)
+    lembrarRelatorioVisitado(EMPRESA, 'matriz')
+    expect(sessionStorage.getItem(chaveRelatorioVisitado(EMPRESA))).toBe('matriz')
+    expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/matriz`)
   })
 
   it('a escrita mais recente substitui a anterior (é "o ÚLTIMO relatório visitado")', () => {
-    lembrarRelatorioVisitado('matriz')
-    lembrarRelatorioVisitado('linhares')
-    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/linhares`)
+    lembrarRelatorioVisitado(EMPRESA, 'matriz')
+    lembrarRelatorioVisitado(EMPRESA, 'linhares')
+    expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/linhares`)
   })
 
   it('slug inválido não escreve — curto-circuita antes do sessionStorage.setItem', () => {
-    lembrarRelatorioVisitado('matriz')
-    lembrarRelatorioVisitado('../admin')
+    lembrarRelatorioVisitado(EMPRESA, 'matriz')
+    lembrarRelatorioVisitado(EMPRESA, '../admin')
     // A memória boa anterior sobrevive: a tentativa hostil não a substituiu.
-    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/matriz`)
+    expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/matriz`)
   })
 
   it('lê hostil já sentado no storage (editado por fora, ex. devtools) → fallback', () => {
-    sessionStorage.setItem(chaveRelatorioVisitado(), '../admin')
-    expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
+    sessionStorage.setItem(chaveRelatorioVisitado(EMPRESA), '../admin')
+    expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/geral`)
   })
 
   it('a chave é a esperada pelo padrão de nome de ativos-recentes.ts', () => {
-    expect(chaveRelatorioVisitado()).toBe('wap:relatorios:ultimo')
+    expect(chaveRelatorioVisitado('wap')).toBe('wap:relatorios:ultimo')
+  })
+
+  it('F70 — duas empresas, duas chaves: o "último" de uma não aparece na outra', () => {
+    expect(chaveRelatorioVisitado('alfa')).toBe('alfa:relatorios:ultimo')
+    expect(chaveRelatorioVisitado('alfa')).not.toBe(chaveRelatorioVisitado('beta'))
+    lembrarRelatorioVisitado('alfa', 'matriz')
+    expect(lerHrefAoVivo('beta', 'beta')).toBe('/r/beta/relatorios/geral')
+    sessionStorage.removeItem(chaveRelatorioVisitado('alfa'))
   })
 
   // O roteiro da ordem pede degradação sem storage (modo privado/quota) — aqui
@@ -224,16 +232,16 @@ describe('I/O (lembrarRelatorioVisitado / lerHrefAoVivo) — contra storage real
     })
 
     it('lembrarRelatorioVisitado não lança', () => {
-      expect(() => lembrarRelatorioVisitado('matriz')).not.toThrow()
+      expect(() => lembrarRelatorioVisitado(EMPRESA, 'matriz')).not.toThrow()
     })
 
     it('lembrarRelatorioVisitado com slug inválido também não lança (curto-circuita antes)', () => {
-      expect(() => lembrarRelatorioVisitado('../admin')).not.toThrow()
+      expect(() => lembrarRelatorioVisitado(EMPRESA, '../admin')).not.toThrow()
     })
 
     it('lerHrefAoVivo não lança e devolve o fallback', () => {
-      expect(() => lerHrefAoVivo(EMPRESA)).not.toThrow()
-      expect(lerHrefAoVivo(EMPRESA)).toBe(`${BASE}/geral`)
+      expect(() => lerHrefAoVivo(EMPRESA, EMPRESA)).not.toThrow()
+      expect(lerHrefAoVivo(EMPRESA, EMPRESA)).toBe(`${BASE}/geral`)
     })
   })
 })
@@ -242,7 +250,7 @@ describe('assinarRelatorioVisitado — o par de useSyncExternalStore (viewer-nav
   it('notifica o ouvinte quando uma escrita válida acontece', () => {
     const aviso = vi.fn()
     const cancelar = assinarRelatorioVisitado(aviso)
-    lembrarRelatorioVisitado('serra')
+    lembrarRelatorioVisitado(EMPRESA, 'serra')
     expect(aviso).toHaveBeenCalledTimes(1)
     cancelar()
   })
@@ -250,7 +258,7 @@ describe('assinarRelatorioVisitado — o par de useSyncExternalStore (viewer-nav
   it('NÃO notifica quando a escrita é recusada (slug inválido)', () => {
     const aviso = vi.fn()
     const cancelar = assinarRelatorioVisitado(aviso)
-    lembrarRelatorioVisitado('gerados') // reservado — ehSlugDeRelatorio recusa
+    lembrarRelatorioVisitado(EMPRESA, 'gerados') // reservado — ehSlugDeRelatorio recusa
     expect(aviso).not.toHaveBeenCalled()
     cancelar()
   })
@@ -259,7 +267,7 @@ describe('assinarRelatorioVisitado — o par de useSyncExternalStore (viewer-nav
     const aviso = vi.fn()
     const cancelar = assinarRelatorioVisitado(aviso)
     cancelar()
-    lembrarRelatorioVisitado('eusebio')
+    lembrarRelatorioVisitado(EMPRESA, 'eusebio')
     expect(aviso).not.toHaveBeenCalled()
   })
 })

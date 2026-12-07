@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { podeLer, podeEscreverNoEscopo, filiaisParaEscrita } from './permissoes'
+import type { Permissoes } from './permissoes'
 
 // AUTORIZAÇÃO NÃO SE DERIVA DO COMPRIMENTO DE UMA LISTA (F50).
 //
@@ -85,25 +86,29 @@ const EXCECOES: Record<string, string> = {
     'podeCadastrar={filiais.length > 0}: trocar por `papel !== \'consulta\'` faria o operador SEM VÍNCULO passar a ver o botão de cadastrar pessoa, que hoje não vê — mudança de comportamento visível, carregada para a F70',
 }
 
-describe('podeLer (F50)', () => {
-  it('responde "existe sessão com permissões?" e nada além disso', () => {
-    expect(podeLer({ papel: 'consulta', escopoEscrita: [] })).toBe(true)
-    expect(podeLer({ papel: 'operador', escopoEscrita: [] })).toBe(true)
+const ALFA = '00000000-0000-4000-8000-0000000000a1'
+
+describe('podeLer (F50, F70)', () => {
+  it('responde "existe sessão com empresa e cargo?"', () => {
+    expect(podeLer({ papel: 'consulta', escopoEscrita: [], empresaId: ALFA })).toBe(true)
+    expect(podeLer({ papel: 'operador', escopoEscrita: [], empresaId: ALFA })).toBe(true)
     expect(podeLer(null)).toBe(false)
     expect(podeLer(undefined)).toBe(false)
   })
 
-  it('não olha o cargo nem as filiais — quem lê, lê tudo (ADR-002)', () => {
-    // O piso de leitura é `papel_atual() is not null`, e `consulta` com zero filiais
-    // é exatamente quem esta função precisa deixar passar. Se um dia ela começar a
-    // recusar por cargo, este teste diz que a mudança foi deliberada.
-    expect(podeLer({ papel: 'consulta', escopoEscrita: [] })).toBe(
-      podeLer({ papel: 'dev', escopoEscrita: [1, 2, 3] }),
+  it('F70: sem empresa ou sem cargo não lê', () => {
+    expect(podeLer({ papel: 'dev', escopoEscrita: [], empresaId: null } as unknown as Permissoes)).toBe(false)
+    expect(podeLer({ papel: null, escopoEscrita: [], empresaId: ALFA } as unknown as Permissoes)).toBe(false)
+  })
+
+  it('não olha o cargo nem as filiais — quem lê, lê tudo DA EMPRESA (ADR-002)', () => {
+    expect(podeLer({ papel: 'consulta', escopoEscrita: [], empresaId: ALFA })).toBe(
+      podeLer({ papel: 'dev', escopoEscrita: [1, 2, 3], empresaId: ALFA }),
     )
   })
 
   it('é independente de podeEscreverNoEscopo (ler não é escrever)', () => {
-    const consulta = { papel: 'consulta' as const, escopoEscrita: [] }
+    const consulta = { papel: 'consulta' as const, escopoEscrita: [], empresaId: ALFA }
     expect(podeLer(consulta)).toBe(true)
     expect(podeEscreverNoEscopo(consulta, 1)).toBe(false)
     expect(filiaisParaEscrita(consulta, [{ id: 1 }])).toEqual([])

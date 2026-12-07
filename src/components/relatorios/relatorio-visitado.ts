@@ -32,8 +32,10 @@ import { ABA_RELATORIO_CONSOLIDADO } from '@/lib/auth/papeis'
 // preferência gravada se perde. Função, não constante: uma constante de módulo
 // congelaria o valor, e o call-site tem de continuar igual quando a chave do escopo
 // deixar de ser fixa (virada multiempresa). Trava: `lib/escopo/chaves-de-storage.test.ts`.
-export function chaveRelatorioVisitado(): string {
-  return chaveDeStorage('relatorios:ultimo')
+// F70 — o `escopo` (slug da empresa) vem de quem chama: no operador, `useEscopoDoNavegador`; na
+// porta por senha (fora do `(app)`), o slug da empresa da própria rota. O da WAP é `wap`.
+export function chaveRelatorioVisitado(escopo: string): string {
+  return chaveDeStorage(escopo, 'relatorios:ultimo')
 }
 
 // F68B — a memória é do relatório ao vivo da PORTA PÚBLICA (o "Ao vivo" do cabeçalho de quem entra por senha): o destino
@@ -83,10 +85,10 @@ export function hrefDoRelatorioVisitado(empresaSlug: string, bruto: unknown): st
   return caminhoDaPorta(empresaSlug, ehSlugDeRelatorio(bruto) ? bruto : ABA_RELATORIO_CONSOLIDADO)
 }
 
-export function lembrarRelatorioVisitado(slug: string): void {
+export function lembrarRelatorioVisitado(escopo: string, slug: string): void {
   if (!ehSlugDeRelatorio(slug)) return
   try {
-    sessionStorage.setItem(chaveRelatorioVisitado(), slug)
+    sessionStorage.setItem(chaveRelatorioVisitado(escopo), slug)
     notificarOuvintes()
   } catch {
     // Modo privado ou quota: sem memória do "Ao vivo" — o header cai no
@@ -94,9 +96,9 @@ export function lembrarRelatorioVisitado(slug: string): void {
   }
 }
 
-export function lerHrefAoVivo(empresaSlug: string): string {
+export function lerHrefAoVivo(escopo: string, empresaSlug: string): string {
   try {
-    return hrefDoRelatorioVisitado(empresaSlug, sessionStorage.getItem(chaveRelatorioVisitado()))
+    return hrefDoRelatorioVisitado(empresaSlug, sessionStorage.getItem(chaveRelatorioVisitado(escopo)))
   } catch {
     // Modo privado, storage indisponível: mesmo fallback de uma leitura vazia.
     return hrefDoRelatorioVisitado(empresaSlug, null)

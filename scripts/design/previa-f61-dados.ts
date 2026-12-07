@@ -352,6 +352,8 @@ export const CONVIDAR_USUARIO_PROPS_PREVIA = {
 // Datas FIXAS — nunca `new Date()`: duas passadas do instrumento no mesmo dia
 // (ou em dias diferentes) têm de produzir o MESMO HTML.
 export const GERAR_RELATORIO_PROPS_PREVIA = {
+  // F70: a empresa fictícia da prévia (o diálogo manda a empresa do render à action)
+  empresaId: '00000000-0000-4000-8000-00000000a1fa',
   filialSlug: FILIAL_CERRADO_ALTO.slug,
   filialNome: FILIAL_CERRADO_ALTO.nome,
   ehGeral: false,

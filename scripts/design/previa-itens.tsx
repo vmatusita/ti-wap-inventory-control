@@ -116,6 +116,9 @@ import {
 } from './previa-itens-dados'
 import { VARIANTES, type PropsDaTabela } from './previa-itens-variantes'
 
+// F70 — a empresa da sessão das prévias: 100% fictícia (nenhum id de banco).
+const EMPRESA_PREVIA_ID = '00000000-0000-4000-8000-00000000a1fa'
+
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 // ---------------------------------------------------------------------------
@@ -375,7 +378,7 @@ function Miolo({
               <TransferirItemDialog itens={CATALOGO} filiais={opcoesDeEscrita} />
             )}
             {escreve && (
-              <LancarItemDialog
+              <LancarItemDialog empresaId={EMPRESA_PREVIA_ID}
                 itens={CATALOGO}
                 filiais={opcoesDeEscrita}
                 ultimo={null}

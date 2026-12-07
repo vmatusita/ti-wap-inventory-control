@@ -10,12 +10,15 @@ import { getOperador } from '@/lib/auth/acesso'
 import { podeEscrever } from '@/lib/auth/papeis'
 import { dataISO, ehFiltroDeFilial, paginaNumerica } from '@/lib/url-params'
 import { selecaoDeUnidades } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar, lerUnidades } from '@/lib/auth/recorte-leitura'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
 import { createClient } from '@/lib/supabase/server'
 import { TIPO_META, type TipoMovimentacao } from '@/lib/dominio'
 import { Button } from '@/components/ui/button'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
+import { Pagina } from '@/components/layout/pagina'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
 import { ListaFiltros } from '@/components/movimentacoes/lista-filtros'
 import { ListaMovimentacoes } from '@/components/movimentacoes/lista-movimentacoes'
@@ -83,13 +86,22 @@ export default async function MovimentacoesPage({
   // F57 — `?filial=` que pede uma filial que NÃO EXISTE responde 404, em vez de abrir uma lista
   // vazia e ambígua. Filial desativada continua valendo, e lixo continua ignorado pelo parser
   // (`unidades/pertinencia.ts`). Só consulta quando a URL traz uma lista.
-  await recusarFilialInexistente(await createClient(), texto(sp.filial), 'id')
+  // F70 (§3, caso (c) — revisão adversarial, achado 6): a filial de OUTRA empresa alcançável abre o aviso "Este registro é da
+  // <empresa>" (nenhum dado da lista é lido); a de empresa não alcançável é 404. Descartar o retorno abria a lista vazia.
+  const aviso = await recusarFilialInexistente(await createClient(), texto(sp.filial), 'id')
+  if (aviso) {
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={aviso.empresas} rota={rotaComBusca('/movimentacoes', sp)} />
+      </Pagina>
+    )
+  }
 
-  const [operador, filiais] = await Promise.all([getOperador(), listarFiliais()])
+  const [operador, filiais, recorte] = await Promise.all([getOperador(), listarFiliais(), recorteDaSessao()])
 
   // F57 — o que a QUERY recebe: a seleção (URL + padrão do cargo) ∩ o recorte de leitura.
   const unidades = efetivar(
-    recorteDe(operador),
+    recorte,
     selecaoDeUnidades(
       texto(sp.filial),
       operador,

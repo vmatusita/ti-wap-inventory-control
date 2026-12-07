@@ -13,7 +13,9 @@ import { getOperador } from '@/lib/auth/acesso'
 import { rotaRelatorioPadrao } from '@/lib/relatorios/rota-padrao'
 import { listarFiliais } from '@/lib/queries/filiais'
 import { selecaoDeUnidadesPorSlug } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
+import { efetivar, lerUnidades, paraIds } from '@/lib/auth/recorte-leitura'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
 import { podeEscrever } from '@/lib/auth/papeis'
 import { getUltimasMovimentacoes } from '@/lib/queries/relatorios'
@@ -136,13 +138,20 @@ export default async function DashboardPage() {
   // afirmando coisas diferentes.
   // F57 — sem a lista de filiais (a leitura falhou), cai no global pela seleção `todas`, com
   // nome — o mesmo desfecho de antes, sem lista vazia no meio.
+  //
+  // F70 (PLAN-F70 §2.4/§2.6): o painel é da EMPRESA ESCOLHIDA. O recorte vem da sessão (`recorteDaSessao()`), a fila filtra
+  // pela família ID (`filial_id`, 0234 — o slug repete entre empresas) e as últimas movimentações do Consolidado leem pela
+  // empresa. O `todas` do operador sem vínculo/admin/dev segue `todas` na TELA e vira a igualdade de empresa na CONSULTA.
+  const recorte = await recorteDaSessao()
+  const empresa = await empresaDaSessao()
   const unidadesDoOperador = await listarFiliais()
-    .then((fs) => efetivar(recorteDe(operador), selecaoDeUnidadesPorSlug(undefined, operador, fs)))
-    .catch(() => efetivar(recorteDe(operador), { familia: 'slug', modo: 'todas' }))
+    .then((fs) => efetivar(recorte, selecaoDeUnidadesPorSlug(undefined, operador, fs)))
+    .catch(() => efetivar(recorte, { familia: 'slug', modo: 'todas' }))
   const filaPendencias = recortarPorUnidade(
     client.from('v_fila_pendencias').select(LEITURA_FILA_PENDENCIAS_DASHBOARD.select),
-    'filial',
-    unidadesDoOperador,
+    'filial_id',
+    paraIds(unidadesDoOperador),
+    'unidades',
   )
 
   const [kpis, pendenciasRes, ultimas, saldosItens, catalogoItens, conflitos] =
@@ -162,9 +171,9 @@ export default async function DashboardPage() {
         .order('desde', { ascending: true, nullsFirst: false })
         .order('ordem', { ascending: true })
         .limit(5),
-      getUltimasMovimentacoes(client, null, { de: '2000-01-01', ate: hoje }, 5),
-      filiaisDoConsolidado(client).then(getSaldosItens),
-      listarItensAtivos(),
+      getUltimasMovimentacoes(client, null, { de: '2000-01-01', ate: hoje }, 5, empresa),
+      filiaisDoConsolidado(client).then((ids) => getSaldosItens(ids, empresa)),
+      listarItensAtivos(empresa),
       // FLX-04 — MESMO recorte de filial da fila acima (unidadesDoOperador): o
       // selo da sidebar soma fila + conflitos com este recorte por cargo
       // ((app)/layout.tsx:63-73), e o card de Pendências precisa contar a

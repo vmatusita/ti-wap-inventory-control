@@ -26,8 +26,10 @@ import { chaveDeStorage } from '@/lib/escopo/chave'
 // preferência gravada se perde. Função, não constante: uma constante de módulo
 // congelaria o valor, e o call-site tem de continuar igual quando a chave do escopo
 // deixar de ser fixa (virada multiempresa). Trava: `lib/escopo/chaves-de-storage.test.ts`.
-export function chaveRascunhoCompra(): string {
-  return chaveDeStorage('compra:rascunho')
+// F70 — o `escopo` (slug da empresa) vem de quem chama (`useEscopoDoNavegador`); o da WAP é
+// `wap`, e as chaves seguem as de hoje.
+export function chaveRascunhoCompra(escopo: string): string {
+  return chaveDeStorage(escopo, 'compra:rascunho')
 }
 
 /**
@@ -35,8 +37,8 @@ export function chaveRascunhoCompra(): string {
  * sem coluna nova em `profiles`, sem migration). Mora aqui, ao lado da outra chave da
  * compra, para ser conferida por teste sem importar o formulário inteiro.
  */
-export function chaveCompraDefaults(): string {
-  return chaveDeStorage('compra:defaults')
+export function chaveCompraDefaults(escopo: string): string {
+  return chaveDeStorage(escopo, 'compra:defaults')
 }
 
 // Um paste gigante (planilha inteira colada por engano, ou um arquivo binário
@@ -177,24 +179,24 @@ function sessao(): Storage | null {
   }
 }
 
-export function lerRascunhoCompra(): RascunhoCompra | null {
+export function lerRascunhoCompra(escopo: string): RascunhoCompra | null {
   const s = sessao()
   if (!s) return null
   try {
-    return desserializarRascunhoCompra(s.getItem(chaveRascunhoCompra()))
+    return desserializarRascunhoCompra(s.getItem(chaveRascunhoCompra(escopo)))
   } catch {
     return null
   }
 }
 
-export function salvarRascunhoCompra(r: RascunhoCompra): void {
+export function salvarRascunhoCompra(escopo: string, r: RascunhoCompra): void {
   const s = sessao()
   if (!s) return
   try {
     // Teto do texto colado GRAVADO, e não só na leitura: um paste gigante não
     // pode nem chegar a ocupar espaço no storage.
     s.setItem(
-      chaveRascunhoCompra(),
+      chaveRascunhoCompra(escopo),
       JSON.stringify({
         ...r,
         textoLista: r.textoLista.slice(0, MAX_CHARS_TEXTO_RASCUNHO),
@@ -206,11 +208,11 @@ export function salvarRascunhoCompra(r: RascunhoCompra): void {
   }
 }
 
-export function limparRascunhoCompra(): void {
+export function limparRascunhoCompra(escopo: string): void {
   const s = sessao()
   if (!s) return
   try {
-    s.removeItem(chaveRascunhoCompra())
+    s.removeItem(chaveRascunhoCompra(escopo))
   } catch {
     // idem
   }

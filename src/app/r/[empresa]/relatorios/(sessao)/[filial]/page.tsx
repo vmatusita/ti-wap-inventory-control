@@ -5,7 +5,7 @@ import { RecusaDaPorta, lerPorta } from '@/lib/supabase/publico'
 import { sessaoDaPorta, tratarRecusa } from '@/lib/relatorios/porta-sessao'
 import { fonteDaPorta } from '@/lib/relatorios/fonte-porta'
 import { getSnapshotRelatorioV2 } from '@/lib/relatorios/montagem/snapshot'
-import { recorteDe } from '@/lib/auth/recorte-leitura'
+import { recorteDaPorta } from '@/lib/auth/recorte-leitura'
 import { caminhoDaPorta, filialForaDaPorta } from '@/lib/auth/porta-rotas'
 import { SLUG_CONSOLIDADO } from '@/lib/unidades/slugs'
 import { resolverPeriodo } from '@/lib/relatorios/periodo'
@@ -100,7 +100,7 @@ export default async function AoVivoDaPortaPage({
       </div>
 
       {/* F32/RV-17 — a memória do "Ao vivo" do cabeçalho da porta (`viewer-nav.tsx`) */}
-      <LembrarRelatorioVisitado slug={filial} />
+      <LembrarRelatorioVisitado empresaSlug={slug} slug={filial} />
 
       <CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas rotulosTipo={mapaRotulosTipo(tipos)} aoVivo />
     </div>
@@ -122,7 +122,7 @@ export default async function AoVivoDaPortaPage({
       const montado = await getSnapshotRelatorioV2(
         fonte,
         // o recorte de quem pede só decide as pendências — e o visualizador não as recebe (`incluirPendencias = false`)
-        recorteDe(null),
+        recorteDaPorta(),
         filial,
         { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
         false,

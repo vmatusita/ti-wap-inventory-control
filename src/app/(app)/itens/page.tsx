@@ -48,8 +48,11 @@ import { TransferirItemDialog } from '@/components/itens/transferir-item-dialog'
 import { minimosDoCatalogo } from '@/lib/itens/repor'
 import { ehFiltroDeFilial, paginaNumerica } from '@/lib/url-params'
 import { selecaoDeUnidades } from '@/lib/filtros/filial'
-import { efetivar, lerUnidades, recorteDe } from '@/lib/auth/recorte-leitura'
-import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { efetivar, lerUnidades } from '@/lib/auth/recorte-leitura'
+import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
+import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { recorteDaSessao } from '@/lib/empresa/recorte'
+import { RegistroDeOutraEmpresa } from '@/components/layout/registro-de-outra-empresa'
 import { createClient } from '@/lib/supabase/server'
 // A paginação é a MESMA de `/ativos`, com o mesmo salto de página e o mesmo
 // seletor de tamanho — e agora ela pagina os ITENS, não o histórico. `pp` e
@@ -58,7 +61,6 @@ import { createClient } from '@/lib/supabase/server'
 import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
 import { TAMANHOS_PAGINA, TAMANHO_PAGINA_PADRAO, parseTamanhoPagina } from '@/lib/ativos/lista'
 import { RealtimeRefresh } from '@/components/relatorios/realtime-refresh'
-import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -137,7 +139,21 @@ export default async function ItensPage({
   // F57 — `?filial=` que pede uma filial que NÃO EXISTE responde 404, em vez de abrir uma lista
   // vazia e ambígua. Filial desativada continua valendo, e lixo continua ignorado pelo parser
   // (`unidades/pertinencia.ts`). Só consulta quando a URL traz uma lista.
-  await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  //
+  // F70 (§3, caso (c)): a filial de OUTRA empresa alcançável abre o aviso "Este registro é da <empresa>", sem ler nenhum saldo;
+  // a de empresa não alcançável é 404.
+  const aviso = await recusarFilialInexistente(await createClient(), primeiro(sp.filial), 'id')
+  if (aviso) {
+    return (
+      <Pagina>
+        <RegistroDeOutraEmpresa empresas={aviso.empresas} rota={rotaComBusca('/itens', sp)} />
+      </Pagina>
+    )
+  }
+
+  // F70 — a empresa ESCOLHIDA, lida uma vez (memoizada por request): o catálogo, os saldos, o "último lançamento", o
+  // `RealtimeRefresh` e o campo oculto dos formulários saem dela.
+  const empresaId = await empresaDaSessao()
 
   // F25 — as filiais vêm antes do resto: o filtro tem padrão por cargo.
   const filiais = await listarFiliais()
@@ -147,7 +163,7 @@ export default async function ItensPage({
   // neutralizar: o filtro está sempre visível e sempre vale.
   // F57 — o recorte dos NÚMEROS: a seleção (URL + padrão do cargo) ∩ o recorte de leitura.
   const unidades = efetivar(
-    recorteDe(operador),
+    await recorteDaSessao(),
     selecaoDeUnidades(
       primeiro(sp.filial),
       operador,
@@ -161,10 +177,10 @@ export default async function ItensPage({
     vistaDasUnidades.modo === 'lista' ? vistaDasUnidades.valores : []
 
   const [itensAtivos, tipos, saldosPorFilial, ultimo] = await Promise.all([
-    listarItensAtivos(),
-    listarTiposItem(),
-    getSaldosPorFilial(filiais),
-    getUltimoLancamento(operador.id),
+    listarItensAtivos(empresaId),
+    listarTiposItem(empresaId),
+    getSaldosPorFilial(empresaId, filiais),
+    getUltimoLancamento(operador.id, empresaId),
   ])
 
   // As filiais que a linha expansível compara: as marcadas, quando há recorte;
@@ -279,7 +295,7 @@ export default async function ItensPage({
         })}
         acoes={
           <>
-            <RealtimeRefresh empresaId={empresaDaOperacao()} />
+            <RealtimeRefresh empresaId={empresaId} />
             <ExportarCsvButton
               acao={exportarItensSaldosCSV}
               rotulo="Exportar saldos"
@@ -328,6 +344,7 @@ export default async function ItensPage({
                 ultimo={ultimo}
                 abrirAoMontar={primeiro(sp.lancar) === '1'}
                 podeCriarItem={escreve}
+                empresaId={empresaId}
               />
             )}
           </>

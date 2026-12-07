@@ -246,6 +246,10 @@ import {
   SUCESSO_LOTE_PREVIA,
 } from './previa-f61-dados'
 
+// F70 — a empresa da sessão das prévias: 100% fictícia (nenhum id de banco).
+const EMPRESA_PREVIA_ID = '00000000-0000-4000-8000-00000000a1fa'
+const EMPRESA_PREVIA_NOME = 'Empresa Alfa'
+
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 // ---------------------------------------------------------------------------
@@ -479,28 +483,28 @@ function VitrineAdminTabelas() {
   return (
     <PaginaDaVitrine vitrine="admin-tabelas">
       <Quadro id="tipos-item-tabela" titulo="TiposItemTabela (ativos e inativos)">
-        <TiposItemTabela tipos={TIPOS_ITEM_ADMIN_PREVIA} />
+        <TiposItemTabela empresaId={EMPRESA_PREVIA_ID} tipos={TIPOS_ITEM_ADMIN_PREVIA} />
       </Quadro>
       <Quadro id="tipos-item-tabela-vazio" titulo="TiposItemTabela (catálogo vazio)">
-        <TiposItemTabela tipos={[]} />
+        <TiposItemTabela empresaId={EMPRESA_PREVIA_ID} tipos={[]} />
       </Quadro>
 
       <Quadro id="itens-tabela" titulo="ItensTabela (ativos e inativos)">
-        <ItensTabela itens={ITENS_ADMIN_PREVIA} tipos={TIPOS_ITEM_ATIVOS_PREVIA} />
+        <ItensTabela empresaId={EMPRESA_PREVIA_ID} itens={ITENS_ADMIN_PREVIA} tipos={TIPOS_ITEM_ATIVOS_PREVIA} />
       </Quadro>
       <Quadro id="itens-tabela-vazio" titulo="ItensTabela (catálogo vazio)">
-        <ItensTabela itens={[]} tipos={TIPOS_ITEM_ATIVOS_PREVIA} />
+        <ItensTabela empresaId={EMPRESA_PREVIA_ID} itens={[]} tipos={TIPOS_ITEM_ATIVOS_PREVIA} />
       </Quadro>
 
       <Quadro id="colaboradores-tabela" titulo="ColaboradoresTabela (ativos e inativos)">
-        <ColaboradoresTabela colaboradores={COLABORADORES_ADMIN_PREVIA} filiais={FILIAIS_PREVIA} />
+        <ColaboradoresTabela empresaId={EMPRESA_PREVIA_ID} colaboradores={COLABORADORES_ADMIN_PREVIA} filiais={FILIAIS_PREVIA} />
       </Quadro>
       <Quadro id="colaboradores-tabela-vazio" titulo="ColaboradoresTabela (cadastro vazio)">
-        <ColaboradoresTabela colaboradores={[]} filiais={FILIAIS_PREVIA} />
+        <ColaboradoresTabela empresaId={EMPRESA_PREVIA_ID} colaboradores={[]} filiais={FILIAIS_PREVIA} />
       </Quadro>
 
       <Quadro id="usuarios-tabela" titulo="UsuariosTabela (cargo admin logado)">
-        <UsuariosTabela
+        <UsuariosTabela empresaId={EMPRESA_PREVIA_ID} empresaNome={EMPRESA_PREVIA_NOME}
           usuarios={USUARIOS_ADMIN_PREVIA}
           filiais={FILIAIS_PARA_VINCULO_PREVIA}
           euId={EU_ID_PREVIA}
@@ -517,7 +521,7 @@ function VitrineAdminTabelas() {
       </Quadro>
 
       <Quadro id="fila-consolidacao" titulo="FilaConsolidacao">
-        <FilaConsolidacao
+        <FilaConsolidacao empresaId={EMPRESA_PREVIA_ID}
           fila={FILA_CONSOLIDACAO_PREVIA}
           resumo={RESUMO_CONSOLIDACAO_PREVIA}
           filiais={FILIAIS_PREVIA}
@@ -582,69 +586,69 @@ function VitrineAdminDialogos() {
   return (
     <PaginaDaVitrine vitrine="admin-dialogos">
       <Quadro id="filial-dialog-novo" titulo="FilialDialog (novo)">
-        <FilialDialog />
+        <FilialDialog empresaId={EMPRESA_PREVIA_ID} />
       </Quadro>
       <Quadro id="filial-dialog-edicao" titulo="FilialDialog (edição)">
-        <FilialDialog filial={FILIAL_EDIT_PREVIA} />
+        <FilialDialog empresaId={EMPRESA_PREVIA_ID} filial={FILIAL_EDIT_PREVIA} />
       </Quadro>
 
       <Quadro id="kit-dialog-novo" titulo="KitDialog (novo)">
-        <KitDialog motivos={MOTIVOS_PREVIA} />
+        <KitDialog empresaId={EMPRESA_PREVIA_ID} motivos={MOTIVOS_PREVIA} />
       </Quadro>
       <Quadro id="kit-dialog-edicao" titulo="KitDialog (edição)">
-        <KitDialog kit={KIT_EDIT_PREVIA} motivos={MOTIVOS_PREVIA} />
+        <KitDialog empresaId={EMPRESA_PREVIA_ID} kit={KIT_EDIT_PREVIA} motivos={MOTIVOS_PREVIA} />
       </Quadro>
 
       <Quadro id="motivo-dialog-novo" titulo="MotivoDialog (novo)">
-        <MotivoDialog />
+        <MotivoDialog empresaId={EMPRESA_PREVIA_ID} />
       </Quadro>
       <Quadro id="motivo-dialog-edicao" titulo="MotivoDialog (edição)">
-        <MotivoDialog motivo={MOTIVO_EDIT_PREVIA} />
+        <MotivoDialog empresaId={EMPRESA_PREVIA_ID} motivo={MOTIVO_EDIT_PREVIA} />
       </Quadro>
 
       <Quadro id="item-dialog-novo" titulo="ItemDialog (novo)">
-        <ItemDialog />
+        <ItemDialog empresaId={EMPRESA_PREVIA_ID} />
       </Quadro>
       <Quadro id="item-dialog-edicao" titulo="ItemDialog (edição)">
-        <ItemDialog item={ITEM_EDIT_PREVIA} />
+        <ItemDialog empresaId={EMPRESA_PREVIA_ID} item={ITEM_EDIT_PREVIA} />
       </Quadro>
 
       <Quadro id="tipo-item-dialog-novo" titulo="TipoItemDialog (novo)">
-        <TipoItemDialog />
+        <TipoItemDialog empresaId={EMPRESA_PREVIA_ID} />
       </Quadro>
       <Quadro id="tipo-item-dialog-edicao" titulo="TipoItemDialog (edição)">
-        <TipoItemDialog tipo={TIPO_ITEM_EDIT_PREVIA} />
+        <TipoItemDialog empresaId={EMPRESA_PREVIA_ID} tipo={TIPO_ITEM_EDIT_PREVIA} />
       </Quadro>
 
       <Quadro id="colaborador-dialog-novo" titulo="ColaboradorDialog (novo)">
-        <ColaboradorDialog filiais={FILIAIS_PREVIA} />
+        <ColaboradorDialog empresaId={EMPRESA_PREVIA_ID} filiais={FILIAIS_PREVIA} />
       </Quadro>
       <Quadro id="colaborador-dialog-edicao" titulo="ColaboradorDialog (edição)">
-        <ColaboradorDialog colaborador={COLABORADOR_EDIT_PREVIA} filiais={FILIAIS_PREVIA} />
+        <ColaboradorDialog empresaId={EMPRESA_PREVIA_ID} colaborador={COLABORADOR_EDIT_PREVIA} filiais={FILIAIS_PREVIA} />
       </Quadro>
 
       <Quadro id="editar-usuario-dialog" titulo="EditarUsuarioDialog">
-        <EditarUsuarioDialog {...EDITAR_USUARIO_PROPS_PREVIA} />
+        <EditarUsuarioDialog empresaId={EMPRESA_PREVIA_ID} {...EDITAR_USUARIO_PROPS_PREVIA} />
       </Quadro>
 
       <Quadro id="convidar-usuario-dialog" titulo="ConvidarUsuarioDialog">
-        <ConvidarUsuarioDialog {...CONVIDAR_USUARIO_PROPS_PREVIA} />
+        <ConvidarUsuarioDialog empresaId={EMPRESA_PREVIA_ID} {...CONVIDAR_USUARIO_PROPS_PREVIA} />
       </Quadro>
 
       <Quadro id="criar-senha-dialog" titulo="CriarSenhaDialog">
-        <CriarSenhaDialog />
+        <CriarSenhaDialog empresaId={EMPRESA_PREVIA_ID} />
       </Quadro>
 
       <Quadro id="testar-senha-dialog" titulo="TestarSenhaDialog">
-        <TestarSenhaDialog id="s0000000-0000-4000-8000-000000000001" rotulo="Filial Cerrado Alto" />
+        <TestarSenhaDialog empresaId={EMPRESA_PREVIA_ID} id="s0000000-0000-4000-8000-000000000001" rotulo="Filial Cerrado Alto" />
       </Quadro>
 
       <Quadro id="gerar-link-acesso" titulo="GerarLinkAcesso (antes de gerar — link nulo)">
-        <GerarLinkAcesso email={EMAIL_FULANO} nome={FULANO} />
+        <GerarLinkAcesso empresaId={EMPRESA_PREVIA_ID} email={EMAIL_FULANO} nome={FULANO} />
       </Quadro>
 
       <Quadro id="encerrar-sessoes-dialog" titulo="EncerrarSessoesDialog">
-        <EncerrarSessoesDialog
+        <EncerrarSessoesDialog empresaId={EMPRESA_PREVIA_ID}
           usuarioId={USUARIOS_ADMIN_PREVIA[1].id}
           nome={FULANO}
           eVoceMesmo={false}
@@ -654,7 +658,7 @@ function VitrineAdminDialogos() {
       </Quadro>
 
       <Quadro id="apagar-usuario-dialog-com-email" titulo="ApagarUsuarioDialog (com e-mail)">
-        <ApagarUsuarioDialog
+        <ApagarUsuarioDialog empresaId={EMPRESA_PREVIA_ID} empresaNome={EMPRESA_PREVIA_NOME}
           usuarioId={USUARIOS_ADMIN_PREVIA[1].id}
           nome={FULANO}
           email={EMAIL_FULANO}
@@ -663,7 +667,7 @@ function VitrineAdminDialogos() {
         />
       </Quadro>
       <Quadro id="apagar-usuario-dialog-sem-email" titulo="ApagarUsuarioDialog (sem e-mail — Auth fora do ar)">
-        <ApagarUsuarioDialog
+        <ApagarUsuarioDialog empresaId={EMPRESA_PREVIA_ID} empresaNome={EMPRESA_PREVIA_NOME}
           usuarioId={USUARIOS_ADMIN_PREVIA[1].id}
           nome={FULANO}
           email={null}

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { lembrarListaDeAtivos } from '@/components/ativos/lista-visitada'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 
 // F19 (P2-12a) — grava a URL COMPLETA da lista (com filtros, ordenação e página)
 // para o "Voltar para ativos" da ficha ter para onde voltar. Não renderiza nada.
@@ -13,11 +14,12 @@ import { lembrarListaDeAtivos } from '@/components/ativos/lista-visitada'
 export function LembrarLista() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const escopo = useEscopoDoNavegador()
 
   useEffect(() => {
     const qs = searchParams.toString()
-    lembrarListaDeAtivos(qs ? `${pathname}?${qs}` : pathname)
-  }, [pathname, searchParams])
+    lembrarListaDeAtivos(escopo, qs ? `${pathname}?${qs}` : pathname)
+  }, [escopo, pathname, searchParams])
 
   return null
 }

@@ -36,6 +36,7 @@ import { formatDate } from '@/lib/format'
 //  (a) uma consulta leve responde, com o dialog aberto, se o período já tem versão —
 //      o operador descobria a v3 pelo toast, depois do fato consumado.
 export function GerarRelatorioDialog({
+  empresaId,
   filialSlug,
   filialNome,
   ehGeral,
@@ -47,6 +48,8 @@ export function GerarRelatorioDialog({
   semanaAnteriorAte,
   maxData,
 }: {
+  /** F70: a empresa em que a página foi desenhada — vai à action como `empresaDoRender` (a aba velha é recusada). */
+  empresaId: string
   filialSlug: string
   filialNome: string
   ehGeral: boolean
@@ -131,6 +134,7 @@ export function GerarRelatorioDialog({
       // tratado abaixo, com o mesmo narrowing da união.
       try {
         const res = await gerarRelatorio({
+          empresaDoRender: empresaId,
           filialSlug: slugAlvo,
           de,
           ate,

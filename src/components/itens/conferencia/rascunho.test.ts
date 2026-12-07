@@ -173,17 +173,22 @@ describe('registrou (a marca que sustenta o "Encerrar conferência")', () => {
 
 describe('chaveRascunhoConferencia (3ª volta da revisão adversarial)', () => {
   it('cada filial tem espaço próprio no storage', () => {
-    expect(chaveRascunhoConferencia(1)).not.toBe(chaveRascunhoConferencia(2))
+    expect(chaveRascunhoConferencia('wap', 1)).not.toBe(chaveRascunhoConferencia('wap', 2))
   })
 
   it('a chave carrega o id da filial, e o prefixo é estável', () => {
-    expect(chaveRascunhoConferencia(3)).toBe('wap:itens:conferencia:3')
+    expect(chaveRascunhoConferencia('wap', 3)).toBe('wap:itens:conferencia:3')
+  })
+
+  it('F70 — a mesma filial em duas empresas tem duas chaves', () => {
+    expect(chaveRascunhoConferencia('alfa', 3)).toBe('alfa:itens:conferencia:3')
+    expect(chaveRascunhoConferencia('alfa', 3)).not.toBe(chaveRascunhoConferencia('beta', 3))
   })
 
   it('duas filiais nunca colidem — era o furo da chave global', () => {
     // Com uma chave só, digitar a primeira contagem na filial B apagava o
     // rascunho ainda não registrado da filial A.
-    const chaves = [1, 2, 3, 4, 5].map(chaveRascunhoConferencia)
+    const chaves = [1, 2, 3, 4, 5].map((f) => chaveRascunhoConferencia('wap', f))
     expect(new Set(chaves).size).toBe(chaves.length)
   })
 })

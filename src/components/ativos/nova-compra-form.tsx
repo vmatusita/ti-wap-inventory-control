@@ -50,6 +50,7 @@ import {
   chaveCompraDefaults,
   type RascunhoCompra,
 } from '@/components/ativos/rascunho-compra'
+import { useEscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import type { CompraLoteInput } from '@/lib/validators/compra'
 import type { Filial } from '@/lib/queries/filiais'
 import type { DadosCompraInicial } from '@/lib/queries/compras'
@@ -323,6 +324,8 @@ export function NovaCompraForm({
   ultimaCompra?: DadosCompraInicial | null
 }) {
   const router = useRouter()
+  // F70 — as chaves de rascunho e de defaults levam o slug da empresa escolhida.
+  const escopo = useEscopoDoNavegador()
   const [modo, setModo] = useState<'lista' | 'faixa'>('lista')
   const [textoLista, setTextoLista] = useState('')
   const [faixaInicio, setFaixaInicio] = useState('')
@@ -454,7 +457,7 @@ export function NovaCompraForm({
   // no precedente de `ativos-table.tsx`.
   useEffect(() => {
     try {
-      const bruto = window.localStorage.getItem(chaveCompraDefaults())
+      const bruto = window.localStorage.getItem(chaveCompraDefaults(escopo))
       if (!bruto) return
       const salvo = JSON.parse(bruto) as {
         categoria?: unknown
@@ -475,7 +478,7 @@ export function NovaCompraForm({
     } catch {
       // localStorage indisponível ou JSON corrompido: segue com os campos vazios.
     }
-  }, [filiais])
+  }, [escopo, filiais])
 
   // A6 — "Repetir última compra": clique explícito do operador, então sobrescreve
   // o que estiver nos campos (fica abaixo de `?duplicar=` só porque o duplicar já
@@ -586,7 +589,7 @@ export function NovaCompraForm({
     const veioDeLink = Boolean(inicial)
     const t = setTimeout(() => {
       if (!veioDeLink) {
-        setRascunhoPendente(lerRascunhoCompra())
+        setRascunhoPendente(lerRascunhoCompra(escopo))
         setAgoraRascunho(Date.now())
       }
       setHidratado(true)
@@ -629,14 +632,15 @@ export function NovaCompraForm({
     }
     if (rascunhoVazio(rascunho)) {
       pendenteDeGravar.current = null
-      const t = setTimeout(() => limparRascunhoCompra(), 400)
+      const t = setTimeout(() => limparRascunhoCompra(escopo), 400)
       return () => clearTimeout(t)
     }
     // O mesmo rascunho fica à mão para o flush da desmontagem (abaixo).
     pendenteDeGravar.current = rascunho
-    const t = setTimeout(() => salvarRascunhoCompra(rascunho), 400)
+    const t = setTimeout(() => salvarRascunhoCompra(escopo, rascunho), 400)
     return () => clearTimeout(t)
   }, [
+    escopo,
     hidratado,
     podeSalvar,
     rascunhoPendente,
@@ -667,9 +671,9 @@ export function NovaCompraForm({
   useEffect(() => {
     return () => {
       const r = pendenteDeGravar.current
-      if (r) salvarRascunhoCompra(r)
+      if (r) salvarRascunhoCompra(escopo, r)
     }
-  }, [])
+  }, [escopo])
 
   function restaurarRascunhoCompra() {
     const r = rascunhoPendente
@@ -702,7 +706,7 @@ export function NovaCompraForm({
   }
 
   function descartarRascunhoCompra() {
-    limparRascunhoCompra()
+    limparRascunhoCompra(escopo)
     setRascunhoPendente(null)
   }
 
@@ -792,7 +796,7 @@ export function NovaCompraForm({
     }
     try {
       window.localStorage.setItem(
-        chaveCompraDefaults(),
+        chaveCompraDefaults(escopo),
         JSON.stringify({ categoria, filialId }),
       )
     } catch {
@@ -801,7 +805,7 @@ export function NovaCompraForm({
     }
     // ATV-10b — sucesso (e só sucesso) fecha o rascunho: o que entrou não pode
     // ser oferecido de novo como "compra não cadastrada" na próxima visita.
-    limparRascunhoCompra()
+    limparRascunhoCompra(escopo)
     pendenteDeGravar.current = null
     setResultado(res.criados)
     toast.success(

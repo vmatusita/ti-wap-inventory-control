@@ -52,6 +52,7 @@ export function CarrinhoLinhas({
   maximo,
   desabilitado,
   podeCriarItem,
+  empresaId,
   refPrimeiraQuantidade,
   rotulo = 'Itens',
   ondeAcessivel,
@@ -70,6 +71,8 @@ export function CarrinhoLinhas({
   maximo: number
   desabilitado: boolean
   podeCriarItem: boolean
+  /** F70 (decisão 5): a empresa do render, repassada ao "criar item" do combobox (só onde `podeCriarItem`). */
+  empresaId?: string
   refPrimeiraQuantidade?: RefObject<HTMLInputElement | null>
   rotulo?: string
   /** Completa o rótulo acessível: "Item 1 do lançamento" / "…da transferência". */
@@ -109,6 +112,7 @@ export function CarrinhoLinhas({
                 onItemCriado={onItemCriado}
                 desabilitado={desabilitado}
                 podeCriarItem={podeCriarItem}
+                empresaId={empresaId}
                 descricaoAcessivel={`Item ${i + 1} ${ondeAcessivel}`}
                 saldos={saldos}
               />

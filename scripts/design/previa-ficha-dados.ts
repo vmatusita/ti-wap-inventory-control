@@ -387,6 +387,9 @@ export function rotulosTipoDaPrevia(): MapaRotulosTipo {
   return mapaRotulosTipo(TIPOS_ITEM_PREVIA)
 }
 
+/** F70 — a empresa fictícia da prévia ("Empresa Alfa"); `Operador` ganhou `empresaId`. */
+const EMPRESA_DA_PREVIA = '00000000-0000-4000-8000-0000000000a1'
+
 /**
  * O operador logado que a prévia empresta ao render — só o recorte que
  * `podeEscreverNoEscopo`/`eAdmin` leem (cargo + filiais de escrita).
@@ -403,6 +406,7 @@ export function operadorDaPrevia(cenario: CenarioFicha): Operador {
       papel: 'consulta',
       escopoEscrita: [],
       email: null,
+      empresaId: EMPRESA_DA_PREVIA,
     }
   }
   return {
@@ -411,5 +415,6 @@ export function operadorDaPrevia(cenario: CenarioFicha): Operador {
     papel: 'operador',
     escopoEscrita: [FILIAL_DA_FICHA.id],
     email: null,
+    empresaId: EMPRESA_DA_PREVIA,
   }
 }
