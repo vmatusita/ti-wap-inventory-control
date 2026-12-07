@@ -1,0 +1,2 @@
+✓ catalogo_secdef — 19 asserções
+1 roteiro(s), 19 asserções; 0 com problema

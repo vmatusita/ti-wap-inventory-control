@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/relatorios/assinatura-realtime.test.ts (29 tests | 7 failed) 1333ms
+     × as três montagens passam a empresa do servidor 6ms
+     × devolve a chave do escopo corrente 2ms
+     × F70 — recusa escopo vazio ou com ":"/espaço (a chave ficaria ambígua) 2ms
+     × compõe nome de canal (F50) 1ms
+     × F70 — dois slugs, dois canais e duas chaves de storage 1ms
+     × compõe chave de storage IDÊNTICA às literais de hoje (F61) 0ms
+     × a construtora de itens:conferencia:<filial> devolve a chave de antes, byte a byte (F61) 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/relatorios/assinatura-realtime.test.ts > o componente não monta assinatura à mão, e recebe a empresa do servidor > as três montagens passam a empresa do servidor
+AssertionError: relatorios/[filial]/page.tsx: expected 'import { headers } from \'next/header…' to match /<RealtimeRefresh empresaId=\{[A-Za-z…/>
+
+- Expected:
+/<RealtimeRefresh empresaId=\{[A-Za-z]+\} \/>/
+
++ Received:
+"import { headers } from 'next/headers'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { FileClock } from 'lucide-react'
+import { resolverAcessoRelatorio } from '@/lib/auth/acesso'
+import { redirectAcessoRelatorios } from '@/lib/auth/otp'
+import { podeEscrever } from '@/lib/auth/papeis'
+import { Button } from '@/components/ui/button'
+import { listarFiliais } from '@/lib/queries/filiais'
+import {
+  fonteDoOperador,
+  getSnapshotRelatorioV2,
+  resolverFilialPorSlug,
+} from '@/lib/queries/relatorios'
+import {
+  periodoInicialDoDialog,
+  resolverPeriodo,
+  semanaUtilAnterior,
+  semanaUtilCorrente,
+} from '@/lib/relatorios/periodo'
+import { linksKpiAtivos, recorteFilialAtivos } from '@/lib/relatorios/kpi-links'
+import { formatDate, hojeISO } from '@/lib/format'
+import { FilialTabs } from '@/components/relatorios/filial-tabs'
+import { PeriodoFiltro } from '@/components/relatorios/periodo-filtro'
+import { CorpoRelatorio } from '@/components/relatorios/corpo-relatorio'
+import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
+import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
+import { RealtimeRefresh } from '@/components/relatorios/realtime-refresh'
+import { empresaDaOperacao } from '@/lib/auth/empresa-legada'
+import { GerarRelatorioDialog } from '@/components/relatorios/gerar-relatorio-dialog'
+import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
+import { LinkAjuda } from '@/components/layout/link-ajuda'
+import { registrarFalha } from '@/lib/observabilidade'
+import { recusarFilialInexistente } from '@/lib/unidades/pertinencia'
+import { recorteDe } from '@/lib/auth/recorte-leitura'
+
+// FLX-03 — título curto da aba (WCAG 2.4.2). Estático (não por filial): o nome
+// exato da filial já está no `<h1>` da própria tela.
+export const metadata = {
+  title: 'Relatórios',
+}
+
+// Teto de execução da rota (route segment config do Next 16 — vale para page,
+// layout e route). Sem ele a rota herda o teto da Vercel, 300 s: em 24/07/2026 um
+// request de /relatorios/[filial] travou e consumiu os 300 s inteiros (1 ocorrência,
+// `get_runtime_errors`). O caminho foi medido e NÃO é lentidão de dados — a RPC mais
+// pesada (o as-of consolidado, 1.573 linhas — medido na então `rel_estoque_asof`; desde
+// a F60, `rel_estoque_asof_filiais` com a lista de todas as filiais) rodou em 233 ms, e a
+// página dispara as leituras em Promise.all. Ou seja: 300 s só acontece se algo PENDURAR
+// (conexão do Supabase), e aí 5 min de spinner é o pior desfecho possível — ainda mais
+// para o gestor, que entra por senha e não tem como diagnosticar. 60 s dá ~30× de folga
+// sobre o pior caso medido e troca o pendurado por um erro rápido.
+// NÃO se aplica globalmente de propósito: o \"Substituir tudo\" (admin/importar) é uma
+// Server Action legitimamente longa e um teto curto o quebraria.
+//
+// VALE TAMBÉM PARA AS SERVER ACTIONS DESTA PÁGINA — a doc do Next é literal
+// (node_modules/next/dist/docs/.../route-segment-config/maxDuration.md: \"set the
+// maxDuration at the page level to change the default timeout of all Server Actions
+// used on the page\"). Aqui isso significa `gerarRelatorio`, do GerarRelatorioDialog
+// abaixo. O orçamento cobre: a action roda o MESMO `getSnapshotRelatorioV2` que esta
+// página monta no render, mais um insert de jsonb — não é um caminho novo, é o mesmo
+// mais uma escrita. Quem for mexer no número mexe nos dois: o pior desfecho de baixar
+// demais não é um spinner, é o snapshot da semana morrendo no meio.
+export const maxDuration = 60
+
+type SearchParams = { [key: string]: string | string[] | undefined }
+
+function primeiro(v: string | string[] | undefined): string | undefined {
+  return typeof v === 'string' ? v : Array.isArray(v) ? v[0] : undefined
+}
+
+export default async function RelatorioFilialPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ filial: string }>
+  searchParams: Promise<SearchParams>
+}) {
+  const { filial: filialSlug } = await params
+  const sp = await searchParams
+
+  const acesso = await resolverAcessoRelatorio()
+  if (!acesso) {
+    // FLX-01 — mesma guarda do layout: preserva filial + período (o `search`
+    // desta página) para o gestor voltar aqui depois de repor a senha, e não
+    // cair sempre no Consolidado ao vivo.
+    const h = await headers()
+    redirect(
+      redirectAcessoRelatorios(
+        h.get('x-wap-pathname') ?? '',
+        h.get('x-wap-search') ?? '',
+      ),
+    )
+  }
+
+  const periodo = resolverPeriodo({
+    preset: primeiro(sp.preset),
+    de: primeiro(sp.de),
+    ate: primeiro(sp.ate),
+  })
+
+  // F57 — a MESMA régua das outras sete rotas. Esta já recusava o slug inexistente (logo abaixo,
+  // e aquela recusa fica: é ela que resolve o id); o helper entra para a regra morar num lugar só
+  // e para `unidades/rotas.test.ts` poder exigi-la de toda rota que lê `filial`.
+  await recusarFilialInexistente(acesso.client, filialSlug, 'slug', { aceitaConsolidado: true })
+
+  // F16/T4 — o id numérico da filial (o filtro de /ativos é por id, não pelo slug)
+  // para os KPI tiles clicáveis do operador. `geral` → null (sem filtro de filial).
+  // F67C: a empresa que resolve o slug — a da operação (F70: a da sessão; F68: a da senha, no visualizador). A mesma vai
+  // ao snapshot e ao filtro do tempo real.
+  const empresaDaOp = empresaDaOperacao()
+  let filialId: number | null = null
+  if (filialSlug !== 'geral') {
+    const f = await resolverFilialPorSlug(acesso.client, filialSlug, empresaDaOp)
+    if (!f) notFound()
+    filialId = f.id
+  }
+
+  // Tiles clicáveis SÓ no ao vivo. O snapshot congelado nunca recebe `links` (aponta p/ o
+  // inventário de hoje, não o do período).
+  const links = linksKpiAtivos(filialId)
+  // F32/RV-12 — o MESMO gate, para o clique nos segmentos das empilhadas: o
+  // fragmento de filial que o destino em `/ativos` precisa carregar (com a
+  // sentinela `filial=todas` no consolidado, F25). Duas variáveis com a mesma
+  // condição de propósito — o corpo ainda gateia por `links` antes de repassar,
+  // e é essa dupla checagem que o teste de confinamento cobra.
+  const recorteFilial = recorteFilialAtivos(filialId)
+
+  // F39 — `tiposItem` com o CLIENT RESOLVIDO, como `listarFiliais` logo acima e
+  // pelo mesmo motivo: a sessão por SENHA roda com o client administrativo, e uma
+  // leitura feita com a sessão comum devolveria vazio para ela — o relatório
+  // impresso sairia com o slug cru no lugar do rótulo do item faltante.
+  const [filiais, snapshot, tiposItem] = await Promise.all([
+    listarFiliais(acesso.client),
+    getSnapshotRelatorioV2(
+      // F68B — a fonte do operador (as consultas de sempre, pelo client de sessão) com a empresa da operação
+      fonteDoOperador(acesso.client, empresaDaOp),
+      // F57 — o recorte de quem pede; o visualizador por senha não tem cargo (`null`).
+      recorteDe(acesso.operador),

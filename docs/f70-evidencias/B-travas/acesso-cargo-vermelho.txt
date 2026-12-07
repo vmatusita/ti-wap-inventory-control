@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/auth/acesso-cargo.test.ts (71 tests | 33 failed) 41ms
+     × { papel: 'dev', ativo: true, arquivado: false, vinculos: [] } 7ms
+     × { papel: 'dev', ativo: true, arquivado: false, vinculos: [ 2 ] } 1ms
+     × { papel: 'dev', ativo: true, arquivado: false, vinculos: [ 1, 3 ] } 1ms
+     × { papel: 'admin', ativo: true, arquivado: false, vinculos: [] } 0ms
+     × { papel: 'admin', ativo: true, arquivado: false, vinculos: [ 2 ] } 0ms
+     × { papel: 'admin', ativo: true, arquivado: false, vinculos: [ 1, 3 ] } 0ms
+     × { papel: 'operador', ativo: true, arquivado: false, vinculos: [] } 0ms
+     × { papel: 'operador', ativo: true, arquivado: false, vinculos: [ 2 ] } 0ms
+     × { papel: 'operador', ativo: true, arquivado: false, vinculos: [ 1, 3 ] } 1ms
+     × { papel: 'consulta', ativo: true, arquivado: false, vinculos: [] } 0ms
+     × { papel: 'consulta', ativo: true, arquivado: false, vinculos: [ 2 ] } 0ms
+     × { papel: 'consulta', ativo: true, arquivado: false, vinculos: [ 1, 3 ] } 0ms
+     × o contexto é pedido com o cookie como p_empresa (nulo quando não há cookie) 0ms
+       × ok: o cargo e a empresa da escolhida 1ms
+       × semEmpresa (zero linhas — só em outra empresa que a conta não alcança, ou desligada): null, sem registrar falha 2ms
+       × falha (erro da RPC): null — e com rastro, porque cair o banco não pode parecer desligamento em massa 3ms
+       × sem cookie: a primeira (A), admin 0ms
+       × cookie de B: consulta, sem escrita em nenhuma filial, na empresa B 0ms
+       × P4 (admin em A, operador em B): o escopo de escrita é o vínculo de B, e nada de A 0ms
+       × duas memberships SEM cookie: vale a da primeira, nunca a mais forte 0ms
+       × cookie FORJADO (uuid de empresa que a conta não alcança): o banco ignora e cai na primeira 0ms
+       × cookie de uma empresa em que a membership está DESATIVADA: cai na primeira alcançável 0ms
+       × só membro de B (sem membership em A): a escolhida é B, e as filiais de A não entram 0ms
+       × COM membership (o estado de expansão): dev, todas as filiais ATIVAS da escolhida 0ms
+       × SEM membership (depois da contração): dev, as filiais ATIVAS da escolhida — e não as de B 0ms
+       × SEM membership e com a empresa B escolhida: dev em B, com as filiais de B 0ms
+     × o vínculo é da MEMBERSHIP: vínculo de outra membership não entra no escopo 3ms
+     × exigirAdmin: P3 com A escolhida passa e devolve A; com B escolhida (consulta) é recusada 3ms
+     × exigirPapel(consulta): todo membro alcança (o piso do seletor de empresa), na escolhida 1ms
+     × exigirDev: a plataforma passa em qualquer empresa escolhida; admin comum é recusado 1ms
+     × sem empresa alcançável: a recusa é a do desligado, e a falha do contexto é a de "não deu para conferir" 1ms
+     × exigirEscrita (destino F): a empresa devolvida é a DA FILIAL, e o cargo é o dela (admin em A, consulta em B) 1ms
+     × exigirEscrita com B escolhida e operador em B: a filial vinculada passa e devolve B 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 33 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'dev', ativo: true, arquivado: false, vinculos: [] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'dev', ativo: true, arquivado: false, vinculos: [ 2 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'dev', ativo: true, arquivado: false, vinculos: [ 1, 3 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'admin', ativo: true, arquivado: false, vinculos: [] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'admin', ativo: true, arquivado: false, vinculos: [ 2 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'admin', ativo: true, arquivado: false, vinculos: [ 1, 3 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'operador', ativo: true, arquivado: false, vinculos: [] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'operador', ativo: true, arquivado: false, vinculos: [ 2 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'operador', ativo: true, arquivado: false, vinculos: [ 1, 3 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'consulta', ativo: true, arquivado: false, vinculos: [] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'consulta', ativo: true, arquivado: false, vinculos: [ 2 ] }
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > { papel: 'consulta', ativo: true, arquivado: false, vinculos: [ 1, 3 ] }
+AssertionError: expected null not to be null
+ ❯ src/lib/auth/acesso-cargo.test.ts:204:22
+    202|       expect(op).toBeNull()
+    203|     } else {
+    204|       expect(op).not.toBeNull()
+       |                      ^
+    205|       expect({ papel: op!.papel, escopoEscrita: [...op!.escopoEscrita]…
+    206|       expect(op!.empresaId).toBe(A)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/33]⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > o contexto é pedido com o cookie como p_empresa (nulo quando não há cookie)
+AssertionError: expected 0 to be greater than 0
+ ❯ src/lib/auth/acesso-cargo.test.ts:219:48
+    217|     await getOperador()
+    218|     // fora do RSC o cache() do React não memoiza: pode haver mais de …
+    219|     expect(h.estado.chamadasDoContexto.length).toBeGreaterThan(0)
+       |                                                ^
+    220|     expect(new Set(h.estado.chamadasDoContexto)).toEqual(new Set([null…
+    221|     h.estado.chamadasDoContexto = []
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/33]⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > os três desfechos do contexto (decisão 5) > ok: o cargo e a empresa da escolhida
+AssertionError: expected undefined to be 'admin' // Object.is equality
+
+- Expected:
+"admin"
+
++ Received:
+undefined
+
+ ❯ src/lib/auth/acesso-cargo.test.ts:231:25
+    229|       h.estado = estadoDe({ papel: 'admin', ativo: true, arquivado: fa…
+    230|       const op = await getOperador()
+    231|       expect(op?.papel).toBe('admin')
+       |                         ^
+    232|       expect(op?.empresaId).toBe(A)
+    233|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/33]⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > os três desfechos do contexto (decisão 5) > semEmpresa (zero linhas — só em outra empresa que a conta não alcança, ou desligada): null, sem registrar falha
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "erro": Object {
+          "message": "rpc inesperada: papel_na_empresa",
+        },
+        "escopo": "acesso.papel-atual",
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ src/lib/auth/acesso-cargo.test.ts:240:34
+    238|       h.estado = e
+    239|       expect(await getOperador()).toBeNull()
+    240|       expect(registrarFalha).not.toHaveBeenCalled()
+       |                                  ^
+    241|     })
+    242|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/33]⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > os três desfechos do contexto (decisão 5) > falha (erro da RPC): null — e com rastro, porque cair o banco não pode parecer desligamento em massa
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "escopo": "empresa.contexto",
++   {
++     "erro": {
++       "message": "rpc inesperada: papel_na_empresa",
++     },
++     "escopo": "acesso.papel-atual",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ src/lib/auth/acesso-cargo.test.ts:248:30
+    246|       h.estado = e
+    247|       expect(await getOperador()).toBeNull()
+    248|       expect(registrarFalha).toHaveBeenCalledWith(expect.objectContain…
+       |                              ^
+    249|     })
+    250|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/33]⎯
+
+ FAIL  |puro| src/lib/auth/acesso-cargo.test.ts > getOperador — o cargo pelo contexto da sessão, o mesmo acesso de antes > a conta compartilhada (P3: admin em A, consulta em B) — o cargo é o da empresa ESCOLHIDA > sem cookie: a primeira (A), admin
+AssertionError: expected undefined to be 'admin' // Object.is equality
+
+- Expected:
+"admin"
+

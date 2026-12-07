@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/nada-muda.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/nada-muda.test.ts [ src/lib/empresa/nada-muda.test.ts ]
+Error: Cannot find package '@/lib/empresa/igualdade' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base/src/lib/empresa/nada-muda.test.ts
+ ❯ src/lib/empresa/nada-muda.test.ts:4:1
+      2| import { efetivar, recorteDaPorta, recorteDe } from '@/lib/auth/recort…
+      3| import { recortarPorUnidade, type FamiliaDoTodas } from '@/lib/queries…
+      4| import { daEmpresa } from '@/lib/empresa/igualdade'
+       | ^
+      5| import type { SelecaoDeUnidades, SelecaoDeUnidadesPorSlug } from '@/li…
+      6|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:34:04
+   Duration  339ms (transform 69ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

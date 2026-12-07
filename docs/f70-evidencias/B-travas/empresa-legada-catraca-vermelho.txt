@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/auth/empresa-legada-catraca.test.ts (32 tests | 6 failed) 1447ms
+     × nenhuma chamada de empresaDaOperacao() sobrou no app 509ms
+     × a função empresaDaOperacao saiu de empresa-legada.ts (o coordenador a remove no fim da F70) 2ms
+     × a empresa da sessão aparece EXATAMENTE onde a catraca diz, e em nenhum outro arquivo 457ms
+     × o destino F e S/F sai de verdade da filial: o arquivo usa empresaDaFilial( ou uma guarda de escrita por filial 2ms
+     × o cargo de navegação NÃO é mais papel_na_empresa nem papel_atual: vem do contexto da sessão 1ms
+     × contexto_da_sessao é chamada só pelo módulo do contexto (a porta única a recebe, o cookie é o p_empresa) 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/empresa-legada-catraca.test.ts > a catraca da empresa da sessão no app (F70) > nenhuma chamada de empresaDaOperacao() sobrou no app
+AssertionError: a legada explícita saiu na F70: a empresa é a da sessão (aut.empresaId / empresaDaSessao) ou a da filial: expected [ …(24) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/app/(app)/admin/filiais/page.tsx",
++   "src/app/(app)/admin/importar/page.tsx",
++   "src/app/(app)/admin/motivos/page.tsx",
++   "src/app/(app)/admin/senhas/page.tsx",
++   "src/app/(app)/admin/usuarios/page.tsx",
++   "src/app/(app)/dev/acoes-export.ts",
++   "src/app/(app)/dev/destrutivo/page.tsx",
++   "src/app/(app)/dev/page.tsx",
++   "src/app/(app)/itens/historico/page.tsx",
++   "src/app/(app)/itens/page.tsx",
++   "src/app/(app)/relatorios/[filial]/page.tsx",
++   "src/lib/actions/admin.ts",
++   "src/lib/actions/colaboradores.ts",
++   "src/lib/actions/conflitos.ts",
++   "src/lib/actions/dev-destrutivo.ts",
++   "src/lib/actions/dev.ts",
++   "src/lib/actions/itens.ts",
++   "src/lib/actions/kits.ts",
++   "src/lib/actions/movimentacoes.ts",
++   "src/lib/actions/relatorios.ts",
++   "src/lib/actions/senhas.ts",
++   "src/lib/actions/tipos-item.ts",
++   "src/lib/actions/unidades-apelidos.ts",
++   "src/lib/auth/acesso.ts",
++ ]
+
+ ❯ src/lib/auth/empresa-legada-catraca.test.ts:103:129
+    101|   it('nenhuma chamada de empresaDaOperacao() sobrou no app', () => {
+    102|     const achados = FONTES.filter((a) => a !== LEGADA && /\bempresaDaO…
+    103|     expect(achados, 'a legada explícita saiu na F70: a empresa é a da …
+       |                                                                                                                                 ^
+    104|   })
+    105|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |puro| src/lib/auth/empresa-legada-catraca.test.ts > a catraca da empresa da sessão no app (F70) > a função empresaDaOperacao saiu de empresa-legada.ts (o coordenador a remove no fim da F70)
+AssertionError: expected '\n\n\n\n\n\n\n\n\n\n\nexport const EM…' not to match /\bempresaDaOperacao\b/
+
+- Expected:
+/\bempresaDaOperacao\b/
+
++ Received:
+"
+
+
+
+
+
+
+
+
+
+
+export const EMPRESA_LEGADA_ID = '00000000-0000-4000-a000-000000000001'
+
+
+export function empresaDaOperacao(): string {
+  return EMPRESA_LEGADA_ID
+}
+"
+
+ ❯ src/lib/auth/empresa-legada-catraca.test.ts:108:19
+    106|   it('a função empresaDaOperacao saiu de empresa-legada.ts (o coordena…
+    107|     const c = codigo(readFileSync(join(RAIZ, LEGADA), 'utf8'))
+    108|     expect(c).not.toMatch(/\bempresaDaOperacao\b/)
+       |                   ^
+    109|   })
+    110|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |puro| src/lib/auth/empresa-legada-catraca.test.ts > a catraca da empresa da sessão no app (F70) > a empresa da sessão aparece EXATAMENTE onde a catraca diz, e em nenhum outro arquivo
+AssertionError: a empresa da sessão apareceu, sumiu ou mudou de quantidade num arquivo — decida: S, F ou S/F, e atualize a catraca: expected {} to deeply equal { …(42) }
+
+- Expected
++ Received
+
+- {
+-   "src/app/(app)/admin/colaboradores/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/filiais/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/importar/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/itens/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/motivos/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/senhas/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/tipos-item/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/admin/usuarios/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 2,
+-   },
+-   "src/app/(app)/ativos/[id]/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 2,
+-   },
+-   "src/app/(app)/ativos/novo/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/dev/acoes-export.ts": {
+-     "guarda": 2,
+-     "sessao": 0,
+-   },
+-   "src/app/(app)/dev/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/itens/conferencia/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/itens/historico/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },
+-   "src/app/(app)/itens/page.tsx": {
+-     "guarda": 0,
+-     "sessao": 1,
+-   },

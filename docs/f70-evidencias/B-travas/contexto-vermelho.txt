@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/contexto.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts [ src/lib/empresa/contexto.test.ts ]
+Error: Cannot find package '@/lib/empresa/contexto' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base/src/lib/empresa/contexto.test.ts
+ ❯ src/lib/empresa/contexto.test.ts:41:18
+     39| }))
+     40|
+     41| const contexto = await import('@/lib/empresa/contexto')
+       |                  ^
+     42|
+     43| const A = '00000000-f70a-4000-8000-0000000000a1'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:33:37
+   Duration  371ms (transform 62ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

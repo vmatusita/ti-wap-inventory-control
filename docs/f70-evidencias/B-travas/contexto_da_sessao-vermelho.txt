@@ -1,0 +1,2 @@
+✗ contexto_da_sessao — erro: function public.contexto_da_sessao(uuid) does not exist ; sem linha FIM
+1 roteiro(s), 0 asserções; 1 com problema

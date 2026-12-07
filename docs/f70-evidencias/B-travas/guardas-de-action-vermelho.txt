@@ -1,0 +1,39 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/actions/guardas-de-action.test.ts (51 tests | 2 failed) 238ms
+     × a varredura a acha e vê a guarda exigirPapel 4ms
+     × o piso é 'consulta' (o mais baixo: toda empresa do contexto tem cargo) e a guarda vem ANTES de qualquer cookie 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/actions/guardas-de-action.test.ts > F70 — escolherEmpresa está guardada por exigirPapel(consulta), sem isenção > a varredura a acha e vê a guarda exigirPapel
+Error: ENOENT: no such file or directory, open 'C:\Users\victor.matusita\AppData\Local\Temp\claude\s\603339346835\scratchpad\wt-base\src\lib\actions\empresa.ts'
+ ❯ src/lib/actions/guardas-de-action.test.ts:405:19
+    403|
+    404|   it('a varredura a acha e vê a guarda exigirPapel', () => {
+    405|     const fonte = readFileSync(join(process.cwd(), 'src/lib/actions/em…
+       |                   ^
+    406|     const achado = guardasDosExports(fonte).find((a) => a.nome === 'es…
+    407|     expect(achado, 'escolherEmpresa não foi encontrada').toBeDefined()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |puro| src/lib/actions/guardas-de-action.test.ts > F70 — escolherEmpresa está guardada por exigirPapel(consulta), sem isenção > o piso é 'consulta' (o mais baixo: toda empresa do contexto tem cargo) e a guarda vem ANTES de qualquer cookie
+Error: ENOENT: no such file or directory, open 'C:\Users\victor.matusita\AppData\Local\Temp\claude\s\603339346835\scratchpad\wt-base\src\lib\actions\empresa.ts'
+ ❯ src/lib/actions/guardas-de-action.test.ts:412:19
+    410|
+    411|   it("o piso é 'consulta' (o mais baixo: toda empresa do contexto tem …
+    412|     const fonte = readFileSync(join(process.cwd(), 'src/lib/actions/em…
+       |                   ^
+    413|     expect(fonte).toMatch(/exigirPapel\(\s*supabase\s*,\s*'consulta'\s…
+    414|     expect(fonte.indexOf('exigirPapel(supabase')).toBeLessThan(fonte.i…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 49 passed (51)
+   Start at  15:34:26
+   Duration  1.46s (transform 74ms, setup 0ms, import 977ms, tests 238ms, environment 0ms)
+

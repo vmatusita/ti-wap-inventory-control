@@ -1,0 +1,160 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/603339346835/scratchpad/wt-base
+
+ ❯ |puro| src/lib/empresa/leitor-direto.test.ts (13 tests | 4 failed) 225ms
+     × o universo NÃO é vazio: tabelas com empresa_id e as views, lidas do database.ts; e há leituras, escritas e de todo tipo 9ms
+     × TODA leitura passa por daEmpresa, por recortarPorUnidade ou por uma exceção nominal com motivo 6ms
+     × cada exceção é usada EXATAMENTE o número de vezes que declara (sem fantasma, sem cobrir uma a mais) 2ms
+     × a de /ativos/[id] lê com daEmpresa e checa o id (ehUuid) ANTES da consulta, e o título cai no genérico 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — o leitor direto por empresa (§2.6) > o universo NÃO é vazio: tabelas com empresa_id e as views, lidas do database.ts; e há leituras, escritas e de todo tipo
+AssertionError: leituras que pedem a empresa: expected 11 to be greater than 60
+ ❯ src/lib/empresa/leitor-direto.test.ts:293:85
+    291|     expect(TODAS.length, 'a varredura olhou alguma coisa?').toBeGreate…
+    292|     expect(LEITURAS.length).toBeGreaterThan(120)
+    293|     expect(LEITURAS.filter((l) => l.aplica).length, 'leituras que pede…
+       |                                                                                     ^
+    294|   })
+    295|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — o leitor direto por empresa (§2.6) > TODA leitura passa por daEmpresa, por recortarPorUnidade ou por uma exceção nominal com motivo
+AssertionError: leitura de tabela com empresa_id / view SEM a igualdade da empresa e SEM exceção nominal — peça a empresa (daEmpresa / recortarPorUnidade) ou declare a exceção com o motivo: expected [ …(91) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/lib/queries/ativos.ts:296 buscarAtivoPorId (ativos)",
++   "src/lib/queries/ativos.ts:458 patrimoniosDuplicados (ativos)",
++   "src/lib/queries/ativos.ts:492 buscarAtivosParaCombobox (ativos)",
++   "src/lib/queries/ativos.ts:626 buscarAtivosResumoPorIds (ativos)",
++   "src/lib/queries/ativos.ts:659 buscarAtivosPorPatrimonios (ativos)",
++   "src/lib/queries/ativos.ts:681 buscarAtivoResumo (ativos)",
++   "src/lib/queries/colaboradores.ts:155 listarColaboradoresAdmin (colaboradores)",
++   "src/lib/queries/colaboradores.ts:195 filaDeConsolidacao (v_colaboradores_textos)",
++   "src/lib/queries/colaboradores.ts:292 resolverColaboradoresPorNome (colaboradores)",
++   "src/lib/queries/colaboradores.ts:391 sugestoesDoCampoColaborador (colaboradores)",
++   "src/lib/queries/colaboradores.ts:425 sugestoesDoCampoColaborador (movimentacoes)",
++   "src/lib/queries/colaboradores.ts:434 sugestoesDoCampoColaborador (lancamentos_item)",
++   "src/lib/queries/colaboradores.ts:446 sugestoesDoCampoColaborador (colaboradores)",
++   "src/lib/queries/compras.ts:134 sugestoesMarcas (ativos)",
++   "src/lib/queries/compras.ts:162 sugestoesModelos (ativos)",
++   "src/lib/queries/compras.ts:190 sugestoesFornecedores (ativos)",
++   "src/lib/queries/compras.ts:263 dadosParaDuplicarCompra (ativos)",
++   "src/lib/queries/compras.ts:276 dadosParaDuplicarCompra (movimentacoes)",
++   "src/lib/queries/compras.ts:295 ultimaCompraDoOperador (movimentacoes)",
++   "src/lib/queries/conflitos.ts:187 contarGruposConflito (v_conflitos_filiais_grupos)",
++   "src/lib/queries/conflitos.ts:209 contarGruposConflito (v_conflitos_filiais)",
++   "src/lib/queries/conflitos.ts:233 contarGruposConflito (v_conflitos_filiais)",
++   "src/lib/queries/conflitos.ts:370 listarConflitos (v_conflitos_filiais_grupos)",
++   "src/lib/queries/conflitos.ts:409 listarConflitos (v_conflitos_filiais)",
++   "src/lib/queries/conflitos.ts:542 acervoDosAtivos (ativos)",
++   "src/lib/queries/conflitos.ts:558 acervoDosAtivos (movimentacoes)",
++   "src/lib/queries/conflitos.ts:574 acervoDosAtivos (anotacoes)",
++   "src/lib/queries/conflitos.ts:590 acervoDosAtivos (pendencias_item)",
++   "src/lib/queries/conflitos.ts:608 acervoDosAtivos (termos_gerados)",
++   "src/lib/queries/dev-destrutivo.ts:103 buscarAtivosDestrutivo (ativos)",
++   "src/lib/queries/dev-destrutivo.ts:157 carregarFichaDestrutiva (ativos)",
++   "src/lib/queries/dev-destrutivo.ts:171 carregarFichaDestrutiva (movimentacoes)",
++   "src/lib/queries/dev-destrutivo.ts:180 carregarFichaDestrutiva (movimentacoes)",
++   "src/lib/queries/dev-destrutivo.ts:181 carregarFichaDestrutiva (anotacoes)",
++   "src/lib/queries/dev-destrutivo.ts:182 carregarFichaDestrutiva (pendencias_item)",
++   "src/lib/queries/dev-destrutivo.ts:184 carregarFichaDestrutiva (termos_gerados)",
++   "src/lib/queries/dev-destrutivo.ts:253 alvoDaMovimentacao (movimentacoes)",
++   "src/lib/queries/dev-destrutivo.ts:261 alvoDaMovimentacao (ativos)",
++   "src/lib/queries/dev-destrutivo.ts:275 nomeDoItem (itens)",
++   "src/lib/queries/dev-destrutivo.ts:299 listarItensDestrutivo (itens)",
++   "src/lib/queries/dev-destrutivo.ts:334 listarItensDestrutivo (lancamentos_item)",
++   "src/lib/queries/dev-destrutivo.ts:424 montarBackupDoReset (lancamentos_item)",
++   "src/lib/queries/dev-destrutivo.ts:467 montarBackupDoReset (ativos)",
++   "src/lib/queries/dev-destrutivo.ts:498 montarBackupDoReset (movimentacoes)",
++   "src/lib/queries/dev-destrutivo.ts:516 montarBackupDoReset (movimentacoes)",
++   "src/lib/queries/dev-destrutivo.ts:539 montarBackupDoReset (anotacoes)",
++   "src/lib/queries/dev-destrutivo.ts:557 montarBackupDoReset (anotacoes)",
++   "src/lib/queries/dev-destrutivo.ts:581 montarBackupDoReset (pendencias_item)",
++   "src/lib/queries/dev-destrutivo.ts:602 montarBackupDoReset (pendencias_item)",
++   "src/lib/queries/dev-destrutivo.ts:648 montarBackupDoReset (termos_gerados)",
++   "src/lib/queries/dev-destrutivo.ts:666 montarBackupDoReset (termos_gerados)",
++   "src/lib/queries/dev-destrutivo.ts:706 montarBackupDoReset (ativos)",
++   "src/lib/queries/eventos-admin.ts:82 query (eventos_admin)",
++   "src/lib/queries/filiais.ts:35 listarFiliais (filiais)",
++   "src/lib/queries/gerados.ts:82 listarRelatoriosGerados (filiais)",
++   "src/lib/queries/gerados.ts:109 listarRelatoriosGerados (relatorios_gerados)",
++   "src/lib/queries/gerados.ts:170 listarRelatoriosGerados (relatorios_gerados)",
++   "src/lib/queries/gerados.ts:228 vizinhosDoRelatorio (relatorios_gerados)",
++   "src/lib/queries/gerados.ts:282 buscarRelatorioGerado (relatorios_gerados)",
++   "src/lib/queries/gerados.ts:293 buscarRelatorioGerado (relatorios_gerados)",
++   "src/lib/queries/import-logs.ts:698 listarImportLogs (import_logs)",
++   "src/lib/queries/itens.ts:108 listarItensAtivos (itens)",
++   "src/lib/queries/itens.ts:122 listarItensAdmin (itens)",
++   "src/lib/queries/itens.ts:671 listarLancamentosParaSaldoApos (lancamentos_item)",
++   "src/lib/queries/itens.ts:692 getUltimoLancamento (lancamentos_item)",
++   "src/lib/queries/itens.ts:825 lancamentosSemVinculo (lancamentos_item)",
++   "src/lib/queries/kits.ts:74 listarKitsAtivos (kits_modelos)",
++   "src/lib/queries/kits.ts:86 listarKitsAdmin (kits_modelos)",
++   "src/lib/queries/motivos.ts:18 listarMotivos (motivos)",
++   "src/lib/queries/movimentacoes.ts:199 ultimaMovimentacaoDoUsuario (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:237 buscarMovimentacaoParaDuplicar (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:268 ultimosAtivosMovimentadosDoOperador (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:323 sugestoesDeColaborador (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:339 sugestoesDeSetor (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:422 possiveisDuplicatasDoDia (movimentacoes)",
++   "src/lib/queries/movimentacoes.ts:445 possiveisDuplicatasDoDia (movimentacoes)",
++   "src/lib/queries/pendencias-detalhe.ts:177 buscarServiceTags (ativos)",
++   "src/lib/queries/relatorios/fonte-operador.ts:551 lerMinimosDoCatalogo (itens)",
++   "src/lib/queries/relatorios/fonte-operador.ts:823 getUltimasMovimentacoes (movimentacoes)",
++   "src/lib/queries/relatorios/recorte-filiais.ts:46 filiaisDoConsolidado (filiais)",
++   "src/lib/queries/tipos-item.ts:28 listarTiposItemAtivos (tipos_item)",
++   "src/lib/queries/tipos-item.ts:59 listarTiposItem (tipos_item)",
++   "src/lib/queries/tipos-item.ts:71 listarTiposItemAdmin (tipos_item)",
++   "src/lib/actions/colaboradores.ts:124 criarColaboradorInline (colaboradores)",
++   "src/lib/actions/itens.ts:670 criarItemInline (itens)",
++   "src/lib/actions/itens.ts:711 criarItemInline (itens)",
++   "src/lib/actions/relatorios.ts:219 lerUltimaVersao (relatorios_gerados)",
++   "src/lib/actions/tipos-item.ts:69 criarTipoItem (tipos_item)",
++   "src/lib/actions/tipos-item.ts:99 criarTipoItem (tipos_item)",
++   "src/app/(app)/ativos/[id]/page.tsx:88 generateMetadata (ativos)",
++   "src/app/(app)/dev/acoes-export.ts:100 lerTrilha (eventos_admin)",
++ ]
+
+ ❯ src/lib/empresa/leitor-direto.test.ts:301:7
+    299|       sem.map((l) => `${l.arquivo}:${l.linha} ${l.funcao} (${l.tabela}…
+    300|       'leitura de tabela com empresa_id / view SEM a igualdade da empr…
+    301|     ).toEqual([])
+       |       ^
+    302|   })
+    303|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — o leitor direto por empresa (§2.6) > cada exceção é usada EXATAMENTE o número de vezes que declara (sem fantasma, sem cobrir uma a mais)
+AssertionError: src/lib/queries/conflitos.ts::ladosDosAtivos::v_conflitos_filiais: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ src/lib/empresa/leitor-direto.test.ts:307:51
+    305|     for (const [a, f, t, usos] of EXCECOES) {
+    306|       const achadas = LEITURAS.filter((l) => !l.aplica && l.arquivo ==…
+    307|       expect(achadas.length, `${chave(a, f, t)}`).toBe(usos)
+       |                                                   ^
+    308|     }
+    309|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — generateMetadata que lê o acervo (§3) > a de /ativos/[id] lê com daEmpresa e checa o id (ehUuid) ANTES da consulta, e o título cai no genérico
+AssertionError: expected 'export async function generateMetadat…' to match /\bdaEmpresa\(/
+
+- Expected:
+/\bdaEmpresa\(/
+
++ Received:

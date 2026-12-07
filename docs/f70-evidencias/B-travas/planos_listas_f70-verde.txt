@@ -1,0 +1,2 @@
+✓ planos_listas_f70 — 7 asserções
+1 roteiro(s), 7 asserções; 0 com problema

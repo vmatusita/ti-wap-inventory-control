@@ -1,0 +1,2 @@
+✗ catalogo_secdef — 1 falha(s) ; 1 ✗: ✗ 1b todo nome classificado existe e continua `security definer` — fantasma(s): contexto_da_sessao: 1 de 83 fora da regra
+1 roteiro(s), 19 asserções; 1 com problema

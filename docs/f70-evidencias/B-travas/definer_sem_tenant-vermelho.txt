@@ -1,0 +1,2 @@
+✗ definer_sem_tenant — 3 falha(s) ; 3 ✗: ✗ 1b todo nome classificado ainda é security definer, alcançável por authenticated e recebe id do cliente — fantasma(s)/obsoleto(s): contexto_da_sessao: 1 de 37 | ✗ 4 toda função de k_escopo_ok confere a empresa por uma primitiva POR EMPRESA (no corpo, ou por delegação, por nome inteiro) — sem primitiva por empresa: conte | ✗ sabotagem C1 e C2 a asserção 4 não acusou as duas fictícias (contagem=3, acusadas: _f67_sabotagem_prefixo, _f67_sabotagem_so_piso, contexto_da_sessao) — a tra
+1 roteiro(s), 12 asserções; 1 com problema
