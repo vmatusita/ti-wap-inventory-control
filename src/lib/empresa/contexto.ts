@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { linhasOuFalha } from '@/lib/supabase/linhas'
 import { registrarFalha } from '@/lib/observabilidade'
-import { LEITURA_CONTEXTO_DA_SESSAO } from '@/lib/queries/formas/auth'
+import { LEITURA_CONTEXTO_COM_MARCA } from '@/lib/queries/formas/auth'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { ehUuid } from '@/lib/url-params'
 import { daEmpresa } from '@/lib/empresa/igualdade'
@@ -23,6 +23,11 @@ import { daEmpresa } from '@/lib/empresa/igualdade'
 //     senão a primeira (created_at, id). Sem nenhuma alcançável, zero linhas;
 //   · o cookie `empresa_escolhida` só SELECIONA: o valor dele chega ao banco como `p_empresa`, e um cookie forjado (uuid
 //     alheio, empresa que a conta não alcança) cai na primeira. O cookie nunca autoriza nada.
+//
+// F70B (08/12/2026 — PLAN-F70B decisão 2): a leitura passou para `contexto_com_marca(p_empresa)` (0238) — as MESMAS linhas,
+// a MESMA escolha, mais a marca (`sigla`, `cor_acento`), a régua (`patrimonio_digitos`) e o termo (`emite_termo`) de CADA
+// empresa alcançável. A `contexto_da_sessao` fica no banco só para o app velho durante o deploy e sai na contração (0241).
+// O que a tela mostra (sigla, cor, régua, termo) desce daqui por PROP; nenhum `'use client'` importa este módulo.
 //
 // QUEM LÊ O COOKIE: só este arquivo (`lerEmpresaPedida`). QUEM GRAVA: só a action `escolherEmpresa`
 // (`src/lib/actions/empresa.ts`), depois de o banco confirmar a empresa. QUEM APAGA: só o logout (`signOut`). O `proxy.ts`
@@ -49,12 +54,20 @@ export const COOKIE_EMPRESA_MAX_AGE_SEG = 60 * 60 * 24 * 180
 /** A recusa da troca (`escolherEmpresa`) quando o banco não confirma a empresa pedida — nada é gravado. */
 export const MSG_SEM_ACESSO_A_EMPRESA = 'Você não tem acesso a essa empresa.'
 
-/** Uma empresa que a sessão alcança, com o cargo da sessão NELA. */
+/** Uma empresa que a sessão alcança, com o cargo da sessão NELA e a marca, a régua e o termo DELA (F70B). */
 export type EmpresaDoContexto = {
   readonly id: string
   readonly slug: string
   readonly nome: string
   readonly papel: PapelUsuario
+  /** A sigla do chip, do título e da descrição (`empresas.sigla`, 0237). */
+  readonly sigla: string
+  /** A cor CRUA do banco (hex de 6 dígitos, qualquer caixa) ou nula — a tela só usa a saída de `derivarCoresDaMarca`. */
+  readonly corAcento: string | null
+  /** Os dígitos do patrimônio canônico (`empresas.patrimonio_digitos`, 1–12): a régua da máscara (`formatoPatrimonio`). */
+  readonly patrimonioDigitos: number
+  /** Se a empresa emite termo (`empresas_com_modelo_de_termo()`, 0192): falso → o aviso no lugar de "Gerar termo". */
+  readonly emiteTermo: boolean
 }
 
 /** O contexto da sessão: a escolhida e todas as alcançáveis (na ordem do banco: created_at, id; a escolhida entre elas). */
@@ -80,9 +93,9 @@ export async function lerEmpresaPedida(): Promise<string | null> {
  */
 export async function lerContexto(client: Client, empresaPedida: string | null): Promise<DesfechoDoContexto> {
   // Sem empresa pedida, o argumento NÃO vai (o default da função é NULL = a primeira alcançável): o nulo não passa pela
-  // porta das RPCs (`ARGUMENTOS_ANULAVEIS` não tem `contexto_da_sessao` — o corpo da 0231 trata o ausente pela igualdade
-  // que nunca casa, não por `coalesce(p_empresa, …)`, e a trava `rpc-mapas-sql` exige a forma canônica).
-  const { data, error } = await chamarRpc(client, 'contexto_da_sessao', {
+  // porta das RPCs (`ARGUMENTOS_ANULAVEIS` não tem `contexto_com_marca` — o corpo da 0238, como o da 0231, trata o ausente
+  // pela igualdade que nunca casa, não por `coalesce(p_empresa, …)`, e a trava `rpc-mapas-sql` exige a forma canônica).
+  const { data, error } = await chamarRpc(client, 'contexto_com_marca', {
     ...(empresaPedida === null ? {} : { p_empresa: empresaPedida }),
   })
   if (error) {
@@ -91,7 +104,7 @@ export async function lerContexto(client: Client, empresaPedida: string | null):
     return { tipo: 'falha' }
   }
   // A forma errada é "não deu para saber" — o MESMO caminho do erro de banco (o registro acontece dentro da porta).
-  const lido = linhasOuFalha(data, LEITURA_CONTEXTO_DA_SESSAO.forma, LEITURA_CONTEXTO_DA_SESSAO.rotulo)
+  const lido = linhasOuFalha(data, LEITURA_CONTEXTO_COM_MARCA.forma, LEITURA_CONTEXTO_COM_MARCA.rotulo)
   if (!lido.ok) return { tipo: 'falha' }
   if (lido.linhas.length === 0) return { tipo: 'semEmpresa' }
   const escolhidas = lido.linhas.filter((l) => l.escolhida)
@@ -100,7 +113,16 @@ export async function lerContexto(client: Client, empresaPedida: string | null):
     registrarFalha({ escopo: 'empresa.contexto-escolhida', erro: new Error('contexto sem exatamente uma escolhida'), ctx: { escolhidas: escolhidas.length } })
     return { tipo: 'falha' }
   }
-  const empresa = (l: (typeof lido.linhas)[number]): EmpresaDoContexto => ({ id: l.id, slug: l.slug, nome: l.nome, papel: l.papel })
+  const empresa = (l: (typeof lido.linhas)[number]): EmpresaDoContexto => ({
+    id: l.id,
+    slug: l.slug,
+    nome: l.nome,
+    papel: l.papel,
+    sigla: l.sigla,
+    corAcento: l.cor_acento,
+    patrimonioDigitos: l.patrimonio_digitos,
+    emiteTermo: l.emite_termo,
+  })
   return {
     tipo: 'ok',
     contexto: { escolhida: empresa(escolhidas[0]), alcancaveis: lido.linhas.map(empresa) },

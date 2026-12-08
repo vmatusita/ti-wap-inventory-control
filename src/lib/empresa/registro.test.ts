@@ -9,9 +9,11 @@ vi.mock('@/lib/observabilidade', () => ({ registrarFalha }))
 
 const { decidirRegistro, empresaDoRegistro } = await import('@/lib/empresa/registro')
 
-const A = { id: '00000000-f70a-4000-8000-0000000000a1', slug: 'alfa', nome: 'Empresa Alfa', papel: 'admin' as const }
-const B = { id: '00000000-f70a-4000-8000-0000000000b2', slug: 'beta', nome: 'Empresa Beta', papel: 'consulta' as const }
-const C = { id: '00000000-f70a-4000-8000-0000000000c3', slug: 'gama', nome: 'Empresa Gama', papel: 'operador' as const }
+// F70B: a empresa do contexto carrega a marca (sigla, cor, régua, termo) — o padrão, aqui: a regra não a lê.
+const MARCA = (sigla: string) => ({ sigla, corAcento: null, patrimonioDigitos: 7, emiteTermo: true })
+const A = { id: '00000000-f70a-4000-8000-0000000000a1', slug: 'alfa', nome: 'Empresa Alfa', papel: 'admin' as const, ...MARCA('ALFA') }
+const B = { id: '00000000-f70a-4000-8000-0000000000b2', slug: 'beta', nome: 'Empresa Beta', papel: 'consulta' as const, ...MARCA('BETA') }
+const C = { id: '00000000-f70a-4000-8000-0000000000c3', slug: 'gama', nome: 'Empresa Gama', papel: 'operador' as const, ...MARCA('GAMA') }
 const ALHEIA = '00000000-f70a-4000-8000-0000000000ee'
 const contexto = (escolhida: typeof A | typeof B | typeof C = A, alcancaveis: (typeof A | typeof B | typeof C)[] = [A, B, C]) => ({ escolhida, alcancaveis })
 

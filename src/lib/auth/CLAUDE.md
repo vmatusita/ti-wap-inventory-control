@@ -101,7 +101,7 @@ importa para quem mexe NESTE código: implementação, não a política.
   falso sucesso. Por isso até o ramo "admin escreve em qualquer filial" faz UMA chamada a
   `lerVinculo`.
 - **Desde a F67 o cargo de navegação é POR EMPRESA, e desde a F70 é o da EMPRESA ESCOLHIDA**: `cargoDoRequest` lê o contexto da
-  sessão (`contexto_da_sessao`, `src/lib/empresa/contexto.ts`) e devolve o cargo e a empresa da escolhida; `papel_atual()` (o piso — o cargo mais forte entre as memberships) é só de policy pareada e
+  sessão (`contexto_com_marca` desde a F70B — a `contexto_da_sessao` na F70 —, `src/lib/empresa/contexto.ts`) e devolve o cargo e a empresa da escolhida; `papel_atual()` (o piso — o cargo mais forte entre as memberships) é só de policy pareada e
   nenhum código do app o chama (a catraca o recusa). Toda RPC que decide por cargo recebe `p_empresa` como 1º argumento,
   sem default — o tipo gerado a exige, e o banco confere a linha, a filial e o alvo (42501, frase pt-BR em
   `src/lib/supabase/erros-do-banco.ts`).

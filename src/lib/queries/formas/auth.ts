@@ -7,21 +7,33 @@ import { leituraDeRelacao, leituraDeRpc } from '@/lib/supabase/leitura'
 
 const sn = z.string().nullable()
 
-// F70 (0231) — `contexto_da_sessao(p_empresa)`: a EMPRESA DA SESSÃO. Substitui a leitura do cargo por `papel_na_empresa`
-// (F67): uma linha por empresa que a sessão alcança (membership ativa, ou a plataforma em todas), com o cargo nela e a marca
-// da escolhida — `p_empresa` se for alcançável, senão a primeira (created_at, id). RPC de LEITURA (`stable`), não recibo: o
-// conferidor de formas PODE chamá-la (nunca escreve), com o nulo e com a legada (a matriz `empresa-opcional`). As cinco
-// colunas são NÃO nulas na função (o cargo sai de `validas`, onde `papel is not null`): a forma é `strictObject` sem
-// nenhuma nulável, e uma coluna a mais no retorno é uma FUNÇÃO NOVA (a nota da F70B, PLAN-F70 §10), nunca uma recriação.
-export const LEITURA_CONTEXTO_DA_SESSAO = leituraDeRpc({
-  rotulo: 'auth.contexto-da-sessao',
-  rpc: 'contexto_da_sessao',
+// F70B (0238) — `contexto_com_marca(p_empresa)`: a EMPRESA DA SESSÃO com a MARCA, a RÉGUA e o TERMO. Sucede a
+// `contexto_da_sessao` (F70, 0231 — sai na contração, 0241): as MESMAS cinco colunas (uma linha por empresa que a sessão
+// alcança — membership ativa, ou a plataforma em todas —, o cargo nela, a escolhida: `p_empresa` se for alcançável, senão a
+// primeira por created_at, id) mais quatro, lidas da MESMA linha de `empresas`, POR EMPRESA ALCANÇÁVEL (a action e o import
+// precisam da régua da empresa DELES, não só da escolhida): a sigla, a cor do acento (nula = o padrão do produto), os dígitos
+// do patrimônio e se a empresa emite termo (`empresas_com_modelo_de_termo()`, 0192 — a lista mora no SQL).
+//
+// RPC de LEITURA (`stable`), não recibo: o conferidor de formas PODE chamá-la (nunca escreve), com o nulo e com a legada (a
+// matriz `empresa-opcional`). `strictObject`, e cada coluna nova no formato do CHECK dela: a sigla o de `empresas_sigla_formato`
+// (0237), a cor o hex de 6 dígitos (o `<style>` da moldura nunca recebe texto livre — e ainda assim só recebe a SAÍDA da
+// derivação, `identidade/cor.ts`), a régua o inteiro de 1 a 12. Fora disso é "não deu para saber" (`falha`), nunca o padrão.
+export const LEITURA_CONTEXTO_COM_MARCA = leituraDeRpc({
+  rotulo: 'auth.contexto-com-marca',
+  rpc: 'contexto_com_marca',
   forma: z.strictObject({
     id: z.string(),
     slug: z.string(),
     nome: z.string(),
     papel: ENUM.papelUsuario,
     escolhida: z.boolean(),
+    sigla: z.string().regex(/^[A-Z][A-Z0-9]{1,5}$/),
+    cor_acento: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .nullable(),
+    patrimonio_digitos: z.number().int().min(1).max(12),
+    emite_termo: z.boolean(),
   }),
   retorno: 'linhas',
   matriz: { tipo: 'empresa-opcional', empresa: 'p_empresa' },

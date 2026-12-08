@@ -19,14 +19,14 @@ import type { ActionResult } from '@/lib/actions/erros'
 //
 //   1. a guarda `exigirPapel(…, 'consulta')` — toda empresa do contexto tem cargo (decisão 1), então qualquer logado ativo
 //      passa; quem não tem empresa nenhuma recebe a frase do desligado;
-//   2. a CONFIRMAÇÃO ANTES DO COOKIE: `contexto_da_sessao(p_empresa = empresaId)` tem de devolver a própria empresa como
-//      escolhida. Uuid alheio, empresa sem membership ativa, a da plataforma que não existe → "Você não tem acesso a essa
-//      empresa." e NADA é gravado;
+//   2. a CONFIRMAÇÃO ANTES DO COOKIE: `contexto_com_marca(p_empresa = empresaId)` (F70B; até ela `contexto_da_sessao`)
+//      tem de devolver a própria empresa como escolhida. Uuid alheio, empresa sem membership ativa, a da plataforma que
+//      não existe → "Você não tem acesso a essa empresa." e NADA é gravado;
 //   3. o cookie (httpOnly, secure em produção, lax, path /, 180 dias) e o `redirect` para o destino — `destinoDaTroca` no
 //      seletor (a rota de registro volta para a lista da área), `destinoDoRegistro` no botão do aviso (a própria rota).
 //      Os dois só devolvem caminho interno remontado (sem redirecionamento aberto).
 //
-// O cookie NUNCA autoriza: na próxima leitura o banco confere de novo (`contexto_da_sessao`), e uma empresa que deixou de
+// O cookie NUNCA autoriza: na próxima leitura o banco confere de novo (`contexto_com_marca`), e uma empresa que deixou de
 // ser alcançável cai na primeira.
 
 const escolherEmpresaSchema = z.strictObject({

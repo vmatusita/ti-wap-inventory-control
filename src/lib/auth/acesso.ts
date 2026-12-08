@@ -15,6 +15,7 @@ import {
   lerContexto,
   unidadesDaEscolhida,
   type ContextoDaSessao,
+  type EmpresaDoContexto,
 } from '@/lib/empresa/contexto'
 import { empresasDasFiliais } from '@/lib/escopo/empresa-da-filial'
 
@@ -44,8 +45,8 @@ export type Operador = {
    */
   email: string | null
   /**
-   * F70 — a empresa ESCOLHIDA da sessão (`contexto_da_sessao`, 0231): a empresa que todas as telas mostram. Alimenta
-   * `Permissoes.empresaId` (components/layout/permissoes.ts) e o `podeLer`.
+   * F70 — a empresa ESCOLHIDA da sessão (`contexto_da_sessao`, 0231; desde a F70B `contexto_com_marca`, 0238): a
+   * empresa que todas as telas mostram. Alimenta `Permissoes.empresaId` (components/layout/permissoes.ts) e o `podeLer`.
    */
   empresaId: string
 }
@@ -109,7 +110,7 @@ export async function idOperador(supabase: DbClient): Promise<string | null> {
 // Cargo e vínculos
 // ---------------------------------------------------------------------------
 
-// F70 — o cargo de quem pede vem do CONTEXTO DA SESSÃO (`contexto_da_sessao`, 0231, por `src/lib/empresa/contexto.ts`): a
+// F70 — o cargo de quem pede vem do CONTEXTO DA SESSÃO (`contexto_com_marca`, 0238 — a 0231 na F70 —, por `src/lib/empresa/contexto.ts`): a
 // empresa ESCOLHIDA (o cookie só seleciona; o banco decide) e o cargo NELA. Até a F70 era `papel_na_empresa` da legada
 // explícita (`empresaDaOperacao()`, que saiu). O cargo SEM empresa (`papel_atual()`) continua só piso de policy (F67).
 // `papelAtual` e `podeEscreverFilial`, sem consumidor desde a F67, saíram na F70.
@@ -198,7 +199,7 @@ export const getOperador = cache(async (): Promise<Operador | null> => {
   if (!user) return null
 
   // F69B: o que é da CONTA (nome, arquivamento) vem de `profiles`. F70: o CARGO e a EMPRESA vêm do contexto da sessão
-  // (`contexto_da_sessao`, a escolhida e o cargo nela) — a MESMA fonte das guardas (a plataforma, as contas de
+  // (`contexto_com_marca`, a escolhida e o cargo nela) — a MESMA fonte das guardas (a plataforma, as contas de
   // `plataforma_admins`, é 'dev' em toda empresa SEM membership; o membro comum, o da membership ATIVA). A membership só é
   // lida para o id dos VÍNCULOS de quem é operador NA ESCOLHIDA.
   const [{ data: perfilBruto, error: erroPerfil }, desfecho] = await Promise.all([
@@ -365,6 +366,19 @@ export function conferirEmpresaDoRender(
   empresaDoRender: unknown,
 ): string | null {
   return typeof empresaDoRender === 'string' && empresaDoRender === aut.empresaId ? null : MSG_EMPRESA_MUDOU
+}
+
+/**
+ * F70B (PLAN-F70B decisão 10) — a MARCA de uma empresa alcançável pela sessão (a sigla, a cor, a régua do patrimônio e se
+ * emite termo), tirada do contexto MEMOIZADO das guardas: nenhuma leitura nova. A action passa `aut.empresaId` (a empresa
+ * que a guarda autorizou — a das filiais, nas guardas de escrita) ou a empresa da filial do import. A empresa de uma
+ * escrita em outra empresa alcançável também está aqui (o contexto traz TODAS as alcançáveis). Fora delas (não acontece
+ * depois de uma guarda que autorizou) → `null`, e a action recusa sem gravar.
+ */
+export async function marcaDaEmpresaNaSessao(supabase: DbClient, empresaId: string): Promise<EmpresaDoContexto | null> {
+  const r = await resolverCargo(supabase)
+  if ('erro' in r) return null
+  return r.contexto.alcancaveis.find((e) => e.id === empresaId) ?? null
 }
 
 /** O cargo da sessão NA EMPRESA das filiais de uma escrita (F70, decisão 5) — ou a frase da recusa. */

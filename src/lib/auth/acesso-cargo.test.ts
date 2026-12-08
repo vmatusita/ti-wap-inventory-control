@@ -13,6 +13,10 @@ import type { PapelUsuario } from '@/lib/auth/papeis'
 // arquivada, nenhuma linha. A grade de cargo × ativo × arquivado × vínculos continua contra a regra antiga por extenso
 // (`antigo`); em cima dela, os três desfechos do contexto, a conta compartilhada nas duas empresas (P3), a plataforma com e
 // sem membership (continua `dev`) e a empresa que as guardas devolvem. Dados 100% fictícios.
+//
+// F70B (08/12/2026 — PLAN-F70B decisão 2) — a função do contexto passou a ser `contexto_com_marca(p_empresa)` (0238): as
+// MESMAS linhas e a MESMA escolha, com a marca, a régua e o termo de cada empresa. O harness responde por ela (e recusa a
+// antiga como RPC inesperada: o app novo não a chama).
 
 type Linha = Record<string, unknown>
 type Tabela = 'profiles' | 'membros' | 'filiais' | 'operador_filiais'
@@ -65,7 +69,7 @@ function consulta(tabela: Tabela) {
   return q
 }
 
-/** `contexto_da_sessao(p_empresa)`, como o banco o resolve (0231). */
+/** `contexto_com_marca(p_empresa)`, como o banco o resolve (0238 — as linhas e a escolha da 0231, com a marca). */
 function contextoDoBanco(pEmpresa: string | null) {
   const e = h.estado
   if (!e.user) return []
@@ -76,7 +80,9 @@ function contextoDoBanco(pEmpresa: string | null) {
     .map((emp) => {
       const m = e.membros.find((x) => x.profile_id === e.user!.id && x.empresa_id === emp.id && x.ativo)
       const papel = plataforma ? 'dev' : (m?.papel as PapelUsuario | undefined)
-      return papel ? { ...emp, papel } : null
+      return papel
+        ? { ...emp, papel, sigla: emp.slug.toUpperCase(), cor_acento: null, patrimonio_digitos: 7, emite_termo: true }
+        : null
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
   if (alcancaveis.length === 0) return []
@@ -97,7 +103,7 @@ vi.mock('@/lib/supabase/server', () => ({
     rpc: (nome: string, args: Record<string, unknown>) => {
       const e = h.estado
       let resposta: { data: unknown; error: unknown }
-      if (nome === 'contexto_da_sessao') {
+      if (nome === 'contexto_com_marca') {
         e.chamadasDoContexto.push((args.p_empresa as string | null) ?? null)
         resposta = e.contextoFalha
           ? { data: null, error: { message: 'timeout' } }
