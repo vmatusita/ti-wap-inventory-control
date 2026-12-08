@@ -364,6 +364,17 @@ const PARES = [
   // compõe com o header. Fundo TRANSLÚCIDO — daí o `sob`.
   { item: 'F61', onde: 'kbd "Ctrl K" no header (claro)', texto: 'brand-dark-texto', fundo: 'brand-dark-texto/10', sob: ['brand-dark'], px: 10, bold: true, exigir: true },
   { item: 'F61', onde: 'kbd "Ctrl K" no header (escuro)', texto: 'brand-dark-texto', fundo: 'brand-dark-texto/10', sob: ['brand-dark'], px: 10, bold: true, tema: 'escuro', exigir: true },
+  // F70B — A COR DA EMPRESA NA MOLDURA (`--marca-acento`/`--marca-acento-texto`). Aqui mede-se o PADRÃO do `globals.css`
+  // (a WAP e as telas sem sessão): as razões têm de sair as do amarelo de hoje, porque os valores são. A cor de cada empresa
+  // é escrita em runtime pelo `<MarcaDaEmpresa>` com a saída de `derivarCoresDaMarca`, que GARANTE estes mesmos três pares
+  // (P1 ≥ 3, P2 e P3 ≥ 4,5) para qualquer hex — `src/lib/identidade/cor.test.ts` varre o cubo sRGB. Não redefinidos no
+  // `.dark` (o cromo não acompanha o tema): o `.dark` herda do `:root`, e cada par é conferido nos dois.
+  { item: 'F70B', onde: 'acento da empresa sobre o cromo — anéis e barra (claro)', texto: 'marca-acento', fundo: 'brand-dark', px: 14, exigir: true },
+  { item: 'F70B', onde: 'acento da empresa sobre o cromo — anéis e barra (escuro)', texto: 'marca-acento', fundo: 'brand-dark', px: 14, tema: 'escuro', exigir: true },
+  { item: 'F70B', onde: 'chip/avatar/CTA — texto sobre o acento da empresa (claro)', texto: 'marca-acento-texto', fundo: 'marca-acento', px: 12, bold: true, exigir: true },
+  { item: 'F70B', onde: 'chip/avatar/CTA — texto sobre o acento da empresa (escuro)', texto: 'marca-acento-texto', fundo: 'marca-acento', px: 12, bold: true, tema: 'escuro', exigir: true },
+  { item: 'F70B', onde: 'CTA em hover — texto sobre o acento a 90% no cromo (claro)', texto: 'marca-acento-texto', fundo: 'marca-acento/90', sob: ['brand-dark'], px: 14, exigir: true },
+  { item: 'F70B', onde: 'CTA em hover — texto sobre o acento a 90% no cromo (escuro)', texto: 'marca-acento-texto', fundo: 'marca-acento/90', sob: ['brand-dark'], px: 14, tema: 'escuro', exigir: true },
 
   // =========================================================================
   // F32/RV-02 — a paleta de status vira a LÍNGUA da página inteira.
