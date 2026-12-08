@@ -10,15 +10,17 @@
 > conta em divergência 0 nas 14 contas vivas, a porta, as views iguais ao "antes", as 13 checagens e o advisor nos números
 > esperados, o smoke limpo (depois do conserto de um marcador, ata (w)) e o conferidor com 0 recusadas.
 >
-> **Em espera (08/12, 14:30):** a v1.81.0 está no ar desde 14:23:55. O smoke pós-deploy deu 0 falha, com os quatro marcadores
-> da WAP, e o tempo ficou dentro da régua. A contração (`0241`, PR [#116](https://github.com/vmatusita/ti-wap-inventory-control/pull/116))
-> só vai para PRODUÇÃO depois do teto da Skew Protection (12 h, receita (b) da F68B): **depois das 02:24 de 09/12**, com o
-> `pg_stat_statements` da `contexto_da_sessao` (papel `authenticated`) igual ao T0 de 1.507 e `dealloc`/`stats_reset` iguais.
+> **Em espera (08/12, 15:05):** a v1.81.0 está no ar desde 14:23:55. O smoke pós-deploy deu 0 falha, com os quatro marcadores
+> da WAP, e o tempo ficou dentro da régua. A contração (`0241`, PR [#116](https://github.com/vmatusita/ti-wap-inventory-control/pull/116),
+> CI verde) **já está no ENSAIO** desde 15:00:47 (Δ 0 na janela, catálogo 137 → 136, nada mais mudou; `F-ensaio/`).
+> Em PRODUÇÃO ela espera o teto da Skew Protection (12 h, receita (b) da F68B): **depois das 02:24 de 09/12**, com o
+> `pg_stat_statements` da `contexto_da_sessao` (papel `authenticated`) igual ao T0 de 1.507 e `dealloc`/`stats_reset` iguais
+> (8 e 09/07 12:30). Às 14:38 a antiga seguia em 1.507.
 > Se esta sessão cair antes: (1) releia a janela pelo SQL do RUNBOOK (Anexo F67, passo 2) com `('contexto_da_sessao')`;
-> (2) Δ = 0 → aplique o texto exato de `supabase/migrations/0241_contracao_contexto_da_sessao.sql` (branch `f70b-contracao`)
-> pelo `apply_migration`, com o name `contracao_contexto_da_sessao`, ensaio primeiro; (3) confira funções 137 → 136 e
+> (2) Δ = 0 → aplique em produção o texto exato de `supabase/migrations/0241_contracao_contexto_da_sessao.sql` (branch
+> `f70b-contracao`) pelo `apply_migration`, com o name `contracao_contexto_da_sessao`; (3) confira funções 137 → 136 e
 > definer 84 → 83; (4) rode o smoke e depois o conferidor, nunca juntos; (5) faça o merge do #116 e dispare a Parte B do
-> `saude.yml`.
+> `saude.yml` (`alvo=producao`, `partes=b`).
 
 A tela deixou de supor a WAP. O chip do topo, o título da aba, a descrição, a cor da moldura, a régua do patrimônio e o termo
 passam a ser os da **empresa da sessão** (`contexto_com_marca`, a função nova do contexto, `0238`), e na porta pública os da
@@ -116,7 +118,9 @@ Horário de Brasília.
 | O CI do `f03aa9ee` (as evidências do apply), o PR #115 CLEAN e o merge normal (`92aa63a7`, 14:22:57) | 14:08 | 14:23 |
 | O deploy da Vercel (pronto às 14:23:55), `/api/saude` `1.81.0`, o T0 da janela nos dois bancos (14:24:13 e 14:29:07), o smoke pós-deploy (0 falha) e o tempo por rota (14:26–14:28) | 14:23 | 14:30 |
 | A ata do pós-deploy, as sabotagens no relatório, a contagem "uma por request" (14:36–14:38) e o CI do #116 verde | 14:30 | 14:42 |
-| ⟨a contração no ensaio, a janela de produção, a contração em produção, a Parte B e o fecho⟩ | | |
+| A contração no ENSAIO: o catálogo de antes (14:41), o T1 da janela (15:00:34, Δ 0), o apply (ledger 15:00:47), o catálogo, os advisors, as checagens e o conferidor | 14:41 | 15:03 |
+| A espera do teto da Skew Protection para produção (T0 14:24:13 → depois das 02:24 de 09/12) | 15:03 | ⟨⟩ |
+| ⟨a contração em produção, o smoke e o conferidor, o merge do #116, a Parte B e o fecho⟩ | | |
 
 ---
 
