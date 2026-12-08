@@ -404,7 +404,12 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // ⚠ E DE 225 PARA 229 NA F70 (07/12/2026), no número EXATO: quatro mutações, uma por classe de trava de estado de banco que nenhum teste
     // de mesa derruba (decisão 16 do PLAN-F70): o forjado, a plataforma, a ordem da primeira empresa (contexto_da_sessao.sql) e a ordem do índice
     // de lista (planos_listas_f70.sql). 225 + 4 = 229, sem folga. Quarentena: 2 de 231.
-    expect(MUTACOES.length).toBeLessThanOrEqual(229)
+    // ⚠ E DE 229 PARA 234 NA F70B (08/12/2026), no número EXATO: cinco mutações (decisão 20 do PLAN-F70B), uma por trava de estado de
+    // banco que nenhum teste de mesa derruba: o forjado no contexto com a marca (F70B-a de isolamento_tenant.sql), a marca da escolhida
+    // em toda linha (C9a/C9b) e o termo sempre ligado (C10a) em contexto_com_marca.sql, a porta respondendo com a WAP ao slug que não é
+    // empresa (M3 de porta_marca.sql) e as views de colaboradores sem a partição (K1 de colaboradores_por_empresa.sql). Cada uma medida
+    // morta na mesa PGlite (docs/f70b-evidencias/E-injetor/). 229 + 5 = 234, sem folga. Quarentena: 2 de 236.
+    expect(MUTACOES.length).toBeLessThanOrEqual(234)
   })
 
   it('os `id` são únicos', () => {

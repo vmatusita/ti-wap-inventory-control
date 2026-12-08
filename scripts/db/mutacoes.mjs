@@ -4770,6 +4770,90 @@ const F70_SESSAO = [
   },
 ]
 
+// =============================================================================
+// F70B (08/12/2026) — a cara da empresa (0238 contexto_com_marca, 0239 o pedido `marca`, 0240 as views de colaboradores).
+// PLAN-F70B decisão 20: cinco mutações, uma por trava de ESTADO DE BANCO que nenhum teste de mesa derruba. Cada uma medida
+// MORTA na mesa PGlite (cadeia até a 0240) e o original verde nos quatro roteiros (docs/f70b-evidencias/E-injetor/).
+// =============================================================================
+/** @type {Mutacao[]} */
+const F70B_MARCA = [
+  {
+    id: 'f70b-contexto-com-marca-aceita-forjado',
+    roteiro: 'isolamento_tenant.sql',
+    classe: 'forjado-aceito',
+    derruba: ['F70B-a'],
+    porque:
+      'A escolha da função nova usa o p_empresa CRU em vez de conferi-lo contra as empresas alcançáveis: quem é só da A e pede a B (o cookie forjado) recebe a linha da A sem escolhida nenhuma — o app perderia a empresa da sessão, e a marca/régua viriam de uma empresa que a sessão não escolheu. M1 do PLAN-F70B.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_com_marca(uuid)',
+      '(select v.eid from validas v where v.eid = p_empresa),',
+      `p_empresa,  ${MARCA}`,
+      'f70b-contexto-com-marca-aceita-forjado',
+    ),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
+  },
+  {
+    id: 'f70b-marca-da-escolhida-em-toda-linha',
+    roteiro: 'contexto_com_marca.sql',
+    classe: 'marca-de-outra-empresa',
+    derruba: ['C9a', 'C9b'],
+    porque:
+      'A marca, a cor e a régua passam a vir da empresa ESCOLHIDA em todas as linhas, e não da empresa de cada linha: com duas empresas de réguas diferentes, o seletor e a máscara de uma empresa usariam a régua da outra. M2 do PLAN-F70B.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_com_marca(uuid)',
+      '    join public.empresas m on m.id = v.eid',
+      `    join public.empresas m on m.id = (select s.eid from escolha s)  ${MARCA}`,
+      'f70b-marca-da-escolhida-em-toda-linha',
+    ),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
+  },
+  {
+    id: 'f70b-porta-marca-cai-na-wap',
+    roteiro: 'porta_marca.sql',
+    classe: 'recusa-perdida',
+    derruba: ['M3'],
+    porque:
+      'O pedido `marca` responde ao slug que não é empresa com a marca da WAP em vez da recusa: um endereço inventado na porta pública ganharia a cara da WAP (a empresa-padrão voltando por um atalho). M3 do PLAN-F70B.',
+    sql: mutarFuncao(
+      'public.relatorio_publico_dados(text, text, text, jsonb)',
+      "v_sigla, v_cor\n      from public.empresas e where e.slug = coalesce(p_slug, '');",
+      `v_sigla, v_cor\n      from public.empresas e where e.id = coalesce((select x.id from public.empresas x where x.slug = coalesce(p_slug, '')), public.empresa_legada());  ${MARCA}`,
+      'f70b-porta-marca-cai-na-wap',
+    ),
+    prova: provaMarca('public.relatorio_publico_dados(text, text, text, jsonb)'),
+  },
+  {
+    id: 'f70b-emite-termo-sempre',
+    roteiro: 'contexto_com_marca.sql',
+    classe: 'termo-sem-modelo',
+    derruba: ['C10a'],
+    porque:
+      '`emite_termo` passa a ser verdadeiro para toda empresa, sem ler a lista do banco (empresas_com_modelo_de_termo): a empresa sem modelo veria "Gerar termo" e o botão levaria à recusa do banco. M4 do PLAN-F70B.',
+    sql: mutarFuncaoSemReplace(
+      'public.contexto_com_marca(uuid)',
+      '         v.eid = any (public.empresas_com_modelo_de_termo())',
+      `         true  ${MARCA}`,
+      'f70b-emite-termo-sempre',
+    ),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
+  },
+  {
+    id: 'f70b-textos-de-colaboradores-sem-particao',
+    roteiro: 'colaboradores_por_empresa.sql',
+    classe: 'particao-perdida',
+    derruba: ['K1'],
+    porque:
+      'A função das views de colaboradores perde a partição por empresa (toda linha na MESMA chave de empresa): o mesmo nome digitado nas duas empresas vira UM grupo, a fila de uma mostra a pessoa da outra e o cadastro deixa de casar pela empresa — o limite que a F70 tinha declarado e a 0240 fechou. M5 do PLAN-F70B.',
+    sql: mutarFuncaoSemReplace(
+      'public.textos_de_colaboradores_por_empresa()',
+      'select t.nome, t.filial_id, f.empresa_id as emp, count(*) as n',
+      `select t.nome, t.filial_id, '00000000-0000-0000-0000-000000000000'::uuid as emp, count(*) as n  ${MARCA}`,
+      'f70b-textos-de-colaboradores-sem-particao',
+    ),
+    prova: provaMarca('public.textos_de_colaboradores_por_empresa()'),
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -4802,6 +4886,7 @@ export const MUTACOES = [
   ...F69_IDENTIDADE,
   ...F69B_PLATAFORMA,
   ...F70_SESSAO,
+  ...F70B_MARCA,
 ]
 
 /**
