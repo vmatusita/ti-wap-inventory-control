@@ -64,3 +64,26 @@ advisors (security): anon_security_definer 2 (igual) · authenticated_security_d
 (42501, a conta do smoke no ensaio é `consulta`) e itens.saldo-colaborador (o ensaio não tem colaborador).
 Os pontos da fase: auth.contexto-com-marca (sem empresa pedida e com a legada) 1 linha cada, 0 recusadas;
 colaboradores.resumo-consolidacao (a view nova por filial) 6 linhas, 0 recusadas; fila/grupos 780, 0 recusadas.
+
+== A CONTRAÇÃO no ENSAIO (0241, PR #116 com o CI verde no 72bfe355 — run 48118799489) ==
+A janela (pg_stat_statements, track=top, papel authenticated; só números):
+  T0 14:29:07  contexto_da_sessao 4 chamadas (4 formas) · contexto_com_marca 4 · dealloc 0 · stats_reset 30/11 13:16
+  T1 15:00:34  contexto_da_sessao 4 chamadas (4 formas) · contexto_com_marca 4 · dealloc 0 · stats_reset 30/11 13:16
+  → Δ 0 em 31 min, dealloc e stats_reset iguais: nada chamou a antiga. (O ensaio não tem usuário nem app apontado; a
+    janela de 30 min aqui é o ensaio do procedimento — a de produção espera o teto de 12 h da Skew Protection.)
+O catálogo ANTES (14:41:04): funções 137 · definer 84 · fn_md5 37c1fdc1ab0794b36efa32db5272fad9 · sem a antiga
+  56c31c30259b6a2de1f5b264dc5f7d20 · policies 62/4b47960002a1d5c030801e850a5af8e8 · funções ^contexto 2 · porta
+  8ab767af121198ae794d79ad22bcf141 · views (def) 93f153b2…/2e49beb0… · ledger 237 (colaboradores_por_empresa)
+O apply (apply_migration, name contracao_contexto_da_sessao, o texto EXATO do arquivo): ledger 20261208150047.
+O catálogo DEPOIS (15:01:01): funções 136 · definer 83 · fn_md5 56c31c30259b6a2de1f5b264dc5f7d20 (= o "sem a antiga" de
+  antes: nenhuma outra função mudou) · a contexto_da_sessao(uuid) não existe · funções ^contexto 1 · os executáveis por anon
+  iguais (as duas portas) · policies 62/4b47960002a1d5c030801e850a5af8e8 · as colunas de empresas iguais · porta e views
+  iguais · ledger 238 (contracao_contexto_da_sessao), com md5 dos statements be4d022e8983b597f588413fe9a0d772 = o md5 do
+  arquivo 0241 (LF, 2.079 bytes).
+Advisors (15:01): rls_enabled_no_policy 8 · anon_security_definer 2 · authenticated_security_definer 51 → 50 (a antiga
+  saiu; a contexto_com_marca segue na lista) · senha vazada 1.
+13 checagens (15:01:14): operador_sem_filial 1, as outras 12 = 0 (= o "antes").
+O conferidor (15:01:46–15:02:57, HEAD d0575518 = a v1.81.0 + docs; conferidor-ensaio-contracao.json): 250 pontos · 88.238
+  linhas · 0 recusadas · os 3 reprovados de sempre do ensaio (a conta é consulta: admin.senhas-acesso e
+  admin.contas-da-empresa dão 403; itens.saldo-colaborador sem célula) · auth.contexto-com-marca (sem empresa pedida e a
+  legada) 1 linha cada — igual à rodada de antes da contração.
