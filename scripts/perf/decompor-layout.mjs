@@ -7,7 +7,7 @@
 //
 //   E0 proxy.getUser       — `auth.getUser()` do `src/lib/supabase/proxy.ts` (uma ida ao Auth)
 //   E1 layout.getUser      — `auth.getUser()` do `getOperador` (`src/lib/auth/acesso.ts`)
-//   E2 perfil ‖ contexto   — `profiles` (nome, excluido_em) em paralelo com a RPC `contexto_da_sessao` (F70)
+//   E2 perfil ‖ contexto   — `profiles` (nome, excluido_em) em paralelo com a RPC `contexto_com_marca` (F70B — a sucessora da função do contexto da F70, que sai na contração, 0241)
 //   E3 unidades ‖ vínculos — as unidades da escolhida (`filiais` id, slug, ativo) ‖ os vínculos (só de quem é operador)
 //   E4 filiais do shell    — `listarFiliais` (`filiais` ativas da escolhida, por nome)
 //   E5 selo                — `v_fila_pendencias` (count) ‖ a contagem de conflitos (`contarGruposConflito`), o selo da barra
@@ -129,15 +129,15 @@ async function main() {
     t.E1_layout_getUser = e1.ms
     const userId = e1.valor.data.user.id
 
-    // E2 — perfil ‖ contexto_da_sessao
+    // E2 — perfil ‖ contexto_com_marca
     let t0 = performance.now()
     const [perfil, contexto] = await Promise.all([
       cronometrar('profiles', () => db.from('profiles').select('nome, excluido_em').eq('id', userId).maybeSingle()),
-      cronometrar('contexto_da_sessao', () => db.rpc('contexto_da_sessao', {})),
+      cronometrar('contexto_com_marca', () => db.rpc('contexto_com_marca', {})),
     ])
     t.E2_perfil_contexto = performance.now() - t0
     parcial.profiles = perfil.ms
-    parcial.contexto_da_sessao = contexto.ms
+    parcial.contexto_com_marca = contexto.ms
     const escolhida = (contexto.valor.data ?? []).find((l) => l.escolhida)
     if (!escolhida) throw new Error('contexto sem escolhida')
     const empresaId = escolhida.id
