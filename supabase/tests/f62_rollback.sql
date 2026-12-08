@@ -47,6 +47,8 @@ begin;
 -- guarda da 0153 e tira o CHECK; a F69B-2 devolve os corpos de antes da 0224 (o papel_atual() por membership). É o estado de
 -- EXPANSÃO, o único onde o ajudante planta a membership dev. O que o roteiro prova (o cargo muda depois da F62 e a cópia de
 -- volta o preserva) não muda; os dois \ir antes de cada F69-desfaz abaixo ficam idempotentes.
+-- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+\ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
@@ -129,6 +131,8 @@ savepoint s_rollback;
 -- F67C (16/11/2026): e a F67C antes da F67B — a cadeia inteira tem a F67C por cima (17 funções recriadas, a ferramenta de
 -- órfão nova e os defaults tirados das 20); ela sai PRIMEIRO, e o que este roteiro prova não muda.
 -- F68 (19/11/2026): a cadeia inteira tem a F68 por cima — ela sai ANTES da F67C (rollback-f68.test.ts).
+-- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+\ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
@@ -163,6 +167,8 @@ rollback to savepoint s_rollback;
 -- F67B (16/11/2026): e a F67B antes da F67 — as policies do Storage da F67B citam e_admin_na() e empresas_de_admin(),
 -- que o rollback da F67 derruba (sem esta linha ele nem roda). O que este roteiro prova não muda.
 -- F68 (19/11/2026): o segundo caminho também roda sobre a cadeia inteira — a F68 sai primeiro.
+-- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+\ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql

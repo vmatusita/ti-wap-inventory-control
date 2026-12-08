@@ -27,6 +27,19 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   `docs/ARQUITETURA.md` §4.4). Desde a F67 (`0191`) a chave é `(hashtext('conflito_filiais_apagar'), hashtext(empresa))`
   e o grupo é recalculado DENTRO da empresa (as views agrupam por empresa da filial e chave).
 - Nome/numeração: prefixo sequencial de 4 dígitos; confira o último número existente antes de criar.
+- ⚠ **Função com `set search_path` chamada POR LINHA numa view `security_invoker` (v1.80.1, `0235`).** Função SQL com `SET`
+  não é embutida pelo Postgres: cada linha executa uma consulta nova, e cada consulta reavalia a RLS das tabelas que a
+  função lê (os initplans das policies valem uma vez por CONSULTA, não por view). Foi o que pôs 4 s em toda rota logada:
+  `empresa_da_filial(a.filial_id)` por ativo em `v_conflitos_filiais` (1.634 consultas a `filiais` sob RLS por contagem do
+  selo; 39 ms como o dono, 1,8 s sob RLS, ×2 na forma `count: exact` do PostgREST). A forma certa é resolver o valor UMA vez
+  por pai num CTE `as materialized` (sem o `materialized` o CTE de uso único é embutido e a chamada volta à linha) e juntar
+  por ele. Meça como `authenticated` com claims, nunca só como o dono: o plano é o mesmo e o custo não. A trava é
+  `tests/mesa_empresa_por_unidade.sql` (C3/C7, por `pg_stat_xact_user_functions`).
+- ⚠ **CTE agregado de uso único dentro de view lida sob RLS (v1.80.1, `0236`).** O Postgres embute o CTE referenciado uma
+  vez; sob RLS as estimativas de linha caem (o filtro de empresa vem de initplan) e o planejador pode pôr a AGREGAÇÃO do lado
+  de dentro de um nested loop — ela roda de novo por linha externa (em `v_conflitos_filiais`, o `grupos`: 1.606 voltas, ~520
+  ms; como o dono, o plano era hash e 7 ms). `as materialized` fixa uma execução só. Não materialize por reflexo: em
+  produção, sem RLS, a forma materializada custou ~10 ms a mais que a embutida — meça as duas, como `authenticated`.
 - **A classe no cabeçalho (F63).** A partir da `0159`, todo arquivo abre com `-- classe: ADITIVA | BACKFILL |
   DESTRUTIVA` e fecha com o `ROLLBACK` escrito no rodapé; o classificador (`scripts/db/classificar-migration.mjs`) confere
   contra o que o arquivo executa. Sobrescrever dado vivo exige o bloco de `public.backups_migration` antes do comando
@@ -34,7 +47,9 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   <não-volátil>`, sem `update`, com `lock_timeout` por `set`/`reset`.
 - **`supabase/rollback/`** guarda os rollbacks de fase (fora do ledger e da trava de hash), cada um ensaiado no CI por um
   roteiro `f<N>_rollback.sql`. O de uma fase pressupõe o das fases posteriores (o da F62 roda o da F64 e o da F63
-  antes; o da F63, o da F64). Desde a F70, o `F70-desfaz.sql` (a função `contexto_da_sessao`, os cinco índices `*_empresa_*_idx` e as três views `v_estoque_atual`/`v_pendencias`/`v_fila_pendencias` de volta às formas da `0006`/`0060`/`0052`, sem dado) é o PRIMEIRO rollback de todo roteiro, antes do `F69B-1-desfaz-contracao.sql`, e a reaplicação vai até a `0234` (o ensaio é `tests/f70_rollback.sql`). Desde a F69B, o `F69B-1-desfaz-contracao.sql` e o `F69B-2-desfaz-expansao.sql` rodam ANTES do `F69-desfaz.sql` em todos os roteiros (e a reaplicação deles vai até a `0230`, e a da F70 depois dela, até a `0234`; o ensaio é `tests/f69b_rollback.sql`). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
+  antes; o da F63, o da F64). Desde a v1.80.1, o `v1.80.1-desfaz.sql` (a `v_conflitos_filiais` de volta ao corpo da `0191` — desfaz a `0235` e a `0236` juntas) vem
+  IMEDIATAMENTE antes de cada `F70-desfaz.sql` dos `f6x_rollback.sql`, e `f68b`/`f69` reaplicam a `0235` e a `0236` depois da `0234`
+  (`rollback-v1-80-1.test.ts`; o `f70_rollback.sql` fica de fora — não desfaz nada antes da `0191`). Desde a F70, o `F70-desfaz.sql` (a função `contexto_da_sessao`, os cinco índices `*_empresa_*_idx` e as três views `v_estoque_atual`/`v_pendencias`/`v_fila_pendencias` de volta às formas da `0006`/`0060`/`0052`, sem dado) é o PRIMEIRO rollback de todo roteiro, antes do `F69B-1-desfaz-contracao.sql`, e a reaplicação vai até a `0234` (o ensaio é `tests/f70_rollback.sql`). Desde a F69B, o `F69B-1-desfaz-contracao.sql` e o `F69B-2-desfaz-expansao.sql` rodam ANTES do `F69-desfaz.sql` em todos os roteiros (e a reaplicação deles vai até a `0230`, e a da F70 depois dela, até a `0234`; o ensaio é `tests/f69b_rollback.sql`). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
   gestão das senhas por empresa saem primeiro; o ensaio é `tests/f68_rollback.sql`). Desde a F67C, o `F67C-desfaz.sql` roda antes do primeiro `F67B-desfaz.sql` de cada roteiro
   de rollback (o `set default` das 20 primeiro). Desde a F67B, o `F67B-desfaz.sql` roda IMEDIATAMENTE antes de todo `F67-desfaz.sql` dos roteiros (as policies do Storage
   da F67B citam `e_admin_na()`/`empresas_de_admin()`, que o da F67 derruba). Desde a F67, o `F67-desfaz.sql` roda antes dos da F66 para trás, e é idempotente nos DOIS

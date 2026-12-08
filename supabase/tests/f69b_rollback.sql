@@ -375,6 +375,8 @@ select set_config('f69brb.imp_ciclo_d', pg_temp.f69b_impressao(), true),
 
 -- O ENCADEAMENTO: F70 → F69B-1 → F69B-2 → F69-desfaz devolve a impressão de antes da 0218 (a F68B sai e volta 0213–0217: a régua).
 -- F70 (07/12/2026): a F70 é a mais nova da cadeia e sai primeiro; o ciclo acima (F69B reaplicada por cima) segue com a F70 aplicada.
+-- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+\ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql
