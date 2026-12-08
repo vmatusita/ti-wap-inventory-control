@@ -6,13 +6,13 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
-## 08/12/2026 — F70B · A cara da empresa 🚧
+## 08/12/2026 — F70B · A cara da empresa ✅
 
 Fase **F70B** (**v1.81.0**) · **com migrations `0237` (a coluna `empresas.sigla`, a WAP com `WAP`), `0238` (a função
 `contexto_com_marca`: o contexto da sessão com a sigla, a cor, a régua do patrimônio e o termo de cada empresa alcançável),
 `0239` (o pedido `marca` da porta pública) e `0240` (as views de colaboradores por empresa)** — **todas ADITIVAS: nenhuma
 linha de negócio muda, nenhuma policy muda de texto, nenhuma função `anon` nova** · a contração (`0241`, sai a
-`contexto_da_sessao`) vem depois do deploy, em PR próprio · sem dependência nova. A tela deixou de supor a WAP: o chip, a
+`contexto_da_sessao`) veio depois do deploy, em PR próprio (#116) · sem dependência nova. A tela deixou de supor a WAP: o chip, a
 aba, a cor da moldura, a régua do patrimônio e o termo são os da empresa da sessão (e os da empresa do endereço na porta);
 para a WAP, nada muda na tela. Plano em [`docs/PLAN-F70B.md`](docs/PLAN-F70B.md), ata em
 [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-08 · F70B), relatório em

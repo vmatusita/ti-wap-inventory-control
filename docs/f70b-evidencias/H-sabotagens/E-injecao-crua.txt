@@ -1,0 +1,113 @@
+# F70B — Sabotagem E: a injeção crua (o cor_acento do banco interpolado no <style> sem a derivação)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/components/layout/marca-da-empresa.tsx
+Quebra: marca-da-empresa.tsx: --marca-acento:${acento} → --marca-acento:${corAcento ?? acento} (o valor cru do banco vai ao CSS)
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/components/layout/marca-da-empresa.tsx b/src/components/layout/marca-da-empresa.tsx
+index 278a7692..0f047252 100644
+--- a/src/components/layout/marca-da-empresa.tsx
++++ b/src/components/layout/marca-da-empresa.tsx
+@@ -19 +19 @@ export function MarcaDaEmpresa({ corAcento }: { corAcento: string | null }) {
+-  const css = `:root{--marca-acento:${acento};--marca-acento-texto:${texto}}`
++  const css = `:root{--marca-acento:${corAcento ?? acento};--marca-acento-texto:${texto}}`
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/components/layout/marca-da-empresa.test.tsx
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |componentes| src/components/layout/marca-da-empresa.test.tsx (29 tests | 8 failed) 119ms
+     × uma empresa de azul escuro (#1e3a8a): exatamente os valores de derivarCoresDaMarca 22ms
+     × maiúsculas no banco saem normalizadas 2ms
+     × malformado (a fixture de injeção): o padrão, e o texto hostil não aparece em ponto nenhum do HTML 1ms
+     × malformado (fechar o style): o padrão, e o texto hostil não aparece em ponto nenhum do HTML 1ms
+     × malformado (hex curto): o padrão, e o texto hostil não aparece em ponto nenhum do HTML 1ms
+     × malformado (sem #): o padrão, e o texto hostil não aparece em ponto nenhum do HTML 1ms
+     × malformado (dígito inválido): o padrão, e o texto hostil não aparece em ponto nenhum do HTML 1ms
+     × o HTML de red;}body{x:y tem a forma exata de um <style> com duas variáveis 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > uma empresa de azul escuro (#1e3a8a): exatamente os valores de derivarCoresDaMarca
+AssertionError: expected '<style>:root{--marca-acento:#1e3a8a;-…' to be '<style>:root{--marca-acento:#3b5caf;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#3b5caf;--marca-acento-texto:#ffffff}</style>"
+Received: "<style>:root{--marca-acento:#1e3a8a;--marca-acento-texto:#ffffff}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:40:19
+     38|   it('uma empresa de azul escuro (#1e3a8a): exatamente os valores de d…
+     39|     const saida = html('#1e3a8a')
+     40|     expect(saida).toBe(esperado('#1e3a8a'))
+       |                   ^
+     41|     expect(saida).toMatch(FORMA)
+     42|   })
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > maiúsculas no banco saem normalizadas
+AssertionError: expected '<style>:root{--marca-acento:#EDA100;-…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:#EDA100;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:49:29
+     47|
+     48|   it('maiúsculas no banco saem normalizadas', () => {
+     49|     expect(html('#EDA100')).toBe('<style>:root{--marca-acento:#eda100;…
+       |                             ^
+     50|   })
+     51|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (a fixture de injeção): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+AssertionError: expected '<style>:root{--marca-acento:red;}body…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:red;}body{x:y;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:65:19
+     63|   ])('malformado (%s): o padrão, e o texto hostil não aparece em ponto…
+     64|     const saida = html(entrada)
+     65|     expect(saida).toBe('<style>:root{--marca-acento:#eda100;--marca-ac…
+       |                   ^
+     66|     expect(saida).not.toContain('red')
+     67|     expect(saida).not.toContain('body')
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (fechar o style): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+AssertionError: expected '<style>:root{--marca-acento:#fff;}</s…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:#fff;}</style><script>alert(1)</script>;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:65:19
+     63|   ])('malformado (%s): o padrão, e o texto hostil não aparece em ponto…
+     64|     const saida = html(entrada)
+     65|     expect(saida).toBe('<style>:root{--marca-acento:#eda100;--marca-ac…
+       |                   ^
+     66|     expect(saida).not.toContain('red')
+     67|     expect(saida).not.toContain('body')
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (hex curto): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+AssertionError: expected '<style>:root{--marca-acento:#fff;--ma…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:#fff;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:65:19
+     63|   ])('malformado (%s): o padrão, e o texto hostil não aparece em ponto…
+     64|     const saida = html(entrada)
+     65|     expect(saida).toBe('<style>:root{--marca-acento:#eda100;--marca-ac…
+       |                   ^
+     66|     expect(saida).not.toContain('red')
+     67|     expect(saida).not.toContain('body')
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (sem #): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+AssertionError: expected '<style>:root{--marca-acento:1e3a8a;--…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:1e3a8a;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:65:19
+     63|   ])('malformado (%s): o padrão, e o texto hostil não aparece em ponto…
+     64|     const saida = html(entrada)
+     65|     expect(saida).toBe('<style>:root{--marca-acento:#eda100;--marca-ac…
+       |                   ^
+...
+ Test Files  1 failed (1)
+      Tests  8 failed | 21 passed (29)
+
+## Testes vermelhos (8 linhas FAIL; todas em |componentes|)
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > uma empresa de azul escuro (#1e3a8a): exatamente os valores de derivarCoresDaMarca
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > maiúsculas no banco saem normalizadas
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (a fixture de injeção): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (fechar o style): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (hex curto): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (sem #): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > malformado (dígito inválido): o padrão, e o texto hostil não aparece em ponto nenhum do HTML
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > o HTML de red;}body{x:y tem a forma exata de um <style> com duas variáveis
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  1 passed (1)
+      Tests  29 passed (29)

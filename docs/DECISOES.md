@@ -15678,5 +15678,62 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   (`ComputedFields: never` e `Args: Record<PropertyKey, never>`): `contexto_com_marca`, `textos_de_colaboradores_por_empresa`, as
   três views de colaboradores e `contexto_da_sessao` iguais; em `empresas` a `sigla` igual (o resto é o `NonNullable<Json>` do
   gerador numa coluna anterior à fase); a porta só com outra quebra de linha. *Escolha:* nenhum `cp` do arquivo gerado (a
-  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2); o comentário "F70B hand-fix" sai no PR da
-  contração, que já edita o arquivo para tirar a `contexto_da_sessao`.
+  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2). Os quatro comentários "F70B hand-fix"
+  ficam, como os das fases anteriores (F62 a F70): é a convenção do arquivo marcar o que entrou à mão. A contração tira só o
+  bloco da `contexto_da_sessao`.
+- **(y) O merge, o deploy e a conferência.** 08/12 · *Resultado:* o PR #115 ficou CLEAN, com os dois checks verdes sobre o
+  `f03aa9ee`, e o merge normal foi às 14:22:57 (`92aa63a7`). A Vercel concluiu o deploy às 14:23:55. O `/api/saude` responde
+  `1.81.0` · `92aa63a`. O smoke sem a flag, da branch com o conserto do marcador, deu 115 OK, 1 aviso (o do kit) e 0 falha, com
+  os quatro marcadores da WAP em toda rota logada e `emiteTermo` verdadeiro em `/movimentacoes/nova`. No tempo por rota, a
+  mediana dos p50 das 15 logadas foi de 459,3 para 451,3 ms (o teto era 528), nenhuma rota passou do teto dela, e a porta foi
+  de 142,4 para 144,5 ms. Os três portões do deploy liberam a contração.
+- **(z) A janela da contração espera o teto da Skew Protection.** 08/12 · *Contexto:* o Anexo F70B do runbook manda a `0241`
+  pela receita (b) da F68B: a função antiga parada no `pg_stat_statements` entre duas leituras. A F68B tratou o teto da Skew
+  Protection como 12 h. O `data-dpl-id` no HTML público mostra a proteção LIGADA, e o teto não é legível. O app velho chama a
+  `contexto_da_sessao` em TODO request, e uma aba aberta antes do deploy segue no deployment velho até o teto. *Escolha:* T0
+  logo depois do deploy (14:24:13 em produção, 1.507 chamadas de `authenticated`; 14:29:07 no ensaio, 4). O ensaio, sem usuário,
+  vai com 30 min. Produção só depois das 02:24 de 09/12, com Δ = 0 e `dealloc`/`stats_reset` iguais. Os passos, para o caso de
+  a sessão cair, estão no topo do relatório. *Motivo:* derrubar a antiga antes do teto quebraria a sessão de uma aba velha a
+  cada request (cai no painel de falha do contexto). Esperar não custa nada à WAP: as duas funções convivem e o app novo só
+  chama a nova.
+- **(aa) As sabotagens A a L.** 08/12 · *Contexto:* o critério 23. A pasta `B-travas/` guarda os vermelhos de ANTES da
+  implementação; sabotagem é outra prova: quebrar o código pronto de propósito e ver a trava acusar. *Escolha e resultado:*
+  - A a H (o TypeScript) por um subagente sonnet, num worktree temporário no `d372078a`, com a saída real em `H-sabotagens/`:
+    12 variantes (C, F e H em mais de uma), todas vermelhas com a quebra e verdes depois de desfeita. Nenhuma passou sem ser
+    acusada;
+  - I, J e K (o banco) são as mutações M1, M3 e M5 do injetor, mortas na mesa (`E-injetor/`) e no CI;
+  - L é a saída real do CI: as 15 cadeias de rollback, de F62 a F70B, com 0 falha, e o `f70b_rollback` de rb0 a rb7.
+
+  Três limites declarados: (1) a comparação de pixels da sabotagem C não rodou, porque precisa de navegador e da prévia, e quem
+  acusa a WAP mudada é `cor.test.ts` com `marca-da-empresa.test.tsx` (o `identidade-por-empresa.test.ts` cobre sigla e
+  texto, não cor); (2) a D foi feita só com o selo, sem o âmbar de pendência nem gráfico; (3) a F1 citou um
+  `compras.test.ts` que não existe, e o Vitest o ignorou.
+- **(bb) O escorregão do subagente na árvore principal.** 08/12 · *Contexto:* o subagente das sabotagens rodou por engano um
+  `sed` em `src/components/ativos/status-badge.tsx` na árvore PRINCIPAL e o desfez com `git checkout -- <esse arquivo>`. O brief
+  proibia qualquer checkout ali. *Resultado conferido:* o arquivo estava limpo antes e voltou ao HEAD; `git diff` em `src/`,
+  `scripts/` e `supabase/` saiu vazio, e nada foi commitado nesse intervalo. *Escolha:* registrar o desvio, sem mais ação. O dano
+  é zero e a sabotagem D foi refeita no worktree.
+- **(cc) A contração provada na mesa antes do PR.** 08/12 · *Resultado:* o rascunho foi rebaseado sobre a `main`
+  (`65538846` + `72bfe355`). Os 11 arquivos de teste que a contração toca ou que citam a função antiga passaram (1.133 casos).
+  Na PGlite, com a cadeia até a 0241, foram 81 roteiros e 1.695 asserções, com 5 problemas, todos das diferenças de ambiente
+  conhecidas da mesa (advisory/`pg_locks`, fuso, as constantes de policy dos rollbacks F67/F67B que só o CI mede); a rodada da
+  0240 tinha 10. Os roteiros da contração passaram: `contexto_com_marca`, `isolamento_tenant`, `catalogo_secdef`,
+  `definer_sem_tenant`, `f70b_rollback`, `f70_rollback`, `f69_rollback`, `f68b_rollback`. A prova estática: 0 chamada da antiga
+  em `src/**` e `scripts/**` fora de teste, 0 no `database.ts`; o que resta são comentários de histórico.
+- **(dd) A contração em produção foi antecipada pelo Johnny, com o portão vermelho.** 08/12 · *Contexto:* o item (z) mandava
+  esperar o teto de 12 h. No ensaio, a `0241` entrou às 15:00:47, com Δ 0 na janela. Às 15:05 o Johnny perguntou por que
+  esperar até a madrugada e, ouvido o motivo, mandou aplicar. A releitura antes do apply (15:11:24) deu `contexto_da_sessao`
+  1.507 → **1.508**, com `dealloc` e `stats_reset` iguais: uma chamada real, de uma aba aberta antes do deploy e presa à v1.80.1
+  pela Skew Protection. O portão da receita (b) (Δ = 0) reprovou. O apply NÃO foi feito, e o achado voltou ao Johnny com o custo
+  (quem estiver nessa aba vê o painel de falha do contexto no próximo clique, até o F5; nenhum dado se perde). *Escolha:* o
+  Johnny mandou aplicar mesmo assim; o apply foi às 15:14:09. *Resultado:*
+  - o catálogo 137 → 136 e definer 84 → 83, com o resto igual e em paridade com o ensaio;
+  - o advisor de authenticated definer 51 → 50; as 13 checagens nos números travados;
+  - o smoke 115 OK/0 falha e o conferidor 274/0 recusadas/0 reprovados, em série;
+  - nos logs da API, a única chamada à antiga depois do deploy caiu entre 15:00 e 15:11, antes do drop; depois do drop,
+    nenhuma até a leitura.
+
+  *Motivo do registro:* é o primeiro drop da série expandir/contrair feito com Δ ≠ 0. O desvio é decisão do dono do sistema,
+  tomada com o custo à vista, não do agente. A lição para a próxima contração com Skew Protection: a janela de 15 min pós-deploy
+  não basta, porque a aba velha apareceu entre 37 e 48 min depois do deploy (entre 15:00 e 15:11). O teto de 12 h da F68B segue sendo a regra quando ninguém decide o
+  contrário.

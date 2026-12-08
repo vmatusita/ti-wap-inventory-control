@@ -1,0 +1,50 @@
+# F70B — Sabotagem F2: a régua que cai no 7 (compras.ts chama schemaCompra sem a régua)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/lib/actions/compras.ts
+Quebra: schemaCompra(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)) → schemaCompra()
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/lib/actions/compras.ts b/src/lib/actions/compras.ts
+index 13337512..258c7fe2 100644
+--- a/src/lib/actions/compras.ts
++++ b/src/lib/actions/compras.ts
+@@ -68 +68 @@ export async function registrarCompra(
+-  const parsed = schemaCompra(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)).safeParse(input)
++  const parsed = schemaCompra().safeParse(input)
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/patrimonio-regua.test.ts src/lib/patrimonio.test.ts
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |puro| src/lib/patrimonio-regua.test.ts (42 tests | 1 failed) 4594ms
+     × nenhuma chamada em src/** (fora de teste) deixa de passar o número exigido de argumentos 1155ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > nenhuma chamada em src/** (fora de teste) deixa de passar o número exigido de argumentos
+AssertionError: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "src/lib/actions/compras.ts:68 schemaCompra() — exige 1 argumento(s): a régua é da empresa",
++ ]
+ ❯ src/lib/patrimonio-regua.test.ts:312:22
+    310|       }
+    311|     }
+    312|     expect(faltando).toEqual([])
+       |                      ^
+    313|   })
+    314|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 84 passed (85)
+   Start at  14:17:02
+   Duration  9.09s (transform 595ms, setup 0ms, import 4.38s, tests 4.62s, environment 0ms)
+...
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 84 passed (85)
+
+## Testes vermelhos (1 linhas FAIL; todas em |puro|)
+FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > nenhuma chamada em src/** (fora de teste) deixa de passar o número exigido de argumentos
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  2 passed (2)
+      Tests  85 passed (85)

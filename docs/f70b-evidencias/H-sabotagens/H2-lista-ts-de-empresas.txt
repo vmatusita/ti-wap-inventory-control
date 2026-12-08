@@ -1,0 +1,50 @@
+# F70B — Sabotagem H2: o botão do termo (uma lista de empresas com termo escrita em TypeScript em disponibilidade.ts)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/lib/termos/disponibilidade.ts
+Quebra: acrescenta: export const EMPRESAS_COM_TERMO = new Set(["wap"])
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/lib/termos/disponibilidade.ts b/src/lib/termos/disponibilidade.ts
+index bb3f3ee9..b5bffc8d 100644
+--- a/src/lib/termos/disponibilidade.ts
++++ b/src/lib/termos/disponibilidade.ts
+@@ -15,0 +16,2 @@ export const MSG_TERMO_INDISPONIVEL = 'A emissão de termo ainda não está disp
++
++export const EMPRESAS_COM_TERMO = new Set(["wap"])
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/termos/disponibilidade.test.ts
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |puro| src/lib/termos/disponibilidade.test.ts (7 tests | 1 failed) 217ms
+     × as áreas do termo não carregam uuid de empresa, nem a empresa legada, nem o slug "wap" como condição 40ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/termos/disponibilidade.test.ts > nenhuma lista de empresas com termo em TypeScript (decisão 11) > as áreas do termo não carregam uuid de empresa, nem a empresa legada, nem o slug "wap" como condição
+AssertionError: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "src/lib/termos/disponibilidade.ts: o slug 'wap' escrito",
++ ]
+ ❯ src/lib/termos/disponibilidade.test.ts:107:21
+    105|       if (/['"]wap['"]/.test(f.texto)) achados.push(`${f.arquivo}: o s…
+    106|     }
+    107|     expect(achados).toEqual([])
+       |                     ^
+    108|   })
+    109|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  14:19:10
+   Duration  146.17s (transform 146ms, setup 0ms, import 145.42s, tests 217ms, environment 0ms)
+...
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+
+## Testes vermelhos (1 linhas FAIL; todas em |puro|)
+FAIL  |puro| src/lib/termos/disponibilidade.test.ts > nenhuma lista de empresas com termo em TypeScript (decisão 11) > as áreas do termo não carregam uuid de empresa, nem a empresa legada, nem o slug "wap" como condição
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  1 passed (1)
+      Tests  7 passed (7)

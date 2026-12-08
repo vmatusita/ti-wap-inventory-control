@@ -1,0 +1,50 @@
+# F70B — Sabotagem F1: a régua que cai no 7 (compras.ts passa 7 fixo para a empresa)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/lib/actions/compras.ts
+Quebra: schemaCompra(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)) → schemaCompra(formatoPatrimonio(7, marca.sigla))
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/lib/actions/compras.ts b/src/lib/actions/compras.ts
+index 13337512..61f848eb 100644
+--- a/src/lib/actions/compras.ts
++++ b/src/lib/actions/compras.ts
+@@ -68 +68 @@ export async function registrarCompra(
+-  const parsed = schemaCompra(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)).safeParse(input)
++  const parsed = schemaCompra(formatoPatrimonio(7, marca.sigla)).safeParse(input)
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/patrimonio-regua.test.ts src/lib/patrimonio.test.ts src/lib/actions/compras.test.ts
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |puro| src/lib/patrimonio-regua.test.ts (42 tests | 1 failed) 4326ms
+     × a régua nunca é lida de FormData, searchParams, params ou do corpo do pedido: o 1º argumento de formatoPatrimonio é da linha da empresa 1012ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > a régua nunca é lida de FormData, searchParams, params ou do corpo do pedido: o 1º argumento de formatoPatrimonio é da linha da empresa
+AssertionError: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "src/lib/actions/compras.ts:68 formatoPatrimonio(7) — a régua tem de vir de patrimonioDigitos/patrimonio_digitos (a linha da empresa) ou do padrão",
++ ]
+ ❯ src/lib/patrimonio-regua.test.ts:361:23
+    359|     }
+    360|     expect(total, 'nenhum chamador monta o formato: a régua da empresa…
+    361|     expect(suspeitos).toEqual([])
+       |                       ^
+    362|   })
+    363|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 84 passed (85)
+   Start at  14:16:31
+   Duration  8.41s (transform 616ms, setup 0ms, import 3.96s, tests 4.35s, environment 0ms)
+...
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 84 passed (85)
+
+## Testes vermelhos (1 linhas FAIL; todas em |puro|)
+FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > a régua nunca é lida de FormData, searchParams, params ou do corpo do pedido: o 1º argumento de formatoPatrimonio é da linha da empresa
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  2 passed (2)
+      Tests  85 passed (85)

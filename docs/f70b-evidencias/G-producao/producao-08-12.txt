@@ -90,4 +90,66 @@ que o CLI não emite (`ComputedFields: never`; `Args: Record<PropertyKey, never>
   empresas → só `config: NonNullable<Json>` (gerador; coluna anterior à fase) e a linha de comentário do hand-fix — a
     `sigla` (Row string, Insert e Update `sigla?: string`) igual
   relatorio_publico_dados → só a quebra de linha dos Args (o Prettier do repositório); os mesmos quatro argumentos e tipos
-  ⇒ o hand-fix da F70B é o que o banco gera; o comentário "F70B hand-fix" sai no PR da contração (que já edita o arquivo).
+  ⇒ o hand-fix da F70B é o que o banco gera (os comentários "F70B hand-fix" ficam, como os das fases anteriores).
+
+== O merge e o deploy ==
+PR #115: CI verde sobre f03aa9ee (verificar 4m19s, banco-sem-docker 8m36s), CLEAN; merge normal às 14:22:57
+(92aa63a75f5ef23a67c6b2e30e54e3400aa3c8d3). Deploy de produção da Vercel: "Deployment has completed" às 14:23:55.
+/api/saude (14:24:21): ok · versao 1.81.0 · commit 92aa63a. Skew Protection ligada (data-dpl-id no HTML público).
+
+== O smoke pós-deploy, SEM a flag (os quatro marcadores da WAP), da branch com o conserto do marcador (terminou 14:25:59) ==
+RESUMO · 115 OK · 1 aviso · 0 n/a · 0 falha — o aviso é o do kit (o de sempre).
+  toda rota logada: a sigla WAP no chip, o `<style>` da moldura com `--marca-acento:#eda100;--marca-acento-texto:#000000`,
+  o título "… · Estoque TI WAP" e nenhum aviso de termo indisponível; /movimentacoes/nova com `emiteTermo` verdadeiro (o
+  "Gerar termo" onde estava); /r/wap/relatorios/acesso com a marca da WAP; /versoes OK; /api/saude 1.81.0 · 92aa63a.
+
+== O tempo por rota DEPOIS (medir.mjs, 11 rodadas round-robin, 14:26:05–14:28:06; tempo-depois.json) × o "antes" ==
+régua do PLAN §5: mediana dos p50 das 15 rotas logadas 459,3 → 451,3 ms (teto 528) · nenhuma rota acima de
+max(1,30 × a dela, a dela + 150 ms) — as maiores subidas: /itens/historico 410,4 → 476,2 (teto 560,4), /ativos/[id] 459,3 →
+491,5 (teto 609,3), /admin/colaboradores 507,7 → 538,7 (teto 660,0) · a porta /r/wap/relatorios/acesso 142,4 → 144,5 (teto
+292,4) · /login 52,4 → 42,7 · 0 falha em todas. Dentro da régua, sem remedição.
+
+== A janela da contração (pg_stat_statements, track=top, por papel; só números) ==
+PRODUÇÃO T0 14:24:13 (18 s depois do fim do deploy): contexto_da_sessao authenticated 1.507 chamadas (5 formas) ·
+  contexto_com_marca authenticated 4 (4 formas: o smoke e o conferidor da branch) · dealloc 8 · stats_reset 09/07 12:30.
+ENSAIO   T0 14:29:07: contexto_da_sessao authenticated 4 (4 formas) · contexto_com_marca authenticated 4 · dealloc 0 ·
+  stats_reset 30/11 13:16.
+O teto da Skew Protection é tratado como 12 h (RUNBOOK, receita (b) da F68B): o T1 de PRODUÇÃO vai depois das 02:24 de
+09/12; o do ensaio, depois de 30 min.
+
+== O contexto avaliado UMA vez por request (critério 6; PLAN §2, item 4) — pg_stat_statements, papel authenticated ==
+14:36:30  contexto_com_marca 263 chamadas (5 formas) · contexto_da_sessao 1.507 (5 formas)
+14:36:37–14:38:50  medir.mjs (rótulo "contagem-contexto", só para a contagem; não é régua de tempo): 2 passadas de aquecimento
+          + 11 rodadas × 15 rotas logadas de página, todas HTTP 200 (o /login com sessão não toca o PostgREST) = 195 requests
+14:38:55  contexto_com_marca 458 chamadas (5 formas) · contexto_da_sessao 1.507 (5 formas)
+→ Δ contexto_com_marca = 195 = os 195 requests: 1,00 chamada por request (o layout, o generateMetadata e a página dividem o
+  cache() do React). Nenhum outro uso logado no intervalo somou chamada. A contexto_da_sessao seguiu em 1.507 (Δ 0 desde o T0).
+
+== A CONTRAÇÃO em PRODUÇÃO (0241) — antecipada por decisão do Johnny (ata F70B (dd)) ==
+A janela (pg_stat_statements, track=top, papel authenticated; só números):
+  T0 14:24:13  contexto_da_sessao 1.507 (5 formas) · dealloc 8 · stats_reset 09/07 12:30
+     14:36:30  1.507 · 14:38:55  1.507
+  T1 15:11:24  contexto_da_sessao 1.508 (5 formas) · dealloc 8 · stats_reset 09/07 12:30
+  → Δ = +1: UMA chamada real à antiga entre 14:39 e 15:11 (uma aba aberta antes do deploy, presa à v1.80.1 pela Skew
+    Protection). O portão da receita (b) (Δ = 0) NÃO passou; o apply não foi feito e a decisão subiu ao Johnny, que mandou
+    aplicar mesmo assim (o custo: quem estiver nessa aba vê o painel de falha do contexto no próximo clique, até o F5).
+O catálogo ANTES (15:13:58): funções 137 · definer 84 · fn_md5 37c1fdc1ab0794b36efa32db5272fad9 · sem a antiga
+  56c31c30259b6a2de1f5b264dc5f7d20 · policies 62/4b47960002a1d5c030801e850a5af8e8 · funções ^contexto 2 · porta
+  8ab767af121198ae794d79ad22bcf141 · views (def) 93f153b2…/2e49beb0… · ledger 224 (colaboradores_por_empresa)
+O apply (apply_migration, name contracao_contexto_da_sessao, o texto EXATO do arquivo): ledger 20261208151409.
+O catálogo DEPOIS (15:14:23): funções 136 · definer 83 · fn_md5 56c31c30259b6a2de1f5b264dc5f7d20 (= o "sem a antiga" de
+  antes, e = o ensaio depois: paridade) · a contexto_da_sessao(uuid) não existe · funções ^contexto 1 · os executáveis por
+  anon iguais (as duas portas) · policies e colunas de empresas iguais · porta e views iguais · ledger 225
+  (contracao_contexto_da_sessao), md5 dos statements be4d022e8983b597f588413fe9a0d772 = o md5 do arquivo.
+13 checagens (15:14:23): backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1
+  · as outras 9 = 0 (os números travados).
+Advisors (15:14): rls_enabled_no_policy 8 · anon_security_definer 2 · authenticated_security_definer 51 → 50 · senha vazada 1.
+O smoke (15:14:38–15:15:27, da branch f70b-contracao 72bfe355, sem a flag): 115 OK · 1 aviso (o do kit) · 0 falha — linha a
+  linha igual ao smoke pós-deploy (bytes e tempos à parte), com os marcadores da WAP em toda rota logada.
+O conferidor (15:15:34–15:17:11, HEAD 5aabd9bf = a v1.81.0 + docs; conferidor-producao-contracao.json): 274 pontos ·
+  115.596 linhas · 0 recusadas · 0 reprovados · auth.contexto-com-marca 1 linha (sem empresa pedida e a legada) —
+  igual à rodada de antes da contração.
+Os logs da API (edge_logs, chamadas a rpc/contexto_*, por 15 min, horário de Brasília; só contagens):
+  14:00 antiga 154 · nova 4 | 14:15 nova 259 | 14:30 nova 195 | 15:00 antiga 1 · nova 82 | 15:15 nova 49 · antiga 0
+  → a única chamada à antiga depois do deploy caiu entre 15:00 e 15:11 (antes do drop, com sucesso); depois do drop
+    (15:14:09), nenhuma.

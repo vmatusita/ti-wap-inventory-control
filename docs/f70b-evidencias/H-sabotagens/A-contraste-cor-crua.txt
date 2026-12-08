@@ -1,0 +1,93 @@
+# F70B — Sabotagem A: a cor que derruba o contraste (derivação devolve a cor crua)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/lib/identidade/cor.ts
+Quebra: derivarCoresDaMarca: logo após 'const cor = rgbParaHex(hexParaRgb(cru))' entra 'return { acento: cor, texto: melhorTexto(cor) }' (sem a busca de contraste)
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/lib/identidade/cor.ts b/src/lib/identidade/cor.ts
+index 3b13895f..6bd7bd62 100644
+--- a/src/lib/identidade/cor.ts
++++ b/src/lib/identidade/cor.ts
+@@ -241,0 +242 @@ export function derivarCoresDaMarca(cru: string | null | undefined): CoresDaMarc
++  return { acento: cor, texto: melhorTexto(cor) }
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/identidade/cor.test.ts
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+stdout | src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+[cor] varredura de 6096 cores: 103 ms (alvo < 5000 ms); 0 alteradas, pior Δ matiz 0.00°, 1752 reprovadas
+ ❯ |puro| src/lib/identidade/cor.test.ts (30 tests | 3 failed) 147ms
+     × o azul escuro de uma empresa fictícia (#1e3a8a) sai com os três pares aprovados 7ms
+     × o cromo sobre ele mesmo (#111110) não passa crua: sobe até o contraste de 3:1 1ms
+     × para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio 119ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > o azul escuro de uma empresa fictícia (#1e3a8a) sai com os três pares aprovados
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+- true
++ false
+ ❯ src/lib/identidade/cor.test.ts:197:41
+    195|     const { acento, texto } = derivarCoresDaMarca('#1e3a8a')
+    196|     expect(acento).toMatch(HEX_FINAL)
+    197|     expect(passa(pares(acento, texto))).toBe(true)
+       |                                         ^
+    198|   })
+    199|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > o cromo sobre ele mesmo (#111110) não passa crua: sobe até o contraste de 3:1
+AssertionError: expected '#111110' not to be '#111110' // Object.is equality
+ ❯ src/lib/identidade/cor.test.ts:202:24
+    200|   it('o cromo sobre ele mesmo (#111110) não passa crua: sobe até o con…
+    201|     const { acento, texto } = derivarCoresDaMarca('#111110')
+    202|     expect(acento).not.toBe('#111110')
+       |                        ^
+    203|     expect(razao(acento, CROMO_DE_HOJE)).toBeGreaterThanOrEqual(3)
+    204|     expect(passa(pares(acento, texto))).toBe(true)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+AssertionError: 1752 cor(es) reprovada(s) (primeiras 15): expected [ …(15) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "#000000: acento #000000 texto #ffffff: P1 1.11 P2 21.00 P3 20.75",
++   "#000011: acento #000011 texto #ffffff: P1 1.10 P2 20.83 P3 20.60",
++   "#000022: acento #000022 texto #ffffff: P1 1.09 P2 20.53 P3 20.35",
++   "#000033: acento #000033 texto #ffffff: P1 1.06 P2 20.04 P3 19.93",
++   "#000044: acento #000044 texto #ffffff: P1 1.03 P2 19.38 P3 19.39",
++   "#000055: acento #000055 texto #ffffff: P1 1.02 P2 18.56 P3 18.73",
++   "#000066: acento #000066 texto #ffffff: P1 1.07 P2 17.62 P3 17.96",
++   "#000077: acento #000077 texto #ffffff: P1 1.14 P2 16.58 P3 17.04",
++   "#000088: acento #000088 texto #ffffff: P1 1.22 P2 15.49 P3 16.13",
++   "#000099: acento #000099 texto #ffffff: P1 1.31 P2 14.38 P3 15.17",
++   "#0000aa: acento #0000aa texto #ffffff: P1 1.42 P2 13.29 P3 14.15",
++   "#0000bb: acento #0000bb texto #ffffff: P1 1.55 P2 12.23 P3 13.19",
++   "#0000cc: acento #0000cc texto #ffffff: P1 1.68 P2 11.22 P3 12.27",
++   "#0000dd: acento #0000dd texto #ffffff: P1 1.84 P2 10.27 P3 11.32",
++   "#0000ee: acento #0000ee texto #ffffff: P1 2.01 P2 9.40 P3 10.49",
++ ]
+ ❯ src/lib/identidade/cor.test.ts:316:87
+    314|       `[cor] varredura de ${cores.length} cores: ${ms.toFixed(0)} ms (…
+    315|     )
+    316|     expect(falhas, `${reprovadas} cor(es) reprovada(s) (primeiras ${fa…
+       |                                                                                       ^
+    317|     // a varredura não é trivial: uma boa parte do cubo reprova crua (…
+    318|     expect(alteradas, 'quase nenhuma cor precisou de ajuste: a varredu…
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+ Test Files  1 failed (1)
+      Tests  3 failed | 27 passed (30)
+   Start at  14:12:00
+   Duration  785ms (transform 116ms, setup 0ms, import 178ms, tests 147ms, environment 0ms)
+...
+ Test Files  1 failed (1)
+      Tests  3 failed | 27 passed (30)
+
+## Testes vermelhos (3 linhas FAIL; todas em |puro|)
+FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > o azul escuro de uma empresa fictícia (#1e3a8a) sai com os três pares aprovados
+FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > o cromo sobre ele mesmo (#111110) não passa crua: sobe até o contraste de 3:1
+FAIL  |puro| src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  1 passed (1)
+      Tests  30 passed (30)

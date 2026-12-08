@@ -1,0 +1,50 @@
+# F70B — Sabotagem D: a marca na língua funcional (o selo de status consome o token da empresa)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/components/ativos/status-badge.tsx
+Quebra: status-badge.tsx: cn('font-medium', meta.badge, className) → cn('font-medium', meta.badge, 'bg-marca-acento', className)
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/components/ativos/status-badge.tsx b/src/components/ativos/status-badge.tsx
+index 84898a9c..e999f8aa 100644
+--- a/src/components/ativos/status-badge.tsx
++++ b/src/components/ativos/status-badge.tsx
+@@ -18 +18 @@ export function StatusBadge({
+-      className={cn('font-medium', meta.badge, className)}
++      className={cn('font-medium', meta.badge, 'bg-marca-acento', className)}
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/identidade/moldura.test.ts
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |puro| src/lib/identidade/moldura.test.ts (39 tests | 1 failed) 170ms
+     × NENHUM outro arquivo de src/** consome marca-acento (o resto fica no --brand-amarelo) 105ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/identidade/moldura.test.ts > a moldura: seis arquivos, nove usos (§2.2, linhas 1–9) > NENHUM outro arquivo de src/** consome marca-acento (o resto fica no --brand-amarelo)
+AssertionError: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "src/components/ativos/status-badge.tsx",
++ ]
+ ❯ src/lib/identidade/moldura.test.ts:174:18
+    172|     const permitidos = new Set([...Object.keys(MOLDURA), ...MENCIONAM_…
+    173|     const fora = FONTES.filter((f) => /marca-acento/.test(f.texto) && …
+    174|     expect(fora).toEqual([])
+       |                  ^
+    175|   })
+    176|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+   Start at  14:15:45
+   Duration  1.94s (transform 87ms, setup 0ms, import 1.48s, tests 170ms, environment 0ms)
+...
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+
+## Testes vermelhos (1 linhas FAIL; todas em |puro|)
+FAIL  |puro| src/lib/identidade/moldura.test.ts > a moldura: seis arquivos, nove usos (§2.2, linhas 1–9) > NENHUM outro arquivo de src/** consome marca-acento (o resto fica no --brand-amarelo)
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  1 passed (1)
+      Tests  39 passed (39)
