@@ -15603,3 +15603,44 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   *Motivo:* o mesmo caminho da F70 (e).
 - **(t) Fora, para o backlog (regra 1).** O amarelo dos usos de conteúdo sobre o fundo claro (os usos 10–13, 19 e 20–22 do
   censo da cor, a 2,17:1 contra os 3:1 de não-texto) é da casa, não da moldura: fica como está nesta fase.
+- **(u) A revisão adversarial (três lentes, contexto limpo, lida pelo SHA `b8b294de`) e o cético.** 08/12 · *Contexto:* 23 achados,
+  1 alto, 5 médios e 17 baixos; nenhum crítico. *Escolha:*
+  - **corrigidos antes do congelamento** (os que contrariam o PLAN ou a promessa "a WAP fica idêntica"):
+    - a busca das tabelas do relatório (lente régua, achado 1, ALTO). O cético o confirmou pelo SHA e o rebaixou para MÉDIO
+      ("só filtro no navegador"); a fase o tratou como alto, porque quebra o "idêntico" da WAP. O `\d` dentro do template literal
+      virava `d`, e "WAP1234"/"wap 1234" deixaram de achar o ativo em Entradas e Saídas (operador e porta). O defeito entrou no
+      `91d2a7b7`. Agora é `\\d`, com o teste de comportamento `casa-busca.test.ts` (régua 7 e 6; seis casos vermelhos sem a correção);
+    - o lote da fila `/pendencias` (lente marca, achado 1, médio). O "Selecionar todos" marcava as linhas `termo` de empresa sem
+      modelo e oferecia "Confirmar assinatura (N)", a ação que o §2.4 tira. `idsTermos` agora é vazio sem `emiteTermo`, com o teste
+      de interação `fila-pendencias-lote-termo.dom.test.tsx` (dois casos vermelhos sem a correção);
+    - o comentário de `marcaDaEmpresaNaSessao` (lente banco, A1, médio). Dizia "nenhuma leitura nova", mas dentro de Server
+      Action o `cache()` do React não é garantido, e a função pode refazer a `contexto_com_marca` (uma ida a mais ao banco por
+      action, sem mudar o resultado). O texto agora diz isso; levar o contexto na `Autorizacao` fica no backlog. É desvio
+      declarado da decisão 10 ("sem leitura nova").
+  - **decididos aqui, sem mudança:**
+    - o `termo_bloqueado.sql` ganhou `sigla 'EMPB'` no INSERT da empresa B (A3). É desvio forçado do "intocado" do critério 12: a
+      `sigla` NOT NULL sem default derrubaria o roteiro com 23502. Nenhuma asserção mudou;
+    - a ficha mantém "Confirmar assinatura" dos termos JÁ gerados numa empresa sem modelo, e a fila troca a ação da linha
+      `termo` pela frase (lente marca, achado 3). É a letra do §2.4: na ficha, "sem os botões de gerar… os termos já gerados
+      continuam listados"; na fila, "no lugar da ação, o texto explicativo". Confirmar um termo existente não é gerar;
+    - o seletor "Termo de responsabilidade" da nova movimentação fica para empresa sem modelo (lente marca, achado 4). Ele
+      registra o termo em papel, que a empresa pode ter, e não gera nada;
+    - o placeholder do fornecedor com `prefixoExemplo` (lente régua, achado 10) já é o item (c).
+  - **para o relatório e o backlog** (nenhum muda o resultado na WAP de hoje, com uma empresa só):
+    - travas que ainda aprovam pela forma do código: a trava 8 dos leitores diretos (formas condicionais e aninhadas) e a trava
+      textual da régua (lente régua, 2 e 3);
+    - o selo "N" do botão "Nova movimentação" abaixo de 4,5:1 em 647 de 4.096 cores derivadas (pior 3,76:1). Na WAP ele fica em
+      7,88:1. Corrigir mudaria o pixel da WAP ou a derivação; vai para antes da segunda empresa real (F73);
+    - a precondição da `0237` sem conferir que a única empresa é a WAP (A2). O risco prático é nulo: produção e ensaio têm só a
+      WAP, provado no "antes";
+    - o `F70B-desfaz.sql` só vale enquanto houver uma empresa (A8): anotado no Anexo F70B do runbook;
+    - lacunas de teste: a M1 mais estreita que o `porque` (A4); a porta sem cor nula e a forma `sessao` (A5); as views de
+      colaboradores sem `set role authenticated` (A6); a rb3 que só exige "difere" (A7); o título por empresa sem prova executável
+      fora da WAP (lente marca, 5);
+    - o exemplo de patrimônio fora do formato com régua < 4 (lente régua, 4); a catraca declarando `compras.ts` só como S (5); a
+      sem-mistura sem acusar exceção fantasma (6); o "já existiam" da consolidação contando chave cortada (7); `empresaDoRender` na
+      devolução e no lote colado (8; já era assim na F70); a carga global sem afirmar WAP e régua 7 (9).
+
+  *Motivo:* a ordem ("Como trabalhar"): o cético tenta refutar só os críticos e altos; o que sobrevive é corrigido; o resto vai
+  para o relatório. Os dois médios corrigidos entraram porque contrariam a letra do PLAN, e cada correção custou uma linha e um
+  teste.

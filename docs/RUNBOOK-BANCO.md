@@ -2816,6 +2816,8 @@ desenho: a função nova é definer para `authenticated`); `anon` = as duas fun�
   caem a view por filial e a função invoker; `relatorio_publico_dados` volta ao corpo da `0216`; cai `contexto_com_marca`; caem o
   CHECK e a coluna `sigla`.
 - **O que o rollback não toca:** nenhum dado de negócio. A coluna `sigla` não guarda nada que o app velho leia.
+- **Só vale enquanto houver UMA empresa** (revisão da F70B, A8): com uma segunda empresa, o desfaz perde a `sigla` dela, e a `0237` não
+  reaplica (a precondição exige uma empresa só). Depois da primeira empresa nova, o caminho de volta é migration NOVA, não este arquivo.
 
 ### Receita (b) — mudar a sigla, a cor ou a régua de uma empresa (POR MIGRATION)
 

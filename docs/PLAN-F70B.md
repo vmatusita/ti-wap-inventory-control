@@ -9,7 +9,9 @@
 > bancos, só leitura, pelos blocos de [`instrumentos.sql`](f70b-evidencias/instrumentos.sql)), com o tempo por rota em
 > `tempo-antes.json` e as fotos em `antes/fotos/`. Aqui só o que decide o desenho.
 
-**SHA de código congelado:** _(gravado na Frente G, passo 3)_
+**SHA de código congelado:** `d372078acdd79ea2d6b2170f977f8b4802354d55` (08/12, 13:40 — o último commit do PR de código que toca
+`src/**`, `scripts/**` ou `supabase/**`, já com as correções da revisão adversarial; ata da F70B, item (u)). Depois dele, neste
+PR, só `docs/**` e `CHANGELOG.md`.
 
 ---
 
