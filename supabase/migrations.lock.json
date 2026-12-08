@@ -241,6 +241,7 @@
     "0236_mesa_grupos_materializados.sql": "748f14d3a5c38f1e5f5457bb646fbcb0cfd5469e5209e4e042160c3e081be51c",
     "0237_empresa_sigla.sql": "feaebfee37eb0665cceb47703a59dbe66b274836bca2a239174c7837d11e3862",
     "0238_contexto_com_marca.sql": "9489065f1761d1bd5b795ec99731f436f3da78f53ec1a7e586668eecb09029cb",
-    "0239_porta_marca.sql": "9439155077176d7a0398f05f51a32d317ac1d71f12cfb119cf9df8405443d65e"
+    "0239_porta_marca.sql": "9439155077176d7a0398f05f51a32d317ac1d71f12cfb119cf9df8405443d65e",
+    "0240_colaboradores_por_empresa.sql": "6bdd7aeb62e88056f625fbfbc692bc97a1684b61441d8904ae4f7cfad3bfd232"
   }
 }
