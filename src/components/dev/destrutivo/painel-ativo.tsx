@@ -23,6 +23,7 @@ import {
 } from '@/lib/actions/dev-destrutivo'
 import { STATUS_META, STATUS_ORDEM, type StatusAtivo } from '@/lib/dominio'
 import { formatDate } from '@/lib/format'
+import { exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import type { CandidatoAtivo, FichaDestrutiva } from '@/lib/queries/dev-destrutivo'
 
 type Filial = { id: number; nome: string; ativo: boolean }
@@ -40,7 +41,8 @@ type Filial = { id: number; nome: string; ativo: boolean }
 // "filial 2" ali é pedir para a pessoa decorar o id: exatamente onde escolher o cadastro errado
 // apaga o ativo errado. `filiais` (de `listarFiliaisParaVinculo`, já carregada pela página) só
 // serve para resolver esse nome — nenhuma ação daqui depende dela.
-export function PainelAtivo({ filiais }: { filiais: Filial[] }) {
+// F70B — `formato`: a régua da empresa escolhida (exemplo do placeholder).
+export function PainelAtivo({ filiais, formato }: { filiais: Filial[]; formato: FormatoPatrimonio }) {
   const [termo, setTermo] = useState('')
   const [candidatos, setCandidatos] = useState<CandidatoAtivo[] | null>(null)
   const [ficha, setFicha] = useState<FichaDestrutiva | null>(null)
@@ -106,7 +108,7 @@ export function PainelAtivo({ filiais }: { filiais: Filial[] }) {
             id="destrutivo-busca"
             value={termo}
             autoComplete="off"
-            placeholder="WAP0004491"
+            placeholder={exemploPatrimonio(formato, 4491)}
             onChange={(e) => setTermo(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {

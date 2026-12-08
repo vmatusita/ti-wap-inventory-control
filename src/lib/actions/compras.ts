@@ -1,10 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco } from '@/lib/actions/erros'
-import { compraLoteSchema, type CompraLoteInput } from '@/lib/validators/compra'
+import { schemaCompra, type CompraLoteInput } from '@/lib/validators/compra'
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import {
   alcanceDaRecusaManual,
   cadastrosComMesmaIdentidade,
@@ -12,7 +14,7 @@ import {
   recusasDeRepeticaoNoLote,
 } from '@/lib/ativos/identidade'
 import { unidadesDaMesmaEmpresa } from '@/lib/escopo/empresa-da-filial'
-import { exigirEscrita, exigirPapel } from '@/lib/auth/acesso'
+import { MSG_FALHA_AO_CONFERIR, exigirEscrita, exigirPapel, marcaDaEmpresaNaSessao } from '@/lib/auth/acesso'
 import {
   sugestoesMarcas,
   sugestoesModelos,
@@ -39,10 +41,31 @@ export type CompraResult = {
 // 3.5.5). A pré-checagem dá erros amigáveis apontando o patrimônio; a atomicidade
 // e a corrida ficam garantidas pela função `criar_compra_lote` (uma transação) +
 // índice único do banco.
+//
+// F70B (PLAN-F70B decisão 10) — a RÉGUA do patrimônio é a da EMPRESA DA FILIAL do lote, e o schema é montado com ela
+// (`schemaCompra(formato)`). Por isso a guarda vem ANTES do schema: do payload, antes dela, só sai a filial (um inteiro
+// positivo — o schema inteiro o reconfere logo depois). A régua vem da guarda (`marcaDaEmpresaNaSessao`, o contexto
+// memoizado), nunca do payload.
+const FILIAL_DO_LOTE = z.object({ filial_id: z.number().int().positive() })
+
 export async function registrarCompra(
   input: CompraLoteInput,
 ): Promise<CompraResult> {
-  const parsed = compraLoteSchema.safeParse(input)
+  const filialDoLote = FILIAL_DO_LOTE.safeParse(input)
+  if (!filialDoLote.success) return { ok: false, criados: [], erros: ['Escolha a filial que recebeu'] }
+
+  const supabase = await createClient()
+
+  // A filial do lote vem no próprio payload (campo compartilhado — um lote de compra
+  // entra numa filial só), então uma chamada resolve sessão, cargo e vínculo. A RPC
+  // `criar_compra_lote` reconfere por item (guarda da migration 0064) e as policies da
+  // 0063 são o juiz final; aqui é a mensagem amigável, antes de tocar o banco.
+  const aut = await exigirEscrita(supabase, filialDoLote.data.filial_id)
+  if (!aut.ok) return { ok: false, criados: [], erroGeral: aut.erro }
+  const marca = await marcaDaEmpresaNaSessao(supabase, aut.empresaId)
+  if (!marca) return { ok: false, criados: [], erroGeral: MSG_FALHA_AO_CONFERIR }
+
+  const parsed = schemaCompra(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)).safeParse(input)
   if (!parsed.success) {
     return {
       ok: false,
@@ -50,16 +73,7 @@ export async function registrarCompra(
       erros: [...new Set(parsed.error.issues.map((i) => i.message))],
     }
   }
-
-  const supabase = await createClient()
   const dados = parsed.data
-
-  // A filial do lote vem no próprio payload (campo compartilhado — um lote de compra
-  // entra numa filial só), então uma chamada resolve sessão, cargo e vínculo. A RPC
-  // `criar_compra_lote` reconfere por item (guarda da migration 0064) e as policies da
-  // 0063 são o juiz final; aqui é a mensagem amigável, antes de tocar o banco.
-  const aut = await exigirEscrita(supabase, dados.filial_id)
-  if (!aut.ok) return { ok: false, criados: [], erroGeral: aut.erro }
 
   // Duplicidade DENTRO do lote.
   const erros = recusasDeRepeticaoNoLote(dados.itens)
@@ -135,7 +149,7 @@ export async function registrarCompra(
   // Se ele falhar, o ativo existe e os três campos ficam vazios — a ficha os
   // oferece, e o operador completa. É por isso que o erro não derruba o cadastro:
   // devolver falha aqui faria o operador repetir uma compra que já aconteceu.
-  // ⚠ `ids.length === 1` é cinto E suspensório: `compraLoteSchema` já RECUSA o
+  // ⚠ `ids.length === 1` é cinto E suspensório: `schemaCompra` já RECUSA o
   // payload com extras num lote de 2+ (a regra "é de cada aparelho" vive lá, no
   // servidor). Este segundo teste garante que o `.in('id', ids)` abaixo nunca possa
   // carimbar o mesmo IMEI em vários ativos, mesmo que alguém afrouxe o validador.

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { Constants } from '@/lib/types/database'
 import { dataNaoFuturaSchema, dataOpcionalSchema } from '@/lib/validators/data'
 import type { StatusAtivo, TipoMovimentacao } from '@/lib/dominio'
-import { canonicalizarPatrimonio, chavePatrimonio } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, chavePatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 
 // ---------------------------------------------------------------------------
 // TETO DO LOTE DE MOVIMENTACAO (F10/M11) — FONTE UNICA. Era 10 (OS-F2 3.4.1);
@@ -526,7 +526,8 @@ export type LoteColado = {
 //    sao da UI;
 //  - mais de MAX_LOTE_MOVIMENTACAO linhas nao vazias => `erro`, sem consultar
 //    o banco.
-export function parsearLoteColado(texto: string): LoteColado {
+// F70B: `f` é a régua da empresa da guarda (a action a resolve antes de ler o texto).
+export function parsearLoteColado(texto: string, f: FormatoPatrimonio): LoteColado {
   const brutas = texto.split('\n')
   const naoVazias: { linha: number; texto: string }[] = []
 
@@ -553,7 +554,7 @@ export function parsearLoteColado(texto: string): LoteColado {
   for (const { linha, texto: t } of naoVazias) {
     const corte = t.search(SEPARADOR_LOTE)
     const bruto = (corte === -1 ? t : t.slice(0, corte)).trim()
-    const canonico = canonicalizarPatrimonio(bruto)
+    const canonico = canonicalizarPatrimonio(bruto, f)
     const cru = canonico ? '' : bruto.toUpperCase()
     const patrimonio = canonico ?? (TOKEN_CRU_RE.test(cru) ? cru : '')
     if (!patrimonio) {

@@ -9,6 +9,7 @@ import { MAX_LOTE_MOVIMENTACAO } from '@/lib/validators/movimentacao'
 import { rotuloCategoria, rotuloPatrimonio } from '@/lib/dominio'
 import { escreveNaFilial, type PapelUsuario } from '@/lib/auth/papeis'
 import type { AtivoResumo } from '@/lib/queries/ativos'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 
 // Set vazio ESTAVEL para o default da prop (ver colar-lista-dialog).
 const VAZIO: ReadonlySet<string> = new Set()
@@ -27,6 +28,7 @@ export function PassoAtivos({
   onAdicionarVarios,
   onRemover,
   onAvancar,
+  formato,
 }: {
   itens: AtivoResumo[]
   // F26 — a metade OPOSTA do par troca/upgrade, quando a secao esta ativa. O
@@ -45,6 +47,8 @@ export function PassoAtivos({
   onAdicionarVarios: (ativos: AtivoResumo[]) => void
   onRemover: (id: string) => void
   onAvancar: () => void
+  // F70B — a régua da empresa escolhida, para o exemplo do colar lista.
+  formato: FormatoPatrimonio
 }) {
   const restante = MAX_LOTE_MOVIMENTACAO - itens.length - naOutraMetade.size
   const cheio = restante <= 0
@@ -69,6 +73,7 @@ export function PassoAtivos({
           lote={itens}
           naOutraMetade={naOutraMetade}
           onAdicionar={onAdicionarVarios}
+          formato={formato}
         />
       </div>
 

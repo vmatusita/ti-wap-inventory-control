@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7).
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // F67C (16/11/2026) — OS LEITORES DE CHAVE NATURAL RECORTAM PELA EMPRESA DE QUEM ESCREVE (PLAN-F67C §3, decisão 8).
 //
@@ -167,12 +171,12 @@ describe('lerVocabularioImport(client, empresa) — o vocabulário é o da empre
   it('lê só o catálogo da empresa pedida e NÃO lança com dois catálogos completos', async () => {
     const { lerVocabularioImport } = await import('@/lib/queries/vocabulario-import')
     const { client } = clienteFalso(dados())
-    const vb = await lerVocabularioImport(client, EMP_B)
+    const vb = await lerVocabularioImport(client, EMP_B, FORMATO)
     expect(vb.filiais).toEqual([{ id: 11, nome: 'Matriz', ativa: true }])
     expect(vb.apelidos).toEqual([{ filialId: 11, apelido: 'Casa' }])
     expect(vb.prefixosPatrimonio).toEqual(['XYZ'])
     expect(vb.categorias).toHaveLength(5)
-    const va = await lerVocabularioImport(client, EMP_A)
+    const va = await lerVocabularioImport(client, EMP_A, FORMATO)
     expect(va.filiais).toEqual([{ id: 1, nome: 'Matriz', ativa: true }])
     expect(va.prefixosPatrimonio).toEqual(['WAP'])
   })
@@ -180,7 +184,7 @@ describe('lerVocabularioImport(client, empresa) — o vocabulário é o da empre
   it('as cinco leituras levam o filtro de empresa', async () => {
     const { lerVocabularioImport } = await import('@/lib/queries/vocabulario-import')
     const f = clienteFalso(dados())
-    await lerVocabularioImport(f.client, EMP_B)
+    await lerVocabularioImport(f.client, EMP_B, FORMATO)
     expect(f.chamadas).toHaveLength(5)
     for (const c of f.chamadas) {
       expect(c.filtros, c.tabela).toContainEqual(['eq', 'empresa_id', EMP_B])

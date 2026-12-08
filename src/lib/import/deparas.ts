@@ -17,8 +17,8 @@
 
 import {
   canonicalizarPatrimonio,
-  DIGITOS_PATRIMONIO,
   PREFIXO_PATRIMONIO_FONTE,
+  type FormatoPatrimonio,
 } from '@/lib/patrimonio'
 import { hojeISO } from '@/lib/format'
 
@@ -89,7 +89,7 @@ export function modeloSemMarca(
 // comparação é sempre via `normalizarTexto`, então "SEM PATRIMÔNIO" (com acento e
 // caixa alta) cai na mesma chave `sem patrimonio`; `""`, `-`, `n/a`, `0`, `x`… vêm
 // de `VAZIOS`. NÃO mexe em `canonicalizarPatrimonio` — nenhum patrimônio canônico
-// ([A-Z]{2,4}\d{7}) está neste conjunto, então nada real vira nulo por engano.
+// ([A-Z]{2,4} + a régua de dígitos) está neste conjunto, então nada real vira nulo por engano.
 const PATRIMONIO_VAZIO = new Set<string>([
   ...VAZIOS,
   'sem patrimonio',
@@ -143,18 +143,18 @@ const PATRIMONIO_SO_SIMBOLOS = /^[^a-z0-9]+$/
  *  conjunto exato + só-símbolos + a família produtiva de "declaração de ausência". A
  *  guarda `canonicalizarPatrimonio(...) === null` blinda contra tratar um patrimônio
  *  VÁLIDO como vazio (ex.: `SEM0001234`, `SEM-0001234` → seguem patrimônio). */
-export function patrimonioVazio(raw: string | null | undefined): boolean {
+export function patrimonioVazio(raw: string | null | undefined, f: FormatoPatrimonio): boolean {
   const norm = normalizarTexto(raw ?? '')
   if (norm === '' || PATRIMONIO_VAZIO.has(norm) || PATRIMONIO_SO_SIMBOLOS.test(norm)) {
     return true
   }
-  return FAMILIA_SEM_PATRIMONIO.test(norm) && canonicalizarPatrimonio(raw ?? '') === null
+  return FAMILIA_SEM_PATRIMONIO.test(norm) && canonicalizarPatrimonio(raw ?? '', f) === null
 }
 
 // F7F (decisão do Johnny, 17/07/2026 — REVOGA a não-inferência por hostname de 16/07) +
 // F7-pós (Johnny 20/07/2026): procura no HOSTNAME um patrimônio embutido — ex.:
 // `NB-WAP0001234` → `WAP0001234`, `NB-PRO3694` → `PRO0003694`. O token é PREFIXO (2–4
-// letras) + 1–7 DÍGITOS, delimitado e NÃO seguido de dígito (8+ dígitos = ambíguo →
+// letras) + 1–<régua> DÍGITOS, delimitado e NÃO seguido de dígito (8+ dígitos = ambíguo →
 // ignora). Duas travas contra falso positivo: (1) o prefixo tem de estar entre os
 // `prefixos` recebidos por parâmetro (senão `PC-01`/`SALA-5` virariam patrimônio); (2) o
 // token passa por `canonicalizarPatrimonio`, que completa os zeros (`PRO3694`→
@@ -164,29 +164,30 @@ export function patrimonioVazio(raw: string | null | undefined): boolean {
 // (plano.ts) E a UI usarem a MESMA régua — sem duplicar o extrator.
 //
 // F56 · Frente B (Decisão 5) — deriva do MESMO prefixo de `@/lib/patrimonio`
-// (`PREFIXO_PATRIMONIO_FONTE`), mas com a quantificação `{1,DIGITOS_PATRIMONIO}`
-// EXPLÍCITA aqui, e não `{DIGITOS_PATRIMONIO}` fixo. É a divergência deliberada
-// documentada acima ("aceitar <7 dígitos e travar por prefixo conhecido") — o
-// hostname pode embutir um patrimônio com MENOS de 7 dígitos
-// (`PRO3694`→`PRO0003694`), diferente da canônica e da faixa, que exigem os 7.
+// (`PREFIXO_PATRIMONIO_FONTE`), mas com a quantificação `{1,<a régua>}`
+// EXPLÍCITA aqui, e não `{<a régua>}` fixo. É a divergência deliberada
+// documentada acima ("aceitar menos dígitos que a régua e travar por prefixo conhecido") — o
+// hostname pode embutir um patrimônio com MENOS dígitos que a régua
+// (`PRO3694`→`PRO0003694`, na régua 7), diferente da canônica e da faixa, que exigem a régua inteira.
+// F70B (PLAN-F70B decisão 10): a régua é da empresa — a regex é montada POR CHAMADA com `f.digitos`.
 //
 // F56 · Frente D (segunda metade) — `prefixos` chega por PARÂMETRO
 // (`VocabularioImport.prefixosPatrimonio`, `./vocabulario.ts`): a LISTA de
 // prefixos válidos é vocabulário administrado (migration 0139); a REGRA de
 // formato (2–4 letras + dígitos) não é — fica aqui, ao lado da regex que a usa.
-const PATRIMONIO_EMBUTIDO_RE = new RegExp(
-  `(?:^|[^A-Z0-9])(${PREFIXO_PATRIMONIO_FONTE})(\\d{1,${DIGITOS_PATRIMONIO}})(?![0-9])`,
-  'g',
-)
+function patrimonioEmbutidoRe(f: FormatoPatrimonio): RegExp {
+  return new RegExp(`(?:^|[^A-Z0-9])(${PREFIXO_PATRIMONIO_FONTE})(\\d{1,${f.digitos}})(?![0-9])`, 'g')
+}
 
 export function extrairPatrimonioDoHostname(
   hostname: string | null | undefined,
   prefixos: readonly string[],
+  f: FormatoPatrimonio,
 ): string | null {
   const h = (hostname ?? '').toUpperCase()
-  for (const m of h.matchAll(PATRIMONIO_EMBUTIDO_RE)) {
+  for (const m of h.matchAll(patrimonioEmbutidoRe(f))) {
     if (prefixos.includes(m[1]!)) {
-      return canonicalizarPatrimonio(m[1]! + m[2]!)
+      return canonicalizarPatrimonio(m[1]! + m[2]!, f)
     }
   }
   return null

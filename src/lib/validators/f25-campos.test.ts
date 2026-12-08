@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { camposTermoSchema } from '@/lib/validators/termo'
 import { editarAtivoSchema } from '@/lib/validators/ativo'
 import { filialSchema } from '@/lib/validators/admin'
-import { compraLoteSchema } from '@/lib/validators/compra'
+import { schemaCompra } from '@/lib/validators/compra'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): os schemas viraram fábricas e a régua virou argumento — só a CHAMADA mudou, nenhuma asserção.
+const compraLoteSchema = schemaCompra(formatoPatrimonio(7, 'WAP'))
 
 // F25 — os campos novos e as réguas que eles trouxeram. Dados 100% fictícios.
 

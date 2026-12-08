@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 // `plano.ts`, que importa node:crypto — ele não pode entrar no bundle do cliente.
 // Os TIPOS vêm do barrel normalmente (são apagados no build).
 import { extrairPatrimonioDoHostname } from '@/lib/import/deparas'
-import { canonicalizarPatrimonio } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import type {
   CategoriaImport,
   CorrecaoImport,
@@ -219,16 +219,19 @@ function CardGrupo({
  *  fora do formato segue vermelho (é feedback do que a pessoa escreveu). */
 // `id` opcional: quem tem um input ao lado liga o `aria-describedby` nele, para o
 // leitor de tela anunciar a mesma dica que a tela mostra (OS-F11 T9).
+// F70B (PLAN-F70B decisão 10): a régua é a da empresa (`vocabulario.formatoPatrimonio`).
 function PreviewPatrimonio({
   valor,
+  formato,
   opcional = false,
   id,
 }: {
   valor: string
+  formato: FormatoPatrimonio
   opcional?: boolean
   id?: string
 }) {
-  const canonico = canonicalizarPatrimonio(valor)
+  const canonico = canonicalizarPatrimonio(valor, formato)
   const vazio = valor.trim() === ''
   return (
     <span
@@ -248,7 +251,7 @@ function PreviewPatrimonio({
           : 'informe o patrimônio'
         : canonico
           ? `→ ${canonico}`
-          : 'ainda fora do formato (ex.: WAP0004491)'}
+          : `ainda fora do formato (ex.: ${exemploPatrimonio(formato, 4491)})`}
     </span>
   )
 }
@@ -490,6 +493,7 @@ function LinhaPatrimonio({
   rascunho,
   setCampo,
   prefixosPatrimonio,
+  formato,
   opcional = false,
 }: {
   linha: number
@@ -499,6 +503,7 @@ function LinhaPatrimonio({
   rascunho: Rascunho
   setCampo: (chave: string, valor: string) => void
   prefixosPatrimonio: readonly string[]
+  formato: FormatoPatrimonio
   opcional?: boolean
 }) {
   // F7-pós (Johnny, 20/07/2026): no card de patrimônio VAZIO (`opcional`), o valor cru
@@ -509,7 +514,7 @@ function LinhaPatrimonio({
   const original = opcional ? '' : (reg?.patrimonio ?? '')
   const chave = chaveLinha(linha, 'patrimonio')
   const valor = rascunho[chave] ?? original
-  const canonico = canonicalizarPatrimonio(valor)
+  const canonico = canonicalizarPatrimonio(valor, formato)
   // Sugestão de 1 clique: quando o Hostname traz um patrimônio canônico embutido
   // (padrão real `NB-WAP0001234` → `WAP0001234`), oferece preencher o rascunho com ele.
   // F7F — usa `extrairPatrimonioDoHostname` (a MESMA régua do motor, folha client-safe),
@@ -518,7 +523,7 @@ function LinhaPatrimonio({
   // "Corrigir" (por linha / seção / global) é que aplica. No card de patrimônio vazio o
   // motor já auto-preenche quando o hostname resolve, então aqui o botão só aparece no
   // card de patrimônio INVÁLIDO (valor errado + hostname bom), que o motor não sobrescreve.
-  const hostnamePatrimonio = extrairPatrimonioDoHostname(reg?.hostname, prefixosPatrimonio)
+  const hostnamePatrimonio = extrairPatrimonioDoHostname(reg?.hostname, prefixosPatrimonio, formato)
 
   return (
     <Card size="sm" className="flex-row flex-wrap items-center gap-2 p-3">
@@ -528,7 +533,7 @@ function LinhaPatrimonio({
       <Input
         value={valor}
         onChange={(e) => setCampo(chave, e.target.value)}
-        placeholder="WAP0004491"
+        placeholder={exemploPatrimonio(formato, 4491)}
         aria-label={`Patrimônio da linha ${linha}`}
         className="w-44 font-mono"
         autoComplete="off"
@@ -537,7 +542,7 @@ function LinhaPatrimonio({
         // tela inteira de erro. A dica ao lado já carrega o estado, agora lida.
         aria-describedby={`prev-pat-${linha}`}
       />
-      <PreviewPatrimonio valor={valor} opcional={opcional} id={`prev-pat-${linha}`} />
+      <PreviewPatrimonio valor={valor} formato={formato} opcional={opcional} id={`prev-pat-${linha}`} />
       {hostnamePatrimonio && hostnamePatrimonio !== valor.trim() && (
         <Button
           type="button"
@@ -629,13 +634,14 @@ function CardPatrimonio({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErro }) 
             rascunho={rascunho}
             setCampo={setCampo}
             prefixosPatrimonio={vocabulario.prefixosPatrimonio}
+            formato={vocabulario.formatoPatrimonio}
           />
         ))}
       </div>
       <BotaoSecao
         n={grupo.linhas.length}
         pronto={grupoPronto(grupo, rascunho, contexto, vocabulario)}
-        faltam={faltamNoGrupo(grupo, rascunho, contexto)}
+        faltam={faltamNoGrupo(grupo, rascunho, contexto, vocabulario)}
         pendente={pendente}
         onClick={() => onCorrigir(opsDoGrupo(grupo, rascunho, contexto, filialNome, vocabulario))}
       />
@@ -670,6 +676,7 @@ function CardPatrimonioVazio({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErr
             rascunho={rascunho}
             setCampo={setCampo}
             prefixosPatrimonio={vocabulario.prefixosPatrimonio}
+            formato={vocabulario.formatoPatrimonio}
             opcional
           />
         ))}
@@ -685,11 +692,13 @@ function CardPatrimonioVazio({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErr
 function LinhaDuplicata({
   linha,
   reg,
+  formato,
   pendente,
   onCorrigir,
 }: {
   linha: number
   reg: RegistroImport | undefined
+  formato: FormatoPatrimonio
   pendente: boolean
   onCorrigir: CorrigirFn
 }) {
@@ -700,7 +709,7 @@ function LinhaDuplicata({
 
   const mudouPatrimonio = patrimonio.trim() !== patrimonioOrig.trim()
   const mudouTag = tag.trim() !== tagOrig.trim()
-  const patrimonioOk = !mudouPatrimonio || !!canonicalizarPatrimonio(patrimonio)
+  const patrimonioOk = !mudouPatrimonio || !!canonicalizarPatrimonio(patrimonio, formato)
   const tagOk = !mudouTag || tag.trim() !== ''
 
   function corrigir() {
@@ -754,7 +763,7 @@ function LinhaDuplicata({
             aria-describedby={mudouPatrimonio ? `dup-pat-prev-${linha}` : undefined}
           />
           {mudouPatrimonio && (
-            <PreviewPatrimonio valor={patrimonio} id={`dup-pat-prev-${linha}`} />
+            <PreviewPatrimonio valor={patrimonio} formato={formato} id={`dup-pat-prev-${linha}`} />
           )}
         </div>
         <div className="space-y-1">
@@ -795,6 +804,7 @@ function CardDuplicata({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErro }) {
             key={l}
             linha={l}
             reg={comuns.contexto[l]}
+            formato={comuns.vocabulario.formatoPatrimonio}
             pendente={comuns.pendente}
             onCorrigir={comuns.onCorrigir}
           />
@@ -888,7 +898,7 @@ function CardData({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErro }) {
       <BotaoSecao
         n={n}
         pronto={grupoPronto(grupo, rascunho, contexto, vocabulario)}
-        faltam={faltamNoGrupo(grupo, rascunho, contexto)}
+        faltam={faltamNoGrupo(grupo, rascunho, contexto, vocabulario)}
         pendente={pendente}
         onClick={() => onCorrigir(opsDoGrupo(grupo, rascunho, contexto, filialNome, vocabulario))}
       />
@@ -1016,7 +1026,7 @@ function CardColaborador({ grupo, ...comuns }: CtrlProps & { grupo: GrupoErro })
       <BotaoSecao
         n={grupo.linhas.length}
         pronto={grupoPronto(grupo, rascunho, contexto, vocabulario)}
-        faltam={faltamNoGrupo(grupo, rascunho, contexto)}
+        faltam={faltamNoGrupo(grupo, rascunho, contexto, vocabulario)}
         pendente={pendente}
         onClick={() => onCorrigir(opsDoGrupo(grupo, rascunho, contexto, filialNome, vocabulario))}
       />
@@ -1071,8 +1081,8 @@ export function GruposErros({
   // global agora inclui PARCIAIS): `faltamNoGrupo` já devolve 0 para
   // patrimonio_vazio/duplicata/nenhuma, então M conta só o que falta no que dá.
   const faltamGlobal = useMemo(
-    () => grupos.reduce((acc, g) => acc + faltamNoGrupo(g, rascunho, contexto), 0),
-    [grupos, rascunho, contexto],
+    () => grupos.reduce((acc, g) => acc + faltamNoGrupo(g, rascunho, contexto, vocabulario), 0),
+    [grupos, rascunho, contexto, vocabulario],
   )
 
   if (grupos.length === 0) return null

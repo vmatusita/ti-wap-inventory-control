@@ -6,6 +6,8 @@ import {
   MOV_PAGE_SIZE,
 } from '@/lib/queries/movimentacoes'
 import { listarFiliais } from '@/lib/queries/filiais'
+import { formatoDaEscolhida } from '@/lib/empresa/identidade'
+import { exemploPatrimonio } from '@/lib/patrimonio'
 import { getOperador } from '@/lib/auth/acesso'
 import { podeEscrever } from '@/lib/auth/papeis'
 import { dataISO, ehFiltroDeFilial, paginaNumerica } from '@/lib/url-params'
@@ -97,7 +99,13 @@ export default async function MovimentacoesPage({
     )
   }
 
-  const [operador, filiais, recorte] = await Promise.all([getOperador(), listarFiliais(), recorteDaSessao()])
+  // F70B — a régua do patrimônio da empresa escolhida (a busca e a frase de exemplo).
+  const [operador, filiais, recorte, formato] = await Promise.all([
+    getOperador(),
+    listarFiliais(),
+    recorteDaSessao(),
+    formatoDaEscolhida(),
+  ])
 
   // F57 — o que a QUERY recebe: a seleção (URL + padrão do cargo) ∩ o recorte de leitura.
   const unidades = efetivar(
@@ -121,6 +129,7 @@ export default async function MovimentacoesPage({
   const criadoPor = autorEu && operador ? operador.id : undefined
 
   const resultado = await listarMovimentacoes({
+    formato,
     q,
     de,
     ate,
@@ -168,7 +177,7 @@ export default async function MovimentacoesPage({
 
   // A busca é de CAMPO ÚNICO (o PostgREST não faz `OR` entre tabela e embed):
   // dizer em qual campo procurou evita o operador achar que "não existe".
-  const busca = interpretarBuscaMovimentacao(q)
+  const busca = interpretarBuscaMovimentacao(q, formato)
 
   return (
     <div className="space-y-5">
@@ -228,7 +237,7 @@ export default async function MovimentacoesPage({
               <span className="font-medium text-foreground">
                 “{busca.valor}”
               </span>
-              . Para buscar por patrimônio, digite-o por inteiro (ex.: WAP0001234
+              . Para buscar por patrimônio, digite-o por inteiro (ex.: {exemploPatrimonio(formato, 1234)}
               ou a plaqueta fora do padrão, como está na ficha do ativo).
             </>
           )}

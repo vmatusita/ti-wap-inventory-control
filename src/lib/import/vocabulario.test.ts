@@ -26,6 +26,10 @@ import {
   type VocabularioImport,
 } from './vocabulario'
 import type { CategoriaImport, EstadoAlvoImport } from './tipos'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7).
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // Testes de `./vocabulario.ts` (F56 · Frente D, segunda metade) — sucessor da
 // parte de `deparas.test.ts` que testava `mapearUnidade`/`filialPorSlug`/
@@ -82,7 +86,7 @@ function construirVocabularioDoSeed(): VocabularioImport {
   const { sql: sqlPrefixos } = migracaoComAncora('insert into public.import_prefixos_patrimonio (prefixo) values')
   const prefixosPatrimonio = prefixosNoSql(sqlPrefixos)
 
-  return { filiais, apelidos, categorias, estados, prefixosPatrimonio }
+  return { filiais, apelidos, categorias, estados, prefixosPatrimonio, formatoPatrimonio: FORMATO }
 }
 
 const VOCAB = construirVocabularioDoSeed()
@@ -237,50 +241,50 @@ describe('extrairPatrimonioDoHostname (F7F) — prefixos por parâmetro', () => 
   const PREFIXOS = VOCAB.prefixosPatrimonio
 
   it('hostname com token canônico embutido → canônico limpo', () => {
-    expect(extrairPatrimonioDoHostname('NB-WAP0001234', PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname('DESKTOP-WAP0004491', PREFIXOS)).toBe('WAP0004491')
-    expect(extrairPatrimonioDoHostname('wap0001234', PREFIXOS)).toBe('WAP0001234') // caixa baixa sobe
-    expect(extrairPatrimonioDoHostname('LEA0000057-PC', PREFIXOS)).toBe('LEA0000057') // token no início
+    expect(extrairPatrimonioDoHostname('NB-WAP0001234', PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname('DESKTOP-WAP0004491', PREFIXOS, FORMATO)).toBe('WAP0004491')
+    expect(extrairPatrimonioDoHostname('wap0001234', PREFIXOS, FORMATO)).toBe('WAP0001234') // caixa baixa sobe
+    expect(extrairPatrimonioDoHostname('LEA0000057-PC', PREFIXOS, FORMATO)).toBe('LEA0000057') // token no início
   })
 
   it('prefixo conhecido + <7 dígitos → completa os zeros', () => {
-    expect(extrairPatrimonioDoHostname('NB-PRO3694', PREFIXOS)).toBe('PRO0003694')
-    expect(extrairPatrimonioDoHostname('PRO3694', PREFIXOS)).toBe('PRO0003694')
-    expect(extrairPatrimonioDoHostname('NB-WAP001', PREFIXOS)).toBe('WAP0000001')
-    expect(extrairPatrimonioDoHostname('DESKTOP-PAT000376', PREFIXOS)).toBe('PAT0000376')
-    expect(extrairPatrimonioDoHostname('STF42-PC', PREFIXOS)).toBe('STF0000042')
+    expect(extrairPatrimonioDoHostname('NB-PRO3694', PREFIXOS, FORMATO)).toBe('PRO0003694')
+    expect(extrairPatrimonioDoHostname('PRO3694', PREFIXOS, FORMATO)).toBe('PRO0003694')
+    expect(extrairPatrimonioDoHostname('NB-WAP001', PREFIXOS, FORMATO)).toBe('WAP0000001')
+    expect(extrairPatrimonioDoHostname('DESKTOP-PAT000376', PREFIXOS, FORMATO)).toBe('PAT0000376')
+    expect(extrairPatrimonioDoHostname('STF42-PC', PREFIXOS, FORMATO)).toBe('STF0000042')
   })
 
   it('prefixo DESCONHECIDO no hostname → null (mesmo com dígitos)', () => {
-    expect(extrairPatrimonioDoHostname('PC-01', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname('SALA-5', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname('NB-2', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname('PC01-WAP0001234', PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname('', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname(null, PREFIXOS)).toBeNull()
+    expect(extrairPatrimonioDoHostname('PC-01', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname('SALA-5', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname('NB-2', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname('PC01-WAP0001234', PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname('', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname(null, PREFIXOS, FORMATO)).toBeNull()
   })
 
   it('um prefixo que NÃO está na lista recebida não resolve, mesmo que seja "conhecido" noutro vocabulário', () => {
-    expect(extrairPatrimonioDoHostname('NB-WAP0001234', ['PRO', 'LEA'])).toBeNull()
+    expect(extrairPatrimonioDoHostname('NB-WAP0001234', ['PRO', 'LEA'], FORMATO)).toBeNull()
   })
 
   it('lista de prefixos vazia → nunca resolve', () => {
-    expect(extrairPatrimonioDoHostname('NB-WAP0001234', [])).toBeNull()
+    expect(extrairPatrimonioDoHostname('NB-WAP0001234', [], FORMATO)).toBeNull()
   })
 
   it('não confunde número de 8+ dígitos com o token (exige token delimitado, ≤7 dígitos)', () => {
-    expect(extrairPatrimonioDoHostname('NB-WAP00012345', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname('SERIAL12345678', PREFIXOS)).toBeNull()
+    expect(extrairPatrimonioDoHostname('NB-WAP00012345', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname('SERIAL12345678', PREFIXOS, FORMATO)).toBeNull()
   })
 
   it('injeção: extrai só o token limpo, descarta o payload em volta', () => {
-    expect(extrairPatrimonioDoHostname('=cmd()', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname(' OR 1=1', PREFIXOS)).toBeNull()
-    expect(extrairPatrimonioDoHostname('=WAP0001234', PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname('WAP0001234; rm -rf /', PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname("WAP0001234' OR '1'='1", PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname('"WAP0001234"', PREFIXOS)).toBe('WAP0001234')
-    expect(extrairPatrimonioDoHostname("'; DROP TABLE ativos; --", PREFIXOS)).toBeNull()
+    expect(extrairPatrimonioDoHostname('=cmd()', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname(' OR 1=1', PREFIXOS, FORMATO)).toBeNull()
+    expect(extrairPatrimonioDoHostname('=WAP0001234', PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname('WAP0001234; rm -rf /', PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname("WAP0001234' OR '1'='1", PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname('"WAP0001234"', PREFIXOS, FORMATO)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname("'; DROP TABLE ativos; --", PREFIXOS, FORMATO)).toBeNull()
   })
 })
 

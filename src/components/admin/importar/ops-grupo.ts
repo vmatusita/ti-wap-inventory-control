@@ -16,7 +16,7 @@
 // (`VocabularioCliente`, a fatia de cliente): nunca mais TIPO_CANONICO/
 // SITUACAO_CANONICA hardcoded.
 import { hojeIso, parseData } from '@/lib/import/deparas'
-import { canonicalizarPatrimonio } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import type {
   CampoEditavel,
   CorrecaoImport,
@@ -77,10 +77,11 @@ function linhaEfetiva(
 
 // --- prontidão por linha (a validação é a do motor) ------------------------
 
-function patrimonioLinhaOk(linha: number, rascunho: Rascunho, contexto: Contexto): boolean {
+// F70B (PLAN-F70B decisão 10): a régua do patrimônio é a da empresa (`vocabulario.formatoPatrimonio`).
+function patrimonioLinhaOk(linha: number, rascunho: Rascunho, contexto: Contexto, f: FormatoPatrimonio): boolean {
   const v = linhaEfetiva(linha, 'patrimonio', rascunho, contexto)
   const orig = contexto[linha]?.patrimonio ?? ''
-  return v.trim() !== orig.trim() && canonicalizarPatrimonio(v) !== null
+  return v.trim() !== orig.trim() && canonicalizarPatrimonio(v, f) !== null
 }
 
 function colaboradorLinhaOk(linha: number, rascunho: Rascunho, contexto: Contexto): boolean {
@@ -98,8 +99,9 @@ function linhaOk(
   linha: number,
   rascunho: Rascunho,
   contexto: Contexto,
+  f: FormatoPatrimonio,
 ): boolean {
-  if (kind === 'patrimonio') return patrimonioLinhaOk(linha, rascunho, contexto)
+  if (kind === 'patrimonio') return patrimonioLinhaOk(linha, rascunho, contexto, f)
   if (kind === 'colaborador') return colaboradorLinhaOk(linha, rascunho, contexto)
   return dataLinhaOk(linha, rascunho, contexto)
 }
@@ -155,7 +157,7 @@ export function opsDoGrupo(
       return []
     case 'patrimonio':
       return grupo.linhas
-        .filter((l) => patrimonioLinhaOk(l, rascunho, contexto))
+        .filter((l) => patrimonioLinhaOk(l, rascunho, contexto, vocabulario.formatoPatrimonio))
         .map((linha) => ({
           op: 'editar',
           linha,
@@ -186,7 +188,7 @@ export function opsDoGrupo(
     // `patrimonioLinhaOk` já ignora as linhas em branco e as que não canonicalizam.
     case 'patrimonio_vazio':
       return grupo.linhas
-        .filter((l) => patrimonioLinhaOk(l, rascunho, contexto))
+        .filter((l) => patrimonioLinhaOk(l, rascunho, contexto, vocabulario.formatoPatrimonio))
         .map((linha) => ({
           op: 'editar',
           linha,
@@ -229,11 +231,11 @@ export function grupoPronto(
     case 'site_outra_filial':
       return true
     case 'patrimonio':
-      return grupo.linhas.some((l) => linhaOk('patrimonio', l, rascunho, contexto))
+      return grupo.linhas.some((l) => linhaOk('patrimonio', l, rascunho, contexto, vocabulario.formatoPatrimonio))
     case 'colaborador':
-      return grupo.linhas.some((l) => linhaOk('colaborador', l, rascunho, contexto))
+      return grupo.linhas.some((l) => linhaOk('colaborador', l, rascunho, contexto, vocabulario.formatoPatrimonio))
     case 'data':
-      return grupo.linhas.some((l) => linhaOk('data', l, rascunho, contexto))
+      return grupo.linhas.some((l) => linhaOk('data', l, rascunho, contexto, vocabulario.formatoPatrimonio))
     // patrimonio_vazio nunca entra no lote/global (preencher é opcional — a
     // pendência é legítima). Comportamento final, não bridge.
     // F24 — `existe_em_outra_filial` passou para cá pela MESMA doutrina: a linha importa
@@ -249,10 +251,15 @@ export function grupoPronto(
 
 /** Quantas linhas do card pontual ainda faltam preencher (para o texto do botão
  *  desabilitado). 0 para os cards de massa/ação fixa. */
-export function faltamNoGrupo(grupo: GrupoErro, rascunho: Rascunho, contexto: Contexto): number {
+export function faltamNoGrupo(
+  grupo: GrupoErro,
+  rascunho: Rascunho,
+  contexto: Contexto,
+  vocabulario: VocabularioCliente,
+): number {
   const kind = grupo.correcao.kind
   if (kind !== 'patrimonio' && kind !== 'colaborador' && kind !== 'data') return 0
-  return grupo.linhas.filter((l) => !linhaOk(kind, l, rascunho, contexto)).length
+  return grupo.linhas.filter((l) => !linhaOk(kind, l, rascunho, contexto, vocabulario.formatoPatrimonio)).length
 }
 
 // --- resumo do botão global -------------------------------------------------

@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import {
-  substitutoSchema,
-  devolverFornecedorSchema,
-} from '@/lib/validators/devolucao-fornecedor'
+import { schemaDevolucaoFornecedor } from '@/lib/validators/devolucao-fornecedor'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): os schemas viraram fábricas e a régua virou argumento — só a CHAMADA mudou, nenhuma asserção.
+const devolverFornecedorSchema = schemaDevolucaoFornecedor(formatoPatrimonio(7, 'WAP'))
+const substitutoSchema = devolverFornecedorSchema.shape.substituto.unwrap()
 
 // F15/C1 — o cadastro do SUBSTITUTO (devolução ao fornecedor) passou a EXIGIR service
 // tag, espelho da compra. "Sem substituto" (null) segue válido. Data fixa no passado

@@ -1,10 +1,19 @@
 import { z } from 'zod'
 import { Constants } from '@/lib/types/database'
 import { dataNaoFuturaSchema } from '@/lib/validators/data'
-import { MAX_LOTE_COMPRA, PATRIMONIO_CANONICAL_RE } from '@/lib/patrimonio'
+import {
+  MAX_LOTE_COMPRA,
+  exemploPatrimonio,
+  patrimonioCanonicoRe,
+  type FormatoPatrimonio,
+} from '@/lib/patrimonio'
 
 // Entrada de equipamento novo (tipo `compra` — spec §8 regra 8 / OS-F2 3.5.5).
 // Cadastra o ativo (nasce em_estoque) + registra a movimentação `compra`.
+//
+// F70B (PLAN-F70B decisão 10) — o schema é uma FÁBRICA: `schemaCompra(formato)`. A régua do patrimônio é da empresa
+// das filiais do lote, e a action a tira da GUARDA (`marcaDaEmpresaNaSessao(supabase, aut.empresaId)`); cada chamada
+// devolve um schema novo (a régua de uma empresa não vaza para outra).
 
 const opcional = z.preprocess(
   (v) => (v === '' || v == null ? undefined : v),
@@ -17,10 +26,11 @@ const opcionalCurto = z.preprocess(
   z.string().trim().max(60, 'No máximo 60 caracteres').optional(),
 )
 
-export const compraItemSchema = z.object({
+function schemaItemCompra(f: FormatoPatrimonio) {
+  return z.object({
   patrimonio: z
     .string()
-    .regex(PATRIMONIO_CANONICAL_RE, 'Patrimônio fora do formato canônico (ex.: WAP0006026)'),
+    .regex(patrimonioCanonicoRe(f), `Patrimônio fora do formato canônico (ex.: ${exemploPatrimonio(f, 6026)})`),
   // F15/C1 — service tag OBRIGATÓRIA no cadastro manual (todas as categorias). O import
   // segue aceitando vazia (nasce com pendência 'sem service tag') — a regra vale só dentro
   // do sistema. Mensagem em pt-BR também no caso ausente (preprocess '' → undefined).
@@ -28,11 +38,14 @@ export const compraItemSchema = z.object({
     (v) => (v === '' || v == null ? undefined : v),
     z.string({ message: 'Informe a service tag' }).trim().min(1, 'Informe a service tag'),
   ),
-})
+  })
+}
 
-export const compraLoteSchema = z.object({
+/** O schema do lote de compra NA RÉGUA da empresa (o item é `.shape.itens.element`). */
+export function schemaCompra(f: FormatoPatrimonio) {
+  return z.object({
   itens: z
-    .array(compraItemSchema)
+    .array(schemaItemCompra(f))
     .min(1, 'Adicione ao menos um patrimônio')
     .max(MAX_LOTE_COMPRA, `O lote aceita no máximo ${MAX_LOTE_COMPRA} itens`),
   // Dados cadastrais compartilhados do modelo comprado (OS-F2 3.3.1 / 3.5.5).
@@ -94,5 +107,6 @@ export const compraLoteSchema = z.object({
       })
     }
   })
+}
 
-export type CompraLoteInput = z.infer<typeof compraLoteSchema>
+export type CompraLoteInput = z.infer<ReturnType<typeof schemaCompra>>

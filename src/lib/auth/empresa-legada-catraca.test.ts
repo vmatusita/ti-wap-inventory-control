@@ -50,17 +50,18 @@ const CATRACA: Record<string, { sessao: number; guarda: number; destino: Destino
   'src/app/(app)/relatorios/gerados/[id]/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
   'src/app/(app)/relatorios/[filial]/page.tsx': { sessao: 1, guarda: 0, destino: 'S', porque: 'a página lê a empresa da sessão (admin/dev/itens/relatórios): lista, tempo real ou rótulo da escolhida' },
   'src/lib/actions/admin.ts': { sessao: 0, guarda: 9, destino: 'S/F', porque: 'a gestão de contas, a trilha, a filial e o motivo nascem na ESCOLHIDA (#15-27, 29, 30); `atualizarFilial` usa a empresa DA FILIAL (#28, `empresaDaFilial`)' },
-  'src/lib/actions/colaboradores.ts': { sessao: 0, guarda: 6, destino: 'S/F', porque: 'o colaborador sem filial e a busca de saldo na escolhida (#31-33; a pessoa conferida na escolhida antes do saldo, revisão achado 3); com filial, a empresa dela' },
-  'src/lib/actions/compras.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'as sugestões de marca/modelo/fornecedor da escolhida (§2.6)' },
+  'src/lib/actions/ativos.ts': { sessao: 0, guarda: 1, destino: 'F', porque: 'a correção de patrimônio: a empresa da guarda é a da filial do ativo (`exigirEscrita`); só escolhe a régua dessa empresa (F70B)' },
+  'src/lib/actions/colaboradores.ts': { sessao: 0, guarda: 7, destino: 'S/F', porque: 'o colaborador sem filial e a busca de saldo na escolhida (#31-33; a pessoa conferida na escolhida antes do saldo, revisão achado 3); com filial, a empresa dela; a consolidação relê os grupos pelas unidades da escolhida (F70B, decisão 16)' },
+  'src/lib/actions/compras.ts': { sessao: 0, guarda: 2, destino: 'S', porque: 'as sugestões de marca/modelo/fornecedor da escolhida (§2.6); a régua do patrimônio do lote, a da empresa da guarda (F70B)' },
   'src/lib/actions/conflitos.ts': { sessao: 0, guarda: 2, destino: 'S', porque: 'a mesa da escolhida (#34; a RPC recusa id de outra empresa), e o resumo da exclusão lê os lados nela (revisão, achado 1)' },
   'src/lib/actions/dev-destrutivo.ts': { sessao: 0, guarda: 4, destino: 'S/F', porque: 'o "tudo", o item e a limpeza na escolhida (#35, 38-40); ativo, movimentação e forçar estado pela empresa DA FILIAL (#36, 37, 41)' },
   'src/lib/actions/dev.ts': { sessao: 0, guarda: 3, destino: 'S', porque: 'apagar conta, encerrar sessões, trocar e-mail e a trilha, na escolhida (#42-52)' },
-  'src/lib/actions/devolucao-fornecedor.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o ativo da devolução é lido na escolhida (§3)' },
+  'src/lib/actions/devolucao-fornecedor.ts': { sessao: 0, guarda: 2, destino: 'S', porque: 'o ativo da devolução é lido na escolhida (§3); a régua do patrimônio do substituto, a dela (F70B)' },
   'src/lib/actions/exportar.ts': { sessao: 0, guarda: 4, destino: 'S', porque: 'as exportações recortam pela escolhida (a guarda `barrado()` devolve a empresa)' },
   'src/lib/actions/importar.ts': { sessao: 0, guarda: 1, destino: 'S/F', porque: 'o import: a guarda de admin devolve a escolhida (empresa do render conferida); a filial escolhida decide a empresa da RPC' },
   'src/lib/actions/itens.ts': { sessao: 0, guarda: 3, destino: 'S/F', porque: 'o item de catálogo nasce na escolhida (#53, 54); o lançamento por filial usa a empresa DELA' },
   'src/lib/actions/kits.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o kit nasce na escolhida (#55)' },
-  'src/lib/actions/movimentacoes.ts': { sessao: 0, guarda: 8, destino: 'S/F', porque: 'o lote com filial usa a empresa DELA (`exigirEscritaEm`, #56); as buscas e sugestões, a escolhida (#57)' },
+  'src/lib/actions/movimentacoes.ts': { sessao: 0, guarda: 9, destino: 'S/F', porque: 'o lote com filial usa a empresa DELA (`exigirEscritaEm`, #56); as buscas e sugestões, a escolhida (#57); a régua do lote colado, a da empresa da guarda (F70B)' },
   'src/lib/actions/relatorios.ts': { sessao: 0, guarda: 2, destino: 'S/F', porque: 'o slug do relatório e o Consolidado na escolhida (#58, 59); com filial, a empresa dela' },
   'src/lib/actions/senhas.ts': { sessao: 0, guarda: 3, destino: 'S', porque: 'as senhas de acesso da escolhida (#60-62)' },
   'src/lib/actions/tipos-item.ts': { sessao: 0, guarda: 1, destino: 'S', porque: 'o tipo de item nasce na escolhida (#63)' },
@@ -174,6 +175,7 @@ describe('a catraca da empresa da sessão no app (F70)', () => {
 // F70: 22 → 21. Sai `papel_na_empresa` — o `it.each` exige ao menos uma chamada, e a última (acesso.ts, o cargo de
 // navegação) sumiu: o cargo vem de `contexto_da_sessao`. A função do contexto FICA FORA da lista: ela não decide por cargo
 // de OUTRA empresa, só devolve o conjunto que a sessão alcança (o `p_empresa` dela é o cookie, anulável: "a primeira").
+// F70B: a função do contexto passou a ser `contexto_com_marca` (0238) — a mesma regra; a antiga não é mais chamada pelo app.
 const RPCS_POR_EMPRESA = [
   'definir_papel_usuario',
   // F69: a desativação passou a `definir_situacao_na_empresa` (que chama `definir_status_usuario` dentro do banco), e
@@ -219,10 +221,11 @@ function chamadas(texto: string): { nome: string; args: string }[] {
 describe('as RPCs por empresa são chamadas COM a empresa (F67, 21 desde a F70)', () => {
   const todas = FONTES.flatMap((a) => chamadas(codigo(readFileSync(join(RAIZ, a), 'utf8'))).map((c) => ({ ...c, arquivo: a })))
 
-  it('a lista tem 21 entradas (sem papel_na_empresa nem contexto_da_sessao)', () => {
+  it('a lista tem 21 entradas (sem papel_na_empresa nem a função do contexto)', () => {
     expect(RPCS_POR_EMPRESA).toHaveLength(21)
     expect(RPCS_POR_EMPRESA).not.toContain('papel_na_empresa')
     expect(RPCS_POR_EMPRESA).not.toContain('contexto_da_sessao')
+    expect(RPCS_POR_EMPRESA).not.toContain('contexto_com_marca')
   })
 
   it.each(RPCS_POR_EMPRESA)('%s: toda chamada pela porta passa p_empresa', (rpc) => {
@@ -236,7 +239,11 @@ describe('as RPCs por empresa são chamadas COM a empresa (F67, 21 desde a F70)'
     expect(todas.filter((c) => c.nome === 'papel_atual' || c.nome === 'papel_na_empresa').map((c) => c.arquivo)).toEqual([])
   })
 
-  it('contexto_da_sessao é chamada só pelo módulo do contexto (a porta única a recebe, o cookie é o p_empresa)', () => {
-    expect(todas.filter((c) => c.nome === 'contexto_da_sessao').map((c) => c.arquivo)).toEqual(['src/lib/empresa/contexto.ts'])
+  it('contexto_com_marca é chamada só pelo módulo do contexto (a porta única a recebe, o cookie é o p_empresa)', () => {
+    expect(todas.filter((c) => c.nome === 'contexto_com_marca').map((c) => c.arquivo)).toEqual(['src/lib/empresa/contexto.ts'])
+  })
+
+  it('F70B: a antiga (contexto_da_sessao) não é mais chamada pelo app — sai na contração (0241)', () => {
+    expect(todas.filter((c) => c.nome === 'contexto_da_sessao').map((c) => c.arquivo)).toEqual([])
   })
 })

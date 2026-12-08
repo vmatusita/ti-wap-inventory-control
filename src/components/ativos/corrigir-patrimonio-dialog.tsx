@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { corrigirPatrimonio } from '@/lib/actions/ativos'
 import { validarCorrecaoPatrimonio } from '@/lib/validators/ativo'
+import { exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 
 // B7 (F6B) — corrige o patrimônio do ativo. A service tag é IMUTÁVEL (identidade
 // do equipamento) e aparece só em leitura. O novo valor é sempre canonicalizado
@@ -29,6 +30,7 @@ export function CorrigirPatrimonioDialog({
   open,
   onOpenChange,
   trigger,
+  formato,
 }: {
   ativoId: string
   // null = ativo importado SEM patrimônio (F7E) — o diálogo abre a partir do nulo
@@ -45,6 +47,8 @@ export function CorrigirPatrimonioDialog({
   // no modo NÃO-controlado: com `open`/`onOpenChange` quem abre é o menu da ficha
   // e renderizar gatilho aqui duplicaria a ação.
   trigger?: React.ReactNode
+  // F70B — a régua do patrimônio da empresa escolhida (prop do Server Component).
+  formato: FormatoPatrimonio
 }) {
   const router = useRouter()
   const controlado = open !== undefined
@@ -67,7 +71,7 @@ export function CorrigirPatrimonioDialog({
   }
 
   // Preview ao vivo da canonicalização (mesma função pura do servidor).
-  const preview = novo.trim() ? validarCorrecaoPatrimonio(patrimonioAtual, novo) : null
+  const preview = novo.trim() ? validarCorrecaoPatrimonio(patrimonioAtual, novo, formato) : null
   const podeSalvar = !!preview && preview.ok && !preview.noop && !enviando
 
   function salvar() {
@@ -141,7 +145,7 @@ export function CorrigirPatrimonioDialog({
               id="patrimonio-novo"
               value={novo}
               onChange={(e) => setNovo(e.target.value)}
-              placeholder="WAP0001234"
+              placeholder={exemploPatrimonio(formato, 1234)}
               autoComplete="off"
               autoFocus
               className="tabular-nums"

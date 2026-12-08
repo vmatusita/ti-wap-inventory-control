@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { Constants } from '@/lib/types/database'
 import { dataOpcionalSchema, dataRealSchema } from '@/lib/validators/data'
-import { canonicalizarPatrimonio } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 
 // Edicao de dados CADASTRAIS do ativo (OS-F2 3.2.4). SO campos NAO derivados:
 // specs, hostname, observacoes e termo. Status/colaborador/filial NAO entram
@@ -123,15 +123,17 @@ export type CorrecaoPatrimonio =
 // serve tanto ao preview do dialog (cliente) quanto à Server Action. `noop` =
 // o novo, canonicalizado, é igual ao atual (nada a corrigir). `atual` pode ser
 // null (F7E — ativo importado SEM patrimônio; o "de" é vazio e nunca é no-op).
+// F70B: `f` é a régua da empresa — na action, a da guarda; no dialog, a prop que a página passa (a escolhida).
 export function validarCorrecaoPatrimonio(
   atual: string | null,
   patrimonioNovoRaw: string,
+  f: FormatoPatrimonio,
 ): CorrecaoPatrimonio {
-  const canon = canonicalizarPatrimonio(patrimonioNovoRaw)
+  const canon = canonicalizarPatrimonio(patrimonioNovoRaw, f)
   if (!canon) {
     return {
       ok: false,
-      erro: 'Patrimônio fora do formato (ex.: WAP0001234).',
+      erro: `Patrimônio fora do formato (ex.: ${exemploPatrimonio(f, 1234)}).`,
     }
   }
   return { ok: true, patrimonio: canon, noop: canon === atual }

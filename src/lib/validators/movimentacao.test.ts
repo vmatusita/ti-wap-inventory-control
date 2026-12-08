@@ -13,6 +13,10 @@ import {
   parsearLoteColado,
   mesmaServiceTag,
 } from '@/lib/validators/movimentacao'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): os schemas viraram fábricas e a régua virou argumento — só a CHAMADA mudou, nenhuma asserção.
+const F7 = formatoPatrimonio(7, 'WAP')
 import { Constants } from '@/lib/types/database'
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000'
@@ -247,7 +251,7 @@ describe('loteMovimentacaoSchema', () => {
 // F10/M1 — parser puro do "Colar lista" no lote de movimentação.
 describe('parsearLoteColado (M1)', () => {
   it('lê um patrimônio por linha e canonicaliza', () => {
-    const r = parsearLoteColado('wap1234\nWAP0004491\n')
+    const r = parsearLoteColado('wap1234\nWAP0004491\n', F7)
     expect(r.erro).toBeUndefined()
     expect(r.itens.map((i) => i.patrimonio)).toEqual(['WAP0001234', 'WAP0004491'])
     expect(r.itens.map((i) => i.linha)).toEqual([1, 2])
@@ -256,8 +260,7 @@ describe('parsearLoteColado (M1)', () => {
 
   it('aceita service tag após vírgula, ponto e vírgula e TAB', () => {
     const r = parsearLoteColado(
-      'WAP0001234,ST-ABC123\nWAP0001235;ST-ABC124\nWAP0001236\tST-ABC125',
-    )
+      'WAP0001234,ST-ABC123\nWAP0001235;ST-ABC124\nWAP0001236\tST-ABC125', F7)
     expect(r.itens.map((i) => i.service_tag)).toEqual([
       'ST-ABC123',
       'ST-ABC124',
@@ -266,7 +269,7 @@ describe('parsearLoteColado (M1)', () => {
   })
 
   it('ignora colunas extras (colar 3+ colunas do Excel)', () => {
-    const r = parsearLoteColado('WAP0001234\tST-ABC123\tNotebook fictício')
+    const r = parsearLoteColado('WAP0001234\tST-ABC123\tNotebook fictício', F7)
     expect(r.itens).toHaveLength(1)
     expect(r.itens[0].service_tag).toBe('ST-ABC123')
   })
@@ -274,19 +277,19 @@ describe('parsearLoteColado (M1)', () => {
   // Leitura POSICIONAL: 2ª coluna vazia = sem service tag. A 3ª coluna não
   // "sobe" para o lugar da ST (senão o modelo viraria service tag).
   it('2ª coluna vazia não vira service tag', () => {
-    const r = parsearLoteColado('WAP0001234\t\tNotebook fictício')
+    const r = parsearLoteColado('WAP0001234\t\tNotebook fictício', F7)
     expect(r.itens).toHaveLength(1)
     expect(r.itens[0].service_tag).toBeUndefined()
   })
 
   it('separador solto na ponta não vira coluna vazia', () => {
-    const r = parsearLoteColado('  WAP0001234\t  \n;WAP0001235;')
+    const r = parsearLoteColado('  WAP0001234\t  \n;WAP0001235;', F7)
     expect(r.itens.map((i) => i.patrimonio)).toEqual(['WAP0001234', 'WAP0001235'])
     expect(r.itens.every((i) => i.service_tag === undefined)).toBe(true)
   })
 
   it('linhas em branco não deslocam a numeração', () => {
-    const r = parsearLoteColado('WAP0001234\n\n\nWAP0001235')
+    const r = parsearLoteColado('WAP0001234\n\n\nWAP0001235', F7)
     expect(r.itens.map((i) => i.linha)).toEqual([1, 4])
     expect(r.linhasNaoVazias).toBe(2)
   })
@@ -296,7 +299,7 @@ describe('parsearLoteColado (M1)', () => {
   // trouxe outros — ~5,6% do acervo do ensaio). O combobox acha esses ativos;
   // o Colar lista tem de achar também, em vez de acusar a linha do operador.
   it('mantém como candidato o token que não canonicaliza mas parece patrimônio', () => {
-    const r = parsearLoteColado('WAP0001234\nTEC1ABC234\nABCDEF\n1234\nABC-1234-XY')
+    const r = parsearLoteColado('WAP0001234\nTEC1ABC234\nABCDEF\n1234\nABC-1234-XY', F7)
     expect(r.invalidos).toEqual([])
     expect(r.itens.map((i) => i.patrimonio)).toEqual([
       'WAP0001234',
@@ -308,7 +311,7 @@ describe('parsearLoteColado (M1)', () => {
   })
 
   it('normaliza o token cru (trim + maiúsculas) e guarda a forma como foi colada', () => {
-    const r = parsearLoteColado('  tec1abc234  ')
+    const r = parsearLoteColado('  tec1abc234  ', F7)
     expect(r.itens[0].patrimonio).toBe('TEC1ABC234')
     // A busca leva as DUAS formas: o `in` do PostgREST é case-sensitive e o
     // acervo tem patrimônio gravado em minúsculas.
@@ -316,19 +319,19 @@ describe('parsearLoteColado (M1)', () => {
   })
 
   it('não marca patrimonioComoColado quando a linha canonicaliza', () => {
-    const r = parsearLoteColado('wap1234')
+    const r = parsearLoteColado('wap1234', F7)
     expect(r.itens[0].patrimonio).toBe('WAP0001234')
     expect(r.itens[0].patrimonioComoColado).toBeUndefined()
   })
 
   it('só o que nem parece patrimônio vai para invalidos', () => {
-    const r = parsearLoteColado('WAP0001234\nabc\nFulano da Silva\n???\nlinha com espaço')
+    const r = parsearLoteColado('WAP0001234\nabc\nFulano da Silva\n???\nlinha com espaço', F7)
     expect(r.itens).toHaveLength(1)
     expect(r.invalidos).toEqual(['abc', 'Fulano da Silva', '???', 'linha com espaço'])
   })
 
   it('service tag continua sendo lida na linha do token cru', () => {
-    const r = parsearLoteColado('TEC1ABC234\tST-ABC123')
+    const r = parsearLoteColado('TEC1ABC234\tST-ABC123', F7)
     expect(r.itens[0]).toMatchObject({
       patrimonio: 'TEC1ABC234',
       service_tag: 'ST-ABC123',
@@ -337,8 +340,7 @@ describe('parsearLoteColado (M1)', () => {
 
   it('deduplica pela chave §5 (patrimônio + service tag), 1ª ocorrência vence', () => {
     const r = parsearLoteColado(
-      'WAP0001234\nWAP0001234\nWAP0001234,ST-ABC123\nWAP0001234,ST-ABC123',
-    )
+      'WAP0001234\nWAP0001234\nWAP0001234,ST-ABC123\nWAP0001234,ST-ABC123', F7)
     expect(r.itens).toHaveLength(2)
     expect(r.itens[0]).toMatchObject({ patrimonio: 'WAP0001234', linha: 1 })
     expect(r.itens[1]).toMatchObject({ service_tag: 'ST-ABC123', linha: 3 })
@@ -349,7 +351,7 @@ describe('parsearLoteColado (M1)', () => {
       { length: MAX_LOTE_MOVIMENTACAO + 1 },
       (_, i) => `WAP${String(i + 1).padStart(7, '0')}`,
     ).join('\n')
-    const r = parsearLoteColado(texto)
+    const r = parsearLoteColado(texto, F7)
     expect(r.erro).toContain(String(MAX_LOTE_MOVIMENTACAO))
     expect(r.erro).toContain(String(MAX_LOTE_MOVIMENTACAO + 1))
     expect(r.itens).toEqual([])
@@ -361,7 +363,7 @@ describe('parsearLoteColado (M1)', () => {
       { length: MAX_LOTE_MOVIMENTACAO },
       (_, i) => `WAP${String(i + 1).padStart(7, '0')}`,
     ).join('\n')
-    const r = parsearLoteColado(texto)
+    const r = parsearLoteColado(texto, F7)
     expect(r.erro).toBeUndefined()
     expect(r.itens).toHaveLength(MAX_LOTE_MOVIMENTACAO)
   })
@@ -371,11 +373,11 @@ describe('parsearLoteColado (M1)', () => {
       ...Array.from({ length: MAX_LOTE_MOVIMENTACAO }, () => 'lixo'),
       'WAP0001234',
     ].join('\n')
-    expect(parsearLoteColado(texto).erro).toBeDefined()
+    expect(parsearLoteColado(texto, F7).erro).toBeDefined()
   })
 
   it('texto vazio ou só espaços não é erro — é lote vazio', () => {
-    const r = parsearLoteColado('\n   \n\t\n')
+    const r = parsearLoteColado('\n   \n\t\n', F7)
     expect(r.erro).toBeUndefined()
     expect(r.itens).toEqual([])
     expect(r.linhasNaoVazias).toBe(0)

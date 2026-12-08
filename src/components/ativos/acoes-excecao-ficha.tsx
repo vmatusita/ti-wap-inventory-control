@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CorrigirPatrimonioDialog } from '@/components/ativos/corrigir-patrimonio-dialog'
 import { DefinirServiceTagDialog } from '@/components/ativos/definir-service-tag-dialog'
+ import type { FormatoPatrimonio } from '@/lib/patrimonio'
 
 type Excecao = 'patrimonio' | 'service-tag'
 
@@ -25,10 +26,13 @@ export function AcoesExcecaoFicha({
   ativoId,
   patrimonio,
   serviceTag,
+  formato,
 }: {
   ativoId: string
   patrimonio: string | null
   serviceTag: string | null
+  // F70B — a régua do patrimônio da empresa escolhida (diálogo de corrigir patrimônio).
+  formato: FormatoPatrimonio
 }) {
   const [menuAberto, setMenuAberto] = useState(false)
   const [excecao, setExcecao] = useState<Excecao | null>(null)
@@ -85,6 +89,7 @@ export function AcoesExcecaoFicha({
         ativoId={ativoId}
         patrimonioAtual={patrimonio}
         serviceTag={serviceTag}
+        formato={formato}
         open={excecao === 'patrimonio'}
         onOpenChange={(o) => setExcecao(o ? 'patrimonio' : null)}
       />

@@ -14,6 +14,10 @@ import { hashConteudo, validarCsvImport } from './plano'
 import { rotuloEstado, termosCategoria, termosEstadoCorrigiveis } from './vocabulario'
 import type { CampoEditavel, CorrecaoImport, FilialSelecionada } from './tipos'
 import type { VocabularioImport } from './vocabulario'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // ===========================================================================
 // Helpers — CSVs 100% FICTÍCIOS (padrão WAP0001234 / "Fulano"), como na F7.
@@ -70,6 +74,7 @@ const VOCAB: VocabularioImport = {
     { termo: 'descartado', estado: 'descartado', rotulo: null },
   ],
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
+  formatoPatrimonio: FORMATO,
 }
 
 function linhaDe(headers: string[], v: Record<string, string>): string {

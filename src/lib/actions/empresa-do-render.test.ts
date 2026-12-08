@@ -77,6 +77,9 @@ const ISENTAS: Record<string, string> = {
   'dev-destrutivo.ts::apagarItem': 'a RPC `apagar_item` recebe `p_empresa` e confere o item (id numérico) nela: item de outra empresa é recusado no banco',
   'dev-destrutivo.ts::limparTermosSemLinha': 'faxina de .docx órfãos: a trilha leva a empresa da guarda; não cria nem altera cadastro de nenhuma empresa',
   'importar.ts::urlBackup': 'só LÊ: devolve a URL assinada do backup de um log do import, e recusa o log de OUTRA empresa por escopoDoImportLog; nada é gravado',
+  // F70B (PLAN-F70B decisão 10): a correção passou a ler `aut.empresaId` para achar a RÉGUA do patrimônio — a da empresa da
+  // filial do ativo, que a guarda de escrita autorizou. O alvo continua sendo o ativo pelo id.
+  'ativos.ts::corrigirPatrimonio': 'destino F: a empresa é a da filial do ativo (`exigirEscrita`); `aut.empresaId` só escolhe a régua do patrimônio DESSA empresa (F70B), e o ativo carrega a empresa — a troca de aba não muda o alvo',
 }
 
 const TOKENS_DE_ESCRITA = /\.(?:insert|update|delete|upsert)\(|chamarRpc\(|\.auth\.admin\.|\.storage\b|generateLink\(|inviteUserByEmail\(/
@@ -127,7 +130,7 @@ describe('trava 9 (2) — toda action que usa a empresa da guarda e grava confer
   })
 
   it('as isenções são contadas, têm motivo, e apontam actions que existem e NÃO conferem (sem fantasma)', () => {
-    expect(Object.keys(ISENTAS)).toHaveLength(7)
+    expect(Object.keys(ISENTAS)).toHaveLength(8)
     for (const [k, motivo] of Object.entries(ISENTAS)) {
       expect(motivo.length, `${k} sem motivo`).toBeGreaterThan(30)
       const [a, n] = k.split('::')

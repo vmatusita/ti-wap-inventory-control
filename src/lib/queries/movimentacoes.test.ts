@@ -10,6 +10,10 @@ import {
   interpretarBuscaMovimentacao,
   patrimoniosAmbiguosNaPagina,
 } from '@/lib/queries/movimentacoes'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): a régua virou argumento — só a CHAMADA mudou (`, F7`), nenhuma asserção.
+const F7 = formatoPatrimonio(7, 'WAP')
 
 // F11/M8 — a busca da lista de movimentações é de CAMPO ÚNICO (decisão do
 // Johnny): o PostgREST não faz `OR` entre a tabela e um embed, então o termo
@@ -17,14 +21,14 @@ import {
 // Dados 100% fictícios (CLAUDE.md regra 2).
 describe('interpretarBuscaMovimentacao', () => {
   it('sem termo (vazio, só espaços, null/undefined) não filtra nada', () => {
-    expect(interpretarBuscaMovimentacao('')).toBeNull()
-    expect(interpretarBuscaMovimentacao('   ')).toBeNull()
-    expect(interpretarBuscaMovimentacao(null)).toBeNull()
-    expect(interpretarBuscaMovimentacao(undefined)).toBeNull()
+    expect(interpretarBuscaMovimentacao('', F7)).toBeNull()
+    expect(interpretarBuscaMovimentacao('   ', F7)).toBeNull()
+    expect(interpretarBuscaMovimentacao(null, F7)).toBeNull()
+    expect(interpretarBuscaMovimentacao(undefined, F7)).toBeNull()
   })
 
   it('texto que canonicaliza vira busca por PATRIMÔNIO (canônica + crua)', () => {
-    expect(interpretarBuscaMovimentacao('WAP0001234')).toEqual({
+    expect(interpretarBuscaMovimentacao('WAP0001234', F7)).toEqual({
       campo: 'patrimonio',
       valor: 'WAP0001234',
       canonico: 'WAP0001234',
@@ -41,7 +45,7 @@ describe('interpretarBuscaMovimentacao', () => {
       Wap0004491: 'WAP0004491',
     }
     for (const [bruto, cru] of Object.entries(crus)) {
-      expect(interpretarBuscaMovimentacao(bruto)).toEqual({
+      expect(interpretarBuscaMovimentacao(bruto, F7)).toEqual({
         campo: 'patrimonio',
         valor: 'WAP0004491',
         canonico: 'WAP0004491',
@@ -54,14 +58,14 @@ describe('interpretarBuscaMovimentacao', () => {
   // (a F7J deixou entrar valores assim) e NENHUM canoniza. Antes, todos caíam no
   // ramo colaborador e devolviam zero linhas — o histórico era inalcançável.
   it('patrimônio FORA do padrão canônico ainda é buscado como patrimônio', () => {
-    expect(interpretarBuscaMovimentacao('LEA7LYHQH4')).toEqual({
+    expect(interpretarBuscaMovimentacao('LEA7LYHQH4', F7)).toEqual({
       campo: 'patrimonio',
       valor: 'LEA7LYHQH4',
       canonico: null,
       cru: 'LEA7LYHQH4',
     })
     // Minúsculas: o `.ilike` ignora a caixa, mas a legenda mostra em maiúsculas.
-    expect(interpretarBuscaMovimentacao(' lea7lyhqh4 ')).toEqual({
+    expect(interpretarBuscaMovimentacao(' lea7lyhqh4 ', F7)).toEqual({
       campo: 'patrimonio',
       valor: 'LEA7LYHQH4',
       canonico: null,
@@ -70,7 +74,7 @@ describe('interpretarBuscaMovimentacao', () => {
   })
 
   it('nome de pessoa cai na busca por COLABORADOR', () => {
-    expect(interpretarBuscaMovimentacao('  Fulano da Silva ')).toEqual({
+    expect(interpretarBuscaMovimentacao('  Fulano da Silva ', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Fulano da Silva',
     })
@@ -82,11 +86,11 @@ describe('interpretarBuscaMovimentacao', () => {
   // (Termo com espaço que CANONIZA — "wap 4491" — segue no ramo patrimônio: é a
   // grafia solta que a F11 já aceitava de propósito.)
   it('nome com número (mais de uma palavra) continua em COLABORADOR', () => {
-    expect(interpretarBuscaMovimentacao('Fulano 12')).toEqual({
+    expect(interpretarBuscaMovimentacao('Fulano 12', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Fulano 12',
     })
-    expect(interpretarBuscaMovimentacao('Beltrano 2024')).toEqual({
+    expect(interpretarBuscaMovimentacao('Beltrano 2024', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Beltrano 2024',
     })
@@ -94,7 +98,7 @@ describe('interpretarBuscaMovimentacao', () => {
 
   // Palavra só de letras não distingue plaqueta de nome — fica em colaborador.
   it('palavra só de letras (sem dígito) continua em COLABORADOR', () => {
-    expect(interpretarBuscaMovimentacao('Fulano')).toEqual({
+    expect(interpretarBuscaMovimentacao('Fulano', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Fulano',
     })
@@ -103,7 +107,7 @@ describe('interpretarBuscaMovimentacao', () => {
   // MUDANÇA DELIBERADA da F12 (antes ia para colaborador): o acervo tem
   // patrimônio não-canônico só de dígitos, e nenhum colaborador se chama "4491".
   it('número solto de 4+ dígitos é lido como patrimônio cru', () => {
-    expect(interpretarBuscaMovimentacao('4491')).toEqual({
+    expect(interpretarBuscaMovimentacao('4491', F7)).toEqual({
       campo: 'patrimonio',
       valor: '4491',
       canonico: null,
@@ -112,36 +116,36 @@ describe('interpretarBuscaMovimentacao', () => {
   })
 
   it('termo curto demais para plaqueta (< 4) fica em colaborador', () => {
-    expect(interpretarBuscaMovimentacao('A1')).toEqual({
+    expect(interpretarBuscaMovimentacao('A1', F7)).toEqual({
       campo: 'colaborador',
       valor: 'A1',
     })
   })
 
   it('neutraliza os curingas do ILIKE virando espaço (não colando as palavras)', () => {
-    expect(interpretarBuscaMovimentacao('Fulano%Silva')).toEqual({
+    expect(interpretarBuscaMovimentacao('Fulano%Silva', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Fulano Silva',
     })
-    expect(interpretarBuscaMovimentacao('Bel_trano')).toEqual({
+    expect(interpretarBuscaMovimentacao('Bel_trano', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Bel trano',
     })
-    expect(interpretarBuscaMovimentacao('Fulano, (TI)')).toEqual({
+    expect(interpretarBuscaMovimentacao('Fulano, (TI)', F7)).toEqual({
       campo: 'colaborador',
       valor: 'Fulano TI',
     })
   })
 
   it('termo só de curinga NÃO vira filtro (senão `%%` esconderia linhas sem colaborador)', () => {
-    expect(interpretarBuscaMovimentacao('%%%')).toBeNull()
-    expect(interpretarBuscaMovimentacao('*')).toBeNull()
+    expect(interpretarBuscaMovimentacao('%%%', F7)).toBeNull()
+    expect(interpretarBuscaMovimentacao('*', F7)).toBeNull()
   })
 
   // Mais de 7 dígitos significativos NÃO canoniza (`canonicalizarPatrimonio`
   // devolve null) — mas ainda tem a forma de plaqueta, então é procurado cru.
   it('mais de 7 dígitos significativos vira patrimônio CRU, não colaborador', () => {
-    expect(interpretarBuscaMovimentacao('WAP12345678')).toEqual({
+    expect(interpretarBuscaMovimentacao('WAP12345678', F7)).toEqual({
       campo: 'patrimonio',
       valor: 'WAP12345678',
       canonico: null,
@@ -161,7 +165,7 @@ describe('interpretarBuscaMovimentacao', () => {
       'WAP*1234',
       'WAP.1234',
     ]) {
-      const b = interpretarBuscaMovimentacao(sujo)
+      const b = interpretarBuscaMovimentacao(sujo, F7)
       expect(b?.campo).toBe('colaborador')
     }
   })

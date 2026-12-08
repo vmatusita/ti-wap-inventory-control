@@ -19,6 +19,7 @@
 // Dados 100% FICTÍCIOS (WAP9xxxxxx; nenhum nome de colaborador) — CLAUDE.md regra 2.
 // Nenhuma escrita em banco; só serialização em memória.
 
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '../../src/lib/patrimonio'
 import { createRequire } from 'node:module'
 import ExcelJS from 'exceljs'
 import { validarCsvImport, csvCorrigidoDeArquivo } from '../../src/lib/import/index'
@@ -105,6 +106,7 @@ const VOCAB: VocabularioImport = {
     { termo: 'defasado', estado: 'defasado', rotulo: 'Defasado' },
     { termo: 'descartado', estado: 'descartado', rotulo: null },
   ],
+  formatoPatrimonio: formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP'),
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
 }
 

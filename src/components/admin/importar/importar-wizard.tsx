@@ -40,6 +40,7 @@ import type {
   VocabularioCliente,
 } from '@/lib/import'
 import { extrairPatrimonioDoHostname } from '@/lib/import/deparas'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 import { TAMANHO_MAX_ARQUIVO, TAMANHO_MAX_ROTULO } from '@/lib/import/limites'
 import { confirmacaoImportConfere } from '@/lib/validators/confirmacao-digitada'
 import { ConfirmacaoDigitada } from '@/components/layout/confirmacao-digitada'
@@ -118,10 +119,12 @@ function PainelHostname({
   avisos,
   contexto,
   prefixosPatrimonio,
+  formato,
 }: {
   avisos: ErroImport[]
   contexto: Record<number, RegistroImport>
   prefixosPatrimonio: readonly string[]
+  formato: FormatoPatrimonio
 }) {
   const doHostname = avisos.filter((a) => a.tipo === 'patrimonio_do_hostname')
   if (doHostname.length === 0) return null
@@ -153,7 +156,7 @@ function PainelHostname({
           <tbody>
             {doHostname.map((a) => {
               const hostname = contexto[a.linha]?.hostname ?? ''
-              const preenchido = extrairPatrimonioDoHostname(hostname, prefixosPatrimonio)
+              const preenchido = extrairPatrimonioDoHostname(hostname, prefixosPatrimonio, formato)
               const original = a.valor?.trim() ? a.valor.trim() : '(vazio)'
               return (
                 <tr key={a.linha} className="border-t">
@@ -815,6 +818,7 @@ export function ImportarWizard({
               avisos={previa.validacao.avisos}
               contexto={previa.validacao.contexto}
               prefixosPatrimonio={vocabulario.prefixosPatrimonio}
+              formato={vocabulario.formatoPatrimonio}
             />
 
             {/* Cards acionáveis: um por grupo de erro/aviso (F7B) */}

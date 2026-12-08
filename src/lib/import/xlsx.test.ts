@@ -9,6 +9,10 @@ import {
 import { validarArquivoImport, validarCsvImport } from './plano'
 import type { FilialSelecionada } from './tipos'
 import type { VocabularioImport } from './vocabulario'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // Testes do leitor de .xlsx (OS-F7G). Dados 100% fictícios (WAP…/"Fulano") — CLAUDE.md.
 // As planilhas de fixture são construídas com o PRÓPRIO ExcelJS (write → buffer),
@@ -43,6 +47,7 @@ const VOCAB: VocabularioImport = {
     { termo: 'descartado', estado: 'descartado', rotulo: null },
   ],
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
+  formatoPatrimonio: FORMATO,
 }
 
 // Cabeçalho REAL do layout Matriz (com `:` e acentos — prova a normalização do header).

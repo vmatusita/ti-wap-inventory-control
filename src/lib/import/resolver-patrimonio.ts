@@ -19,7 +19,7 @@
 // As mensagens de aviso/bloqueante são IDÊNTICAS às que `montarPlanoImport` emitia (byte a
 // byte); o chamador só anexa `linha`/`coluna: 'Patrimônio'`/`valor: <cru>`.
 
-import { canonicalizarPatrimonio, exemploFormatoPatrimonio } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import { extrairPatrimonioDoHostname } from './deparas'
 
 export type ResolucaoPatrimonio =
@@ -46,9 +46,10 @@ export function resolverPatrimonio(
   hostname: string | null,
   forcado: boolean,
   prefixos: readonly string[],
+  f: FormatoPatrimonio,
 ): ResolucaoPatrimonio {
   // (1) célula canônica vence tudo.
-  const canon = eraVazio ? null : canonicalizarPatrimonio(cru)
+  const canon = eraVazio ? null : canonicalizarPatrimonio(cru, f)
   if (canon) return { patrimonio: canon }
 
   // (2) forçado: aceita o cru não-canônico com a sanidade ≤ 60 da RPC.
@@ -66,7 +67,7 @@ export function resolverPatrimonio(
   }
 
   // (3) hostname com patrimônio embutido → auto-preenche (aviso informativo).
-  const doHostname = extrairPatrimonioDoHostname(hostname, prefixos)
+  const doHostname = extrairPatrimonioDoHostname(hostname, prefixos, f)
   if (doHostname) {
     return {
       patrimonio: doHostname,
@@ -92,10 +93,12 @@ export function resolverPatrimonio(
   }
 
   // (5) fora de formato, sem hostname, não forçado → bloqueante.
+  // F70B (PLAN-F70B decisão 10): o exemplo usa o PRIMEIRO prefixo do vocabulário, na régua da empresa.
+  const exemplo = `${prefixos[0] ?? 'AB'}${String(1234).padStart(f.digitos, '0')}`
   return {
     bloqueante: {
       tipo: 'patrimonio_invalido',
-      mensagem: `Patrimônio "${cru}" fora do formato canônico (ex.: ${exemploFormatoPatrimonio(prefixos[0])}) e sem hostname aproveitável`,
+      mensagem: `Patrimônio "${cru}" fora do formato canônico (ex.: ${exemplo}) e sem hostname aproveitável`,
     },
   }
 }

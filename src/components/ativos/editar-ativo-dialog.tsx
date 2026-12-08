@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/select'
 import { atualizarDadosCadastrais } from '@/lib/actions/ativos'
 import { hojeISO } from '@/lib/format'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 import type { CategoriaAtivo, TermoStatus } from '@/lib/dominio'
 
 const TERMO_NULO = '__nulo'
@@ -72,7 +73,8 @@ export type AtivoEditavel = {
   termo_data: string | null
 }
 
-export function EditarAtivoDialog({ ativo }: { ativo: AtivoEditavel }) {
+// F70B — `formato`: a régua da empresa escolhida (exemplo do campo Nome).
+export function EditarAtivoDialog({ ativo, formato }: { ativo: AtivoEditavel; formato: FormatoPatrimonio }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   // ATV-10a — antes, Esc/clique-fora/"Cancelar" descartavam qualquer edição sem
@@ -265,7 +267,7 @@ export function EditarAtivoDialog({ ativo }: { ativo: AtivoEditavel }) {
                       <FormItem>
                         <FormLabel>Hostname</FormLabel>
                         <FormControl>
-                          <Input placeholder="WAP-NB-1234" {...field} />
+                          <Input placeholder={`${formato.prefixoExemplo}-NB-1234`} {...field} />
                         </FormControl>
                       </FormItem>
                     )}

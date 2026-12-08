@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { compraItemSchema } from '@/lib/validators/compra'
+import { schemaCompra } from '@/lib/validators/compra'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): os schemas viraram fábricas e a régua virou argumento — só a CHAMADA mudou, nenhuma asserção.
+const compraItemSchema = schemaCompra(formatoPatrimonio(7, 'WAP')).shape.itens.element
 
 // F15/C1 — a service tag passou a ser OBRIGATÓRIA no cadastro manual de equipamento
 // novo (todas as categorias). O import segue aceitando vazia (pendência); a regra vale

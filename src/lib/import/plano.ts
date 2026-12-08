@@ -196,13 +196,14 @@ export function montarPlanoImport(
     //    fica aqui porque também decide o `patrimonio_original` mais abaixo. As mensagens
     //    de aviso/bloqueante são as MESMAS de antes; o cru fica em `patrimonioOriginal` e a
     //    dedupe usa o valor final (colisão reaparece).
-    const eraVazio = patrimonioVazio(reg.patrimonio)
+    const eraVazio = patrimonioVazio(reg.patrimonio, vocabulario.formatoPatrimonio)
     const resPatr = resolverPatrimonio(
       reg.patrimonio,
       eraVazio,
       reg.hostname,
       forcados.has(reg.linha),
       vocabulario.prefixosPatrimonio,
+      vocabulario.formatoPatrimonio,
     )
     let patrimonio: string | null = null
     if ('bloqueante' in resPatr) {

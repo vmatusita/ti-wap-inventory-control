@@ -8,6 +8,7 @@ import {
   Loader2,
   TriangleAlert,
 } from 'lucide-react'
+import { exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -128,6 +129,7 @@ export function ColarListaDialog({
   lote,
   naOutraMetade = VAZIO,
   onAdicionar,
+  formato,
 }: {
   lote: AtivoResumo[]
   // F26 — a metade OPOSTA do par troca/upgrade, quando a seção está ativa. Ela
@@ -137,6 +139,8 @@ export function ColarListaDialog({
   // (30 de 30)" e entrava 1, ou nenhum, com o texto colado já apagado pelo fechar.
   naOutraMetade?: ReadonlySet<string>
   onAdicionar: (ativos: AtivoResumo[]) => void
+  // F70B — a régua da empresa escolhida, só para o exemplo do placeholder.
+  formato: FormatoPatrimonio
 }) {
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
@@ -279,7 +283,8 @@ export function ColarListaDialog({
                 }
               }}
               placeholder={
-                'WAP0001234\nWAP0001235\tST-ABC123\nWAP0001236; ST-DEF456'
+                // F70B — os exemplos saem da régua da empresa
+                `${exemploPatrimonio(formato, 1234)}\n${exemploPatrimonio(formato, 1235)}\tST-ABC123\n${exemploPatrimonio(formato, 1236)}; ST-DEF456`
               }
               // `text-sm` puro (14px) dispara o zoom automático do iOS a cada
               // foco — e esta é justamente a caixa de quem cola/bipa do celular.

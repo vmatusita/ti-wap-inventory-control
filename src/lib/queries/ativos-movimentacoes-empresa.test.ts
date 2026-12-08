@@ -221,14 +221,17 @@ describe('as listas paginadas montam o filtro da empresa (decisão 10)', () => {
 
   it('listarMovimentacoes: mesma regra, nas duas formas', async () => {
     const { listarMovimentacoes } = await import('@/lib/queries/movimentacoes')
+    // F70B: a régua da lista (a escolhida) é parâmetro obrigatório — a da WAP, aqui; a regra testada não a lê.
+    const { formatoPatrimonio } = await import('@/lib/patrimonio')
+    const formato = formatoPatrimonio(7, 'WAP')
     const todas = clienteFalso({ movimentacoes: [] })
     h.cliente = todas.client
-    await listarMovimentacoes({ unidades: await unidades({ modo: 'todas' }) })
+    await listarMovimentacoes({ unidades: await unidades({ modo: 'todas' }), formato })
     expect(todas.chamadas[0].filtros).toContainEqual(['eq', 'empresa_id', EMP_A])
 
     const filtrada = clienteFalso({ movimentacoes: [] })
     h.cliente = filtrada.client
-    await listarMovimentacoes({ unidades: await unidades({ modo: 'lista', ids: [1, 3] }) })
+    await listarMovimentacoes({ unidades: await unidades({ modo: 'lista', ids: [1, 3] }), formato })
     expect(filtrada.chamadas[0].filtros).toContainEqual(['in', 'filial_id', [1, 3]])
   })
 

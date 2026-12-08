@@ -22,6 +22,10 @@ import { validarCsvImport } from './plano'
 import type { CsvCru } from './parse'
 import type { FilialSelecionada } from './tipos'
 import type { VocabularioImport } from './vocabulario'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // F56 · Frente C — a TRAVA dos tetos do import (Decisão 6 do PLAN-F56.md; critério
 // 11). Nasceu VERMELHA contra os números de HOJE, antes da correção (saída em
@@ -199,6 +203,7 @@ const VOCAB: VocabularioImport = {
     { termo: 'estoque', estado: 'em_estoque', rotulo: 'Estoque' },
   ],
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
+  formatoPatrimonio: FORMATO,
 }
 
 const H20 = [

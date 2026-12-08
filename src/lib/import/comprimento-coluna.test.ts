@@ -4,6 +4,10 @@ import { LIMITES_CAMPO_PLANO } from './limites'
 import type { FilialSelecionada } from './tipos'
 import type { VocabularioImport } from './vocabulario'
 import { tetoDaColuna } from '@/lib/validators/tetos-coluna'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // =============================================================================
 // F66B (12/11/2026) — A COBERTURA DO IMPORT, CAMPO A CAMPO (a sabotagem E)
@@ -32,6 +36,7 @@ const VOCAB: VocabularioImport = {
     { termo: 'estoque', estado: 'em_estoque', rotulo: 'Estoque' },
   ],
   prefixosPatrimonio: ['WAP'],
+  formatoPatrimonio: FORMATO,
 }
 
 function validar(linha: Record<string, string>) {

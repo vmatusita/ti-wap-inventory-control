@@ -20,6 +20,7 @@
 //
 // Nenhuma fixture é commitada — tudo em memória. Dados 100% fictícios.
 
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '../../src/lib/patrimonio'
 import ExcelJS from 'exceljs'
 import { lerXlsx } from '../../src/lib/import/xlsx'
 import { validarArquivoImport } from '../../src/lib/import/plano'
@@ -37,6 +38,7 @@ const VOCAB: VocabularioImport = {
   apelidos: [],
   categorias: [{ termo: 'notebook', categoria: 'notebook', rotulo: 'Notebook' }],
   estados: [{ termo: 'estoque', estado: 'em_estoque', rotulo: 'Estoque' }],
+  formatoPatrimonio: formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP'),
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
 }
 

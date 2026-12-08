@@ -1,6 +1,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { conferirVocabulario, type VocabularioImport } from '@/lib/import/vocabulario'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 import type { CategoriaAtivo, StatusAtivo } from '@/lib/dominio'
 import type { CategoriaImport, EstadoPlanilha } from '@/lib/import/tipos'
 import type { Database } from '@/lib/types/database'
@@ -44,7 +45,11 @@ type DbClient = SupabaseClient<Database>
  * nunca segue calado — o banco já tem os CHECKs e os índices únicos, mas o
  * código não confia cegamente no que voltou da leitura).
  */
-export async function lerVocabularioImport(client: DbClient, empresa: string): Promise<VocabularioImport> {
+export async function lerVocabularioImport(
+  client: DbClient,
+  empresa: string,
+  formato: FormatoPatrimonio,
+): Promise<VocabularioImport> {
   const [filiais, apelidos, categorias, estados, prefixos] = await Promise.all([
     client.from('filiais').select('id, nome, ativo').eq('empresa_id', empresa).order('nome', { ascending: true }),
     client
@@ -105,6 +110,8 @@ export async function lerVocabularioImport(client: DbClient, empresa: string): P
       return { termo: e.termo, estado: e.estado, rotulo: e.rotulo }
     }),
     prefixosPatrimonio: (prefixos.data ?? []).map((p) => p.prefixo),
+    // F70B (PLAN-F70B decisão 10): a régua vem de quem chama (a da empresa); nenhuma leitura nova.
+    formatoPatrimonio: formato,
   }
 
   conferirVocabulario(vocabulario)

@@ -2,7 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirEscrita, exigirEscritaEm, exigirPapel } from '@/lib/auth/acesso'
+import {
+  MSG_FALHA_AO_CONFERIR,
+  exigirEscrita,
+  exigirEscritaEm,
+  exigirPapel,
+  marcaDaEmpresaNaSessao,
+} from '@/lib/auth/acesso'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import {
@@ -11,6 +17,7 @@ import {
   mesmaServiceTag,
   parsearLoteColado,
   type ItemJuntoInput,
+  type LoteColado,
   type MovimentacaoInput,
 } from '@/lib/validators/movimentacao'
 import {
@@ -21,7 +28,7 @@ import {
 import { avisoDeRegularizacao, textoDaRegularizacao } from '@/lib/itens/regularizacao'
 // F49 — o teto do lote de `buscarResumoDeAtivosPorIds`. Reusa a constante que o
 // cadastro de compra já usa em vez de inventar um segundo número para a mesma ideia.
-import { MAX_LOTE_COMPRA } from '@/lib/patrimonio'
+import { MAX_LOTE_COMPRA, formatoPatrimonio } from '@/lib/patrimonio'
 import {
   buscarAtivosParaCombobox,
   buscarAtivosPorPatrimonios,
@@ -846,24 +853,28 @@ function resolucaoVazia(): ResultadoResolucaoLote {
 // virgula/`;`/TAB) => 4 baldes. NAO filtra por estado do ativo: a intersecao de
 // tipos do wizard continua sendo o guarda. Dedup interno do texto e feito no
 // parser; o dedup contra o lote ja montado e o teto ao adicionar sao da UI.
+//
+// F70B (PLAN-F70B decisao 10): a REGUA do patrimonio e a da empresa da guarda (a escolhida — a busca e nela), entao a
+// guarda vem ANTES do parse; a regua nunca vem do texto colado.
 export async function resolverPatrimoniosParaLote(
   texto: string,
 ): Promise<ResultadoResolucaoLote> {
-  const parse = parsearLoteColado(texto)
-  if (parse.erro) {
-    return { ...resolucaoVazia(), erro: parse.erro, invalidos: parse.invalidos }
-  }
-  if (parse.itens.length === 0) {
-    return { ...resolucaoVazia(), invalidos: parse.invalidos }
-  }
-
+  let parse: LoteColado | null = null
   try {
     // F49 — a recusa usa o canal de `erro` que esta funcao JA tem (o dialog exibe),
     // e nao uma excecao: nada muda de forma. Perfil ativo nunca chega aqui.
     const supabase = await createClient()
     const aut = await exigirPapel(supabase, 'consulta')
-    if (!aut.ok) {
-      return { ...resolucaoVazia(), erro: aut.erro, invalidos: parse.invalidos }
+    if (!aut.ok) return { ...resolucaoVazia(), erro: aut.erro }
+    const marca = await marcaDaEmpresaNaSessao(supabase, aut.empresaId)
+    if (!marca) return { ...resolucaoVazia(), erro: MSG_FALHA_AO_CONFERIR }
+
+    parse = parsearLoteColado(texto, formatoPatrimonio(marca.patrimonioDigitos, marca.sigla))
+    if (parse.erro) {
+      return { ...resolucaoVazia(), erro: parse.erro, invalidos: parse.invalidos }
+    }
+    if (parse.itens.length === 0) {
+      return { ...resolucaoVazia(), invalidos: parse.invalidos }
     }
 
     const candidatosPorPatrimonio = new Map<string, AtivoResumo[]>()
@@ -932,7 +943,7 @@ export async function resolverPatrimoniosParaLote(
     return {
       ...resolucaoVazia(),
       erro: 'Não foi possível consultar os ativos agora. Tente de novo.',
-      invalidos: parse.invalidos,
+      invalidos: parse?.invalidos ?? [],
     }
   }
 }

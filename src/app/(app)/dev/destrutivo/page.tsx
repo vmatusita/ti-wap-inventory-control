@@ -1,3 +1,4 @@
+import { formatoDaEscolhida } from '@/lib/empresa/identidade'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import {
@@ -84,6 +85,9 @@ export default async function DevDestrutivoPage() {
   // F67B — a contagem da ferramenta de órfão é a da 8ª checagem (`arquivo_termo_orfao`); `null` quando ela não rodou
   const termosSemLinha = checagens.find((c) => c.chave === 'arquivo_termo_orfao')?.achados ?? null
 
+  // F70B — a régua do patrimônio da empresa escolhida desce por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4">
@@ -117,7 +121,7 @@ export default async function DevDestrutivoPage() {
               típico de patrimônio repetido, pós-F24, é o conflito ENTRE filiais, e só a
               filial distingue os dois cadastros. `filiais` já era buscada nesta página para
               os outros dois painéis; faltava passá-la a este. */}
-          <PainelAtivo filiais={filiais} />
+          <PainelAtivo filiais={filiais} formato={formato} />
         </CardContent>
       </Card>
 

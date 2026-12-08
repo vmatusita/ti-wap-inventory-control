@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { resolverPatrimonio } from '@/lib/import/resolver-patrimonio'
 import { patrimonioVazio } from '@/lib/import/deparas'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7).
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // F56 · Frente D (segunda metade) — os prefixos válidos de patrimônio chegam
 // por PARÂMETRO (`VocabularioImport.prefixosPatrimonio`); os mesmos 7 de sempre,
@@ -9,7 +13,7 @@ const PREFIXOS = ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO']
 
 // Chama a escada como o motor faz: `eraVazio` = patrimonioVazio(cru).
 const r = (cru: string, hostname: string | null = null, forcado = false, prefixos = PREFIXOS) =>
-  resolverPatrimonio(cru, patrimonioVazio(cru), hostname, forcado, prefixos)
+  resolverPatrimonio(cru, patrimonioVazio(cru, FORMATO), hostname, forcado, prefixos, FORMATO)
 
 describe('resolverPatrimonio — escada de precedência (dívida técnica, item F)', () => {
   it('(1) célula canônica → usa, sem aviso/bloqueante', () => {

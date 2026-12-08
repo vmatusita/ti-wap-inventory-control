@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { Constants } from '@/lib/types/database'
 import { dataNaoFuturaSchema } from '@/lib/validators/data'
-import { PATRIMONIO_CANONICAL_RE } from '@/lib/patrimonio'
+import { exemploPatrimonio, patrimonioCanonicoRe, type FormatoPatrimonio } from '@/lib/patrimonio'
 
 // F14/MN3–MN4 — validadores da DEVOLUÇÃO AO FORNECEDOR (fluxo dedicado, lote
 // sempre 1). O padrão é cadastrar o SUBSTITUTO no mesmo submit (modelo do "Novo
@@ -39,12 +39,16 @@ const observacoesDoAtivo = z.preprocess(
 // (patrimônio canônico, categoria/marca/modelo obrigatórios). Coleta `hostname`,
 // que a compra normal não coleta. NÃO tem `fornecedor` (herdado do ativo antigo)
 // nem os chamados.
-export const substitutoSchema = z.object({
+//
+// F70B (PLAN-F70B decisão 10) — FÁBRICAS: a régua do patrimônio do substituto é a da empresa da guarda
+// (`schemaDevolucaoFornecedor(formato)`); o substituto é `.shape.substituto.unwrap()`.
+function schemaSubstituto(f: FormatoPatrimonio) {
+  return z.object({
   patrimonio: z
     .string()
     .regex(
-      PATRIMONIO_CANONICAL_RE,
-      'Patrimônio fora do formato canônico (ex.: WAP0006026)',
+      patrimonioCanonicoRe(f),
+      `Patrimônio fora do formato canônico (ex.: ${exemploPatrimonio(f, 6026)})`,
     ),
   // F15/C1 — service tag OBRIGATÓRIA no cadastro do substituto (espelho da compra).
   service_tag: z.preprocess(
@@ -64,16 +68,20 @@ export const substitutoSchema = z.object({
   observacoes: observacoesDoAtivo, // cadastro do ativo (ativos.observacoes — o teto da ficha)
   observacao: textoMax500, // F15: vai na movimentação `troca` do substituto (não `compra`)
   data: dataNaoFuturaSchema,
-})
+  })
+}
 
-export type SubstitutoInput = z.infer<typeof substitutoSchema>
+export type SubstitutoInput = z.infer<ReturnType<typeof schemaSubstituto>>
 
-export const devolverFornecedorSchema = z.object({
+/** O schema da devolução ao fornecedor NA RÉGUA da empresa. */
+export function schemaDevolucaoFornecedor(f: FormatoPatrimonio) {
+  return z.object({
   ativo_id: z.string().uuid('Ativo inválido'),
   data: dataNaoFuturaSchema,
   observacao: textoMax500, // vai na movimentação `devolucao_fornecedor`
   // null = sem substituto (fornecedor não repôs — crédito/estorno).
-  substituto: substitutoSchema.nullable(),
-})
+  substituto: schemaSubstituto(f).nullable(),
+  })
+}
 
-export type DevolverFornecedorInput = z.infer<typeof devolverFornecedorSchema>
+export type DevolverFornecedorInput = z.infer<ReturnType<typeof schemaDevolucaoFornecedor>>

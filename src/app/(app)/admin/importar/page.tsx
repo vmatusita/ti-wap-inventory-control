@@ -3,6 +3,7 @@ import { listarFiliais } from '@/lib/queries/filiais'
 import { listarImportLogs } from '@/lib/queries/import-logs'
 import { lerVocabularioImport } from '@/lib/queries/vocabulario-import'
 import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { formatoDaEscolhida } from '@/lib/empresa/identidade'
 import { paraCliente, VocabularioImportInvalidoError } from '@/lib/import'
 import { registrarFalha } from '@/lib/observabilidade'
 import { formatDateTime } from '@/lib/format'
@@ -56,7 +57,7 @@ export default async function AdminImportarPage() {
     // boundary genérico. Um vocabulário que `conferirVocabulario` recusa (ambíguo ou
     // incompleto) derruba só o wizard, com o motivo à vista — o histórico continua lá.
     // F67C/F70: o vocabulário é o da empresa ESCOLHIDA (a página ainda não escolheu filial).
-    lerVocabularioImport(client, empresa).then(
+    lerVocabularioImport(client, empresa, await formatoDaEscolhida()).then(
       (vocabulario) => ({ ok: true as const, vocabulario }),
       (erro: unknown) => ({ ok: false as const, erro }),
     ),

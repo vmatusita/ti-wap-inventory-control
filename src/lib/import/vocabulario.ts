@@ -19,7 +19,7 @@
 // velho, e nunca atravessa a fronteira RSC (a `WeakMap` não é um dado, é cache).
 
 import { Constants } from '@/lib/types/database'
-import { PREFIXO_PATRIMONIO_FONTE } from '@/lib/patrimonio'
+import { PREFIXO_PATRIMONIO_FONTE, type FormatoPatrimonio } from '@/lib/patrimonio'
 import { normalizarTexto } from './deparas'
 import type { CategoriaImport, EstadoAlvoImport, EstadoPlanilha } from './tipos'
 
@@ -46,6 +46,8 @@ export type VocabularioImport = {
   categorias: TermoCategoriaVocabulario[]
   estados: TermoEstadoVocabulario[]
   prefixosPatrimonio: string[]
+  // F70B (PLAN-F70B decisão 10) — a régua do patrimônio é da EMPRESA da filial do import (vem de quem lê, sem leitura nova).
+  formatoPatrimonio: FormatoPatrimonio
 }
 
 /**
@@ -61,6 +63,7 @@ export type VocabularioCliente = {
   categorias: { categoria: CategoriaImport; rotulo: string }[]
   estados: { estado: EstadoAlvoImport; rotulo: string }[]
   prefixosPatrimonio: string[]
+  formatoPatrimonio: FormatoPatrimonio
 }
 
 /** Erro próprio de `conferirVocabulario` — recusa ALTO, nunca segue com um
@@ -342,5 +345,6 @@ export function paraCliente(v: VocabularioImport): VocabularioCliente {
     categorias: idx.categoriasImportaveis,
     estados: idx.estadosImportaveis,
     prefixosPatrimonio: v.prefixosPatrimonio,
+    formatoPatrimonio: v.formatoPatrimonio,
   }
 }
