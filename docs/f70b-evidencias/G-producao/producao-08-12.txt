@@ -124,3 +124,32 @@ O teto da Skew Protection é tratado como 12 h (RUNBOOK, receita (b) da F68B): o
 14:38:55  contexto_com_marca 458 chamadas (5 formas) · contexto_da_sessao 1.507 (5 formas)
 → Δ contexto_com_marca = 195 = os 195 requests: 1,00 chamada por request (o layout, o generateMetadata e a página dividem o
   cache() do React). Nenhum outro uso logado no intervalo somou chamada. A contexto_da_sessao seguiu em 1.507 (Δ 0 desde o T0).
+
+== A CONTRAÇÃO em PRODUÇÃO (0241) — antecipada por decisão do Johnny (ata F70B (dd)) ==
+A janela (pg_stat_statements, track=top, papel authenticated; só números):
+  T0 14:24:13  contexto_da_sessao 1.507 (5 formas) · dealloc 8 · stats_reset 09/07 12:30
+     14:36:30  1.507 · 14:38:55  1.507
+  T1 15:11:24  contexto_da_sessao 1.508 (5 formas) · dealloc 8 · stats_reset 09/07 12:30
+  → Δ = +1: UMA chamada real à antiga entre 14:39 e 15:11 (uma aba aberta antes do deploy, presa à v1.80.1 pela Skew
+    Protection). O portão da receita (b) (Δ = 0) NÃO passou; o apply não foi feito e a decisão subiu ao Johnny, que mandou
+    aplicar mesmo assim (o custo: quem estiver nessa aba vê o painel de falha do contexto no próximo clique, até o F5).
+O catálogo ANTES (15:13:58): funções 137 · definer 84 · fn_md5 37c1fdc1ab0794b36efa32db5272fad9 · sem a antiga
+  56c31c30259b6a2de1f5b264dc5f7d20 · policies 62/4b47960002a1d5c030801e850a5af8e8 · funções ^contexto 2 · porta
+  8ab767af121198ae794d79ad22bcf141 · views (def) 93f153b2…/2e49beb0… · ledger 224 (colaboradores_por_empresa)
+O apply (apply_migration, name contracao_contexto_da_sessao, o texto EXATO do arquivo): ledger 20261208151409.
+O catálogo DEPOIS (15:14:23): funções 136 · definer 83 · fn_md5 56c31c30259b6a2de1f5b264dc5f7d20 (= o "sem a antiga" de
+  antes, e = o ensaio depois: paridade) · a contexto_da_sessao(uuid) não existe · funções ^contexto 1 · os executáveis por
+  anon iguais (as duas portas) · policies e colunas de empresas iguais · porta e views iguais · ledger 225
+  (contracao_contexto_da_sessao), md5 dos statements be4d022e8983b597f588413fe9a0d772 = o md5 do arquivo.
+13 checagens (15:14:23): backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1
+  · as outras 9 = 0 (os números travados).
+Advisors (15:14): rls_enabled_no_policy 8 · anon_security_definer 2 · authenticated_security_definer 51 → 50 · senha vazada 1.
+O smoke (15:14:38–15:15:27, da branch f70b-contracao 72bfe355, sem a flag): 115 OK · 1 aviso (o do kit) · 0 falha — linha a
+  linha igual ao smoke pós-deploy (bytes e tempos à parte), com os marcadores da WAP em toda rota logada.
+O conferidor (15:15:34–15:17:11, HEAD 5aabd9bf = a v1.81.0 + docs; conferidor-producao-contracao.json): 274 pontos ·
+  115.596 linhas · 0 recusadas · 0 reprovados · auth.contexto-com-marca 1 linha (sem empresa pedida e a legada) —
+  igual à rodada de antes da contração.
+Os logs da API (edge_logs, chamadas a rpc/contexto_*, por 15 min, horário de Brasília; só contagens):
+  14:00 antiga 154 · nova 4 | 14:15 nova 259 | 14:30 nova 195 | 15:00 antiga 1 · nova 82 | 15:15 nova 49 · antiga 0
+  → a única chamada à antiga depois do deploy caiu entre 15:00 e 15:11 (antes do drop, com sucesso); depois do drop
+    (15:14:09), nenhuma.

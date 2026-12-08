@@ -15720,3 +15720,20 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   0240 tinha 10. Os roteiros da contração passaram: `contexto_com_marca`, `isolamento_tenant`, `catalogo_secdef`,
   `definer_sem_tenant`, `f70b_rollback`, `f70_rollback`, `f69_rollback`, `f68b_rollback`. A prova estática: 0 chamada da antiga
   em `src/**` e `scripts/**` fora de teste, 0 no `database.ts`; o que resta são comentários de histórico.
+- **(dd) A contração em produção foi antecipada pelo Johnny, com o portão vermelho.** 08/12 · *Contexto:* o item (z) mandava
+  esperar o teto de 12 h. No ensaio, a `0241` entrou às 15:00:47, com Δ 0 na janela. Às 15:05 o Johnny perguntou por que
+  esperar até a madrugada e, ouvido o motivo, mandou aplicar. A releitura antes do apply (15:11:24) deu `contexto_da_sessao`
+  1.507 → **1.508**, com `dealloc` e `stats_reset` iguais: uma chamada real, de uma aba aberta antes do deploy e presa à v1.80.1
+  pela Skew Protection. O portão da receita (b) (Δ = 0) reprovou. O apply NÃO foi feito, e o achado voltou ao Johnny com o custo
+  (quem estiver nessa aba vê o painel de falha do contexto no próximo clique, até o F5; nenhum dado se perde). *Escolha:* o
+  Johnny mandou aplicar mesmo assim; o apply foi às 15:14:09. *Resultado:*
+  - o catálogo 137 → 136 e definer 84 → 83, com o resto igual e em paridade com o ensaio;
+  - o advisor de authenticated definer 51 → 50; as 13 checagens nos números travados;
+  - o smoke 115 OK/0 falha e o conferidor 274/0 recusadas/0 reprovados, em série;
+  - nos logs da API, a única chamada à antiga depois do deploy caiu entre 15:00 e 15:11, antes do drop; depois do drop,
+    nenhuma até a leitura.
+
+  *Motivo do registro:* é o primeiro drop da série expandir/contrair feito com Δ ≠ 0. O desvio é decisão do dono do sistema,
+  tomada com o custo à vista, não do agente. A lição para a próxima contração com Skew Protection: a janela de 15 min pós-deploy
+  não basta, porque a aba velha apareceu entre 37 e 48 min depois do deploy (entre 15:00 e 15:11). O teto de 12 h da F68B segue sendo a regra quando ninguém decide o
+  contrário.
