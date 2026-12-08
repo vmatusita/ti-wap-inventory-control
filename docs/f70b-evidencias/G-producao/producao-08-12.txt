@@ -116,3 +116,11 @@ ENSAIO   T0 14:29:07: contexto_da_sessao authenticated 4 (4 formas) · contexto_
   stats_reset 30/11 13:16.
 O teto da Skew Protection é tratado como 12 h (RUNBOOK, receita (b) da F68B): o T1 de PRODUÇÃO vai depois das 02:24 de
 09/12; o do ensaio, depois de 30 min.
+
+== O contexto avaliado UMA vez por request (critério 6; PLAN §2, item 4) — pg_stat_statements, papel authenticated ==
+14:36:30  contexto_com_marca 263 chamadas (5 formas) · contexto_da_sessao 1.507 (5 formas)
+14:36:37–14:38:50  medir.mjs (rótulo "contagem-contexto", só para a contagem; não é régua de tempo): 2 passadas de aquecimento
+          + 11 rodadas × 15 rotas logadas de página, todas HTTP 200 (o /login com sessão não toca o PostgREST) = 195 requests
+14:38:55  contexto_com_marca 458 chamadas (5 formas) · contexto_da_sessao 1.507 (5 formas)
+→ Δ contexto_com_marca = 195 = os 195 requests: 1,00 chamada por request (o layout, o generateMetadata e a página dividem o
+  cache() do React). Nenhum outro uso logado no intervalo somou chamada. A contexto_da_sessao seguiu em 1.507 (Δ 0 desde o T0).

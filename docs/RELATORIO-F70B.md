@@ -251,7 +251,25 @@ normaliza os dois traços do gerador do MCP que o CLI não emite. Nada foi copia
 
 # 8. O tempo por rota
 
-⟨G: a medir depois do deploy — `medir.mjs` × `antes/tempo-antes.json`, pela régua do PLAN §5⟩
+O `medir.mjs` rodou com a v1.81.0 no ar, 11 rodadas round-robin, das 14:26:05 às 14:28:06
+([`G-producao/tempo-depois.json`](f70b-evidencias/G-producao/tempo-depois.json)). A comparação foi feita contra
+[`antes/tempo-antes.json`](f70b-evidencias/antes/tempo-antes.json) (10:58–11:02), pela régua do PLAN §5. Os dois lados são
+posteriores à v1.80.1, então a régua vale (a memória do TTFB de ~4 s).
+
+| Medida | Antes | Depois | Teto | |
+|---|---|---|---|---|
+| mediana dos p50 das 15 rotas logadas | 459,3 ms | **451,3 ms** | 528 ms | ✅ |
+| rotas acima do teto delas — max(1,30 × o antes, o antes + 150 ms) | — | **0** | 0 | ✅ |
+| a maior subida: `/itens/historico` | 410,4 ms | 476,2 ms | 560,4 ms | ✅ |
+| `/ativos/[id]` | 459,3 ms | 491,5 ms | 609,3 ms | ✅ |
+| `/admin/colaboradores` (lê a view agrupada por empresa, `0240`) | 507,7 ms | 538,7 ms | 660,0 ms | ✅ |
+| a porta `/r/wap/relatorios/acesso` (o pedido `marca`, `0239`) | 142,4 ms | 144,5 ms | 292,4 ms | ✅ |
+| `/login` | 52,4 ms | 42,7 ms | — | ✅ |
+| falhas | 0 | 0 | 0 | ✅ |
+
+Dentro da régua na primeira medida, sem remedição. A troca do contexto (`contexto_com_marca` no lugar da
+`contexto_da_sessao`, chamada em todo request) não pesa: a função nova é a antiga mais quatro colunas da mesma linha de
+`empresas`.
 
 ---
 
@@ -275,13 +293,77 @@ quebra o app velho:
 
 Smoke e conferidor rodaram em série, nunca juntos: o `signOut()` do conferidor derrubaria a sessão do smoke.
 
-⟨G: o smoke pós-deploy sem a flag (os quatro marcadores da WAP), o smoke e o conferidor depois da contração — no fecho⟩
+**O smoke pós-deploy** (14:24, com a v1.81.0 no ar, sem a flag) saiu da branch da contração, que já tem o marcador
+consertado. Resultado: **115 OK, 1 aviso (o do kit), 0 falha**. Em toda rota logada, os quatro marcadores da WAP estão no
+HTML de produção:
+- o chip `WAP`;
+- o título "… · Estoque TI WAP";
+- a variável `--marca-acento:#eda100` com o texto `#000000`;
+- o botão de termo em `/movimentacoes/nova` (`emiteTermo` verdadeiro, nenhum aviso de termo indisponível).
+
+⟨o smoke e o conferidor depois da contração — no fecho⟩
 
 ---
 
 # 10. As sabotagens e a contagem final
 
-⟨G: a tabela A a L (`f70b-evidencias/H-sabotagens/`) e a contagem antes × depois — no fecho⟩
+## 10.1 As sabotagens
+
+A sabotagem quebra o código pronto de propósito e confere se a trava acusa; é diferente dos vermelhos de antes da
+implementação, que estão em `B-travas/`. A a H foram rodadas num worktree temporário no `d372078a`, cada uma vermelha com a
+quebra e verde depois de desfeita. A saída real está em [`H-sabotagens/`](f70b-evidencias/H-sabotagens/). I, J e K são
+mutações do injetor, e L é a saída do CI (ata (aa)).
+
+| | A quebra | Quem acusou | Vermelhos |
+|---|---|---|---|
+| **A** | `derivarCoresDaMarca` devolve a cor crua, sem a busca | `cor.test.ts`: o azul escuro, o cromo sobre ele mesmo e a varredura do cubo (com a cor e o par) | 3 |
+| **B** | a busca gira o matiz ~20° (0,35 rad) | `cor.test.ts`: a varredura (matiz preservado) | 1 |
+| **C1** | o texto do chip sempre branco | `cor.test.ts` (a WAP sai `#eda100` com `#000000`) e `marca-da-empresa.test.tsx` (as variáveis de hoje) | 5 |
+| **C2** | o acento da WAP com +1 no azul (`#eda101`) | os mesmos dois arquivos | 10 |
+| **D** | o selo de status consumindo `bg-marca-acento` | `moldura.test.ts`: nenhum outro arquivo consome o token | 1 |
+| **E** | o `cor_acento` cru interpolado no `<style>` | `marca-da-empresa.test.tsx`: as fixtures malformadas (fechar o `style`, hex curto, sem `#`) e a de injeção | 8 |
+| **F1** | `formatoPatrimonio(7, …)` fixo na compra | `patrimonio-regua.test.ts`: a catraca do 1º argumento | 1 |
+| **F2** | `schemaCompra()` sem a régua | `patrimonio-regua.test.ts`: a catraca da aridade | 1 |
+| **G** | a régua lida do corpo do pedido | `patrimonio-regua.test.ts`: nunca de `FormData`/`searchParams`/corpo | 1 |
+| **H1a** | a ficha ignora `emiteTermo` no "Gerar termo" | `termos-da-ficha.test.tsx` | 1 |
+| **H1b** | o painel de sucesso ignora `emiteTermo` | `painel-sucesso.test.tsx` | 2 |
+| **H2** | uma lista de empresas com termo em TypeScript | `disponibilidade.test.ts`: a trava da fonte | 1 |
+| **I** | `contexto_com_marca` aceita o `p_empresa` forjado (M1) | `isolamento_tenant.sql` `F70B-a`, na mesa e no CI | ✗ F70B-a |
+| **J** | o pedido `marca` responde ao slug inexistente com a marca da WAP, em vez da recusa (M3) | `porta_marca.sql` `M3`, na mesa e no CI | ✗ M3 |
+| **K** | a função de textos sem a partição por empresa (M5) | `colaboradores_por_empresa.sql` `K1`, na mesa e no CI | ✗ K1 |
+| **L** | o `F70B-desfaz.sql` à frente das cadeias de rollback | [`L-rollback-ci.txt`](f70b-evidencias/H-sabotagens/L-rollback-ci.txt): `f70b_rollback` rb0–rb7 e os rollbacks F62 a F70 com 0 falha (job 147624975478) | 0 falha |
+
+As cinco mutações da F70B (M1 a M5, com M2 = a marca da escolhida em toda linha e M4 = o termo sempre) morreram na mesa PGlite
+([`E-injetor/mesa-pglite.txt`](f70b-evidencias/E-injetor/mesa-pglite.txt)) e no CI do código congelado (234/234).
+
+**Os limites declarados:**
+- a comparação de pixels da C não rodou, porque precisa do navegador e da prévia. Quem acusa a WAP mudada são
+  `cor.test.ts` e `marca-da-empresa.test.tsx`; `identidade-por-empresa.test.ts` cobre sigla e texto, não cor;
+- a D foi feita só com o selo, sem o âmbar de pendência nem o gráfico;
+- a J foi provada pela variante do slug inexistente. A variante "a marca de outra empresa" é o cenário `M2` de
+  `porta_marca.sql` (a Alfa pelo slug dela sai `ALFA`), mas não ganhou mutação própria;
+- a K foi provada pelo roteiro; a trava 8 do leitor direto (TypeScript) não foi sabotada à parte;
+- a F1 citou um `compras.test.ts` que não existe, e o Vitest o ignorou; quem acusou foi a catraca.
+
+## 10.2 A contagem final, antes × depois
+
+| | Antes (v1.80.1) | Depois (v1.81.0) |
+|---|---|---|
+| testes (Vitest) | 324 arquivos · 10.002 casos | **340 arquivos · 10.339 casos** (CI, run 48108012754) |
+| roteiros e asserções do CI | 77 · 1.660 (run 48064848426) | **82 · 1.719** |
+| mutações (teto) | 229/229 | **234/234** |
+| a varredura da cor | — | 6.096 cores em 615 ms no CI (alvo < 5 s); 1.752 alteradas; pior Δ de matiz 1,48°; 0 reprovadas |
+| funções em `public` · `security definer` | 135 · 83 | 137 · 84 (contração: 136 · 83) |
+| executáveis por `anon` | inalterado (nenhuma função `anon` nova; a porta ganhou um pedido) | inalterado |
+| policies | 62 · md5 `4b479600…` | iguais (nenhum texto de policy mudou) |
+| colunas de `empresas` | sem `sigla` | `+ sigla` (`WAP`, NOT NULL, CHECK de forma) |
+| advisors: `anon_security_definer` · `authenticated_security_definer` · `rls_enabled_no_policy` · senha vazada | 2 · 50 · 8 · 1 | 2 · **51** · 8 · 1 (contração: 50) |
+| contexto conta a conta | — | 14 contas, divergência 0, nos dois bancos; o forjado recusado; a porta OK |
+| views de colaboradores | 979 · `5035ff5f…`; 2 · `ed292ed5…` | iguais, nos dois bancos; a por filial 10 linhas (979/2.066) |
+| pixels da WAP | as fotos de antes | iguais, por tela e tema ([`depois/comparacao-wap.txt`](f70b-evidencias/depois/comparacao-wap.txt)) |
+| as 13 checagens | `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1`, as outras 0 | iguais |
+| conferidor | — | ensaio 250 pontos/88.238 linhas/0 recusadas; produção 274/115.596/0 recusadas, 0 reprovados |
+| tempo por rota | mediana dos p50 459,3 ms | 451,3 ms (§8) |
 
 ---
 
@@ -308,7 +390,33 @@ cético opus. Trouxe 23 achados: 1 alto, 5 médios e 17 baixos, nenhum crítico.
 
 # 12. Os 25 critérios, autoverificados
 
-⟨no fecho, com o merge, o deploy, a contração e a Parte B⟩
+| # | Critério | | A prova |
+|---|---|---|---|
+| 1 | lint, test, typecheck, build, contraste, `verificar:actions`; no CI, roteiros, injetor e `db:types:diff` | ✅ | CI do `5d344834` (= o `d372078a` + docs), run 48108012754: os seis passos do `verificar` verdes ([`build-ci.txt`](f70b-evidencias/G-producao/build-ci.txt), colado por inteiro); `banco-sem-docker` com 82 roteiros/1.719 asserções, 234/234 e a deriva verde. ⟨contração: o CI do #116⟩ |
+| 2 | o PLAN com os 19 fatos, as tabelas-verdade, as 22 decisões e as ordens, antes do primeiro commit de código | ✅ | `b1fc1b1d` (11:18), antes de qualquer commit em `supabase/`, `src/` ou `scripts/` (§2) |
+| 3 | o "antes" nos dois bancos, o tempo com a régua escrita antes e as fotos | ✅ | [`antes/`](f70b-evidencias/antes/), refeito antes de cada apply (§7.1) |
+| 4 | migrations da `0237`, cabeçalho, rodapé, `db:lock`; ADITIVAS, a contração depois do deploy; recriação nominal; sem policy, `cascade`, DDL dinâmica ou backfill | ✅ ⟨⟩ | `0237`–`0240` ADITIVAS; `RECRIACOES_AUTORIZADAS['0239']`; policies 62 com o md5 igual; a `0241` (DESTRUTIVA, sem `cascade`) ⟨aplicada às … no ensaio e às … em produção⟩ |
+| 5 | a sigla | ✅ | a coluna com o CHECK nos dois bancos; a WAP com `WAP` pelo default que sai na mesma migration |
+| 6 | o contexto novo: ACL, as mesmas linhas mais a marca, o forjado, o conta a conta, uma vez por request; a antiga fora dos dois bancos | ✅ ⟨⟩ | ACL e md5 iguais nos dois bancos (§7.2); 14 contas com divergência 0 (§7.3); o forjado `F70B-a` no CI e no bloco 6; **1,00 chamada por request** (195 requests do `medir.mjs` = Δ 195 no `pg_stat_statements`, 14:36–14:38); ⟨a antiga: a janela, o drop e o catálogo⟩ |
+| 7 | a identidade por empresa; as telas sem sessão com a WAP; o nome do produto e o crédito | ✅ | as fotos das quatro empresas; os marcadores do smoke; `confinamento-viewer` e `fronteira-viewer` verdes no CI |
+| 8 | a cor | ✅ | `moldura.test.ts` (6 arquivos, 9 usos); a varredura (6.096 cores, 0 reprovadas, pior Δ de matiz 1,48°); `marca-da-empresa.test.tsx` (o cru nunca chega ao CSS; o `<style>` na forma exata `:root{…}`, de onde os portais do Radix no `<body>` herdam); [`contraste-moldura.json`](f70b-evidencias/depois/contraste-moldura.json) |
+| 9 | nada mudou para quem opera a WAP | ✅ | os pixels iguais por tela e tema (o antialias explicado, ata (o)); os quatro marcadores no HTML de produção; o tempo na régua (§8); as 13 checagens iguais; o conferidor com 0 recusadas |
+| 10 | a porta | ✅ | `porta_marca.sql`; o bloco 7 em produção; os executáveis por `anon` iguais; o slug inexistente sem dado |
+| 11 | a máscara | ✅ | `patrimonio-sql.test.ts` verde; a catraca (F1, F2 e G vermelhas na sabotagem); os 43 casos (a ficha dizia 41; o PLAN mediu 43) sem asserção mudada; régua 6 e 7 |
+| 12 | o termo na tela | ✅ | `empresas_com_modelo_de_termo()`; H1a, H1b e H2 vermelhas na sabotagem; `termo_bloqueado.sql` verde (o `sigla 'EMPB'` do INSERT, ata (u)) |
+| 13 | "filial" fica | ✅ | 08/12-2 na ata e na ficha; nenhum texto de tela nem de ajuda mudou |
+| 14 | as frases da empresa | ✅ | o censo com destino (PLAN §1); `sem-sigla.test.ts` com a lista permanente contada; o login mantido (08/12-4) |
+| 15 | o que a F70 deixou | ✅ | a trava 8 por consulta (ata (k)); a `0240` com a WAP igual (979 · `5035ff5f…`, 2 · `ed292ed5…`) e `TETO_DAS_LACUNAS` 0; as exceções por arquivo; o gatilho em 32 px (ata (p)) |
+| 16 | os advisors declarados; a paridade | ✅ ⟨⟩ | `authenticated_security_definer` 50 → 51 (declarado), o resto igual; funções, policies, views e `empresas` iguais nos dois bancos; ⟨a contração: 51 → 50⟩ |
+| 17 | o rollback ensaiado, com a ordem escrita; F62 a F70 medidos | ✅ | `f70b_rollback` rb0–rb7 e as cadeias F62 a F70 com 0 falha ([`L-rollback-ci.txt`](f70b-evidencias/H-sabotagens/L-rollback-ci.txt)); a ordem no §1.2 e no Anexo F70B |
+| 18 | o injetor | ✅ | 229 → 234 no número exato; 234/234 pelo cenário nomeado; quarentena 2 de 236 |
+| 19 | `database.ts` só no que a fase mudou; `db:types:diff` verde | ✅ ⟨⟩ | igual aos gerados de produção bloco a bloco (§7.5); ⟨a contração tira o bloco da antiga⟩ |
+| 20 | os documentos | ✅ | a ficha F70B, as notas F70C/F71/F73, a MATRIZ, o `ADR-002` §25, a `ARQUITETURA.md`, o Anexo F70B do runbook, os aninhados, os índices e a ata |
+| 21 | nenhuma dependência; os intocados; nenhuma linha de base subiu | ✅ | `git diff v1.80.1 origin/main` vazio em `.github/workflows/**`, `CLAUDE.md`, `src/lib/ajuda/conteudo/**`, `package-lock.json` e `scripts/smoke/linha-de-base.json` |
+| 22 | `1.81.0`, CHANGELOG, registry e a tag | ✅ ⟨⟩ | `/api/saude` responde `1.81.0`; ⟨a tag `v1.81.0` no merge do PR de documentação⟩ |
+| 23 | as sabotagens A a L | ✅ | §10.1 e [`H-sabotagens/`](f70b-evidencias/H-sabotagens/), com os limites declarados |
+| 24 | nenhum dado real | ✅ | fixtures fictícias; de produção, só números, nomes de esquema e hashes; ninguém abriu o `.env.local` (as credenciais entram por `--env-file`) |
+| 25 | o relatório no padrão | ✅ | o roteiro do Johnny no topo, a tabela de tempo, o estado de repouso e o "não prova" |
 
 ---
 
