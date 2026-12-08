@@ -1,0 +1,102 @@
+F70B — O "ANTES", 08/12/2026, 10:57–11:00 (horário de Brasília), main em 4bed206f (v1.80.1), antes de qualquer
+commit da fase em supabase/, src/ ou scripts/. Pelo MCP da Supabase, só leitura, com os blocos de
+docs/f70b-evidencias/instrumentos.sql. Só contagem, cargo, nome e texto de esquema, configuração e hash. Nenhuma linha,
+id, e-mail ou nome. A marca da WAP (wap, WAP, #eda100, 7) é configuração de esquema.
+
+(1) O CATÁLOGO — idêntico nos dois bancos (a paridade)
+                                   produção (pbtjcalbmepmrqzprusb)          ensaio (sgmvldiizsrjbxzzpmhh)
+  funções em public / definer      135 / 83                                 135 / 83
+  md5 das funções (TSV)            b6f2c02f82b2157102fd0eb388796f23         b6f2c02f82b2157102fd0eb388796f23
+  executáveis por anon             relatorio_publico_abrir(p_slug text, p_senha text, p_origem text),
+                                   relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb)
+                                   — igual nos dois
+  policies / md5                   62 / 4b47960002a1d5c030801e850a5af8e8    62 / 4b47960002a1d5c030801e850a5af8e8
+  colunas de empresas              id:uuid!, slug:text!, nome:text!, razao_social:text, cnpj:text,
+                                   patrimonio_digitos:smallint!, cor_acento:text, config:jsonb!,
+                                   created_at:timestamptz!  (9, igual nos dois; NÃO existe sigla)
+  constraints de empresas          10 (cnpj_formato, config_objeto, cor_acento_hex, nome_tamanho,
+                                   patrimonio_digitos_faixa, pkey, razao_social_tamanho, slug_formato,
+                                   slug_reservado, slug_uidx) — igual nos dois
+  funções ^contexto                1 (contexto_da_sessao)                   1
+  md5(prosrc) contexto_da_sessao   ad8b083290b210ef9adf845086f4bb8c         ad8b083290b210ef9adf845086f4bb8c
+  md5(prosrc) relatorio_publico_   289a62c6467aa753e714a89eeb39a060         289a62c6467aa753e714a89eeb39a060
+   dados (a porta)
+  v_colaboradores_textos           def md5 7c4fa2c3c79c78adf8d8c4b2ea39522e · {security_invoker=true} · colunas
+                                   nome_chave,grafia_exemplo,ocorrencias,grafias,filial_id,ja_cadastrado,colaborador_id
+                                   · ACL arwdDxtm a postgres/anon/authenticated/service_role (o default ACL) — igual
+  v_colaboradores_consolidacao     def md5 2e49beb0277cb293fcf0fd0feed413b7 · {security_invoker=true} · a mesma ACL
+                                   — igual nos dois
+  ledger                           220, o último mesa_grupos_materializados 233, o último mesa_grupos_materializados
+                                   (a 0236)                                 (a 0236)
+  PostgreSQL                       17.6                                     17.11
+  → a primeira migration da F70B é a 0237 e a versão é 1.81.0 (fato 1 confirmado).
+
+(2) AS 13 CHECAGENS — só chave e total (a linha TRAVADA da fase; 13/11-3)
+  produção (10:57)                 backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+                                   detentor_em_estado_sem_dono 1 · as outras nove 0
+  ensaio (10:57)                   operador_sem_filial 1 · as outras doze 0
+  → iguais às do "antes" da F70 (07/12, 13:55). Subir é bloqueio; cair é dado.
+
+(3) A MARCA DA WAP (configuração de esquema)
+  os dois bancos                   1 empresa; a WAP com slug wap, nome WAP, cor_acento #eda100,
+                                   patrimonio_digitos 7 (1 de 1); empresas_com_modelo_de_termo() com 1 elemento
+
+(4) AS VIEWS DE COLABORADORES (como o dono; contagem e md5 do resultado ordenado — a sonda da 0144)
+                                   produção (10:57)                          ensaio (10:57)
+  v_colaboradores_textos           979 linhas · 5035ff5fae0d3fa826f7d404b3d4b738   780 linhas · 816c25059f73bfa551191b8e9834bda9
+  v_colaboradores_consolidacao     2 linhas · ed292ed5799c28ee3412273473d77751     1 linha · 7fb11ca6320e076ab867fe78a618a183
+  → é o par que a partição por empresa (Frente C) tem de reproduzir, banco a banco.
+
+(5) O CONTEXTO CONTA A CONTA (o vetor n|esc|pap|forj|wap de contexto_da_sessao, com as claims de cada conta; read only
+    + raise)
+  produção (10:57)                 14 contas · md5 1eb180e08577f6df4fe4b07b97231b44
+                                   n=1|esc=wap|pap=dev|forj=wap|wap=wap          2  (a plataforma)
+                                   n=1|esc=wap|pap=admin|forj=wap|wap=wap        2
+                                   n=1|esc=wap|pap=consulta|forj=wap|wap=wap     5
+                                   n=1|esc=wap|pap=operador|forj=wap|wap=wap     5
+  ensaio (10:57)                   5 contas · md5 aa1a656406e0bd8e24e8e5669447a98a
+                                   n=0|esc=-|pap=-|forj=-|wap=-                  2  (sem empresa: zero linhas)
+                                   n=1|esc=wap|pap=admin|forj=wap|wap=wap        1
+                                   n=1|esc=wap|pap=consulta|forj=wap|wap=wap     1
+                                   n=1|esc=wap|pap=operador|forj=wap|wap=wap     1
+  → A LINHA QUE A FUNÇÃO NOVA TEM DE REPRODUZIR, conta a conta (o mesmo md5 do vetor, calculado pela função nova), MAIS
+    a marca da WAP (WAP, #eda100, 7, emite termo). O forjado (um uuid que não é empresa) cai na WAP em todas as contas.
+    Os 5 operadores de produção: o "antes" da F70 tinha 3+2 pelo número de unidades de escrita (ue); o vetor do
+    contexto não tem ue, por isso os 5 caem no mesmo balde.
+
+ADVISORS
+  produção, segurança (10:59)      INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+                                   WARN authenticated_security_definer_function_executable 50 ·
+                                   WARN auth_leaked_password_protection 1
+  ensaio, segurança (10:59)        o mesmo (8 · 2 · 50 · 1)
+  produção, performance            WARN multiple_permissive_policies 1 (pendencias_item) · INFO no_primary_key 1 ·
+                                   INFO unindexed_foreign_keys 36 · INFO unused_index 6   (total 44)
+  ensaio, performance              WARN multiple_permissive_policies 1 (pendencias_item) · INFO no_primary_key 1 ·
+                                   INFO unindexed_foreign_keys 36 · INFO unused_index 37  (total 75)
+  → o declarado da fase: a função nova do contexto é definer executável por authenticated: o WARN
+    authenticated_security_definer_function_executable vai a 51 depois da 0238 e volta a 50 depois da contração
+    (memória "advisor que cresce pelo desenho").
+
+O TEMPO POR ROTA (scripts/perf/medir.mjs, produção, app v1.80.1; 2 aquecimentos + 11 rodadas round-robin; 10:58–11:02)
+  JSON: docs/f70b-evidencias/antes/tempo-antes.json
+  as 15 rotas logadas, TTFB p50 (ms): / 466.9 · /ativos 459.4 · /ativos/[id] 459.3 · /movimentacoes 472.3 ·
+    /movimentacoes/nova 407.7 · /itens 458.7 · /itens/historico 410.4 · /itens/conferencia 417.3 · /pendencias 555.6 ·
+    /ajuda 441.8 · /admin/colaboradores 507.7 · /relatorios/geral 773.0 · /relatorios/[filial] 713.1 ·
+    /relatorios/gerados 423.7 · /relatorios/gerados/[id] 450.4
+  → a mediana das 15 p50 é 459.3 ms (a v1.80.1 mediu 410 ms em 08/12 de manhã: a Vercel e o banco variam no dia).
+    As públicas: /login 52.4 · /r/wap/relatorios/acesso 142.4.
+  A RÉGUA (escrita ANTES de medir o "depois", PLAN-F70B §9): a mediana das 15 p50 logadas depois ≤ 1,15 × 459.3 =
+  528 ms; e nenhuma rota logada com p50 acima de max(1,30 × a dela, a dela + 150 ms). A porta (/r/wap/relatorios/
+  acesso) entra na mesma regra por rota. Uma reprovação mede de novo uma vez antes de virar bloqueio (memória "p95 é
+  ruído"; a régua é de p50).
+
+AS FOTOS "ANTES" (prévias estáticas, dados fictícios; o gabarito da comparação de pixels da WAP)
+  scripts/design/previa-f61.tsx, as 8 vitrines (cromo, admin-tabelas, admin-importar, admin-dialogos, relatorio,
+  confirmacoes, selos-sucesso, filtros), claro e escuro, 1440x900 e 390x844: 16 páginas, 32 PNGs, 11:00:11–11:00:43.
+  Versionados: as 4 fotos do cromo (o topo, o login, o confirmar, a porta, o rodapé, a marca), o medidas.json e o
+  sha256 de todos os PNGs e HTMLs normalizados (fotos/sha256-f61.txt). O conjunto inteiro fica fora do repositório
+  (14 MB), no scratchpad da run, até a comparação do "depois".
+  scripts/design/previa-ficha.tsx QUEBRA na main de hoje ("useEscopoDoNavegador: faltou o <EscopoDoNavegador>" — a F70
+  pôs o escopo no layout e a prévia da F44 não o monta). A ficha com termos, a fila de pendências e o painel de sucesso
+  entram na prévia nova scripts/design/previa-f70b.tsx (commit próprio, sem tocar o app), fotografada antes de
+  qualquer mudança no app.
