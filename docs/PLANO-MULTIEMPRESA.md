@@ -2071,7 +2071,7 @@ render; o forjado em `isolamento_tenant.sql`; os planos pelo nome do índice; o 
 
 **Reversão.** Revert do PR e deploy PRIMEIRO; depois `supabase/rollback/F70-desfaz.sql` (RUNBOOK, Anexo F70).
 
-### F70B — A cara da empresa
+### F70B — A cara da empresa ✅ (08/12/2026, v1.81.0)
 
 *(Reescrita em 08/12/2026: a ficha de origem era um parágrafo ("A marca por empresa onde o cliente a lê") e fica no fim desta
 seção, como registro. Plano: `docs/PLAN-F70B.md`; ordem: `docs/prompts/F70B-cara-da-empresa-ultracode.md`; ata:
@@ -2158,14 +2158,14 @@ cliente a lê, com o banco como fonte de cada resposta, e **nada muda para quem 
   `authenticated_security_definer_function_executable` 50 → ⟨G: a medir⟩ (esperado 51: cresce pelo desenho), `anon` = as duas da
   porta (igual); a visão conta a conta (divergência 0); as views de colaboradores (contagem e hash iguais às do "antes").
 - **A régua de tempo** (escrita antes de medir): mediana dos p50 logados antes 459,3 ms; depois ≤ 528 ms (1,15×) e nenhuma rota com
-  p50 > max(1,30 × o dela, o dela + 150 ms); depois ⟨G: a medir⟩.
+  p50 > max(1,30 × o dela, o dela + 150 ms); depois 451,3 ms, nenhuma rota acima do teto (08/12, 14:26–14:28).
 
 **Não entra.** A governança na tela (F70C); a spec e o `CLAUDE.md` da raiz (F71); a segunda empresa real e a decisão sobre as telas
 sem sessão (F73); tela de edição de sigla, cor ou régua (não há: é migration, RUNBOOK, Anexo F70B); a cor da empresa fora da moldura;
 "unidade" no rótulo (08/12-2); a dívida de contraste dos usos de conteúdo (10–13, 19 e 20–22 do §2.2 do PLAN: o amarelo da casa sobre o
 claro, 2,17:1 contra 3:1 exigido) vai para o backlog com o número.
 
-**Entregas.** As migrations `0237`–`0240` (a `0241` é a contração planejada, PR próprio); `supabase/rollback/F70B-desfaz.sql`; os
+**Entregas.** As migrations `0237`–`0240` e a contração `0241` (PR #116); `supabase/rollback/F70B-desfaz.sql`; os
 roteiros `empresa_sigla.sql`, `contexto_com_marca.sql`, `porta_marca.sql`, `colaboradores_por_empresa.sql` e `f70b_rollback.sql`;
 `src/lib/identidade/{cor,sistema}.ts`, `src/lib/empresa/identidade.ts`, `src/lib/termos/disponibilidade.ts`, `src/lib/patrimonio.ts`,
 `src/components/layout/{marca,marca-da-empresa,app-header}.tsx`, `src/app/r/[empresa]/layout.tsx`; as travas do §2.6 do PLAN; as
@@ -2186,6 +2186,14 @@ roteiros SQL e as cinco mutações do injetor (234).
 (RUNBOOK, Anexo F70B). Com a contração `0241` aplicada, o bloco 1 do arquivo roda antes de tudo.
 
 **Notas.** Para a F70C, a F71 e a F73: nas fichas de cada uma, no fim, como as das fases anteriores (*Nota F70B, 08/12/2026*).
+
+**Pronto quando — o estado.** *Entrega real* (`RELATORIO-F70B.md`, ✅ **fechada em 08/12/2026**):
+- o SHA de código congelado `d372078a`, com CI verde sobre `5d344834`;
+- as migrations `0237`–`0240` no ensaio (13:45–13:51) e em produção (13:54–13:58), com o conta a conta em divergência 0;
+- o merge do #115 e o deploy, com `/api/saude` em `1.81.0` · `92aa63a` às 14:23:55; o smoke com os marcadores da WAP;
+- a contração `0241` no ensaio às 15:00:47 (Δ 0) e em produção às 15:14:09, antecipada pelo Johnny com Δ +1 (ata F70B
+  (dd)); o merge do #116 às 15:18:50;
+- o tempo dentro da régua, as 13 checagens nos números travados e o conferidor com 0 recusadas nos dois bancos.
 
 #### A ficha de origem da F70B (até 08/12/2026)
 

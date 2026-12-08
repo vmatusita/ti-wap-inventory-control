@@ -3,24 +3,22 @@
 *08/12/2026 · ordem: [`docs/prompts/F70B-cara-da-empresa-ultracode.md`](prompts/F70B-cara-da-empresa-ultracode.md) · plano:
 [`PLAN-F70B.md`](PLAN-F70B.md) · ata: [`DECISOES.md`](DECISOES.md) (2026-12-08 · F70B (v1.81.0)) · branch
 `f70b-cara-da-empresa` · PR de código [#115](https://github.com/vmatusita/ti-wap-inventory-control/pull/115) · migrations
-`0237`–`0240` (todas ADITIVAS) e a contração `0241` (PR `f70b-contracao`) · evidências: [`f70b-evidencias/`](f70b-evidencias/).*
+`0237`–`0240` (todas ADITIVAS) e a contração `0241` (PR [#116](https://github.com/vmatusita/ti-wap-inventory-control/pull/116)) · evidências: [`f70b-evidencias/`](f70b-evidencias/).*
 
-> **Estado:** ⟨o desfecho, preenchido no fecho⟩ · **No merge do PR de código:** código congelado em `d372078a`, CI verde;
-> as quatro aditivas (`0237`–`0240`) aplicadas e provadas no ensaio (13:45–13:54) e em produção (13:54–14:08), com o conta a
-> conta em divergência 0 nas 14 contas vivas, a porta, as views iguais ao "antes", as 13 checagens e o advisor nos números
-> esperados, o smoke limpo (depois do conserto de um marcador, ata (w)) e o conferidor com 0 recusadas.
+> **Estado: ENTREGUE em 08/12, v1.81.0 no ar** (`/api/saude`: `1.81.0` · `2b08c90` · ok). As quatro aditivas (`0237`–`0240`)
+> e a contração (`0241`) estão aplicadas e provadas nos dois bancos.
+> - **O código:** congelado em `d372078a`, com o CI verde. O merge do #115 foi às 14:22:57 e o deploy terminou às 14:23:55.
+> - **As aditivas:** o conta a conta deu divergência 0 nas 14 contas vivas. A porta, as views (iguais ao "antes"), as 13
+>   checagens e o advisor ficaram nos números esperados. O smoke deu 0 falha, depois do conserto de um marcador (ata (w)), e
+>   o conferidor 0 recusadas.
+> - **A contração:** no ensaio às 15:00:47, com Δ 0 na janela. Em produção às 15:14:09, **antecipada por decisão do Johnny
+>   com o portão vermelho**: Δ +1, uma aba presa à v1.80.1 (ata (dd), §7.6). Depois do drop, 0 chamada à antiga, o smoke com
+>   0 falha e o conferidor com 0 recusadas. Merge do #116 às 15:18:50.
+> - **A Parte B** do `saude.yml` (run 48128720151): a deriva limpa, com a `0241` como a mais nova no ledger. O vermelho é
+>   pelos mesmos 2 achados de dados do #84 de antes da fase; nenhum achado novo ([`G-producao/parte-b.txt`](f70b-evidencias/G-producao/parte-b.txt)).
 >
-> **Em espera (08/12, 15:05):** a v1.81.0 está no ar desde 14:23:55. O smoke pós-deploy deu 0 falha, com os quatro marcadores
-> da WAP, e o tempo ficou dentro da régua. A contração (`0241`, PR [#116](https://github.com/vmatusita/ti-wap-inventory-control/pull/116),
-> CI verde) **já está no ENSAIO** desde 15:00:47 (Δ 0 na janela, catálogo 137 → 136, nada mais mudou; `F-ensaio/`).
-> Em PRODUÇÃO ela espera o teto da Skew Protection (12 h, receita (b) da F68B): **depois das 02:24 de 09/12**, com o
-> `pg_stat_statements` da `contexto_da_sessao` (papel `authenticated`) igual ao T0 de 1.507 e `dealloc`/`stats_reset` iguais
-> (8 e 09/07 12:30). Às 14:38 a antiga seguia em 1.507.
-> Se esta sessão cair antes: (1) releia a janela pelo SQL do RUNBOOK (Anexo F67, passo 2) com `('contexto_da_sessao')`;
-> (2) Δ = 0 → aplique em produção o texto exato de `supabase/migrations/0241_contracao_contexto_da_sessao.sql` (branch
-> `f70b-contracao`) pelo `apply_migration`, com o name `contracao_contexto_da_sessao`; (3) confira funções 137 → 136 e
-> definer 84 → 83; (4) rode o smoke e depois o conferidor, nunca juntos; (5) faça o merge do #116 e dispare a Parte B do
-> `saude.yml` (`alvo=producao`, `partes=b`).
+> **Uma ressalva**, no critério 6: o drop em produção não teve a prova de que nada chamava a antiga. Teve, em vez dela, a
+> decisão do dono do sistema, tomada com o custo à vista.
 
 A tela deixou de supor a WAP. O chip do topo, o título da aba, a descrição, a cor da moldura, a régua do patrimônio e o termo
 passam a ser os da **empresa da sessão** (`contexto_com_marca`, a função nova do contexto, `0238`), e na porta pública os da
@@ -119,8 +117,12 @@ Horário de Brasília.
 | O deploy da Vercel (pronto às 14:23:55), `/api/saude` `1.81.0`, o T0 da janela nos dois bancos (14:24:13 e 14:29:07), o smoke pós-deploy (0 falha) e o tempo por rota (14:26–14:28) | 14:23 | 14:30 |
 | A ata do pós-deploy, as sabotagens no relatório, a contagem "uma por request" (14:36–14:38) e o CI do #116 verde | 14:30 | 14:42 |
 | A contração no ENSAIO: o catálogo de antes (14:41), o T1 da janela (15:00:34, Δ 0), o apply (ledger 15:00:47), o catálogo, os advisors, as checagens e o conferidor | 14:41 | 15:03 |
-| A espera do teto da Skew Protection para produção (T0 14:24:13 → depois das 02:24 de 09/12) | 15:03 | ⟨⟩ |
-| ⟨a contração em produção, o smoke e o conferidor, o merge do #116, a Parte B e o fecho⟩ | | |
+| A espera do teto da Skew Protection para produção (planejada até depois das 02:24 de 09/12), interrompida pela pergunta do Johnny | 15:03 | 15:05 |
+| A pergunta e a explicação; a releitura das 15:11:24 (Δ +1, portão vermelho, apply parado); a decisão do Johnny de aplicar | 15:05 | 15:13 |
+| A contração em PRODUÇÃO: o catálogo de antes (15:13:58), o apply (ledger 15:14:09), o catálogo, as checagens e os advisors; o smoke (15:14–15:15) e o conferidor (15:15–15:17), em série; os logs da API | 15:13 | 15:18 |
+| O merge do #116 (15:18:50, `2b08c909`), a Parte B disparada, o worktree removido, o deploy da `main` (`2b08c90`) | 15:18 | 15:21 |
+| A Parte B (vermelha só pelo #84, a deriva limpa), os logs da API depois do drop, a ficha, o CHANGELOG, os índices e o relatório | 15:21 | 15:30 |
+| O PR de documentação (este relatório no estado final), o CI, o merge normal e a tag anotada `v1.81.0` no commit do merge | 15:30 | o horário do merge está no PR |
 
 ---
 
@@ -254,6 +256,38 @@ Advisors de segurança, iguais nos dois:
 Os tipos gerados de PRODUÇÃO pelo MCP batem, bloco a bloco, com o `database.ts` escrito à mão (ata (x)). A comparação
 normaliza os dois traços do gerador do MCP que o CLI não emite. Nada foi copiado por cima.
 
+## 7.6 A contração (`0241`, PR #116)
+
+A `0241` derruba a `contexto_da_sessao(uuid)`, a função antiga do contexto. Ela ficou de pé durante o deploy, para o app
+velho. O PR #116 tirou também os roteiros e os tipos dela e teve o CI verde no `72bfe355`. A janela é o `pg_stat_statements`
+da antiga (papel `authenticated`), com `dealloc` e `stats_reset` iguais entre as leituras. As evidências estão em
+[`F-ensaio/ensaio-08-12.txt`](f70b-evidencias/F-ensaio/ensaio-08-12.txt) e
+[`G-producao/producao-08-12.txt`](f70b-evidencias/G-producao/producao-08-12.txt).
+
+| | Ensaio | Produção |
+|---|---|---|
+| T0 (logo depois do deploy) | 14:29:07 · 4 | 14:24:13 · 1.507 |
+| T1 (logo antes do apply) | 15:00:34 · 4 (**Δ 0**) | 15:11:24 · 1.508 (**Δ +1**: uma aba presa à v1.80.1) |
+| a decisão | o portão passou | o portão reprovou; o Johnny mandou aplicar mesmo assim (ata (dd)) |
+| o apply (ledger) | `20261208150047` | `20261208151409` |
+| md5 dos statements | `be4d022e…` = o arquivo | `be4d022e…` = o arquivo |
+| funções · definer | 137 · 84 → **136 · 83** | 137 · 84 → **136 · 83** |
+| `fn_md5` depois | `56c31c30…` (= o "sem a antiga" de antes) | `56c31c30…` (= o ensaio) |
+| policies, porta, views, `empresas`, executáveis por `anon` | iguais | iguais |
+| advisor `authenticated_security_definer` | 51 → 50 | 51 → 50 |
+| 13 checagens | iguais (`operador_sem_filial` 1) | os números travados |
+| conferidor | 250 pontos · 0 recusadas · os 3 de sempre do ensaio | 274 pontos · 115.596 linhas · 0 recusadas · 0 reprovados |
+| smoke | — | 115 OK · 1 aviso (kit) · 0 falha |
+
+**A espera planejada e por que não aconteceu.** O plano era esperar o teto da Skew Protection, que a F68B trata como 12 h
+(ata (z)), e aplicar em produção depois das 02:24 de 09/12. Às 15:05 o Johnny perguntou por que esperar e, ouvido o motivo,
+mandou aplicar. A releitura antes do apply achou a chamada nova. O apply ficou parado, e a decisão voltou a ele com o custo:
+quem estivesse na aba velha veria o painel de falha do contexto no próximo clique, até o F5, sem perda de dado. Ele mandou
+aplicar.
+
+**Depois do drop:** os logs da API (`edge_logs`, só contagens por 15 min) mostram a única chamada à antiga, depois do deploy,
+entre 15:00 e 15:11, ainda com a função de pé. Depois das 15:14:09, nenhuma: até as 15:21:29 foram 147 chamadas à `contexto_com_marca` e 0 à antiga.
+
 ---
 
 # 8. O tempo por rota
@@ -308,7 +342,14 @@ HTML de produção:
 - a variável `--marca-acento:#eda100` com o texto `#000000`;
 - o botão de termo em `/movimentacoes/nova` (`emiteTermo` verdadeiro, nenhum aviso de termo indisponível).
 
-⟨o smoke e o conferidor depois da contração — no fecho⟩
+**Depois da contração em produção** (15:14:38–15:17:11, em série):
+- **o smoke**, da branch da contração, sem a flag, deu 115 OK, 1 aviso (o do kit) e 0 falha. É linha a linha igual ao smoke
+  pós-deploy, bytes e tempos à parte;
+- **o conferidor** deu 274 pontos, 115.596 linhas, 0 recusadas e 0 reprovados, igual à rodada de antes da contração, com
+  `auth.contexto-com-marca` em 1 linha.
+
+No ensaio, o conferidor depois da contração deu o mesmo resultado de antes: 250 pontos, 0 recusadas, os 3 reprovados de
+sempre.
 
 ---
 
@@ -399,12 +440,12 @@ cético opus. Trouxe 23 achados: 1 alto, 5 médios e 17 baixos, nenhum crítico.
 
 | # | Critério | | A prova |
 |---|---|---|---|
-| 1 | lint, test, typecheck, build, contraste, `verificar:actions`; no CI, roteiros, injetor e `db:types:diff` | ✅ | CI do `5d344834` (= o `d372078a` + docs), run 48108012754: os seis passos do `verificar` verdes ([`build-ci.txt`](f70b-evidencias/G-producao/build-ci.txt), colado por inteiro); `banco-sem-docker` com 82 roteiros/1.719 asserções, 234/234 e a deriva verde. ⟨contração: o CI do #116⟩ |
+| 1 | lint, test, typecheck, build, contraste, `verificar:actions`; no CI, roteiros, injetor e `db:types:diff` | ✅ | CI do `5d344834` (= o `d372078a` + docs), run 48108012754: os seis passos do `verificar` verdes ([`build-ci.txt`](f70b-evidencias/G-producao/build-ci.txt), colado por inteiro); `banco-sem-docker` com 82 roteiros/1.719 asserções, 234/234 e a deriva verde. A contração: o CI do #116 verde no `72bfe355` (run 48118799489) |
 | 2 | o PLAN com os 19 fatos, as tabelas-verdade, as 22 decisões e as ordens, antes do primeiro commit de código | ✅ | `b1fc1b1d` (11:18), antes de qualquer commit em `supabase/`, `src/` ou `scripts/` (§2) |
 | 3 | o "antes" nos dois bancos, o tempo com a régua escrita antes e as fotos | ✅ | [`antes/`](f70b-evidencias/antes/), refeito antes de cada apply (§7.1) |
-| 4 | migrations da `0237`, cabeçalho, rodapé, `db:lock`; ADITIVAS, a contração depois do deploy; recriação nominal; sem policy, `cascade`, DDL dinâmica ou backfill | ✅ ⟨⟩ | `0237`–`0240` ADITIVAS; `RECRIACOES_AUTORIZADAS['0239']`; policies 62 com o md5 igual; a `0241` (DESTRUTIVA, sem `cascade`) ⟨aplicada às … no ensaio e às … em produção⟩ |
+| 4 | migrations da `0237`, cabeçalho, rodapé, `db:lock`; ADITIVAS, a contração depois do deploy; recriação nominal; sem policy, `cascade`, DDL dinâmica ou backfill | ✅ | `0237`–`0240` ADITIVAS; `RECRIACOES_AUTORIZADAS['0239']`; policies 62 com o md5 igual; a `0241` (DESTRUTIVA, sem `if exists` nem `cascade`), depois do deploy: às 15:00:47 no ensaio e às 15:14:09 em produção, com o md5 dos statements igual ao do arquivo nos dois |
 | 5 | a sigla | ✅ | a coluna com o CHECK nos dois bancos; a WAP com `WAP` pelo default que sai na mesma migration |
-| 6 | o contexto novo: ACL, as mesmas linhas mais a marca, o forjado, o conta a conta, uma vez por request; a antiga fora dos dois bancos | ✅ ⟨⟩ | ACL e md5 iguais nos dois bancos (§7.2); 14 contas com divergência 0 (§7.3); o forjado `F70B-a` no CI e no bloco 6; **1,00 chamada por request** (195 requests do `medir.mjs` = Δ 195 no `pg_stat_statements`, 14:36–14:38); ⟨a antiga: a janela, o drop e o catálogo⟩ |
+| 6 | o contexto novo: ACL, as mesmas linhas mais a marca, o forjado, o conta a conta, uma vez por request; a antiga fora dos dois bancos | ⚠️ | ACL e md5 iguais nos dois bancos (§7.2); 14 contas com divergência 0 (§7.3); o forjado `F70B-a` no CI e no bloco 6; **1,00 chamada por request** (195 requests do `medir.mjs` = Δ 195 no `pg_stat_statements`, 14:36–14:38). **A antiga saiu dos dois bancos** (136 funções, `to_regprocedure` nulo). A prova de que nada a chamava passou no ensaio (Δ 0) e na estática (0 chamada no código). **Em produção, não passou:** Δ +1 entre 14:39 e 15:11, de uma aba presa à v1.80.1. O drop foi feito por decisão do Johnny, com o custo à vista (ata (dd)); depois dele, nenhuma chamada à antiga nos logs da API (§7.6) |
 | 7 | a identidade por empresa; as telas sem sessão com a WAP; o nome do produto e o crédito | ✅ | as fotos das quatro empresas; os marcadores do smoke; `confinamento-viewer` e `fronteira-viewer` verdes no CI |
 | 8 | a cor | ✅ | `moldura.test.ts` (6 arquivos, 9 usos); a varredura (6.096 cores, 0 reprovadas, pior Δ de matiz 1,48°); `marca-da-empresa.test.tsx` (o cru nunca chega ao CSS; o `<style>` na forma exata `:root{…}`, de onde os portais do Radix no `<body>` herdam); [`contraste-moldura.json`](f70b-evidencias/depois/contraste-moldura.json) |
 | 9 | nada mudou para quem opera a WAP | ✅ | os pixels iguais por tela e tema (o antialias explicado, ata (o)); os quatro marcadores no HTML de produção; o tempo na régua (§8); as 13 checagens iguais; o conferidor com 0 recusadas |
@@ -414,13 +455,13 @@ cético opus. Trouxe 23 achados: 1 alto, 5 médios e 17 baixos, nenhum crítico.
 | 13 | "filial" fica | ✅ | 08/12-2 na ata e na ficha; nenhum texto de tela nem de ajuda mudou |
 | 14 | as frases da empresa | ✅ | o censo com destino (PLAN §1); `sem-sigla.test.ts` com a lista permanente contada; o login mantido (08/12-4) |
 | 15 | o que a F70 deixou | ✅ | a trava 8 por consulta (ata (k)); a `0240` com a WAP igual (979 · `5035ff5f…`, 2 · `ed292ed5…`) e `TETO_DAS_LACUNAS` 0; as exceções por arquivo; o gatilho em 32 px (ata (p)) |
-| 16 | os advisors declarados; a paridade | ✅ ⟨⟩ | `authenticated_security_definer` 50 → 51 (declarado), o resto igual; funções, policies, views e `empresas` iguais nos dois bancos; ⟨a contração: 51 → 50⟩ |
+| 16 | os advisors declarados; a paridade | ✅ | `authenticated_security_definer` 50 → 51 (declarado) e 51 → 50 na contração, nos dois bancos; o resto igual. Funções, policies, views e `empresas` iguais nos dois bancos, antes e depois da contração (`fn_md5` `56c31c30…` nos dois) |
 | 17 | o rollback ensaiado, com a ordem escrita; F62 a F70 medidos | ✅ | `f70b_rollback` rb0–rb7 e as cadeias F62 a F70 com 0 falha ([`L-rollback-ci.txt`](f70b-evidencias/H-sabotagens/L-rollback-ci.txt)); a ordem no §1.2 e no Anexo F70B |
 | 18 | o injetor | ✅ | 229 → 234 no número exato; 234/234 pelo cenário nomeado; quarentena 2 de 236 |
-| 19 | `database.ts` só no que a fase mudou; `db:types:diff` verde | ✅ ⟨⟩ | igual aos gerados de produção bloco a bloco (§7.5); ⟨a contração tira o bloco da antiga⟩ |
+| 19 | `database.ts` só no que a fase mudou; `db:types:diff` verde | ✅ | igual aos gerados de produção bloco a bloco (§7.5); a contração tirou só o bloco da antiga (#116), com o `db:types:diff` verde no CI dele |
 | 20 | os documentos | ✅ | a ficha F70B, as notas F70C/F71/F73, a MATRIZ, o `ADR-002` §25, a `ARQUITETURA.md`, o Anexo F70B do runbook, os aninhados, os índices e a ata |
 | 21 | nenhuma dependência; os intocados; nenhuma linha de base subiu | ✅ | `git diff v1.80.1 origin/main` vazio em `.github/workflows/**`, `CLAUDE.md`, `src/lib/ajuda/conteudo/**`, `package-lock.json` e `scripts/smoke/linha-de-base.json` |
-| 22 | `1.81.0`, CHANGELOG, registry e a tag | ✅ ⟨⟩ | `/api/saude` responde `1.81.0`; ⟨a tag `v1.81.0` no merge do PR de documentação⟩ |
+| 22 | `1.81.0`, CHANGELOG, registry e a tag | ✅ | `/api/saude` responde `1.81.0` (`92aa63a` no deploy da fase, `2b08c90` depois do #116); `package.json`, `CHANGELOG.md` (✅) e `registry.ts` com a entrada; a tag anotada `v1.81.0` no commit do merge do PR de documentação, publicada com `git push origin v1.81.0` |
 | 23 | as sabotagens A a L | ✅ | §10.1 e [`H-sabotagens/`](f70b-evidencias/H-sabotagens/), com os limites declarados |
 | 24 | nenhum dado real | ✅ | fixtures fictícias; de produção, só números, nomes de esquema e hashes; ninguém abriu o `.env.local` (as credenciais entram por `--env-file`) |
 | 25 | o relatório no padrão | ✅ | o roteiro do Johnny no topo, a tabela de tempo, o estado de repouso e o "não prova" |
