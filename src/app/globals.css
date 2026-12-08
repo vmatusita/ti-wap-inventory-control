@@ -43,6 +43,9 @@
   /* F61 — o TEXTO de cada superfície da marca, com nome. Ver o `:root`. */
   --color-brand-dark-texto: var(--brand-dark-texto);
   --color-brand-amarelo-texto: var(--brand-amarelo-texto);
+  /* F70B — a cor da EMPRESA na moldura (ver o `:root`). */
+  --color-marca-acento: var(--marca-acento);
+  --color-marca-acento-texto: var(--marca-acento-texto);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -176,6 +179,20 @@
      `scripts/contraste.mjs` mede os dois temas pelo NOME. */
   --brand-dark-texto: #ffffff;
   --brand-amarelo-texto: #000000;
+
+  /* F70B — A COR DA EMPRESA NA MOLDURA (PLAN-F70B decisões 5 a 7).
+     Só a MOLDURA a consome: o chip da `Marca`, o anel de foco e o CTA do topo, o
+     avatar e o anel do menu do usuário, a barra de progresso, o anel do cabeçalho e
+     das abas da porta (seis arquivos, `identidade/moldura.test.ts`). A casa (o
+     conteúdo) e o dado (a série 2 dos gráficos) ficam no `--brand-amarelo`, e a
+     língua funcional (selos, âmbar, destrutivo) nunca deriva daqui.
+     Os valores abaixo são o PADRÃO (a WAP, as telas sem sessão): com sessão, o
+     `<MarcaDaEmpresa>` do layout escreve um `<style>` com `:root{…}` DEPOIS desta
+     folha, com a saída de `derivarCoresDaMarca` (`identidade/cor.ts`) — nunca o
+     texto do banco. NÃO repetidos no `.dark`: o cromo não acompanha o tema, e a
+     cor da empresa vale igual nos dois. */
+  --marca-acento: #eda100;
+  --marca-acento-texto: #000000;
 
   /* ================================================================
      F40 — AS NOVE FAMÍLIAS DE SELO (tema claro).

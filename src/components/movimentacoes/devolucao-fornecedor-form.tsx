@@ -22,6 +22,7 @@ import type { DevolverFornecedorInput } from '@/lib/validators/devolucao-fornece
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { CATEGORIA_ORDEM, rotuloCategoria, type CategoriaAtivo } from '@/lib/dominio'
 import { hojeISO, ouTraco } from '@/lib/format'
+import { exemploPatrimonio, type FormatoPatrimonio } from '@/lib/patrimonio'
 import type { Filial } from '@/lib/queries/filiais'
 import { ChipsData } from '@/components/movimentacoes/nova/chips-data'
 
@@ -41,11 +42,14 @@ export function DevolucaoFornecedorForm({
   chamadoHerdado,
   chamadoFornecedorHerdado,
   filiais,
+  formato,
 }: {
   ativo: AtivoEmManutencao
   chamadoHerdado: string | null
   chamadoFornecedorHerdado: string | null
   filiais: Filial[]
+  // F70B — a régua do patrimônio da empresa escolhida.
+  formato: FormatoPatrimonio
 }) {
   const [comSubstituto, setComSubstituto] = useState(true)
   const [dataDevolucao, setDataDevolucao] = useState(hojeISO())
@@ -347,7 +351,7 @@ export function DevolucaoFornecedorForm({
                 id="sub-patrimonio"
                 value={patrimonio}
                 onChange={(e) => setPatrimonio(e.target.value)}
-                placeholder="WAP0006026"
+                placeholder={exemploPatrimonio(formato, 6026)}
                 className="font-mono tabular-nums"
                 aria-invalid={!!erroPatrimonio}
                 aria-describedby={erroPatrimonio ? 'sub-patrimonio-erro' : undefined}
@@ -500,7 +504,7 @@ export function DevolucaoFornecedorForm({
                 id="sub-hostname"
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
-                placeholder="WAP-NB-1234"
+                placeholder={`${formato.prefixoExemplo}-NB-1234`}
               />
             </div>
             <div className="grid gap-2 sm:col-span-2">

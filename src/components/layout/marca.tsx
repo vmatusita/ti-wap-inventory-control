@@ -11,11 +11,14 @@ import { cn } from '@/lib/utils'
 //
 // F61 — OS PONTOS DE INJEÇÃO. A sigla e o nome eram texto no JSX (`WAP`,
 // `'Estoque TI'`); agora chegam por PROP, com o padrão lido da fonte única
-// (`src/lib/identidade/sistema.ts`) — é por aqui que a F70 passa a identidade da
-// empresa, descendo do `contextoDoApp()`. E o chip usa o PAR de tokens
-// (`bg-brand-amarelo` + `text-brand-amarelo-texto`), não `text-black` cru: trocar a
-// cor da marca passa a ser trocar um par medido por `scripts/contraste.mjs`, não
-// caçar a classe. Valores idênticos aos de antes — nenhum pixel muda.
+// (`src/lib/identidade/sistema.ts`). E o chip usa um PAR de tokens, não `text-black`
+// cru.
+//
+// F70B — a sigla é a da EMPRESA (o `(app)/layout.tsx` a passa, do `contextoDoApp()`;
+// a porta, a do endereço) e o chip pinta com a cor DELA: `bg-marca-acento` +
+// `text-marca-acento-texto`, a saída de `derivarCoresDaMarca` escrita no `<style>` de
+// `MarcaDaEmpresa`. O rótulo é do PRODUTO ("Estoque TI"). Sem sessão (login, convite)
+// não há `<style>` e vale o padrão do `globals.css` — o amarelo e a sigla da WAP.
 export function Marca({
   sigla,
   label,
@@ -35,7 +38,7 @@ export function Marca({
     <div className="inline-flex items-center gap-2">
       <span
         className={cn(
-          'rounded bg-brand-amarelo px-2 py-1 font-bold tracking-tight text-brand-amarelo-texto',
+          'rounded bg-marca-acento px-2 py-1 font-bold tracking-tight text-marca-acento-texto',
           size === 'lg' ? 'text-sm' : 'text-xs',
         )}
       >

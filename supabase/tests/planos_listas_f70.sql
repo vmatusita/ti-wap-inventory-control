@@ -81,8 +81,8 @@ declare
   v_ruins   int;
 begin
   -- ---------------------------------------------------------------- a fixture (como dono)
-  insert into public.empresas (slug, nome) values ('f70-plano-alfa', 'Empresa Alfa dos planos (F70)') returning id into v_a;
-  insert into public.empresas (slug, nome) values ('f70-plano-beta', 'Empresa Beta dos planos (F70)') returning id into v_b;
+  insert into public.empresas (slug, nome, sigla) values ('f70-plano-alfa', 'Empresa Alfa dos planos (F70)', 'ALFA') returning id into v_a;
+  insert into public.empresas (slug, nome, sigla) values ('f70-plano-beta', 'Empresa Beta dos planos (F70)', 'BETA') returning id into v_b;
   insert into public.filiais (nome, slug, empresa_id) values ('Filial Alfa F70', 'f70-plano-fa', v_a) returning id into v_fa;
   insert into public.filiais (nome, slug, empresa_id) values ('Filial Beta F70', 'f70-plano-fb', v_b) returning id into v_fb;
   insert into public.itens (nome, grupo, empresa_id) values ('Item Alfa F70', 'acessorio', v_a) returning id into v_ia;

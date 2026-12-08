@@ -1,0 +1,93 @@
+F70B — PRODUÇÃO (pbtjcalbmepmrqzprusb), 08/12/2026. Só contagens, hashes, nomes de objeto e a marca da WAP (configuração de
+esquema). Os mesmos instrumentos do ensaio. Dentro de 24 h do commit das migrations (12:47 de 08/12).
+
+== O "antes" refeito, logo antes dos applies (13:53) ==
+rotulo_de_ambiente() = NULL (produção) · funções 135 / definer 83 / md5 b6f2c02f82b2157102fd0eb388796f23 · policies 62 /
+4b47960002a1d5c030801e850a5af8e8 · anon = relatorio_publico_abrir, relatorio_publico_dados · empresas 9 colunas, 10 constraints ·
+contexto_da_sessao md5 ad8b0832… · porta md5 289a62c6… · views (definição) 7c4fa2c3… / 2e49beb0… · ledger 220
+(último mesa_grupos_materializados) — = o antes-08-12.txt e = o ensaio (catálogo e policies).
+13 checagens: backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 · as outras 9 = 0
+empresas=1 · marca da WAP de hoje=1 (wap/WAP/#eda100/7) · com modelo de termo=1
+views: v_colaboradores_textos 979 linhas md5 5035ff5fae0d3fa826f7d404b3d4b738 · v_colaboradores_consolidacao 2 linhas md5
+ed292ed5799c28ee3412273473d77751 · filiais 6 · membros 15 · auth.users 14
+contexto conta a conta (contexto_da_sessao): contas=14 · md5 1eb180e08577f6df4fe4b07b97231b44 (= o antes) ·
+histograma: …|pap=dev|… ×2 · …|pap=admin|… ×2 · …|pap=consulta|… ×5 · …|pap=operador|… ×5 (todas n=1, esc=wap, forj=wap, wap=wap)
+
+== Os applies, um a um (o MESMO texto LF aplicado no ensaio; ~1 h 07 depois do commit das migrations) ==
+0237 empresa_sigla (ledger 20261208135402): empresas com 10 colunas, sigla:text NOT NULL SEM default; 11 constraints;
+     CHECK (sigla ~ '^[A-Z][A-Z0-9]{1,5}$'); comentário md5 e6571793b7e374aa4fbfbebe29f3cdf3; empresas=1, com sigla 'WAP'=1;
+     funções 135 / b6f2c02f… (iguais), policies 62 / 4b479600… (iguais), anon igual, porta 289a62c6… (igual).
+0238 contexto_com_marca (ledger 20261208135432): prosrc md5 5b079d1ec23aca8dcc6935983c1f0b24, 871 caracteres; security
+     definer, stable, search_path vazio, dono postgres, EXECUTE só postgres + authenticated; comentário md5
+     2d4e650611e1f44f11f09747fd46fe60; definer 83 → 84; as 135 de antes: b6f2c02f… (byte a byte iguais); policies e anon iguais.
+0239 porta_marca (ledger 20261208135619; medido 13:58): relatorio_publico_dados prosrc md5 8ab767af121198ae794d79ad22bcf141,
+     27780 caracteres; definer, volatile, search_path vazio, EXECUTE só postgres + anon; comentário md5
+     a9258bdaf9b63f7816a72448ab91c75e; anon_exec = relatorio_publico_abrir, relatorio_publico_dados (igual); policies 62 /
+     4b479600… (iguais); as 134 fora da fase: md5 ef98ae5aa05600a47d9632147031f148 (= o ensaio); ledger 223.
+0240 colaboradores_por_empresa (ledger 20261208135852; medido 13:59): textos_de_colaboradores_por_empresa prosrc md5
+     52226b0dc4b1c70ae8cfd353260ea541, 1861 caracteres; invoker, stable, search_path vazio; EXECUTE postgres + authenticated +
+     service_role (default ACL, como no ensaio); comentários 287f1ccf… (função) e 4e0b8ec3… (view nova); v_colaboradores_textos
+     security_invoker, as 7 colunas iguais, ACL igual; a view nova security_invoker, sem SELECT de anon; definição da
+     v_colaboradores_consolidacao 2e49beb0… (intocada); funções 137 · definer 84 · as 134 fora da fase ef98ae5a… · anon igual
+     · policies iguais · ledger 224.
+
+== As views de colaboradores DEPOIS (13:59) ==
+v_colaboradores_textos 979 linhas md5 5035ff5fae0d3fa826f7d404b3d4b738 (= antes)
+v_colaboradores_consolidacao 2 linhas md5 ed292ed5799c28ee3412273473d77751 (= antes)
+v_colaboradores_consolidacao_por_filial: 10 linhas; soma grupos/registros 979/2066 = a da v_colaboradores_consolidacao (979/2066)
+
+== A prova viva (instrumentos-depois.sql) ==
+(6) conta a conta, v_alvo='producao' (13:59:31): contas=14 · md5_antiga=1eb180e08577f6df4fe4b07b97231b44 ·
+    md5_nova=1eb180e08577f6df4fe4b07b97231b44 (= o "antes") · DIVERGÊNCIAS 0
+    histograma da nova: …|pap=dev|… ×2 · …|pap=admin|… ×2 · …|pap=consulta|… ×5 · …|pap=operador|… ×5 (todas n=1, esc=wap,
+    forj=wap, wap=wap); histograma da marca: 'wap:WAP:#eda100:7:t forj=WAP' ×14 — o forjado cai na WAP, sem segunda empresa
+(7) a porta como anon (13:59:40): marca/wap → {marca, ok} ok=true, marca {cor_acento, nome, sigla, slug} = wap/WAP/#eda100;
+    marca/inexistente → {ok, recusa} ok=false recusa='empresa'; porta/wap → {empresa, ok}; porta/inexistente → {ok, recusa}
+    recusa='empresa' (a forma antiga não mudou)
+(8) a fixture NÃO roda em produção (nenhuma segunda empresa em banco vivo; o bloco recusa por rotulo_de_ambiente())
+contagens (13:59:48): empresas=1 · marca da WAP=1 (wap/WAP/WAP/#eda100/7) · com modelo de termo=1 · filiais=6 · membros=15 ·
+    auth.users=14 (= o antes)
+13 checagens depois: backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 ·
+    as outras 9 = 0 (= o antes)
+advisors (security, 13:59:52): anon_security_definer 2 (igual) · authenticated_security_definer 50 → 51 (a contexto_com_marca,
+    pelo desenho — PLAN §4; volta a 50 na contração) · rls_enabled_no_policy 8 (igual) · leaked password 1 (igual)
+
+== Paridade ensaio × produção do catálogo (14:00) ==
+funções 137 / md5 37c1fdc1ab0794b36efa32db5272fad9 nos dois · policies 62 / 4b47960002a1d5c030801e850a5af8e8 nos dois ·
+views de public 10 / md5 (nome:md5(definição):opções) 319da4cc0f2aa27a53ca4d6ca951a419 nos dois · empresas: as mesmas 10
+colunas e 11 constraints nos dois.
+
+== O smoke a partir da branch, com o app de antes no ar (v1.80.1), `--app-antes-da-f70b` (terminou 14:01) ==
+RESUMO · 114 OK · 1 aviso · 0 n/a · 1 falha
+  aviso: kits_modelos · anon NÃO lê — "não há kit cadastrado, RLS não comprovada" (o de sempre: produção não tem kit)
+  falha: [C] /versoes — "sem a marca da WAP de hoje: o aviso de termo indisponível no lugar do botão". FALSO POSITIVO DO
+    INSTRUMENTO, provado: no app no ar (origin/main 4bed206f) a frase "A emissão de termo ainda não está disponível para
+    esta empresa." só existe em src/lib/versoes/registry.ts (a mudança da v1.73.0, F67, no ar desde 13/11 — o /versoes a
+    mostra ENTRE ASPAS, na lista de mudanças) e nos mapas de erro (erros.ts, erros-do-banco.ts — só no retorno de uma
+    ação, nunca no HTML de carga). O aviso que a checagem procura (termos-da-ficha, painel-sucesso, fila-pendencias) nem
+    existe na v1.80.1. A checagem nova da F70B (MARCA_WAP.avisoTermo) procura a FRASE em toda rota logada; o /versoes cita
+    a frase. Conserto: o marcador passa a ser o ELEMENTO cujo texto inteiro é a frase (`>` + a frase + `<`), commit
+    3a52e10a na branch da contração (o SHA de código do PR #115 está congelado). Ata (w).
+  As outras 114: as rotas logadas com a sigla WAP no chip e o título "… · Estoque TI WAP"; a porta /r/wap com a marca
+  da WAP; o seletor de empresa ausente em toda rota (uma empresa só).
+  O marcador novo, contra amostras sintéticas do HTML: ACUSA o aviso da ficha (<p>), do painel de sucesso (<p> centrado) e
+  da fila (<span>); NÃO acusa a citação da v1.73.0, a da v1.81.0 nem a citação escapada no payload do RSC.
+
+== O smoke de novo, com o conserto (3a52e10a), `--app-antes-da-f70b` (terminou 14:08) ==
+RESUMO · 115 OK · 1 aviso · 0 n/a · 0 falha — /versoes OK (HTTP 200); o aviso é o do kit, o de sempre.
+
+== O conferidor de formas contra PRODUÇÃO (14:02:51–14:03:50, DEPOIS do smoke — nunca juntos; conferidor-producao.json) ==
+274 pontos · 115.596 linhas · 0 recusadas · 0 com erro · 0 reprovados (2 descritores sem linha no alvo: kits.ativos,
+kits.admin — produção não tem kit). Os pontos da fase: auth.contexto-com-marca (sem empresa pedida e com a legada) 1 linha
+cada, 0 recusadas; colaboradores.resumo-consolidacao (a view nova por filial) 10 linhas, 0 recusadas;
+colaboradores.grupos-a-consolidar 979 (= v_colaboradores_textos), 0 recusadas.
+
+== Os tipos gerados de PRODUÇÃO (MCP generate_typescript_types, 14:04) contra o src/lib/types/database.ts do hand-fix ==
+Comparação por BLOCO (nunca `cp` cego — memória "tipos pelo MCP sem token"), normalizados os dois traços do gerador do MCP
+que o CLI não emite (`ComputedFields: never`; `Args: Record<PropertyKey, never>` = `Args: never`):
+  contexto_com_marca · textos_de_colaboradores_por_empresa · v_colaboradores_consolidacao_por_filial ·
+  v_colaboradores_textos · v_colaboradores_consolidacao · contexto_da_sessao → IGUAIS
+  empresas → só `config: NonNullable<Json>` (gerador; coluna anterior à fase) e a linha de comentário do hand-fix — a
+    `sigla` (Row string, Insert e Update `sigla?: string`) igual
+  relatorio_publico_dados → só a quebra de linha dos Args (o Prettier do repositório); os mesmos quatro argumentos e tipos
+  ⇒ o hand-fix da F70B é o que o banco gera; o comentário "F70B hand-fix" sai no PR da contração (que já edita o arquivo).

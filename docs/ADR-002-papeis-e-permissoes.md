@@ -1071,3 +1071,77 @@ na empresa errada (a filial nova, o motivo, o item, o kit nasceriam na legada me
 - **`?empresa=` na URL**, empresa no `proxy.ts`, cache persistente do contexto (`"use cache"`/`unstable_cache` vazariam a empresa
   entre sessões).
 - **A segunda empresa real** (F73) e a revogação do piso (F72).
+
+## 25. Emenda — A cara da empresa: a marca descreve, o banco decide (F70B — 08/12/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F70B-cara-da-empresa-ultracode.md`; plano `docs/PLAN-F70B.md`; regras R-ACC-199 a
+R-ACC-206 da `docs/MATRIZ-REGRAS.md`; decisões 08/12-1 a 08/12-4). Emenda ao §24: a F70 deu ao app a empresa ESCOLHIDA, mas a tela
+continuava com a cara da WAP para todo mundo — o chip amarelo dizia `WAP`, a aba "Estoque TI WAP", o patrimônio só aceitava 7
+dígitos e o botão "Gerar termo" aparecia para uma empresa que o banco recusaria.
+
+### 25.1 Contexto
+
+Com a segunda empresa, o cliente dela veria a sigla, a cor e as frases de outra empresa e clicaria num botão que sempre falha. A
+F70B põe a cara da empresa escolhida onde o cliente a lê. Três condições não se negociam: nada muda para quem opera a WAP (mesmos
+pixels, título, textos e régua); a cor nunca derruba o contraste nem a língua funcional (selo, âmbar de pendência, vermelho
+destrutivo, gráficos); e nenhuma segunda empresa em banco vivo (a prova é de fixture). A marca não é autorização.
+
+### 25.2 Decisão
+
+1. **A marca descreve; o banco decide** (R-ACC-199). A sigla (`empresas.sigla`, `0237`), a cor (`cor_acento`), a régua
+   (`patrimonio_digitos`) e o `emite_termo` chegam pela função nova `contexto_com_marca` (`0238`), que faz a mesma escolha da
+   `contexto_da_sessao` e devolve a marca e a régua de CADA empresa alcançável. Nenhuma guarda, policy ou função de acesso as lê.
+2. **A cor veste SÓ a moldura** (R-ACC-200, 08/12-1). O chip, o topo, o menu do usuário, a barra de progresso e o cabeçalho da
+   porta levam a cor da empresa; conteúdo, selos, âmbar, destrutivo e gráficos ficam como estão. Seis arquivos, nove usos, contados.
+3. **O contraste é por construção e nenhum valor do banco vai ao CSS** (R-ACC-201). `derivarCoresDaMarca` garante três pares no hex
+   final; o `<style>` é montado só com o tipo que ela produz.
+4. **A régua do patrimônio é a da linha da empresa e fica no TypeScript** (R-ACC-202): as funções recebem o formato sem padrão; as
+   actions o tiram da empresa da guarda; o banco só barra sanidade (decisão 5 da F56).
+5. **O termo na tela vem da lista do banco** (R-ACC-203): `emite_termo` lido de `empresas_com_modelo_de_termo()`; a frase no lugar
+   do botão é a do gatilho da `0192`.
+6. **As telas sem sessão ficam com a WAP até a F73; a porta mostra a marca do endereço; o nome do sistema e o crédito são do
+   produto** (R-ACC-204, 08/12-3 e 08/12-4). O pedido `marca` de `relatorio_publico_dados` (`0239`) responde sem sessão, pela lista
+   branca, sem função `anon` nova.
+7. **As views de colaboradores por empresa, a trava 8 por consulta** (R-ACC-205): o que a F70 deixou.
+8. **O rollback é o app primeiro** (R-ACC-206); a função antiga sai numa contração própria (`0241`, planejada).
+
+### 25.3 Por que assim — as alternativas descartadas
+
+- **Por que a cor só veste a moldura.** A moldura tem uma superfície conhecida: o cromo escuro `#111110`, o mesmo pixel nos dois
+  temas, onde o contraste de qualquer cor se resolve por construção. O conteúdo acompanha o tema, e uma cor de marca sobre o fundo
+  claro reprova o contraste em boa parte do espaço de cores (o próprio amarelo da WAP dá 2,17:1 contra 3:1 exigido). A cor em
+  gráfico mudaria o sentido de uma série entre empresas, e a de selo ou de pendência trocaria a língua funcional por marca.
+  Descartado: cortar a peça e manter o amarelo para todas (08/12-1 escolheu a cor); estender a cor ao conteúdo (a dívida de contraste
+  fica no backlog, com o número).
+- **Por que a régua fica no TypeScript.** A ficha de origem pedia a régua na RPC e um CHECK de formato na coluna. A decisão 5 da F56
+  fez do TS o único dono do FORMATO do patrimônio: um regex no banco seria um segundo dono que diverge, e regex vindo de parâmetro
+  dentro de `!~` é superfície de ReDoS. O banco guarda o número (1 a 12) e barra o absurdo; o TS lê da linha da empresa, nunca de
+  entrada. Descartado: régua em parâmetro de RPC; CHECK de formato.
+- **Por que as telas sem sessão ficam com a WAP até a F73.** Sem sessão não há empresa: o login não sabe quem entra. As alternativas
+  eram a marca neutra do produto, que trocaria o login da WAP hoje, e a última empresa do aparelho, que vazaria a identidade de
+  quem usou o aparelho antes. A WAP é a única empresa real; a decisão volta com o cliente real (08/12-4). A porta é diferente: o
+  endereço diz a empresa.
+- **Por que o crédito e o nome do sistema são do produto.** "Estoque TI" e "Desenvolvido por vmatusita" são a assinatura do produto,
+  iguais para todo cliente (08/12-3). Configurável por empresa abriria uma tela e uma tabela para um texto que o produto assina.
+- **Por que uma função nova e não uma coluna a mais.** `create or replace` não muda o tipo de retorno de uma `returns table`, e a
+  forma Zod da F70 é estrita: o app velho quebraria na janela. Expandir, trocar o app e contrair (`0241`) mantém zero janela.
+- **Por que a sigla é coluna e não `config`.** Precisa do CHECK de forma; `config` é objeto livre.
+- **"Filial" × "unidade" (08/12-2).** Fica "filial" para todas: a troca custaria 578 ocorrências e 426 asserções da ajuda, sem pedido
+  de cliente; volta na F71.
+
+### 25.4 Consequências
+
+- **Positivas:** cada empresa vê a sigla e a cor dela no topo e na aba, o exemplo de patrimônio na régua dela e a explicação no lugar
+  do botão que falharia; uma cor malformada ou hostil no banco vira o padrão e não chega ao CSS; a porta mostra a marca do endereço;
+  a WAP não vê mudança.
+- **Negativas / custo:** (a) uma coluna e uma função a mais por request (a leitura do contexto traz a marca; o `generateMetadata`
+  compartilha o `cache()` do request); (b) o conteúdo continua no amarelo da casa — uma empresa de azul vê o chip azul e a aba
+  ativa amarela; (c) mudar a sigla, a cor ou a régua de uma empresa é migration (não há tela até a F73); (d) a janela entre a
+  expansão e a contração tem duas funções de contexto.
+
+### 25.5 O que **não** foi criado, de propósito
+
+- **Tela de edição de sigla, cor ou régua.** Por migration, com o roteiro do RUNBOOK (Anexo F70B); nunca a da WAP nesta fase.
+- **A cor fora da moldura**, a marca neutra do produto nas telas sem sessão, a configuração do crédito por empresa.
+- **"Unidade" no rótulo.** **A governança na tela** (F70C). **A segunda empresa real e as telas sem sessão com o cliente real**
+  (F73). **A spec e o `CLAUDE.md` da raiz** (F71).

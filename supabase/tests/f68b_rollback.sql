@@ -134,6 +134,8 @@ select set_config('f68brb.antes', pg_temp.f68b_impressao(), true),
 
 -- o rollback
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+-- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
@@ -215,6 +217,11 @@ delete from public.senha_tentativas where ip = '203.0.113.7';
 -- v1.80.1 (08/12/2026): e a 0235 e a 0236 por cima (saem ANTES, no \ir do v1.80.1-desfaz acima).
 \ir ../migrations/0235_mesa_empresa_por_unidade.sql
 \ir ../migrations/0236_mesa_grupos_materializados.sql
+-- F70B (08/12/2026): e a F70B por cima (sai ANTES, no \ir do F70B-desfaz acima); reaplicá-la (0237–0240) devolve o catálogo de antes.
+\ir ../migrations/0237_empresa_sigla.sql
+\ir ../migrations/0238_contexto_com_marca.sql
+\ir ../migrations/0239_porta_marca.sql
+\ir ../migrations/0240_colaboradores_por_empresa.sql
 select set_config('f68brb.reaplicado', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_reaplicado', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_reaplicado', pg_temp.f68b_pecas()::text, true),

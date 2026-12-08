@@ -3,6 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GruposErros } from './grupos-erros'
 import type { GrupoErro, RegistroImport, VocabularioCliente } from '@/lib/import'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // GRAU 2 (interação real) do piso de teste de componente, aprovado 22/09/2026
 // (reauditoria de dívida técnica, passo 5, frente E/K/Y). Este é o dispatcher
@@ -37,6 +41,7 @@ function renderGrupos(props: Partial<React.ComponentProps<typeof GruposErros>> &
     ],
     estados: [],
     prefixosPatrimonio: [],
+    formatoPatrimonio: FORMATO,
   }
   const utils = render(
     <GruposErros

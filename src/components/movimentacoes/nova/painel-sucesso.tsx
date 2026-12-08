@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { GerarTermoDialog } from '@/components/movimentacoes/gerar-termo-dialog'
 import { linkContrapartida } from '@/components/movimentacoes/nova/troca-upgrade'
 import { categoriaTemTermo } from '@/lib/termos/tipos'
+import { MSG_TERMO_INDISPONIVEL } from '@/lib/termos/disponibilidade'
 import { campoAplica } from '@/lib/validators/movimentacao'
 import { rotuloCategoria, rotuloPatrimonio, rotuloTipo } from '@/lib/dominio'
 import type {
@@ -30,6 +31,7 @@ function BlocoResponsabilidade({
   onGerado,
   onPular,
   subtitulo,
+  emiteTermo,
 }: {
   elegiveis: AtivoSucesso[]
   gerados: Set<string>
@@ -38,7 +40,22 @@ function BlocoResponsabilidade({
   onGerado: (id: string) => void
   onPular: (id: string) => void
   subtitulo: string | null
+  emiteTermo: boolean
 }) {
+  // F70B — empresa sem modelo de termo: só o título e a frase, sem botão.
+  if (!emiteTermo) {
+    return (
+      <div className="mt-6 border-t pt-5 text-left">
+        <p className="text-center text-sm font-medium">
+          Termo de responsabilidade
+          {subtitulo && (
+            <span className="font-normal text-muted-foreground"> · {subtitulo}</span>
+          )}
+        </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{MSG_TERMO_INDISPONIVEL}</p>
+      </div>
+    )
+  }
   return (
     <div className="mt-6 border-t pt-5 text-left">
       <p className="text-center text-sm font-medium">
@@ -166,11 +183,27 @@ function BlocoDevolucao({
   grupo,
   onGerado,
   subtitulo,
+  emiteTermo,
 }: {
   grupo: GrupoSucesso
   onGerado: () => void
   subtitulo: string | null
+  emiteTermo: boolean
 }) {
+  // F70B — empresa sem modelo de termo: só o título e a frase, sem botão.
+  if (!emiteTermo) {
+    return (
+      <div className="mt-6 border-t pt-5">
+        <p className="text-sm font-medium">
+          Termo de devolução
+          {subtitulo && (
+            <span className="font-normal text-muted-foreground"> · {subtitulo}</span>
+          )}
+        </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{MSG_TERMO_INDISPONIVEL}</p>
+      </div>
+    )
+  }
   return (
     <div className="mt-6 border-t pt-5">
       <p className="text-sm font-medium">
@@ -217,12 +250,15 @@ export function PainelSucesso({
   sucesso,
   onGerado,
   onReiniciar,
+  emiteTermo,
 }: {
   sucesso: SucessoLote
   onGerado: () => void
   // MOV-10 — `opts?.manterConfig` é o botão "com os mesmos campos" abaixo;
   // chamado sem argumento continua o "do zero" de sempre.
   onReiniciar: (opts?: { manterConfig?: boolean }) => void
+  // F70B — a empresa escolhida tem modelo de termo? Falso: sem botão de gerar, a frase no lugar.
+  emiteTermo: boolean
 }) {
   const [gerados, setGerados] = useState<Set<string>>(new Set())
   const [pulados, setPulados] = useState<Set<string>>(new Set())
@@ -323,6 +359,7 @@ export function PainelSucesso({
           onGerado={marcarGerado}
           onPular={(id) => setPulados((s) => new Set(s).add(id))}
           subtitulo={comPar ? rotuloTipo(grupoComTermo.tipo) : null}
+          emiteTermo={emiteTermo}
         />
       )}
 
@@ -332,6 +369,7 @@ export function PainelSucesso({
           grupo={g}
           onGerado={onGerado}
           subtitulo={comPar ? rotuloTipo(g.tipo) : null}
+          emiteTermo={emiteTermo}
         />
       ))}
 

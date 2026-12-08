@@ -164,6 +164,15 @@ segundos sem que isso signifique que o deploy quebrou.
   está no ar, sem tocar em credencial nenhuma). Desde a F55 é também o modo
   que **não precisa de `npm ci`**: veja a nota de manutenção sobre o import
   dinâmico do `@supabase/supabase-js`, mais abaixo.
+- `--app-antes-da-f70b` (F70B) — entre o apply das migrations da F70B em produção
+  e o deploy da v1.81.0. Desde a F70B, toda rota logada (Parte C) e a entrada da
+  porta `/r/wap/relatorios/acesso` conferem **a marca da WAP de hoje** no HTML
+  (`MARCA_WAP` no script): a sigla `WAP` no chip, o título terminando em
+  `Estoque TI WAP`, o `<style>` da moldura com `#eda100`/`#000000`, nenhum aviso
+  de termo indisponível, e em `/movimentacoes/nova` o termo ligado (a prop
+  `emiteTermo` verdadeira no payload). O `<style>` e a prop só existem no app da
+  v1.81.0: a flag os pula enquanto o app no ar ainda é o da v1.80.1. É a prova
+  de "nada muda para a WAP" em produção — nunca por captura de tela.
 
 ---
 

@@ -15485,3 +15485,198 @@ R1–R5. Migrations `0235` e `0236`. Relatório em [`RELATORIO-v1.80.1.md`](RELA
 12. **Fora, para o backlog (regra 1).** Os relatórios (`/relatorios/geral` e `/relatorios/[filial]`) são as rotas mais
     lentas depois desta entrega: ~670 ms de p50 e p95 acima de 1 s. O peso deles é o das próprias `rel_*`, e não foi
     medido aqui.
+
+## 2026-12-08 · F70B (v1.81.0) · a cara da empresa (a sigla, a cor na moldura, a régua do patrimônio e o termo por empresa)
+
+**Contexto.** A ordem `docs/prompts/F70B-cara-da-empresa-ultracode.md` foi colada em 08/12, com a `main` em `v1.80.1` e a
+árvore limpa (a regra de bloqueio não disparou). O gabarito é o `docs/PLAN-F70B.md`: os fatos remedidos, as tabelas-verdade
+(identidade, cor, máscara, termo, frases e travas), as vinte e duas decisões, as migrations com o rollback (§4) e a régua de
+tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contração (`0241`) vai num PR próprio depois do deploy.
+
+**As decisões do Johnny que esta fase aplica.**
+- **08/12-1 — a cor por empresa entra, só na moldura.** O chip, o topo e os destaques da marca levam a cor da empresa, com o
+  contraste garantido por construção; selos, âmbar de pendência, vermelho destrutivo e gráficos não mudam.
+- **08/12-2 — "filial" continua "filial" para todas as empresas.** Nada muda na tela nem na ajuda; a F71 registra na spec.
+- **08/12-3 — o crédito "Desenvolvido por vmatusita" aparece em todas as empresas.** É a assinatura do produto.
+- **08/12-4 — as telas sem sessão mostram a marca da WAP até a F73.** Login, definir senha e confirmar e-mail ficam com o
+  padrão da instância (o `globals.css` e o `SIGLA_PADRAO` de `sistema.ts`).
+- **Herdadas:** 13/11-2 (expandir e contrair: a função nova ao lado da antiga, a antiga sai depois do deploy); a decisão 5 da
+  F56 (o formato do patrimônio não vai para o banco); a decisão 11 da F67 (a recusa do termo pela `0192` continua sendo a
+  garantia).
+
+**As vinte e duas decisões da fase** (o texto inteiro, com o motivo, no PLAN §3; aqui o que cada uma fixou):
+1. a sigla é coluna nova `empresas.sigla` (`0237`), CHECK `^[A-Z][A-Z0-9]{1,5}$`, a WAP com `WAP` pelo default literal que sai
+   no mesmo arquivo; pré-condição de uma empresa só;
+2. a função nova `contexto_com_marca(p_empresa)` (`0238`) ao lado da `contexto_da_sessao`: as mesmas linhas e a mesma
+   escolha, mais `sigla`, `cor_acento`, `patrimonio_digitos` e `emite_termo` (lido de `empresas_com_modelo_de_termo()`);
+3. produto × empresa: o nome do sistema e o crédito ficam em `sistema.ts`; a sigla, a cor e a descrição vêm da empresa;
+4. o título e a descrição por `generateMetadata` no `(app)/layout.tsx` e no layout da porta, pelo contexto memoizado;
+5. a moldura: os tokens `--marca-acento`/`--marca-acento-texto`, consumidos só pelos usos da moldura (§2.2 do PLAN);
+6. a derivação pura em `src/lib/identidade/cor.ts`, com a varredura do cubo sRGB nos dois temas;
+7. a injeção por `<MarcaDaEmpresa>`: um `<style>` no `:root` escrito só com a saída da derivação, nunca a cor crua;
+8. a porta: o pedido novo `marca` em `relatorio_publico_dados` (`0239`), sem função `anon` nova;
+9. as frases da empresa (§2.5) pela sigla da empresa, com a réplica da `sem-wapismo` para `src/**` (`sem-sigla.test.ts`);
+10. a máscara do patrimônio pela régua da empresa, só no TypeScript (`formatoPatrimonio(digitos, sigla)`);
+11. o termo na tela pela coluna `emite_termo`, com a frase única `MSG_TERMO_INDISPONIVEL`;
+12. "filial" × "unidade": fica "filial" (08/12-2);
+13. as telas sem sessão com a WAP (08/12-4);
+14. o crédito do produto (08/12-3);
+15. a trava 8 do leitor direto por CONSULTA, pela árvore de sintaxe;
+16. as views de colaboradores por empresa: a partição numa função (`0240`), porque a regra 7c proíbe `empresa_id` em view do
+    acervo;
+17. as exceções da "sem mistura" contadas por arquivo (`{ usos, motivo }`);
+18. o gatilho do seletor no topo fica em 32 px no desktop (a linha da busca e do CTA); o toque continua 40 px;
+19. a contração `0241` (sai a `contexto_da_sessao`), num PR próprio, depois do deploy;
+20. o injetor com cinco mutações (teto 229 → 234);
+21. a versão 1.81.0 e o texto do registry;
+22. a prova de "nada muda" para a WAP: pixel na prévia, marcadores do smoke no HTML de produção, conta a conta, o hash das
+    views e o tempo por rota.
+
+**O que a execução decidiu além do PLAN** (cada item com o motivo):
+- **(a) O layout da porta não chama `notFound()`.** 08/12 · no Next 16, o `notFound()` de um layout não é pego pelo
+  `not-found` do próprio segmento. *Escolha:* o `r/[empresa]/layout.tsx` lê a marca e, sem ela, só não escreve o `<style>`; quem
+  devolve o 404 do slug inexistente continua sendo a página. *Motivo:* um 404 lançado no layout viraria o erro genérico, e o
+  smoke confere o 404 da empresa inexistente.
+- **(b) O filtro da tabela do relatório tira a régua do PRÓPRIO patrimônio da linha.** 08/12 · o §2.3 do PLAN dizia "prop:
+  a escolhida / a do endereço". *Escolha:* `use-filtros-tabela.ts` lê a quantidade de dígitos do patrimônio canônico da linha
+  (prefixo + N dígitos) e canoniza o termo digitado com essa régua; uma linha fora do formato só casa pela substring. *Motivo:*
+  vale igual no app e na porta (a marca do endereço não traz a régua) sem prop nova, e é "a régua da linha da empresa, nunca da
+  entrada". A busca da lista de movimentações recebe a régua da escolhida por prop (a lista é dela).
+- **(c) O exemplo do fornecedor usa `prefixoExemplo`.** 08/12 · *Escolha:* o placeholder da devolução ao fornecedor sai de
+  `exemploPatrimonio(formato, …)`, com a sigla como prefixo quando ela casa o prefixo de patrimônio (senão `AB`). *Motivo:* a
+  sigla é de exibição; o prefixo real do patrimônio continua livre (`import_prefixos_patrimonio`).
+- **(d) A compra lê a filial antes da guarda.** 08/12 · *Escolha:* `registrarCompra` faz o parse de `filial_id` antes de pedir a
+  régua: a régua do lote é a da empresa da filial (a da guarda). *Motivo:* a régua vem da empresa do destino, nunca do
+  formulário.
+- **(e) `corrigirPatrimonio` lê `aut.empresaId` só para a régua.** 08/12 · *Escolha:* entra na catraca da empresa legada com
+  `guarda: 1`, destino F: a empresa é a da filial do ativo (`exigirEscrita`), e o ativo carrega a empresa. *Motivo:* a correção
+  precisa da régua da empresa do ativo; a troca de aba não muda o alvo.
+- **(f) O import: `faltamNoGrupo` ganha a régua como 4º argumento**, a régua da empresa da FILIAL do plano. O script da carga
+  global (`scripts/import/normalizar`) fica com 7: ele é da janela do go-live da WAP e não roda para outra empresa.
+- **(g) A fila de pendências recebe `formato` obrigatório**, e a trava correspondente foi ajustada para exigir a prop.
+- **(h) A caixa de seleção do termo na fila some para empresa sem modelo.** 08/12 · *Escolha:* sem `emiteTermo`, nem a caixa de
+  seleção em lote nem "Confirmar assinatura"; a linha fica com `MSG_TERMO_INDISPONIVEL` no lugar da ação. *Motivo:* selecionar
+  um termo que a empresa não emite levaria a uma ação que o banco recusa.
+- **(i) As contradições que o agente das travas apontou contra o PLAN, e como ficaram.**
+  1. o PLAN cita `scripts/design/contraste.mjs`; o arquivo é `scripts/contraste.mjs` (vale o disco);
+  2. `PATRIMONIO_CANONICAL_RE` sai junto com `DIGITOS_PATRIMONIO` (a regex passa a ser montada por chamada,
+     `patrimonioCanonicoRe(formato)`);
+  3. o censo da sigla: o PLAN media 27 literais em 18 arquivos; a trava, com as isenções escritas nela (a ajuda, o registry, o
+     `database.ts`, os testes), mede 22 em 17. Vale o número da trava;
+  4. as exceções da "sem mistura" passaram de lista por arquivo para `{ usos, motivo }`, com o número conferido (decisão 17);
+  5. o leitor direto: o PLAN partia de 75 entradas e 78 leituras; o motor por consulta mede 89 e 94 (ver (k)).
+- **(j) O rollback: a view nova fora do CTE `visoes` do `f70_rollback.sql`.** 08/12 · *Escolha:*
+  `v_colaboradores_consolidacao_por_filial` (nova na `0240`) é excluída da comparação "antes = reaplicado" da F70, que tira só
+  a F70. *Motivo:* o `F70B-desfaz` a remove antes; na cadeia, a F70B sai primeiro (`rollback-f70b.test.ts`).
+- **(k) A trava 8 por consulta: as contagens novas e as exceções.** 08/12 · o motor passou a ler o AST e a aceitar a empresa em
+  três formas: (a) dentro dos argumentos da aplicadora; (b) uma variável ou alias passado a uma aplicadora na mesma função, com
+  o ternário transparente; (c) o retorno de uma função passada a uma aplicadora. *Escolha:* 75 → 89 entradas e 78 → 94 leituras
+  (os filhos por id de um registro lido com a empresa, as contagens por `filial_id` das unidades da escolhida, o backup do reset),
+  cada uma nomeada; as contagens por família ficaram 89/94/47/29/18. Duas leituras eram lacuna real e foram corrigidas no código:
+  o lote de movimentação passou a ler as FILIAIS dos alvos para `exigirEscritaEm` (era aprovado por herança) e a consolidação de
+  colaboradores relê os grupos na empresa da guarda pela view nova por filial. *Motivo:* decisão 15; o teto de lacunas é zero.
+- **(l) O marcador `{sigla}` do KPI.** 08/12 · *Escolha:* a frase da reserva técnica ("posse …") ganhou o marcador `{sigla}`,
+  preenchido com a sigla da empresa do relatório (a escolhida no app, a do endereço na porta). *Motivo:* §2.5; a posse é da
+  empresa do relatório.
+- **(m) As evidências vermelhas.** 08/12 · *Escolha:* o vermelho da trava 8 não foi commitado em separado (o conserto do motor é
+  o próprio teste; o vermelho está em `B-travas/trava8-vermelho.txt`); quatro evidências vermelhas foram regeneradas no fim
+  contra o código de antes (`contexto`, `cor`, `identidade`, `termo`): `contexto` reprova 13 de 42, `identidade` 11 de 11, e
+  `cor` e `termo` reprovam por "Cannot find package", porque o módulo ainda não existia. *Motivo:* o vermelho tem de ser o do
+  código de antes, e os módulos novos nasceram na mesma frente.
+- **(n) As prévias e as fotos "depois" foram commitadas depois do injetor.** 08/12 · as frentes andaram em paralelo; a ordem do
+  §6 do PLAN pede as prévias antes. *Escolha:* commit próprio (`chore(f70b): as prévias…`), sem mexer no histórico.
+- **(o) O ruído de antialias na comparação de pixels da WAP.** 08/12 · três quadros tiveram diferença só de antialias (Δ ≤ 16,
+  0 pixel fora do antialias; o veredito do comparador é "ok (zero)"). *Escolha:* aceito. *Motivo:* o HTML dos dois lados difere
+  só no nome das classes (`brand-amarelo` → `marca-acento`), e os dois tokens resolvem para `#eda100`/`#000000`; duas rodadas
+  idênticas do "depois" divergem nos mesmos pontos (ruído do Chrome). Evidência: `depois/comparacao-wap.txt`.
+- **(p) A decisão 18 cumprida sem mudança:** o gatilho do seletor fica em 32 px no desktop.
+- **(q) A nota de fim de linha.** O Git avisou CRLF em `fila-pendencias-tabela.tsx`; o commit foi conferido: 16 linhas de diff,
+  não o arquivo inteiro.
+- **(r) O smoke ganha os marcadores da WAP.** 08/12 · *Escolha:* toda rota logada e a entrada da porta `/r/wap` conferem a sigla
+  `WAP` no chip, o título terminando em `Estoque TI WAP`, nenhum aviso de termo indisponível e o `<style>` da moldura com
+  `#eda100`/`#000000`; `/movimentacoes/nova` confere a prop `emiteTermo` verdadeira no payload (o painel de sucesso dela é o que
+  oferece "Gerar termo"). O "termo onde estava" é medido pela prop porque os botões de termo da ficha e da fila dependem de dado
+  (um ativo com responsável, uma pendência de termo), e o smoke não escolhe registro de produção. `--app-antes-da-f70b` pula a
+  moldura e a prop enquanto o app no ar é o da v1.80.1. *Motivo:* decisão 22, "nunca por captura de tela".
+- **(s) O `database.ts` à mão antes do apply.** 08/12 · *Escolha:* `empresas.sigla`, `contexto_com_marca` e as duas formas da
+  `0240` escritas à mão com "F70B hand-fix"; a geração pelo MCP depois do apply em produção as substitui e o `diff-tipos` confere.
+  *Motivo:* o mesmo caminho da F70 (e).
+- **(t) Fora, para o backlog (regra 1).** O amarelo dos usos de conteúdo sobre o fundo claro (os usos 10–13, 19 e 20–22 do
+  censo da cor, a 2,17:1 contra os 3:1 de não-texto) é da casa, não da moldura: fica como está nesta fase.
+- **(u) A revisão adversarial (três lentes, contexto limpo, lida pelo SHA `b8b294de`) e o cético.** 08/12 · *Contexto:* 23 achados,
+  1 alto, 5 médios e 17 baixos; nenhum crítico. *Escolha:*
+  - **corrigidos antes do congelamento** (os que contrariam o PLAN ou a promessa "a WAP fica idêntica"):
+    - a busca das tabelas do relatório (lente régua, achado 1, ALTO). O cético o confirmou pelo SHA e o rebaixou para MÉDIO
+      ("só filtro no navegador"); a fase o tratou como alto, porque quebra o "idêntico" da WAP. O `\d` dentro do template literal
+      virava `d`, e "WAP1234"/"wap 1234" deixaram de achar o ativo em Entradas e Saídas (operador e porta). O defeito entrou no
+      `91d2a7b7`. Agora é `\\d`, com o teste de comportamento `casa-busca.test.ts` (régua 7 e 6; seis casos vermelhos sem a correção);
+    - o lote da fila `/pendencias` (lente marca, achado 1, médio). O "Selecionar todos" marcava as linhas `termo` de empresa sem
+      modelo e oferecia "Confirmar assinatura (N)", a ação que o §2.4 tira. `idsTermos` agora é vazio sem `emiteTermo`, com o teste
+      de interação `fila-pendencias-lote-termo.dom.test.tsx` (dois casos vermelhos sem a correção);
+    - o comentário de `marcaDaEmpresaNaSessao` (lente banco, A1, médio). Dizia "nenhuma leitura nova", mas dentro de Server
+      Action o `cache()` do React não é garantido, e a função pode refazer a `contexto_com_marca` (uma ida a mais ao banco por
+      action, sem mudar o resultado). O texto agora diz isso; levar o contexto na `Autorizacao` fica no backlog. É desvio
+      declarado da decisão 10 ("sem leitura nova").
+  - **decididos aqui, sem mudança:**
+    - o `termo_bloqueado.sql` ganhou `sigla 'EMPB'` no INSERT da empresa B (A3). É desvio forçado do "intocado" do critério 12: a
+      `sigla` NOT NULL sem default derrubaria o roteiro com 23502. Nenhuma asserção mudou;
+    - a ficha mantém "Confirmar assinatura" dos termos JÁ gerados numa empresa sem modelo, e a fila troca a ação da linha
+      `termo` pela frase (lente marca, achado 3). É a letra do §2.4: na ficha, "sem os botões de gerar… os termos já gerados
+      continuam listados"; na fila, "no lugar da ação, o texto explicativo". Confirmar um termo existente não é gerar;
+    - o seletor "Termo de responsabilidade" da nova movimentação fica para empresa sem modelo (lente marca, achado 4). Ele
+      registra o termo em papel, que a empresa pode ter, e não gera nada;
+    - o placeholder do fornecedor com `prefixoExemplo` (lente régua, achado 10) já é o item (c).
+  - **para o relatório e o backlog** (nenhum muda o resultado na WAP de hoje, com uma empresa só):
+    - travas que ainda aprovam pela forma do código: a trava 8 dos leitores diretos (formas condicionais e aninhadas) e a trava
+      textual da régua (lente régua, 2 e 3);
+    - o selo "N" do botão "Nova movimentação" abaixo de 4,5:1 em 647 de 4.096 cores derivadas (pior 3,76:1). Na WAP ele fica em
+      7,88:1. Corrigir mudaria o pixel da WAP ou a derivação; vai para antes da segunda empresa real (F73);
+    - a precondição da `0237` sem conferir que a única empresa é a WAP (A2). O risco prático é nulo: produção e ensaio têm só a
+      WAP, provado no "antes";
+    - o `F70B-desfaz.sql` só vale enquanto houver uma empresa (A8): anotado no Anexo F70B do runbook;
+    - lacunas de teste: a M1 mais estreita que o `porque` (A4); a porta sem cor nula e a forma `sessao` (A5); as views de
+      colaboradores sem `set role authenticated` (A6); a rb3 que só exige "difere" (A7); o título por empresa sem prova executável
+      fora da WAP (lente marca, 5);
+    - o exemplo de patrimônio fora do formato com régua < 4 (lente régua, 4); a catraca declarando `compras.ts` só como S (5); a
+      sem-mistura sem acusar exceção fantasma (6); o "já existiam" da consolidação contando chave cortada (7); `empresaDoRender` na
+      devolução e no lote colado (8; já era assim na F70); a carga global sem afirmar WAP e régua 7 (9).
+
+  *Motivo:* a ordem ("Como trabalhar"): o cético tenta refutar só os críticos e altos; o que sobrevive é corrigido; o resto vai
+  para o relatório. Os dois médios corrigidos entraram porque contrariam a letra do PLAN, e cada correção custou uma linha e um
+  teste.
+- **(v) Os applies, no ensaio e em produção, com o código congelado em `d372078a`.** 08/12 · *Contexto:* CI verde sobre o SHA
+  congelado (run 48108012754, `verificar` + `banco-sem-docker`); as quatro aditivas pelo `apply_migration` do MCP, com o texto LF
+  exato de cada arquivo, uma por vez, cada uma com a prova de catálogo antes da seguinte. *Resultado:* ensaio às 13:45–13:51 e
+  produção às 13:54–13:58 (~1 h 07 depois do commit das migrations, dentro das 24 h); nos dois bancos os mesmos md5 de corpo e
+  de comentário das quatro, as funções fora da fase intactas (`ef98ae5a…`, as 134 sem a nova e a porta), funções 135 → 137,
+  definer 83 → 84, anon e policies iguais, e a paridade final ensaio × produção (funções `37c1fdc1…`, policies `4b479600…`,
+  views `319da4cc…`, `empresas` com as mesmas colunas e constraints). A prova viva: a `contexto_com_marca` conta a conta igual à
+  `contexto_da_sessao` em TODAS as contas vivas (14 em produção, 5 no ensaio; divergências 0, md5 do vetor = o do "antes"), a
+  marca de toda linha `wap:WAP:#eda100:7:t`, o forjado na WAP; a porta como anon com `marca` (WAP/`#eda100`) e a recusa
+  `empresa`, e `porta` na forma antiga; as views de colaboradores com o mesmo par (linhas, md5) do "antes" e a por filial
+  somando o mesmo; as 13 checagens e as contagens iguais; o advisor de authenticated definer 50 → 51 (a nova, pelo desenho). A
+  fixture da segunda empresa só no ensaio, numa transação que termina em raise (as contagens depois = as de antes); em produção,
+  nenhuma. Conferidor de formas: ensaio 250 pontos, 0 recusadas (os 3 reprovados de sempre do ensaio); produção 274 pontos,
+  115.596 linhas, 0 recusadas, 0 reprovados. Evidência: `f70b-evidencias/F-ensaio/` e `G-producao/`.
+- **(w) O smoke reprovou o `/versoes` por uma citação — falso positivo do instrumento, sem rollback.** 08/12 · *Contexto:* o
+  smoke da branch com `--app-antes-da-f70b` (o app no ar ainda é a v1.80.1) deu 114 OK, 1 aviso (o do kit, o de sempre) e 1
+  falha: `/versoes` "sem a marca da WAP de hoje: o aviso de termo indisponível no lugar do botão". A checagem nova da fase
+  (item (r)) procura a FRASE "A emissão de termo ainda não está disponível para esta empresa." em toda rota logada, e o
+  `/versoes` a mostra entre aspas, na mudança da v1.73.0 (F67), no ar desde 13/11. No app no ar a frase só existe ali e nos
+  mapas de erro, que respondem a uma ação e nunca entram no HTML da carga; o aviso que a checagem quer pegar (ficha, painel de
+  sucesso, fila) nem existe na v1.80.1. *Escolha:* não é reprovação do sistema: o banco passou em todas as provas, e a falha é
+  do instrumento, provada pelo código no ar. Não há rollback. O marcador passa a ser o ELEMENTO cujo texto inteiro é a frase
+  (`>` + a frase + `<`; os três usos a desenham assim, em `<p>` ou `<span>`), não a frase solta: contra amostras sintéticas ele
+  acusa os três avisos e nenhuma das três citações (as duas do `/versoes` e a escapada no payload). O conserto (`3a52e10a`) vai
+  no PR da contração, porque o PR de código está congelado no `d372078a` ("depois dele, só `docs/**` e `CHANGELOG.md`"). E,
+  como a ordem só libera o merge com o smoke limpo, o smoke rodou de novo, da branch com o conserto, ANTES do merge: 115 OK,
+  1 aviso (o do kit), 0 falha. O smoke pós-deploy roda da mesma branch. *Motivo:* depois do deploy a entrada da v1.81.0 cita a
+  frase de novo (é o texto de operador da mudança), e o `/versoes` reprovaria todo dia sem o conserto. Um rollback por um
+  marcador de texto desfaria quatro migrations provadas por um defeito que não é delas.
+- **(x) O `database.ts` à mão é o que produção gera.** 08/12 · *Contexto:* o item (s). *Resultado:* os tipos gerados de
+  PRODUÇÃO pelo MCP, comparados por bloco depois de normalizar os dois traços do gerador do MCP que o CLI não emite
+  (`ComputedFields: never` e `Args: Record<PropertyKey, never>`): `contexto_com_marca`, `textos_de_colaboradores_por_empresa`, as
+  três views de colaboradores e `contexto_da_sessao` iguais; em `empresas` a `sigla` igual (o resto é o `NonNullable<Json>` do
+  gerador numa coluna anterior à fase); a porta só com outra quebra de linha. *Escolha:* nenhum `cp` do arquivo gerado (a
+  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2); o comentário "F70B hand-fix" sai no PR da
+  contração, que já edita o arquivo para tirar a `contexto_da_sessao`.

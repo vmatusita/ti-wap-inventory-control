@@ -14,7 +14,7 @@ import {
 } from './legendas'
 
 describe('glossarioRelatorio — cobertura e conteúdo (B4)', () => {
-  const g = glossarioRelatorio()
+  const g = glossarioRelatorio('WAP') // F70B: a sigla da empresa do relatório (a frase da WAP, a de sempre)
 
   it('tem um verbete para CADA status de STATUS_ORDEM (trava de cobertura)', () => {
     const cobertos = new Set(g.map((v) => v.status).filter(Boolean))

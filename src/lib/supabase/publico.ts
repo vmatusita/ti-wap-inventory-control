@@ -77,6 +77,15 @@ const RECUSA = z.strictObject({ ok: z.literal(false), recusa: z.enum(['sessao', 
 const EMPRESA = z.strictObject({ slug: z.string(), nome: z.string() })
 
 const RESPOSTA_PORTA = z.union([z.strictObject({ ok: z.literal(true), empresa: EMPRESA }), RECUSA])
+// F70B (0239): a MARCA da empresa do endereço, sem sessão — a seção 'marca' da lista branca. A sigla e a cor têm o MESMO
+// formato das CHECKs de `empresas` (0237, 0152): uma resposta fora dele é defeito, e a página cai no `error.tsx`.
+const MARCA = z.strictObject({
+  slug: z.string(),
+  nome: z.string(),
+  sigla: z.string().regex(/^[A-Z][A-Z0-9]{1,5}$/),
+  cor_acento: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable(),
+})
+const RESPOSTA_MARCA = z.union([z.strictObject({ ok: z.literal(true), marca: MARCA }), RECUSA])
 const RESPOSTA_SESSAO = z.union([
   z.strictObject({ ok: z.literal(true), sessao: z.strictObject({ empresa: EMPRESA, rotulo: z.string() }) }),
   RECUSA,
@@ -128,6 +137,7 @@ const RESPOSTA_ENCERRAR = z.union([z.strictObject({ ok: z.literal(true) }), RECU
 
 const PEDIDOS = {
   porta: RESPOSTA_PORTA,
+  marca: RESPOSTA_MARCA,
   sessao: RESPOSTA_SESSAO,
   gerados: RESPOSTA_GERADOS,
   gerado: RESPOSTA_GERADO,
@@ -137,9 +147,10 @@ const PEDIDOS = {
 export type PedidoPorta = keyof typeof PEDIDOS
 export type RespostaPorta<P extends PedidoPorta> = z.output<(typeof PEDIDOS)[P]>
 export type LinhaGeradoPorta = z.output<typeof LINHA_GERADO>
+export type MarcaDaPorta = z.output<typeof MARCA>
 
 /**
- * Pede à porta. `sessao` é o token do cookie (null no pedido `porta`, o único sem sessão). Erro de banco ou resposta
+ * Pede à porta. `sessao` é o token do cookie (null nos pedidos `porta` e `marca`, os únicos sem sessão). Erro de banco ou resposta
  * fora da forma LANÇA — a página cai no `error.tsx`, nunca renderiza meia resposta.
  */
 export async function pedirPorta<P extends PedidoPorta>(

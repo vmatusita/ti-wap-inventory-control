@@ -95,6 +95,11 @@ const somenteParteA = argv.includes('--sem-sessao')
 // deploy, o padrão (sem a flag) é o mapa novo. A recusa de `relatorio_publico_dados` com token inválido roda nos dois:
 // ela depende só do BANCO (as migrations da F68), não do app.
 const mapaAntesDoDeploy = argv.includes('--mapa-antes-do-deploy')
+// F70B (08/12/2026) — os marcadores da WAP (PLAN-F70B decisão 22, `MARCA_WAP` abaixo). Entre o apply das migrations da F70B
+// em produção e o deploy do app, o app no ar ainda é o da v1.80.1: não há o `<style>` da moldura nem a prop do termo.
+// `--app-antes-da-f70b` pula esses dois e mantém os que valem nas duas versões (a sigla no chip, o título da aba e nenhum
+// aviso de termo indisponível). Depois do deploy, o padrão (sem a flag) confere os quatro.
+const appAntesDaF70b = argv.includes('--app-antes-da-f70b')
 
 // Resolvido por `await import('@supabase/supabase-js')` dentro de parteB() — a
 // Parte A não toca nisso. Os checks de PARTE B que precisam montar um client
@@ -198,6 +203,35 @@ function registrar(parte, nome, area, status, detalhe) {
 const MARCADORES_LOGIN = ['bg-brand-dark', 'max-w-sm']
 const MARCADORES_SHELL = ['Nova movimentação', 'href="/pendencias"', 'href="/movimentacoes"']
 
+// F70B — a prova de que NADA MUDOU PARA A WAP, no HTML de produção (PLAN-F70B decisão 22; nunca por captura de tela). A
+// marca da WAP (`WAP`, `#eda100`, o texto preto) é configuração de esquema e pode aparecer aqui. Os quatro marcadores:
+//  · a SIGLA NO CHIP: o `<span>` de `Marca` (`font-bold tracking-tight`, igual nas duas versões do app) com o texto `WAP`;
+//  · a MOLDURA: o `<style>` de `MarcaDaEmpresa` com os dois tokens nos valores de hoje (os mesmos do `globals.css`);
+//  · o TÍTULO da aba: o `<title>` terminando em `Estoque TI WAP` (`… · Estoque TI WAP` nas páginas com título próprio);
+//  · o TERMO ONDE ESTAVA: a prop `emiteTermo` verdadeira no payload do formulário de movimentação (é o painel de sucesso
+//    dele que oferece "Gerar termo"), e o aviso de termo indisponível em NENHUMA rota.
+// Moldura e termo só existem no app da v1.81.0: `--app-antes-da-f70b` os pula (o app no ar entre o apply e o deploy).
+const MARCA_WAP = {
+  chip: /font-bold tracking-tight[^"]*">WAP<\/span>/,
+  moldura: ':root{--marca-acento:#eda100;--marca-acento-texto:#000000}',
+  titulo: /<title>(?:[^<]* · )?Estoque TI WAP<\/title>/,
+  // a prop vai no payload do RSC, um texto JSON dentro de uma string JS: as aspas chegam escapadas (`\"`)
+  termoLigado: /emiteTermo\\?":true/,
+  avisoTermo: 'A emissão de termo ainda não está disponível',
+}
+
+function faltasDaMarcaWap(corpo, { termo = false } = {}) {
+  const faltas = []
+  if (!MARCA_WAP.chip.test(corpo)) faltas.push('a sigla WAP no chip')
+  if (!MARCA_WAP.titulo.test(corpo)) faltas.push('o título "… · Estoque TI WAP"')
+  if (corpo.includes(MARCA_WAP.avisoTermo)) faltas.push('o aviso de termo indisponível no lugar do botão')
+  if (!appAntesDaF70b) {
+    if (!corpo.includes(MARCA_WAP.moldura)) faltas.push('os tokens da moldura com os valores de hoje')
+    if (termo && !MARCA_WAP.termoLigado.test(corpo)) faltas.push('o termo ligado no formulário de movimentação')
+  }
+  return faltas
+}
+
 const ROTAS = [
   { rota: '/login', esperado: 'publica', area: 'login', marcadores: MARCADORES_LOGIN },
   { rota: '/', esperado: 'login', area: 'dashboard' },
@@ -229,7 +263,8 @@ const ROTAS = [
         { rota: '/relatorios/geral', esperado: 'porta-legada', status: 308, area: 'relatório ao vivo · o endereço antigo (F68)' },
         { rota: '/relatorios/gerados', esperado: 'porta-legada', status: 308, area: 'relatórios gerados · o endereço antigo (F68)' },
         // a porta nova
-        { rota: '/r/wap/relatorios/acesso', esperado: 'publica', area: 'porta pública · a entrada por senha (F68)', marcadores: MARCADORES_LOGIN },
+        // F70B — a porta mostra a marca da empresa do ENDEREÇO: a da WAP aqui, conferida por `MARCA_WAP`
+        { rota: '/r/wap/relatorios/acesso', esperado: 'publica', area: 'porta pública · a entrada por senha (F68)', marcadores: MARCADORES_LOGIN, marcaWap: true },
         { rota: '/r/wap/relatorios/gerados', esperado: 'porta-entrada', area: 'porta pública · gerados sem sessão (F68)' },
         // F68B — desde a v1.77.0 esta rota É o relatório ao vivo pela porta (o Consolidado); sem a sessão, a entrada
         { rota: '/r/wap/relatorios/geral', esperado: 'porta-entrada', area: 'porta pública · ao vivo sem sessão (F68 · F68B)' },
@@ -307,7 +342,11 @@ async function checarRota(entrada) {
     if (faltando.length) {
       return { status: FALHA, detalhe: `HTTP 200 mas sem os marcadores: ${faltando.join(', ')}` }
     }
-    return { status: OK, detalhe: `HTTP 200 (pública)` }
+    const faltasDaMarca = entrada.marcaWap ? faltasDaMarcaWap(corpo) : []
+    if (faltasDaMarca.length) {
+      return { status: FALHA, detalhe: `HTTP 200 sem a marca da WAP de hoje: ${faltasDaMarca.join(', ')}` }
+    }
+    return { status: OK, detalhe: `HTTP 200 (pública${entrada.marcaWap ? ', com a marca da WAP' : ''})` }
   }
 
   const destino = DESTINO_ESPERADO[entrada.esperado]
@@ -1191,6 +1230,8 @@ const ROTAS_LOGADO = [
     rota: '/movimentacoes/nova',
     area: 'movimentações · fluxo (B2)',
     marcador: 'Nenhum ativo no lote ainda',
+    // F70B — o termo onde estava: a WAP emite termo (`MARCA_WAP.termoLigado`)
+    termoDaWap: true,
   },
   { rota: '/pendencias', area: 'pendências' },
   // F24 — a mesa de conflitos entre filiais. Conferência SÓ-LEITURA: a aba tem de abrir e
@@ -1426,6 +1467,7 @@ async function parteC(sessao) {
         detalhe = `HTTP ${codigo} — esperado 200`
       } else {
         const corpo = await resposta.text()
+        let faltasDaMarca = []
         const achados = MARCADORES_ERRO.filter((m) => corpo.includes(m))
         if (achados.length) {
           detalhe = `HTTP 200 mas a página é de erro (marcadores: ${achados.join(', ')})`
@@ -1446,6 +1488,9 @@ async function parteC(sessao) {
           // com cargo. Só existe neste ramo — para este campo um redirect é falha, e por
           // isso ele não aparece no ramo 3xx acima.
           detalhe = `HTTP 200 mas a página trouxe "${entrada.marcadorAusente}" — renderizou a variante errada`
+        } else if ((faltasDaMarca = faltasDaMarcaWap(corpo, { termo: entrada.termoDaWap === true })).length) {
+          // F70B: a WAP vê a marca de hoje em TODA rota logada (a conta do smoke é da WAP).
+          detalhe = `HTTP 200 sem a marca da WAP de hoje: ${faltasDaMarca.join(', ')}`
         } else if (corpo.includes(MARCADOR_SELETOR_EMPRESA)) {
           // F70: com uma empresa só, nada muda — nem o seletor aparece.
           detalhe = `HTTP 200 COM o seletor de empresa (${MARCADOR_SELETOR_EMPRESA}) — a conta do smoke alcança UMA empresa`

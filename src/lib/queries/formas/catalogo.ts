@@ -2,7 +2,7 @@ import 'server-only'
 import type { Descritor } from '@/lib/supabase/leitura'
 import { LEITURA_TIPOS_ITEM, LEITURA_TIPOS_ITEM_ADMIN } from '@/lib/queries/formas/tipos-item'
 import {
-  LEITURA_CONTEXTO_DA_SESSAO,
+  LEITURA_CONTEXTO_COM_MARCA,
   LEITURA_MEMBRO_OPERADOR,
   LEITURA_PERFIL_OPERADOR,
 } from '@/lib/queries/formas/auth'
@@ -247,8 +247,8 @@ export const CATALOGO: readonly Descritor[] = [
   // lote 2 — vocabulario-import.ts
   LEITURA_VOCAB_CATEGORIAS,
   LEITURA_VOCAB_ESTADOS,
-  // lote 3 — auth.ts (F70: o contexto da sessão no lugar do cargo por papel_na_empresa)
-  LEITURA_CONTEXTO_DA_SESSAO,
+  // lote 3 — auth.ts (F70: o contexto da sessão no lugar do cargo por papel_na_empresa; F70B: com a marca, a régua e o termo)
+  LEITURA_CONTEXTO_COM_MARCA,
   LEITURA_PERFIL_OPERADOR,
   // F62 — o cargo por empresa
   LEITURA_MEMBRO_OPERADOR,

@@ -7,14 +7,19 @@ import { INDICE_PALETA } from '@/lib/ajuda/indice'
 import { AjudaBusca } from '@/components/ajuda/ajuda-busca'
 import { AncoraAoMontar } from '@/components/ajuda/ancora-ao-montar'
 import { RedirecionaAncoraLegada } from '@/components/ajuda/redireciona-ancora-legada'
-import { identidadeDoSistema } from '@/lib/identidade/sistema'
+import type { Metadata } from 'next'
+import { escolhidaDoRequest } from '@/lib/empresa/identidade'
+import { identidadeDaEmpresa, identidadeDoSistema } from '@/lib/identidade/sistema'
 
 // Indice da documentacao do operador (F20). So operador: o visualizador por
 // senha ja e barrado pelo proxy (so acessa /relatorios/**), e aqui reforcamos
 // com getOperador() + redirect — mesma dupla trava da F6B.
-export const metadata = {
-  title: 'Ajuda',
-  description: `Documentação do operador do ${identidadeDoSistema().nomeCompleto}.`,
+// F70B (decisão 4) — a descrição leva o nome do sistema com a sigla da empresa ESCOLHIDA (`Estoque TI <sigla>`); sem operador,
+// o padrão. Memoizado com o layout no mesmo request (`escolhidaDoRequest`): nenhuma RPC a mais.
+export async function generateMetadata(): Promise<Metadata> {
+  const escolhida = await escolhidaDoRequest()
+  const identidade = escolhida ? identidadeDaEmpresa(escolhida) : identidadeDoSistema()
+  return { title: 'Ajuda', description: `Documentação do operador do ${identidade.nomeCompleto}.` }
 }
 
 // F60 · fato 17 — teto de execução ESCRITO, não herdado (ata da F60 em docs/DECISOES.md). Sem

@@ -363,7 +363,7 @@ begin
   select slug into v_slug_a from public.empresas where id = v_a;
 
   -- ----- as duas empresas, o admin que cria a senha e o MEMBRO (cargo consulta) cuja leitura é o espelho do operador -----
-  insert into public.empresas (slug, nome) values (v_slug_b, 'Fictícia B (F68B equivalência)') returning id into v_b;
+  insert into public.empresas (slug, nome, sigla) values (v_slug_b, 'Fictícia B (F68B equivalência)', 'EMPB') returning id into v_b;
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   values (v_adm_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f68b.eq.adm@wap.ind.br', '', now(), now(), now()),
          (v_mem_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f68b.eq.mem@wap.ind.br', '', now(), now(), now());

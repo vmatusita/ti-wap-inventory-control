@@ -1,55 +1,85 @@
 // Utilidades de patrimônio (spec §5). Formato canônico = PREFIXO (2–4 letras) +
-// 7 dígitos com zeros à esquerda (ex.: WAP4491 → WAP0004491). Puras — servem no
-// cliente (preview do lote de compra) e no servidor (validação).
+// N dígitos com zeros à esquerda, N = a RÉGUA da empresa (a WAP: 7 — WAP4491 →
+// WAP0004491). Puras — servem no cliente (preview do lote de compra) e no servidor
+// (validação).
+//
+// F70B (PLAN-F70B decisão 10) — A RÉGUA É DA EMPRESA. Até a F70 o 7 estava cozido
+// aqui (`DIGITOS_PATRIMONIO`, `PATRIMONIO_CANONICAL_RE`, os `padStart(7)`); agora é
+// a coluna `empresas.patrimonio_digitos` (1–12, default 7), lida pelo contexto da
+// sessão. Toda função recebe um `FormatoPatrimonio` OBRIGATÓRIO, sem padrão:
+// esquecer a régua não pode "funcionar com 7" em silêncio (a empresa de 6 dígitos
+// teria o patrimônio dela recusado, ou o de 7 aceito). O formato só nasce em
+// `formatoPatrimonio(digitos, sigla)`, que confere o inteiro; as regex são montadas
+// por chamada a partir dele. A catraca: `patrimonio-regua.test.ts` (toda chamada
+// passa a régua; nenhum 7 solto; a régua nunca vem de entrada do usuário).
 
 // F56 · Frente B (Decisão 5, fato 18) — as PARTES compartilhadas do formato,
 // numa fonte só: até a F56 o literal `[A-Z]{2,4}` estava hardcoded QUATRO vezes
 // (aqui embaixo, em `canonicalizarPatrimonio` e duas vezes em `expandirFaixa`) —
-// mais uma quinta vez, com a divergência deliberada de 1-7 dígitos, em
-// `PATRIMONIO_EMBUTIDO_RE` (`src/lib/import/deparas.ts`). As quatro cópias de
-// regex abaixo DERIVAM destas duas constantes por `new RegExp(...)`; a de
-// deparas.ts importa `PREFIXO_PATRIMONIO_FONTE` (e `DIGITOS_PATRIMONIO`, para o
-// teto do `{1,…}`) — nunca reescreve o literal. `patrimonio-sql.test.ts` prova
-// a derivação e prova (Decisão 5) que nenhum corpo SQL vigente reimplementa o
-// formato. Comportamento idêntico ao de antes da F56 — `patrimonio.test.ts`
-// (41 casos) passa sem mudança de asserção.
+// mais uma quinta vez, com a divergência deliberada de 1-N dígitos, em
+// `patrimonioEmbutidoRe` (`src/lib/import/deparas.ts`). As regex abaixo DERIVAM
+// do prefixo e da régua do formato por `new RegExp(...)`; a de deparas.ts importa
+// `PREFIXO_PATRIMONIO_FONTE` (e a régua do formato, para o teto do `{1,…}`) —
+// nunca reescreve o literal. `patrimonio-sql.test.ts` prova a derivação e prova
+// (Decisão 5) que nenhum corpo SQL vigente reimplementa o formato.
 export const PREFIXO_PATRIMONIO_FONTE = '[A-Z]{2,4}'
-export const DIGITOS_PATRIMONIO = 7
 
-export const PATRIMONIO_CANONICAL_RE = new RegExp(
-  `^${PREFIXO_PATRIMONIO_FONTE}\\d{${DIGITOS_PATRIMONIO}}$`,
-)
+/** O padrão da régua: espelha o default de `empresas.patrimonio_digitos` (0152). Só o PADRÃO — a régua é da empresa. */
+export const DIGITOS_PATRIMONIO_PADRAO = 7
+
+const PREFIXO_EXEMPLO_RE = new RegExp(`^${PREFIXO_PATRIMONIO_FONTE}$`)
+
+declare const MARCA_FORMATO: unique symbol
+
+/** A régua de UMA empresa (quantos dígitos) e o prefixo das mensagens. Nasce só em `formatoPatrimonio`. */
+export type FormatoPatrimonio = {
+  readonly digitos: number
+  readonly prefixoExemplo: string
+  readonly [MARCA_FORMATO]: true
+}
+
+/**
+ * O formato de uma empresa: a régua (`patrimonio_digitos` da LINHA dela — inteiro de 1 a 12, conferido aqui; fora disso
+ * LANÇA) e o prefixo de exemplo das mensagens — a sigla, quando ela tem a forma de prefixo (2–4 letras maiúsculas); senão
+ * o neutro `AB` (F56). Divergência declarada (PLAN-F70B decisão 10): a ordem pedia "o primeiro prefixo da empresa", mas
+ * `import_prefixos_patrimonio` não tem ordem — o primeiro da WAP seria `LEA` e toda mensagem dela mudaria.
+ */
+export function formatoPatrimonio(digitos: number, sigla: string): FormatoPatrimonio {
+  if (!Number.isInteger(digitos) || digitos < 1 || digitos > 12) {
+    throw new Error(`formatoPatrimonio: régua fora de 1–12 (${digitos})`)
+  }
+  const prefixoExemplo = PREFIXO_EXEMPLO_RE.test(sigla) ? sigla : 'AB'
+  return { digitos, prefixoExemplo } as FormatoPatrimonio
+}
+
+/** Um patrimônio de EXEMPLO no formato da empresa: o prefixo de exemplo + `n` com zeros até a régua (WAP, 6026 → WAP0006026). */
+export function exemploPatrimonio(f: FormatoPatrimonio, n: number): string {
+  return `${f.prefixoExemplo}${String(n).padStart(f.digitos, '0')}`
+}
+
+/** A regex do patrimônio CANÔNICO da empresa: prefixo + exatamente a régua de dígitos. Montada por chamada. */
+export function patrimonioCanonicoRe(f: FormatoPatrimonio): RegExp {
+  return new RegExp(`^${PREFIXO_PATRIMONIO_FONTE}\\d{${f.digitos}}$`)
+}
 
 // Máximo de unidades por lote de compra (guarda anti-abuso na faixa).
 export const MAX_LOTE_COMPRA = 200
 
-// F56 · Frente D (segunda metade) — exemplo de FORMATO para mensagens ao
-// operador, nunca um prefixo fixo no código: o import lista os prefixos
-// oficiais no banco (`import_prefixos_patrimonio`, migration 0139), e as
-// mensagens que precisam ILUSTRAR o formato (prefixo + 7 dígitos) usam o
-// PRIMEIRO prefixo do vocabulário que a chamada recebeu — nunca um literal
-// hardcoded. Sem prefixo nenhum (vocabulário vazio, defeito de cadastro), cai
-// num prefixo neutro de exemplo ("AB"), que não corresponde a nenhum prefixo
-// real — só ilustra a FORMA.
-export function exemploFormatoPatrimonio(prefixo: string | undefined): string {
-  return `${prefixo ?? 'AB'}0001234`
-}
-
 const CANONICALIZAR_RE = new RegExp(`^(${PREFIXO_PATRIMONIO_FONTE})(\\d+)$`)
 
 // Normaliza para o formato canônico; null se não reconhecer prefixo+dígitos.
-// `\d+` fica LIVRE de propósito (não `\d{DIGITOS_PATRIMONIO}`): o teto de 7
-// dígitos SIGNIFICATIVOS é conferido abaixo, em código, DEPOIS de colapsar os
-// zeros à esquerda — unificar para `\d{7}` fixo quebraria entradas como
-// "WAP0000001" (10 dígitos crus, 1 significativo).
-export function canonicalizarPatrimonio(raw: string): string | null {
+// `\d+` fica LIVRE de propósito (não a régua fixa): o teto de dígitos
+// SIGNIFICATIVOS (a régua) é conferido abaixo, em código, DEPOIS de colapsar os
+// zeros à esquerda — unificar para a régua fixa quebraria entradas como
+// "WAP0000001" (10 dígitos crus, 1 significativo, na régua 7).
+export function canonicalizarPatrimonio(raw: string, f: FormatoPatrimonio): string | null {
   const t = raw.trim().toUpperCase().replace(/[\s-]/g, '')
   const m = t.match(CANONICALIZAR_RE)
   if (!m) return null
   const prefixo = m[1]
   const significativos = m[2].replace(/^0+/, '') || '0'
-  if (significativos.length > 7) return null
-  return `${prefixo}${significativos.padStart(7, '0')}`
+  if (significativos.length > f.digitos) return null
+  return `${prefixo}${significativos.padStart(f.digitos, '0')}`
 }
 
 // `linha` = número da linha ORIGINAL do texto colado (1-based). Linhas em branco
@@ -64,7 +94,7 @@ const SEPARADOR_LISTA = /[,;\t]/
 // Lista colada: um patrimônio por linha + a service tag após o separador. F15/C1: a
 // service tag é OBRIGATÓRIA no cadastro manual — cada linha precisa de patrimônio E
 // service tag; a linha sem tag vira ErroLinha (o form barra o envio e aponta a linha).
-export function parsearLista(texto: string): {
+export function parsearLista(texto: string, f: FormatoPatrimonio): {
   itens: ItemPatrimonio[]
   erros: ErroLinha[]
 } {
@@ -90,12 +120,12 @@ export function parsearLista(texto: string): {
     // Divide no PRIMEIRO separador; o resto (limpo) é a service tag.
     const corte = t.search(SEPARADOR_LISTA)
     const patrimonioBruto = corte === -1 ? t : t.slice(0, corte)
-    const patrimonio = canonicalizarPatrimonio(patrimonioBruto)
+    const patrimonio = canonicalizarPatrimonio(patrimonioBruto, f)
     if (!patrimonio) {
       erros.push({
         linha,
         texto: t,
-        msg: `"${t}" não está no formato de patrimônio (ex.: WAP0006026)`,
+        msg: `"${t}" não está no formato de patrimônio (ex.: ${exemploPatrimonio(f, 6026)})`,
       })
       return
     }
@@ -164,22 +194,27 @@ export function erroTetoLista(qtd: number): string | null {
   return `A lista tem ${qtd} itens; o máximo por lote é ${MAX_LOTE_COMPRA}.`
 }
 
-// Reaproveita as MESMAS partes da canônica (prefixo + DIGITOS_PATRIMONIO dígitos
-// exatos) — aqui `ini`/`fim` JÁ passaram por `canonicalizarPatrimonio`, então
-// sempre têm exatamente 7 dígitos; o `!` do match assume isso.
-const FAIXA_RE = new RegExp(`^(${PREFIXO_PATRIMONIO_FONTE})(\\d{${DIGITOS_PATRIMONIO}})$`)
+// Reaproveita as MESMAS partes da canônica (prefixo + a régua de dígitos exatos) —
+// em `expandirFaixa`, `ini`/`fim` JÁ passaram por `canonicalizarPatrimonio` com o
+// MESMO formato, então sempre têm exatamente a régua de dígitos; o `!` do match
+// assume isso.
+function faixaRe(f: FormatoPatrimonio): RegExp {
+  return new RegExp(`^(${PREFIXO_PATRIMONIO_FONTE})(\\d{${f.digitos}})$`)
+}
 
 // Faixa: mesmo prefixo, do inicial ao final (inclusive). N unidades do mesmo modelo.
 export function expandirFaixa(
   inicioRaw: string,
   fimRaw: string,
+  f: FormatoPatrimonio,
 ): { itens: string[]; erro?: undefined } | { itens?: undefined; erro: string } {
-  const ini = canonicalizarPatrimonio(inicioRaw)
-  const fim = canonicalizarPatrimonio(fimRaw)
+  const ini = canonicalizarPatrimonio(inicioRaw, f)
+  const fim = canonicalizarPatrimonio(fimRaw, f)
   if (!ini) return { erro: `Patrimônio inicial inválido: "${inicioRaw}"` }
   if (!fim) return { erro: `Patrimônio final inválido: "${fimRaw}"` }
-  const pi = ini.match(FAIXA_RE)!
-  const pf = fim.match(FAIXA_RE)!
+  const re = faixaRe(f)
+  const pi = ini.match(re)!
+  const pf = fim.match(re)!
   if (pi[1] !== pf[1]) {
     return { erro: 'A faixa precisa ter o mesmo prefixo nos dois patrimônios.' }
   }
@@ -191,7 +226,7 @@ export function expandirFaixa(
     return { erro: `A faixa tem ${qtd} itens; o máximo por lote é ${MAX_LOTE_COMPRA}.` }
   }
   const itens: string[] = []
-  for (let n = a; n <= b; n++) itens.push(`${pi[1]}${String(n).padStart(7, '0')}`)
+  for (let n = a; n <= b; n++) itens.push(`${pi[1]}${String(n).padStart(f.digitos, '0')}`)
   return { itens }
 }
 
@@ -270,7 +305,7 @@ export function chavePatrimonio(patrimonio: string, serviceTag?: string | null):
 }
 
 // F7E — sentinela do espaço de chaves dos ativos SEM patrimônio: `∅` (U+2205).
-// U+2205 nunca ocorre num patrimônio canônico ([A-Z]{2,4}\d{7}), então convive sem
+// U+2205 nunca ocorre num patrimônio canônico ([A-Z]{2,4} + dígitos), então convive sem
 // colisão com as chaves dos ativos com patrimônio. FONTE ÚNICA (era duplicado em
 // plano.ts e import-logs.ts): o motor (plano.ts), a query F7C (import-logs.ts) e a
 // RPC do banco montam a MESMA chave `∅::<...>` — mudar aqui muda os três de uma vez.

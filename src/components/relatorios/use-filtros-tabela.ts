@@ -11,7 +11,7 @@ import {
   type TipoMovimentacao,
 } from '@/lib/dominio'
 import { normalizarBusca } from '@/lib/ajuda/busca'
-import { canonicalizarPatrimonio } from '@/lib/patrimonio'
+import { PREFIXO_PATRIMONIO_FONTE, canonicalizarPatrimonio, formatoPatrimonio } from '@/lib/patrimonio'
 
 // Núcleo compartilhado dos filtros das tabelas de relatório (OS tech-debt 3.2).
 // Antes cada tabela (entradas/saídas/movimentações) reescrevia `const TODOS`, os
@@ -306,6 +306,15 @@ const SEP_BUSCA = String.fromCharCode(1)
 // `patrimonio` = o patrimônio CANÔNICO da linha: quando o termo canoniza ("wap 1234"
 // → WAP0001234), casa mesmo digitado fora do formato — o caminho de substring puro
 // não pegaria "wap 1234" contra "wap0001234". Termo vazio casa tudo.
+//
+// F70B (PLAN-F70B decisão 10) — a RÉGUA com que o termo é canonizado sai do PRÓPRIO patrimônio canônico da linha: ele já
+// tem exatamente os dígitos da régua da empresa dele (prefixo + N dígitos). Vale igual no app e na porta (que não recebe
+// a régua: a marca do endereço não a traz) sem prop nova, e uma linha fora do formato (a plaqueta crua) só casa pela
+// substring. Divergência declarada do §2.3 do PLAN ("prop: a escolhida / a do endereço"): ata da F70B.
+// ⚠ `\\d` (barra DUPLA): num template literal `\d` vira `d` e a regex nunca casa — foi o achado alto da revisão da F70B
+// ("WAP1234" e "wap 1234" deixaram de achar o ativo). `casa-busca.test.ts` prova o comportamento.
+const CANONICO_DA_LINHA = new RegExp(`^${PREFIXO_PATRIMONIO_FONTE}(\\d{1,12})$`)
+
 export function casaBusca(
   campos: (string | null | undefined)[],
   patrimonio: string | null | undefined,
@@ -318,8 +327,10 @@ export function casaBusca(
     .map((c) => normalizarBusca(c))
     .join(SEP_BUSCA)
   if (alvo.includes(q)) return true
-  if (patrimonio) {
-    const canon = canonicalizarPatrimonio(termo)
+  const daLinha = patrimonio ? CANONICO_DA_LINHA.exec(patrimonio) : null
+  if (patrimonio && daLinha) {
+    const patrimonioDigitos = daLinha[1].length
+    const canon = canonicalizarPatrimonio(termo, formatoPatrimonio(patrimonioDigitos, ''))
     if (canon && normalizarBusca(patrimonio).includes(normalizarBusca(canon))) return true
   }
   return false

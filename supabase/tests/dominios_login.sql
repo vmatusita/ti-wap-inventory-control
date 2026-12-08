@@ -75,7 +75,7 @@ begin
   end if;
 
   -- D2 — o CHECK de forma (cada um em subtransação; tem de dar 23514)
-  insert into public.empresas (slug, nome) values ('f69-dominios-b', 'Empresa B dos domínios (F69)') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f69-dominios-b', 'Empresa B dos domínios (F69)', 'EMPB') returning id into v_emp_b;
   for r in select * from (values ('@WAP.IND.BR'), ('wap.ind.br'), ('@wap_ind.br'), ('@%'), ('@a'), ('@.com'), ('@x..com'),
                                  ('@' || repeat('a', 96) || '.com'), (' @x.com'), ('@x.com.')) as t(d)
   loop

@@ -23,6 +23,19 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.81.0',
+    data: '2026-12-08',
+    fase: 'F70B',
+    titulo: 'Cada empresa com a sua sigla e a sua cor',
+    mudancas: [
+      'O topo de cada tela e o nome da aba do navegador mostram a sigla e a cor da empresa em que você está trabalhando. Quem usa mais de uma empresa vê a marca mudar ao trocar o campo Empresa.',
+      'A página de relatórios aberta pela senha mostra a sigla e a cor da empresa do endereço.',
+      'O número de patrimônio segue a quantidade de dígitos de cada empresa ao dar entrada de equipamentos, ao colar ou bipar uma lista de patrimônios e ao corrigir o patrimônio na ficha; os exemplos dos campos mostram a sigla da empresa.',
+      'Quem trabalha numa empresa que ainda não emite termo de responsabilidade vê o aviso "A emissão de termo ainda não está disponível para esta empresa." no lugar do botão "Gerar termo".',
+      'Para quem trabalha na WAP, as telas continuam as mesmas: a sigla WAP, o mesmo amarelo, os 7 dígitos do patrimônio e os termos saindo como sempre.',
+    ],
+  },
+  {
     versao: '1.80.1',
     data: '2026-12-08',
     titulo: 'As telas abrem mais rápido',

@@ -183,7 +183,7 @@ begin
   select slug into v_slug_a from public.empresas where id = v_a;
 
   -- ----- fixture: a empresa B fictícia, os admins de cada uma, um operador (não admin) de A -----
-  insert into public.empresas (slug, nome) values (v_slug_b, 'Fictícia B (F68)') returning id into v_b;
+  insert into public.empresas (slug, nome, sigla) values (v_slug_b, 'Fictícia B (F68)', 'EMPB') returning id into v_b;
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   values (v_adm_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f68.adm.a@wap.ind.br', '', now(), now(), now()),
          (v_adm_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f68.adm.b@wap.ind.br', '', now(), now(), now()),

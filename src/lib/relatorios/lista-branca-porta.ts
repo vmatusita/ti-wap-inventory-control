@@ -181,6 +181,9 @@ export const IDS_DAS_LEITURAS: readonly { pedido: PedidoDeLeitura; campo: string
 /** A lista inteira, seção por seção — a MESMA do `k_lista` de `relatorio_publico_dados`. */
 export const LISTA_BRANCA_PORTA = {
   empresa: { slug: true, nome: true },
+  // F70B (0239): a MARCA da empresa do endereço, sem sessão (o pedido 'marca'): o app deriva a cor da moldura de
+  // `cor_acento` (src/lib/identidade/cor.ts) e nunca a usa crua.
+  marca: { slug: true, nome: true, sigla: true, cor_acento: true },
   sessao: { empresa: { slug: true, nome: true }, rotulo: true },
   filial: { slug: true, nome: true },
   tipo: { slug: true, rotulo: true },

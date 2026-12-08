@@ -205,9 +205,8 @@ export async function filaDeConsolidacao(unidades: UnidadesEfetivas<'id'>): Prom
   const supabase = await createClient()
   // F70 (§2.4, decisão 6): a view não tem `empresa_id` (a 7c proíbe a coluna nas views do acervo) e traz `filial_id` — a filial
   // onde o nome mais aparece. O recorte é a FAMÍLIA 'unidades': `.in('filial_id', ids de todas as unidades da escolhida)`, e o
-  // nome digitado só em B não chega à fila de A. ⚠ LIMITE CONHECIDO (declarado na ata): a view agrega por `nome_chave` SEM
-  // empresa; o mesmo nome nas duas empresas é UM grupo, atribuído à filial de maior ocorrência. A partição por empresa é da
-  // view (migration), fora desta frente.
+  // nome digitado só em B não chega à fila de A. Desde a F70B (0240) a view agrega por (empresa da filial, `nome_chave`): o
+  // mesmo nome nas duas empresas são DOIS grupos, cada um na sua.
   const { data, error } = await recortarPorUnidade(
     supabase.from('v_colaboradores_textos').select(LEITURA_FILA_CONSOLIDACAO.select).eq('ja_cadastrado', false),
     'filial_id',
@@ -242,21 +241,21 @@ export async function filaDeConsolidacao(unidades: UnidadesEfetivas<'id'>): Prom
 
 /**
  * Os números que a tela diz na cara. Somados NO BANCO, pela view
- * `v_colaboradores_consolidacao` (0112) — nem o teto de 1.000 do PostgREST nem o
- * `TETO_FILA` acima influem no que é exibido, porque a resposta tem no máximo DUAS
- * linhas. E o resumo diz se a LISTA foi cortada, para o operador nunca confundir "é
- * isso que existe" com "é isso que coube".
+ * `v_colaboradores_consolidacao_por_filial` (0240) — nem o teto de 1.000 do PostgREST nem
+ * o `TETO_FILA` acima influem no que é exibido, porque a resposta tem no máximo DUAS
+ * linhas por unidade. E o resumo diz se a LISTA foi cortada, para o operador nunca
+ * confundir "é isso que existe" com "é isso que coube".
  */
 //
-// ⚠ F70 — SEM recorte de empresa, e é declarado (exceção nominal da trava 8): `v_colaboradores_consolidacao` soma NO BANCO,
-// sem `empresa_id` nem `filial_id` (a 7c proíbe a coluna), então não há onde recortar daqui. Com UMA empresa (a WAP hoje) o
-// número é o da escolhida; com duas, é o do sistema visível à RLS. A partição por empresa é da view (migration), fora desta
-// frente — registrada em pendências.
-export async function resumoDaConsolidacao(): Promise<ResumoConsolidacao> {
+// F70B (decisão 16) — pela EMPRESA ESCOLHIDA: a view soma por (`ja_cadastrado`, `filial_id`), e cada grupo de
+// `v_colaboradores_textos` é de UMA empresa e tem UMA filial (a de maior ocorrência, 0240) — somar as linhas das unidades
+// da escolhida (`recortarPorUnidade`, família 'unidades', a mesma da fila) dá o número exato dela, sem contar grupo duas
+// vezes. A de antes (`v_colaboradores_consolidacao`, 0112) somava as empresas juntas.
+export async function resumoDaConsolidacao(unidades: UnidadesEfetivas<'id'>): Promise<ResumoConsolidacao> {
   const supabase = await createClient()
 
-  // UMA leitura de NO MÁXIMO DUAS LINHAS (uma por `ja_cadastrado`) — a view
-  // `v_colaboradores_consolidacao` (0112) já soma tudo no banco.
+  // UMA leitura de NO MÁXIMO DUAS LINHAS POR UNIDADE (uma por `ja_cadastrado`) — a view
+  // `v_colaboradores_consolidacao_por_filial` (0240) já soma tudo no banco; aqui só se somam as unidades.
   //
   // ⚠ A primeira versão desta função somava `ocorrencias` paginando os grupos aqui,
   // com o tamanho de página escrito à mão. A revisão adversarial derrubou, e com
@@ -269,24 +268,32 @@ export async function resumoDaConsolidacao(): Promise<ResumoConsolidacao> {
   //
   // Duas linhas não truncam nunca, em teto nenhum. Era isso que "agregue no SQL"
   // queria dizer.
-  const { data, error } = await supabase
-    .from('v_colaboradores_consolidacao')
-    .select(LEITURA_RESUMO_CONSOLIDACAO.select)
+  const { data, error } = await recortarPorUnidade(
+    supabase.from('v_colaboradores_consolidacao_por_filial').select(LEITURA_RESUMO_CONSOLIDACAO.select),
+    'filial_id',
+    unidades,
+    'unidades',
+  )
   if (error) throw new Error(`Falha ao resumir a consolidação: ${error.message}`)
 
   const linhas = linhasDe(data, LEITURA_RESUMO_CONSOLIDACAO.forma, LEITURA_RESUMO_CONSOLIDACAO.rotulo)
-  const lado = (cadastrado: boolean) => linhas.find((l) => l.ja_cadastrado === cadastrado)
+  const lado = (cadastrado: boolean) => {
+    const doLado = linhas.filter((l) => l.ja_cadastrado === cadastrado)
+    return {
+      grupos: doLado.reduce((n, l) => n + l.grupos, 0),
+      registros: doLado.reduce((n, l) => n + l.registros, 0),
+    }
+  }
 
   const pendentes = lado(false)
   const cadastrados = lado(true)
-  const gruposPendentes = pendentes?.grupos ?? 0
 
   return {
-    gruposPendentes,
-    registrosPendentes: pendentes?.registros ?? 0,
-    gruposCadastrados: cadastrados?.grupos ?? 0,
-    registrosCadastrados: cadastrados?.registros ?? 0,
-    truncado: gruposPendentes > TETO_FILA,
+    gruposPendentes: pendentes.grupos,
+    registrosPendentes: pendentes.registros,
+    gruposCadastrados: cadastrados.grupos,
+    registrosCadastrados: cadastrados.registros,
+    truncado: pendentes.grupos > TETO_FILA,
   }
 }
 

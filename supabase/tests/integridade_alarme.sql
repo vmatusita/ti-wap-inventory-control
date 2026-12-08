@@ -216,7 +216,7 @@ begin
   perform pg_temp.plantar_status(k_desativado, false);
 
   -- F69B: uma SEGUNDA empresa fictícia e as contas que vivem nela (7c, b1c) e a plataforma de perfil arquivado (b4b)
-  insert into public.empresas (slug, nome) values ('f69b-alarme-b', 'Empresa B fictícia da F69B') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f69b-alarme-b', 'Empresa B fictícia da F69B', 'EMPB') returning id into v_emp_b;
   insert into auth.users (id, instance_id, aud, role, email,
                           encrypted_password, email_confirmed_at, created_at, updated_at)
   values

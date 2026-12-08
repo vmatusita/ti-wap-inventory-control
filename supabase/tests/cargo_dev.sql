@@ -648,7 +648,7 @@ begin
   declare
     v_empresa_b uuid;
   begin
-    insert into public.empresas (slug, nome) values ('f62-cargo-dev-b', 'Empresa B (cargo_dev, F62)')
+    insert into public.empresas (slug, nome, sigla) values ('f62-cargo-dev-b', 'Empresa B (cargo_dev, F62)', 'EMPB')
     returning id into v_empresa_b;
 
     begin
@@ -709,7 +709,7 @@ begin
   select public.existe_outro_admin_ativo(k_admin, public.empresa_legada()) into v_bool;
   -- o controle que não depende do povoamento do banco: uma empresa SEM nenhum admin (criada aqui, desfeita no rollback) só
   -- pode dar false — se a trava contasse a plataforma, daria true mesmo com o banco vazio de outros admins
-  insert into public.empresas (slug, nome) values ('f69b-cd-5d-sem-admin', 'Empresa sem admin (5d, F69B)') returning id into v_emp_5d;
+  insert into public.empresas (slug, nome, sigla) values ('f69b-cd-5d-sem-admin', 'Empresa sem admin (5d, F69B)', 'EMPB') returning id into v_emp_5d;
   v_bool_vazia := public.existe_outro_admin_ativo(k_admin, v_emp_5d);
   if v_n2 = 2 and v_bool is not distinct from (v_n > 0) and v_bool_vazia is false then
     v_ok := v_ok + 1; raise notice '✓ 5d existe_outro_admin_ativo() NÃO conta a plataforma (duas contas ativas, % outro(s) admin(s) da empresa → %)', v_n, v_bool;

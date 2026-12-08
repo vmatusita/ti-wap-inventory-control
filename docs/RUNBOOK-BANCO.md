@@ -2755,3 +2755,117 @@ para `authenticated`); `unindexed_foreign_keys` 38 → 36 (os índices de `event
 - Que a segunda empresa real funcione ponta a ponta (F73): a F70 provou com fixtures desfeitas no ensaio e na mesa.
 - A cara da empresa (F70B) e a governança na tela (F70C).
 - Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70.md`.
+
+## Anexo F70B — a cara da empresa: a ordem de apply, a contração, o rollback e como mudar a sigla, a cor ou a régua de uma empresa (08/12/2026)
+
+A F70B pôs a sigla, a cor, a régua do patrimônio e a emissão de termo da empresa ESCOLHIDA na tela. Quatro migrations, todas
+ADITIVAS: `0237` (a coluna `empresas.sigla`, CHECK `^[A-Z][A-Z0-9]{1,5}$`, sem default permanente), `0238` (a função
+`contexto_com_marca(p_empresa uuid default null)`, `stable`, `security definer`, `search_path = ''`, só `authenticated`), `0239` (o
+pedido `marca` de `relatorio_publico_dados`, corpo da `0216` mais o ramo novo) e `0240` (a função `security invoker`
+`textos_de_colaboradores_por_empresa()`, `v_colaboradores_textos` sobre ela com as mesmas sete colunas, e a view nova
+`v_colaboradores_consolidacao_por_filial`). Mais uma **contração PLANEJADA**, a `0241`, que derruba `contexto_da_sessao(uuid)` e vai
+num PR próprio (`f70b-contracao`) depois do deploy. O desenho está nas 22 decisões do `docs/PLAN-F70B.md` §3; o porquê, no ADR-002
+§25; as regras, na emenda F70B de `docs/MATRIZ-REGRAS.md` (R-ACC-199 a R-ACC-206). Esperado depois do apply das quatro: funções de
+`public` 135 → 137; `security definer` 83 → 84; o advisor `authenticated_security_definer_function_executable` 50 → 51 (cresce pelo
+desenho: a função nova é definer para `authenticated`); `anon` = as duas funções da porta, iguais. Os números medidos entram em
+`RELATORIO-F70B.md` ⟨G: a medir⟩.
+
+### Receita (a) — a ordem de apply, e a contração depois
+
+1. **O "antes"** logo antes do primeiro apply (`docs/f70b-evidencias/instrumentos.sql`, só leitura): o catálogo (funções, definer,
+   policies, `anon`), as 13 checagens (a linha travada do #84: produção `backup_orfao` 12, `arquivo_termo_orfao` 3,
+   `conflito_entre_filiais` 54, `detentor_em_estado_sem_dono` 1; ensaio `operador_sem_filial` 1), as views de colaboradores (contagem
+   e hash), o contexto conta a conta e os advisors.
+2. **O ensaio** de cada migration numa transação que termina SEMPRE em `raise exception` (nada persiste). Na `0237`, o `do` de
+   pré-condição RECUSA o apply se `empresas` tiver mais de uma linha (o default literal só pode cair na WAP): o ensaio precisa estar
+   com UMA empresa, e o apply de produção também.
+3. **Apply** `0237` → `0240`, UMA por vez, ensaio primeiro e produção depois, com o texto EXATO do arquivo, ANTES do deploy. O app
+   velho não chama a função nova, não pede `marca` e lê as views pelas colunas de hoje: nada o quebra. Depois da `0240`, as views
+   com `security_invoker=true` (`pg_class.reloptions`).
+4. **Depois do apply em produção:** a visão conta a conta pelo contexto NOVO (divergência 0 contra a `contexto_da_sessao`: para cada
+   conta, as mesmas empresas, o mesmo cargo e a mesma escolhida); o forjado (`p_empresa` que a conta não alcança) cai na primeira; a
+   WAP sai com `WAP`, `#eda100`, régua 7 e `emite_termo = true`; as views de colaboradores com a MESMA contagem e o MESMO hash do
+   "antes"; as 13 checagens na linha travada; os advisors (50 → 51). O custo da função nova (régua escrita antes de medir): no ensaio,
+   `explain (analyze)` das duas funções como `authenticated`, mediana de 7: novo ≤ antigo × 1,25 + 0,5 ms.
+5. **Merge e deploy.** `/api/saude` com `1.81.0`; o smoke (confere no HTML de produção o `WAP` no chip, os dois tokens da moldura com
+   os valores de hoje no `<style>`, o título `… · Estoque TI WAP` e o botão de termo onde estava); o tempo por rota: mediana dos p50
+   logados ≤ **528 ms** (1,15 × 459,3), nenhuma rota logada com p50 > max(1,30 × o dela, o dela + 150 ms), a porta pela mesma regra
+   por rota; uma remedição antes de bloquear (o p95 com N=11 é ruído).
+6. **`npm run db:lock`** no commit de cada migration; os catálogos (`catalogo_secdef.sql`, `definer_sem_tenant.sql`,
+   `integridade_tenant.sql` L4, `empresa_no_acervo.sql`, o `diff-tipos`, `migrations-f38.test.ts` `RECRIACOES_AUTORIZADAS` com
+   `0239: relatorio_publico_dados`) no mesmo PR.
+7. **A contração `0241`** (`-- classe: DESTRUTIVA`: `drop function public.contexto_da_sessao(uuid)`), em PR próprio, SÓ depois de:
+   o deploy da F70B no ar, o smoke limpo, e a prova de que nada chama a antiga — zero referência a `contexto_da_sessao` no código e
+   nos tipos gerados, e as chamadas dela, vistas por `pg_stat_user_functions` (ou `pg_stat_statements`, se ligado), PARADAS entre
+   duas leituras com uma janela de uso entre elas (a receita da F68B, receita (b)). Os roteiros que a citam (a equivalência C11 de
+   `contexto_com_marca.sql`) já cobrem o caso "a antiga não existe".
+
+### O rollback da F70B — o app PRIMEIRO, e antes do da F70
+
+- **Quando:** o smoke reprovou; uma tela mostrou a marca ou a régua de outra empresa, ou a cor errada; a porta não carrega a marca;
+  a troca de empresa derrubou o contexto.
+- **A ordem, sem a contração:** (1) o revert do PR de código e o deploy — o app NOVO chama `contexto_com_marca` em todo request,
+  pede `marca` na porta e lê as duas views; sem a função ele cai no desfecho "falha" em toda tela; (2) só então
+  `supabase/rollback/F70B-desfaz.sql` INTEIRO, pelo `execute_sql` com o conteúdo EXATO que o CI ensaiou
+  (`supabase/tests/f70b_rollback.sql`); (3) e, se o rollback for da F70 também, o `F70-desfaz.sql` DEPOIS (o `F70B-desfaz` roda
+  antes de todo outro, em todos os roteiros de rollback das fases anteriores).
+- **A ordem, COM a contração `0241` aplicada:** (1) roda-se SÓ o **bloco 1** do arquivo (recria `contexto_da_sessao(uuid)` com o corpo
+  EXATO da `0231` e a ACL dela: é o que o app VELHO chama); (2) o revert do PR de código e o deploy; (3) o arquivo inteiro (o bloco 1
+  é idempotente: com a função de pé é um `create or replace` igual).
+- **O que o arquivo faz** (idempotente, sem dado, sem `cascade`): `v_colaboradores_textos` volta ao corpo da `0144` e só então
+  caem a view por filial e a função invoker; `relatorio_publico_dados` volta ao corpo da `0216`; cai `contexto_com_marca`; caem o
+  CHECK e a coluna `sigla`.
+- **O que o rollback não toca:** nenhum dado de negócio. A coluna `sigla` não guarda nada que o app velho leia.
+- **Só vale enquanto houver UMA empresa** (revisão da F70B, A8): com uma segunda empresa, o desfaz perde a `sigla` dela, e a `0237` não
+  reaplica (a precondição exige uma empresa só). Depois da primeira empresa nova, o caminho de volta é migration NOVA, não este arquivo.
+
+### Receita (b) — mudar a sigla, a cor ou a régua de uma empresa (POR MIGRATION)
+
+**Não há tela** (a edição de empresa é da F73) e **nenhuma escrita de identidade em produção acontece nesta fase**: **nunca mude a
+sigla, a cor ou a régua da WAP aqui.** Para uma empresa NOVA, cada campo entra no INSERT da migration que a cria (F73): a `sigla` é
+obrigatória (sem ela, 23502), `cor_acento` é opcional (nulo = o amarelo do produto) e `patrimonio_digitos` tem default 7.
+
+Para uma empresa que já existe, uma migration nova (nunca editar uma aplicada), com o molde de dado: backup e contagens antes,
+ensaio em transação desfeita, o `update` por `slug` conferindo que tocou UMA linha, e a ata em `docs/DECISOES.md`.
+
+- **A sigla** (2 a 6 caracteres, maiúsculas e dígitos, começa por letra; o CHECK `empresas_sigla_formato` recusa o resto): muda só
+  a tela (o chip, o título e a descrição da aba, os exemplos de patrimônio e de fornecedor). Não é chave de nada. Prefixo de exemplo:
+  só sigla de 2 a 4 letras vira o prefixo do exemplo de patrimônio; as demais caem no neutro `AB`.
+  `update public.empresas set sigla = 'ALFA' where slug = 'alfa';`
+- **A cor** (`cor_acento`, hex `#rrggbb`, ou nulo): pode ser qualquer hex válido — a tela NUNCA a usa crua: `derivarCoresDaMarca`
+  ajusta a luminosidade (matiz preservado) até passar os três pares de contraste no hex final, e uma cor malformada vira o amarelo do
+  produto. Confira o resultado nas prévias (`scripts/design/previa-f70b.tsx`) ou pelo `cor.test.ts` antes de aplicar.
+  `update public.empresas set cor_acento = '#2a0a6b' where slug = 'alfa';`
+- **A régua** (`patrimonio_digitos`, 1 a 12): é o número de dígitos que a empresa aceita no patrimônio, em toda validação, busca e
+  import. **Não reescreve os patrimônios que já existem.** Antes de mudar, conte os ativos da empresa cujo patrimônio não cabe na
+  régua nova (a busca e a lista colada passariam a rejeitá-los ou a procurar o canônico com outro preenchimento de zeros) e
+  trate-os primeiro; o banco só barra sanidade (a decisão 5 da F56: o formato é do TypeScript).
+  `update public.empresas set patrimonio_digitos = 6 where slug = 'alfa';`
+- **O termo** (liberar uma empresa): não é coluna — é a função `empresas_com_modelo_de_termo()` (`0192`) e os modelos `.docx` da
+  empresa (`src/templates/termos/`, por script: `scripts/termos/CLAUDE.md`). Liberar = migration com os modelos dela; a tela acompanha
+  sozinha pelo `emite_termo`.
+
+Depois de qualquer um: a visão do contexto da empresa (a linha com a sigla, a cor e a régua novas), as 13 checagens, e a prévia
+se a cor mudou.
+
+### O que olhar se a cara da empresa sair errada
+
+1. **O chip, a aba ou os exemplos mostram a sigla errada.** A empresa ESCOLHIDA é a que o banco devolveu como `escolhida` em
+   `contexto_com_marca` (no ensaio, como a conta: `select * from contexto_com_marca(null)`); o cookie só seleciona. A sigla vem da
+   LINHA dela: `select slug, sigla, cor_acento, patrimonio_digitos from empresas`.
+2. **A cor está "diferente da cadastrada".** É esperado quando a cor crua não passa o contraste: a tela mostra a SAÍDA da derivação
+   (o `<style>` do HTML tem os dois tokens). Cor nula ou malformada = o amarelo do produto.
+3. **O patrimônio é recusado com a régua errada.** A régua da Server Action é a da empresa da GUARDA; a do render, a da escolhida. Uma
+   empresa com `patrimonio_digitos` diferente do que a operação espera é dado, não defeito.
+4. **O botão "Gerar termo" sumiu.** A empresa não está em `empresas_com_modelo_de_termo()`: é o desenho (a frase do aviso é a do
+   gatilho da `0192`).
+5. **A porta mostra a marca errada.** A marca é a do SLUG do endereço, pelo pedido `marca`; slug inexistente cai no 404 da porta, sem
+   dado.
+
+### O que este anexo NÃO promete
+
+- Que exista tela para mudar sigla, cor ou régua: é migration até a F73.
+- Que a segunda empresa real funcione ponta a ponta (F73): a F70B provou com fixtures desfeitas na mesa, no CI e no ensaio.
+- Que o pixel de produção seja o de antes: a prova é a prévia da WAP antes × depois e os marcadores do smoke no HTML.
+- A governança na tela (F70C).
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70B.md` ⟨G: a medir⟩.

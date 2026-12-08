@@ -66,8 +66,8 @@ declare
   v_nome     text;
 begin
   -- ---------------------------------------------------------------- as fixtures (como dono)
-  insert into public.empresas (slug, nome) values ('f69b-pl-a', 'Empresa A da plataforma (F69B)') returning id into v_a;
-  insert into public.empresas (slug, nome) values ('f69b-pl-b', 'Empresa B da plataforma (F69B)') returning id into v_b;
+  insert into public.empresas (slug, nome, sigla) values ('f69b-pl-a', 'Empresa A da plataforma (F69B)', 'EMPA') returning id into v_a;
+  insert into public.empresas (slug, nome, sigla) values ('f69b-pl-b', 'Empresa B da plataforma (F69B)', 'EMPB') returning id into v_b;
   insert into public.empresa_dominios (empresa_id, dominio) values (v_a, '@empresa-a.test'), (v_b, '@empresa-b.test');
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)

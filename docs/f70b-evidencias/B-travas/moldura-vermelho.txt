@@ -1,0 +1,60 @@
+    176|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  |puro| src/lib/identidade/moldura.test.ts > a regra de tinta ganha o par da moldura (F61 + F70B) > a regra tem uma entrada que nomeia text-marca-acento-texto como o token do texto sobre bg-marca-acento
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/lib/identidade/moldura.test.ts:192:86
+    190|
+    191|   it('a regra tem uma entrada que nomeia text-marca-acento-texto como …
+    192|     expect(PARES_PROIBIDOS.some((p) => p.token.includes('text-marca-ac…
+       |                                                                                      ^
+    193|   })
+    194|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  |puro| src/lib/identidade/moldura.test.ts > a regra de tinta ganha o par da moldura (F61 + F70B) > o texto fixo da casa sobre o acento da empresa reprova (a empresa pode pedir texto branco)
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ src/lib/identidade/moldura.test.ts:197:21
+    195|   it('o texto fixo da casa sobre o acento da empresa reprova (a empres…
+    196|     const recusas = conferirTinta(sintetico('<span className="rounded …
+    197|     expect(recusas).toHaveLength(1)
+       |                     ^
+    198|     expect(recusas[0]).toContain('text-marca-acento-texto')
+    199|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  |puro| src/lib/identidade/moldura.test.ts > a regra de tinta ganha o par da moldura (F61 + F70B) > o fundo do acento nunca vem sem o texto do par nos três componentes que têm texto sobre ele (chip, CTA, avatar)
+AssertionError: src/components/layout/marca.tsx: nenhum fundo bg-marca-acento: expected 0 to be greater than or equal to 1
+ ❯ src/lib/identidade/moldura.test.ts:216:74
+    214|         .flatMap((l) => l.split(/['"`{}]/))
+    215|         .filter((t) => /(?:^|\s)(?:hover:)?bg-marca-acento(?![\w-])/.t…
+    216|       expect(trechos.length, `${arquivo}: nenhum fundo bg-marca-acento…
+       |                                                                          ^
+    217|       for (const t of trechos) expect(t, `${arquivo}: bg-marca-acento …
+    218|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  19 failed | 20 passed (39)
+   Start at  11:57:37
+   Duration  1.19s (transform 63ms, setup 0ms, import 596ms, tests 167ms, environment 0ms)
+

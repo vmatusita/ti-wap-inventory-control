@@ -9,6 +9,10 @@ import {
   type Rascunho,
 } from './ops-grupo'
 import type { CorrecaoImport, GrupoErro, RegistroImport, VocabularioCliente } from '@/lib/import'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // F56 · Frente D (segunda metade) — `TIPO_CANONICO`/`SITUACAO_CANONICA` saíram
 // de `deparas.ts`; `opsDoGrupo`/`grupoPronto` recebem o vocabulário (a fatia de
@@ -32,6 +36,7 @@ const VOCAB: VocabularioCliente = {
     { estado: 'defasado', rotulo: 'Defasado' },
   ],
   prefixosPatrimonio: ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO'],
+  formatoPatrimonio: FORMATO,
 }
 
 // Dados 100% FICTÍCIOS (WAP0001234 / "Fulano"). O módulo é puro (sem React) — o
@@ -174,14 +179,14 @@ describe('patrimônio (pontual) — F7F: PARCIAIS entram no lote', () => {
 
   it('nada preenchido → não pronto, faltam 2, nenhuma op', () => {
     expect(grupoPronto(g, {}, contexto, VOCAB)).toBe(false)
-    expect(faltamNoGrupo(g, {}, contexto)).toBe(2)
+    expect(faltamNoGrupo(g, {}, contexto, VOCAB)).toBe(2)
     expect(opsDoGrupo(g, {}, contexto, FILIAL, VOCAB)).toEqual([])
   })
 
   it('só uma preenchida → PRONTO (F7F), a op da preenchida sai, faltam 1', () => {
     const r: Rascunho = { [chaveLinha(2, 'patrimonio')]: 'wap 1011' }
     expect(grupoPronto(g, r, contexto, VOCAB)).toBe(true)
-    expect(faltamNoGrupo(g, r, contexto)).toBe(1)
+    expect(faltamNoGrupo(g, r, contexto, VOCAB)).toBe(1)
     expect(opsDoGrupo(g, r, contexto, FILIAL, VOCAB)).toEqual([
       { op: 'editar', linha: 2, campo: 'patrimonio', para: 'wap 1011' },
     ])
@@ -205,7 +210,7 @@ describe('patrimônio (pontual) — F7F: PARCIAIS entram no lote', () => {
     }
     expect(grupoPronto(g3, r, ctx3, VOCAB)).toBe(true)
     expect(opsDoGrupo(g3, r, ctx3, FILIAL, VOCAB)).toHaveLength(2)
-    expect(faltamNoGrupo(g3, r, ctx3)).toBe(1)
+    expect(faltamNoGrupo(g3, r, ctx3, VOCAB)).toBe(1)
   })
 
   it('todas preenchidas e canonizáveis → pronto, faltam 0, 2 ops', () => {
@@ -214,14 +219,14 @@ describe('patrimônio (pontual) — F7F: PARCIAIS entram no lote', () => {
       [chaveLinha(3, 'patrimonio')]: 'WAP0001012',
     }
     expect(grupoPronto(g, r, contexto, VOCAB)).toBe(true)
-    expect(faltamNoGrupo(g, r, contexto)).toBe(0)
+    expect(faltamNoGrupo(g, r, contexto, VOCAB)).toBe(0)
     expect(opsDoGrupo(g, r, contexto, FILIAL, VOCAB)).toHaveLength(2)
   })
 
   it('linha não-canônica é excluída, mas ≥1 canônica já deixa o grupo pronto (F7F)', () => {
     const r: Rascunho = { [chaveLinha(2, 'patrimonio')]: 'lixo', [chaveLinha(3, 'patrimonio')]: 'WAP0001012' }
     expect(grupoPronto(g, r, contexto, VOCAB)).toBe(true)
-    expect(faltamNoGrupo(g, r, contexto)).toBe(1)
+    expect(faltamNoGrupo(g, r, contexto, VOCAB)).toBe(1)
     expect(opsDoGrupo(g, r, contexto, FILIAL, VOCAB)).toEqual([
       { op: 'editar', linha: 3, campo: 'patrimonio', para: 'WAP0001012' },
     ])
@@ -244,7 +249,7 @@ describe('patrimonio_vazio (aviso, F7E) — opcional, fora do lote, só as preen
 
   it('nunca fica pronto (preencher é opcional) e faltam = 0', () => {
     expect(grupoPronto(g, {}, contexto, VOCAB)).toBe(false)
-    expect(faltamNoGrupo(g, {}, contexto)).toBe(0)
+    expect(faltamNoGrupo(g, {}, contexto, VOCAB)).toBe(0)
     expect(opsDoGrupo(g, {}, contexto, FILIAL, VOCAB)).toEqual([])
   })
 

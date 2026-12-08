@@ -18,7 +18,7 @@
 // `sessionStorage` no corpo do componente quebraria a hidratação do Next).
 import { CATEGORIA_ORDEM, type CategoriaAtivo } from '@/lib/dominio'
 import { hojeISO } from '@/lib/format'
-import { expandirFaixa, parsearLista } from '@/lib/patrimonio'
+import { expandirFaixa, parsearLista, type FormatoPatrimonio } from '@/lib/patrimonio'
 import { chaveDeStorage } from '@/lib/escopo/chave'
 
 // F61 — a chave é MONTADA por `chaveDeStorage` (`lib/escopo/chave.ts`) no USO, e sai
@@ -88,10 +88,10 @@ function categoriaSaneada(v: unknown): CategoriaAtivo | '' {
 // ("N patrimônios"), reaproveitando os mesmos parsers do preview do
 // formulário. Best-effort: faixa incompleta ou texto mal formado conta como
 // zero, nunca lança.
-export function contarPatrimoniosRascunho(r: RascunhoCompra): number {
-  if (r.modo === 'lista') return parsearLista(r.textoLista).itens.length
+export function contarPatrimoniosRascunho(r: RascunhoCompra, formato: FormatoPatrimonio): number {
+  if (r.modo === 'lista') return parsearLista(r.textoLista, formato).itens.length
   if (!r.faixaInicio.trim() || !r.faixaFim.trim()) return 0
-  return expandirFaixa(r.faixaInicio, r.faixaFim).itens?.length ?? 0
+  return expandirFaixa(r.faixaInicio, r.faixaFim, formato).itens?.length ?? 0
 }
 
 // Nenhum campo com conteúdo — nem patrimônio digitado/colado, nem dado do

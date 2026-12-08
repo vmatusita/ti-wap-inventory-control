@@ -43,7 +43,11 @@ function chamadas(fontes: typeof FONTES, nome: string) {
   const re = new RegExp(`(?<!function\\s)(?<![\\w.])${nome}\\(`, 'g')
   const achados: { arq: string; trecho: string }[] = []
   for (const f of fontes) {
-    for (const m of f.texto.matchAll(re)) achados.push({ arq: f.arq, trecho: f.texto.slice(m.index, m.index + 140) })
+    for (const m of f.texto.matchAll(re))
+      achados.push({
+        arq: f.arq,
+        trecho: f.texto.slice(m.index, m.index + 140),
+      })
   }
   return achados
 }
@@ -70,12 +74,27 @@ function violacoesRecorteDaPorta(fontes: typeof FONTES): string[] {
 // -- 3. leitura de filiais leva a empresa ------------------------------------
 
 /** exceções NOMEADAS: a leitura por id (a filial já foi resolvida na empresa da guarda) e o ping de saúde */
-const FILIAIS_SEM_EMPRESA: Readonly<Record<string, string>> = {
-  'src/app/api/saude/route.ts': 'ping de saúde (`select id limit 1`) — não é tela nem dado',
-  'src/lib/actions/importar.ts': 'por id da filial do import (a ação confere a empresa da filial antes)',
-  'src/lib/actions/unidades-apelidos.ts': 'por id da filial do apelido, só para o nome do evento',
-  'src/lib/actions/termos.ts': 'cidades das filiais do termo, `in id` de filiais já resolvidas',
-  'src/lib/unidades/pertinencia.ts': 'resolve as unidades FORA da escolhida, só para o rótulo da recusa',
+const FILIAIS_SEM_EMPRESA: Readonly<Record<string, { usos: number; motivo: string }>> = {
+  'src/app/api/saude/route.ts': {
+    usos: 1,
+    motivo: 'ping de saúde (`select id limit 1`) — não é tela nem dado',
+  },
+  'src/lib/actions/importar.ts': {
+    usos: 1,
+    motivo: 'por id da filial do import (a ação confere a empresa da filial antes)',
+  },
+  'src/lib/actions/unidades-apelidos.ts': {
+    usos: 1,
+    motivo: 'por id da filial do apelido, só para o nome do evento',
+  },
+  'src/lib/actions/termos.ts': {
+    usos: 1,
+    motivo: 'cidades das filiais do termo, `in id` de filiais já resolvidas',
+  },
+  'src/lib/unidades/pertinencia.ts': {
+    usos: 2,
+    motivo: 'resolve as unidades FORA da escolhida, só para o rótulo da recusa',
+  },
 }
 
 /** Onde termina o `(`/`<` que abre em `i`, atravessando texto e template (cópia da trava 8, leitor-direto.test.ts). */
@@ -129,6 +148,18 @@ function cadeiaDeMetodos(texto: string, i: number): string {
 // agora só vale a IGUALDADE — `daEmpresa(` em volta do `.from` ou `.eq('empresa_id', …)` na cadeia.
 function leiturasDeFiliaisSemEmpresa(fontes: readonly { arq: string; texto: string }[]): string[] {
   const achados: string[] = []
+  const porArquivo = contagemSemEmpresa(fontes)
+  for (const [arq, n] of porArquivo) {
+    const ex = FILIAIS_SEM_EMPRESA[arq]
+    if (!ex) for (let i = 0; i < n; i++) achados.push(`${arq}: .from('filiais') sem a empresa`)
+    else if (n !== ex.usos) achados.push(`${arq}: ${n} leitura(s) de filiais sem a empresa, a exceção declara ${ex.usos}`)
+  }
+  return achados
+}
+
+/** F70B (decisão 17): QUANTAS leituras de `filiais` sem a empresa há por arquivo — a exceção vale por CONTAGEM, não por arquivo inteiro. */
+function contagemSemEmpresa(fontes: readonly { arq: string; texto: string }[]): Map<string, number> {
+  const out = new Map<string, number>()
   for (const f of fontes) {
     if (!/^src\/(lib|app)\//.test(f.arq)) continue
     for (const m of f.texto.matchAll(/\.from\(\s*'filiais'\s*\)/g)) {
@@ -136,11 +167,10 @@ function leiturasDeFiliaisSemEmpresa(fontes: readonly { arq: string; texto: stri
       if (/\.(insert|update|delete|upsert)\(/.test(cadeia)) continue // escrita: a empresa é do `with check`
       const antes = f.texto.slice(Math.max(0, m.index - 40), m.index)
       if (/daEmpresa\(\s*\w+\s*$/.test(antes) || /\.eq\(\s*['"]empresa_id['"]/.test(cadeia)) continue
-      if (FILIAIS_SEM_EMPRESA[f.arq]) continue
-      achados.push(`${f.arq}: .from('filiais') sem a empresa`)
+      out.set(f.arq, (out.get(f.arq) ?? 0) + 1)
     }
   }
-  return achados
+  return out
 }
 
 describe('F70 · trava 4 — sem mistura de empresas no recorte e nas listas de filiais', () => {
@@ -196,6 +226,14 @@ describe('F70 · trava 4 — sem mistura de empresas no recorte e nas listas de 
 
   // -- sintéticos: a trava ACUSA ---------------------------------------------
   const sint = (arq: string, texto: string) => [{ arq, texto: semComentarios(texto) }]
+
+  it('sintético: uma leitura A MAIS num arquivo com exceção (a contagem não bate) é acusada (F70B, decisão 17)', () => {
+    const arq = 'src/lib/unidades/pertinencia.ts'
+    const duas = "const a = await client.from('filiais').select('id').in('id', ids)\nconst b = await client.from('filiais').select('id')"
+    const tres = duas + "\nconst c = await client.from('filiais').select('nome')"
+    expect(leiturasDeFiliaisSemEmpresa(sint(arq, duas))).toEqual([])
+    expect(leiturasDeFiliaisSemEmpresa(sint(arq, tres))).toHaveLength(1)
+  })
 
   it('sintético: `recorteDe(null)`, ou fora dos montadores, é acusado', () => {
     expect(violacoesRecorteDe(sint('src/lib/empresa/recorte.ts', 'x = recorteDe(null)'))).toHaveLength(1)

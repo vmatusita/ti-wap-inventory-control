@@ -333,9 +333,18 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // (contexto_da_sessao: security definer, stable, sem coluna empresa_id na saída); a 0233 e a 0234 recriam v_estoque_atual,
     // v_pendencias e v_fila_pendencias com `filial_id` no fim (+1 coluna em cada; nenhuma relação nova). O `database.ts` foi
     // atualizado pelo coordenador da fase; a geração do MCP depois do apply o substitui.
-    expect(real.relacoes.size).toBe(40)
-    expect(real.funcoes.size).toBe(122)
+    //
+    // F70B (08/12/2026): relações 40 -> 41 (v_colaboradores_consolidacao_por_filial, 0240), funções 122 -> 124 (+2: a 0238
+    // cria contexto_com_marca, definer; a 0240 cria textos_de_colaboradores_por_empresa, invoker; a 0239 recria
+    // relatorio_publico_dados, nome mantido), colunas +5 (empresas.sigla, 0237; as quatro da view nova). HAND-FIX datado no
+    // `database.ts`; a geração do MCP depois do apply o substitui. A contração (0241, PR próprio) tira contexto_da_sessao.
+    expect(real.relacoes.size).toBe(41)
+    expect(real.funcoes.size).toBe(124)
     expect(real.funcoes.has('contexto_da_sessao')).toBe(true)
+    expect(real.funcoes.has('contexto_com_marca')).toBe(true)
+    expect(real.funcoes.has('textos_de_colaboradores_por_empresa')).toBe(true)
+    expect(real.colunas.has('empresas.sigla')).toBe(true)
+    expect(real.relacoes.has('v_colaboradores_consolidacao_por_filial')).toBe(true)
     for (const v of ['v_estoque_atual', 'v_pendencias', 'v_fila_pendencias']) expect(real.colunas.has(v + '.filial_id'), v).toBe(true)
     expect(real.colunas.size).toBeGreaterThanOrEqual(314)
   })

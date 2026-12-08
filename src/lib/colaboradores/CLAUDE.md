@@ -38,9 +38,7 @@ criado DENTRO de uma movimentação (`criarColaboradorInline`) nasce na empresa 
 lote de várias filiais, o cadastro sem filial), na da SESSÃO (F70: `aut.empresaId`, a escolhida que a guarda leu — e o formulário
 leva `empresaDoRender`, conferida com `conferirEmpresaDoRender` antes de gravar); a consolidação, na da filial de cada grupo
 (e só a da escolhida). A busca do homônimo (`nome_chave`) recorta pela MESMA empresa, pelo helper `daEmpresa` — a chave é
-única POR EMPRESA desde a F65. Limite declarado: a view `v_colaboradores_textos` (a fila) não tem `empresa_id` e agrega por
-chave sem empresa: a fila recorta pelas unidades da escolhida (`recortarPorUnidade`, família `unidades`, pela filial de maior
-ocorrência do nome), e `v_colaboradores_consolidacao` (o resumo) não recorta — a partição por empresa é da view (migration).
+única POR EMPRESA desde a F65. Desde a F70B (`0240`) as views são POR EMPRESA: `v_colaboradores_textos` (a fila) lê da função `security invoker` `textos_de_colaboradores_por_empresa()`, que agrupa por (empresa da FILIAL do texto, `nome_chave`) e casa o cadastro por `(c.empresa_id, c.nome_chave)` — o mesmo nome em duas empresas são DOIS grupos, cada um com a filial da própria empresa (a regra 7c proíbe `empresa_id` em view do acervo, por isso a partição mora na função). A view tem as MESMAS sete colunas de antes; para uma empresa o resultado é o de antes. O resumo vem de `v_colaboradores_consolidacao_por_filial`, que o app soma nas unidades da escolhida (`recortarPorUnidade`, família `unidades`); `consolidarColaboradores` filtra pela escolhida. `v_colaboradores_consolidacao` (a antiga, sem partição) fica só para o app velho durante a janela e vai ao backlog. Prova: `supabase/tests/colaboradores_por_empresa.sql` (K0–K6) e a mutação `f70b-textos-de-colaboradores-sem-particao`.
 
 ## `uso.ts` — o selo "Sem uso" (v1.71.2)
 

@@ -53,7 +53,9 @@ language sql as $f$
   visoes as (
     select c.relname || '|' || coalesce(array_to_string(c.reloptions, ','), '') || '|' || coalesce(c.relacl::text, '') as x
       from pg_class c
-     where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'),
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+       -- F70B (08/12/2026): a view por filial é da F70B (sai no F70B-desfaz, antes do F70-desfaz); a régua daqui é o relacl/reloptions das views da F70
+       and c.relname <> 'v_colaboradores_consolidacao_por_filial'),
   restricoes as (
     select c.relname || '|' || k.conname || '|' || md5(pg_get_constraintdef(k.oid)) as x
       from pg_constraint k join pg_class c on c.oid = k.conrelid
@@ -138,6 +140,8 @@ select set_config('f70rb.antes', pg_temp.f70_impressao(), true),
        set_config('f70rb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+-- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
        set_config('f70rb.n_depois1', pg_temp.f70_objetos()::text, true),
@@ -146,6 +150,8 @@ select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
        set_config('f70rb.grants_depois1', pg_temp.f70_grants(), true);
 
 -- de novo (idempotente)
+-- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
        set_config('f70rb.linhas_depois2', pg_temp.f70_linhas(), true);
@@ -155,6 +161,11 @@ select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
 \ir ../migrations/0232_indices_de_lista_por_empresa.sql
 \ir ../migrations/0233_estoque_atual_com_filial.sql
 \ir ../migrations/0234_fila_pendencias_com_filial.sql
+-- F70B (08/12/2026): e a F70B por cima (sai ANTES, no \ir do F70B-desfaz acima).
+\ir ../migrations/0237_empresa_sigla.sql
+\ir ../migrations/0238_contexto_com_marca.sql
+\ir ../migrations/0239_porta_marca.sql
+\ir ../migrations/0240_colaboradores_por_empresa.sql
 select set_config('f70rb.reaplicado', pg_temp.f70_impressao(), true),
        set_config('f70rb.n_reaplicado', pg_temp.f70_objetos()::text, true),
        set_config('f70rb.formas_reaplicado', pg_temp.f70_formas(), true),

@@ -30,6 +30,7 @@ import { getOperador, MSG_SOMENTE_LEITURA } from '@/lib/auth/acesso'
 import { podeEscrever } from '@/lib/auth/papeis'
 import { Eye } from 'lucide-react'
 import { registrarFalha } from '@/lib/observabilidade'
+import { escolhidaDaSessao, formatoDaEscolhida } from '@/lib/empresa/identidade'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -311,6 +312,10 @@ export default async function NovaMovimentacaoPage({
     )
   }
 
+  // F70B — a régua do patrimônio e o termo da empresa escolhida descem por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+  const emiteTermo = (await escolhidaDaSessao()).emiteTermo
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -358,6 +363,8 @@ export default async function NovaMovimentacaoPage({
           origemInvalida={origemInvalida}
           papel={operador?.papel ?? null}
           escopoEscrita={operador?.escopoEscrita ?? []}
+          formato={formato}
+          emiteTermo={emiteTermo}
         />
       ) : (
         <EstadoVazio

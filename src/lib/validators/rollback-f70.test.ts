@@ -101,7 +101,10 @@ describe('o rollback da F70 (supabase/rollback/F70-desfaz.sql) é COMPLETO contr
 describe('os roteiros de rollback das fases anteriores rodam o da F70 primeiro (a cadeia inteira tem a F70 por cima)', () => {
   const ROTEIROS = readdirSync(DIR_TESTES).filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f)).sort()
   const inclusoes = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)].map((m) => m[1]!)
+    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)]
+      .map((m) => m[1]!)
+      // F70B (08/12/2026): a F70B abre toda cadeia (rollback-f70b.test.ts confere); aqui só a ordem das demais
+      .filter((x) => x !== 'F70B-desfaz')
 
   it('os 13 roteiros são os que o disco tem', () => {
     expect(ROTEIROS).toHaveLength(13)

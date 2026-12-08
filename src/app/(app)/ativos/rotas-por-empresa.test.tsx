@@ -52,7 +52,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/empresa/contexto', () => ({
   empresaDaSessao: async () => EMP_A,
-  contextoDoApp: async () => ({ tipo: 'ok', contexto: { escolhida: { id: EMP_A }, alcancaveis: [{ id: EMP_A }] } }),
+  contextoDoApp: async () => ({ tipo: 'ok', contexto: { escolhida: { id: EMP_A, sigla: 'ALFA', corAcento: null, patrimonioDigitos: 7, emiteTermo: true }, alcancaveis: [{ id: EMP_A }] } }),
 }))
 vi.mock('@/lib/ativos/registro-fora-da-escolhida', async (importar) => {
   const real = await importar<typeof import('@/lib/ativos/registro-fora-da-escolhida')>()

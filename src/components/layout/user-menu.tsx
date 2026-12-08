@@ -93,10 +93,10 @@ export function UserMenu({
         <button
           type="button"
           aria-label="Abrir menu do usuário"
-          className="rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-brand-amarelo"
+          className="rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-marca-acento"
         >
           <Avatar className="size-8">
-            <AvatarFallback className="bg-brand-amarelo text-xs font-semibold text-brand-amarelo-texto">
+            <AvatarFallback className="bg-marca-acento text-xs font-semibold text-marca-acento-texto">
               {iniciais(nome)}
             </AvatarFallback>
           </Avatar>

@@ -6,6 +6,35 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 08/12/2026 — F70B · A cara da empresa 🚧
+
+Fase **F70B** (**v1.81.0**) · **com migrations `0237` (a coluna `empresas.sigla`, a WAP com `WAP`), `0238` (a função
+`contexto_com_marca`: o contexto da sessão com a sigla, a cor, a régua do patrimônio e o termo de cada empresa alcançável),
+`0239` (o pedido `marca` da porta pública) e `0240` (as views de colaboradores por empresa)** — **todas ADITIVAS: nenhuma
+linha de negócio muda, nenhuma policy muda de texto, nenhuma função `anon` nova** · a contração (`0241`, sai a
+`contexto_da_sessao`) vem depois do deploy, em PR próprio · sem dependência nova. A tela deixou de supor a WAP: o chip, a
+aba, a cor da moldura, a régua do patrimônio e o termo são os da empresa da sessão (e os da empresa do endereço na porta);
+para a WAP, nada muda na tela. Plano em [`docs/PLAN-F70B.md`](docs/PLAN-F70B.md), ata em
+[`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-08 · F70B), relatório em
+[`docs/RELATORIO-F70B.md`](docs/RELATORIO-F70B.md), evidências em [`docs/f70b-evidencias/`](docs/f70b-evidencias/).
+
+- 🏷️ **A marca da empresa:** o chip do topo, o título da aba (`… · Estoque TI <sigla>`) e a descrição vêm da empresa
+  escolhida; o nome do sistema e o crédito continuam do produto; as telas sem sessão (login, convite) ficam com a da WAP.
+- 🎨 **A cor só na moldura, com contraste por construção:** `--marca-acento`/`--marca-acento-texto` num `<style>` escrito
+  só com a saída da derivação (`src/lib/identidade/cor.ts`, nunca a cor crua do banco); a varredura do cubo sRGB garante
+  ≥ 4,5:1 para texto e ≥ 3:1 para o resto, nos dois temas. Selos, âmbar de pendência, vermelho destrutivo e gráficos não
+  mudam.
+- 🔢 **A régua do patrimônio da empresa:** a máscara, os exemplos e a validação usam `patrimonio_digitos` da linha da
+  empresa (a da guarda; a da filial no import), só no TypeScript; o banco não ganha formato.
+- 📄 **O termo pela lista do banco:** empresa fora de `empresas_com_modelo_de_termo()` não vê "Gerar termo" (ficha, painel
+  de sucesso, fila de pendências) e lê "A emissão de termo ainda não está disponível para esta empresa."; a recusa da
+  `0192` continua sendo a garantia.
+- 🧹 **O que a F70 deixou:** a trava 8 do leitor direto passa a valer por consulta (pela árvore de sintaxe), e
+  `v_colaboradores_textos` e a consolidação de colaboradores agrupam por empresa (o mesmo nome em duas empresas não vira um
+  grupo só).
+- 🧪 **A prova de "nada muda" para a WAP:** a prévia da WAP igual pixel a pixel à de antes, o injetor com 5 mutações novas
+  (teto 234), e o smoke conferindo a marca da WAP no HTML de produção.
+
 ## 08/12/2026 — As telas abrem mais rápido ✅
 
 Entrega avulsa (**v1.80.1**) · **com migrations `0235` (a mesa de conflitos resolve a empresa uma vez por unidade) e

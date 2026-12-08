@@ -1,4 +1,5 @@
-import { sessaoDaPorta } from '@/lib/relatorios/porta-sessao'
+import { notFound } from 'next/navigation'
+import { marcaDaPorta, sessaoDaPorta } from '@/lib/relatorios/porta-sessao'
 import { ViewerHeader } from '@/components/layout/viewer-header'
 import {
   BarraProgressoNavegacao,
@@ -24,13 +25,20 @@ export default async function LayoutDaSessaoDaPorta({
   params: Promise<{ empresa: string }>
 }) {
   const { empresa } = await params
-  const sessao = await sessaoDaPorta(empresa)
+  // F70B: a sigla do chip é a do ENDEREÇO (a leitura memoizada do layout de `/r/<slug>`, em paralelo com a da sessão).
+  const [sessao, marca] = await Promise.all([sessaoDaPorta(empresa), marcaDaPorta(empresa)])
+  if (!marca) notFound()
   return (
     <TooltipProvider delayDuration={300}>
       <ProgressoNavegacaoProvider>
         <BarraProgressoNavegacao />
         <div className="flex min-h-svh flex-col">
-          <ViewerHeader rotulo={sessao.rotulo} slug={sessao.empresa.slug} empresaNome={sessao.empresa.nome} />
+          <ViewerHeader
+            rotulo={sessao.rotulo}
+            slug={sessao.empresa.slug}
+            empresaNome={sessao.empresa.nome}
+            sigla={marca.sigla}
+          />
           <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
         </div>
       </ProgressoNavegacaoProvider>

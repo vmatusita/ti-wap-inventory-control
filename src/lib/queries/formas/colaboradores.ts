@@ -25,14 +25,16 @@ export const LEITURA_FILA_CONSOLIDACAO = leituraDeRelacao({
 
 export const LEITURA_RESUMO_CONSOLIDACAO = leituraDeRelacao({
   rotulo: 'colaboradores.resumo-consolidacao',
-  origem: 'v_colaboradores_consolidacao',
+  // F70B (decisão 16): a view POR FILIAL (0240) — o app soma as linhas das unidades da escolhida. A de antes
+  // (`v_colaboradores_consolidacao`, 0112) somava as empresas juntas e fica só para o app anterior à v1.81.0.
+  origem: 'v_colaboradores_consolidacao_por_filial',
   select: 'ja_cadastrado, grupos, registros',
   forma: z.strictObject({
-    ja_cadastrado: naoNulaNaView('v_colaboradores_consolidacao', 'ja_cadastrado', z.boolean()),
-    grupos: naoNulaNaView('v_colaboradores_consolidacao', 'grupos', z.number()),
-    registros: naoNulaNaView('v_colaboradores_consolidacao', 'registros', z.number()),
+    ja_cadastrado: naoNulaNaView('v_colaboradores_consolidacao_por_filial', 'ja_cadastrado', z.boolean()),
+    grupos: naoNulaNaView('v_colaboradores_consolidacao_por_filial', 'grupos', z.number()),
+    registros: naoNulaNaView('v_colaboradores_consolidacao_por_filial', 'registros', z.number()),
   }),
-  ordem: ['ja_cadastrado'],
+  ordem: ['ja_cadastrado', 'filial_id'],
 })
 
 export const LEITURA_COLABORADORES_POR_NOME = leituraDeRelacao({

@@ -1,0 +1,14 @@
+# F70B — Frente E: o injetor na mesa PGlite (PG 17.5), cadeia até a 0240 — 08/12/2026
+# controle: os quatro roteiros VERDES sem mutação
+✓ contexto_com_marca — 28 asserções
+✓ porta_marca — 8 asserções
+✓ colaboradores_por_empresa — 7 asserções
+✓ isolamento_tenant — 55 asserções
+4 roteiro(s), 98 asserções; 0 com problema
+# as cinco mutações (M1–M5): cada uma derruba o rótulo declarado
+✓ f70b-contexto-com-marca-aceita-forjado — DETECTADA (F70B-a vermelho)
+✓ f70b-marca-da-escolhida-em-toda-linha — DETECTADA (C9a, C9b vermelho)
+✓ f70b-porta-marca-cai-na-wap — DETECTADA (M3 vermelho)
+✓ f70b-emite-termo-sempre — DETECTADA (C10a vermelho)
+✓ f70b-textos-de-colaboradores-sem-particao — DETECTADA (K1 vermelho)
+5 mutação(ões); 0 problema(s)

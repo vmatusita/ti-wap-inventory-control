@@ -1,7 +1,11 @@
+import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getOperador, temSessaoSupabase, MSG_FALHA_AO_CONFERIR } from '@/lib/auth/acesso'
 import { contextoDoApp } from '@/lib/empresa/contexto'
+import { escolhidaDoRequest } from '@/lib/empresa/identidade'
+import { identidadeDaEmpresa, identidadeDoSistema } from '@/lib/identidade/sistema'
+import { MarcaDaEmpresa } from '@/components/layout/marca-da-empresa'
 import { recorteDaSessao } from '@/lib/empresa/recorte'
 import { EscopoDoNavegador } from '@/components/layout/escopo-do-navegador'
 import { FalhaAoConferir } from '@/components/layout/falha-ao-conferir'
@@ -35,6 +39,19 @@ import { registrarFalha } from '@/lib/observabilidade'
 // tambem o que impede o Client Component de importar o registry inteiro.
 const VERSAO_ATUAL = versaoAtual().versao
 
+// F70B (decisão 4) — o TÍTULO e a DESCRIÇÃO das rotas de `(app)` são os da empresa ESCOLHIDA (`… · Estoque TI <sigla>`,
+// `Controle de ativos de TI da <sigla>`): sobrescrevem o `metadata` estático da raiz (o padrão da instância, que as telas sem
+// sessão continuam mostrando). Sem operador, o padrão. `escolhidaDoRequest` reaproveita o `getOperador`/`contextoDoApp`
+// memoizados do request — o mesmo `cache()` do corpo deste layout: o título não custa RPC.
+export async function generateMetadata(): Promise<Metadata> {
+  const escolhida = await escolhidaDoRequest()
+  const identidade = escolhida ? identidadeDaEmpresa(escolhida) : identidadeDoSistema()
+  return {
+    title: { default: identidade.nomeCompleto, template: `%s · ${identidade.nomeCompleto}` },
+    description: identidade.descricao,
+  }
+}
+
 // Shell do grupo (app) (spec §3 / OS-F3 3.9.4):
 //  - /relatorios/acesso: o endereço ANTIGO da entrada por senha — o operador logado volta ao relatório dele; quem não
 //    é operador o proxy já mandou (308) para a porta da legada (F68).
@@ -67,7 +84,10 @@ export default async function AppLayout({
     // navegador e do nome do canal de tempo real. `ok` é garantido para o operador; sem ele, nenhum filho que o exige monta.
     const escopoDoNavegador =
       desfechoDoContexto.tipo === 'ok' ? desfechoDoContexto.contexto.escolhida.slug : null
-    if (escopoDoNavegador === null) return <FalhaAoConferir mensagem={MSG_FALHA_AO_CONFERIR} />
+    if (escopoDoNavegador === null || desfechoDoContexto.tipo !== 'ok') return <FalhaAoConferir mensagem={MSG_FALHA_AO_CONFERIR} />
+    // F70B — a marca da ESCOLHIDA: a sigla desce ao chip do topo e a cor (crua) ao `<MarcaDaEmpresa>`, que escreve só a saída
+    // da derivação (`identidade/cor.ts`) no `<style>` da moldura.
+    const { sigla, corAcento } = desfechoDoContexto.contexto.escolhida
     const empresas =
       desfechoDoContexto.tipo === 'ok'
         ? {
@@ -165,6 +185,8 @@ export default async function AppLayout({
             Fica no ramo do OPERADOR porque só aqui existe sidebar: o
             visualizador por senha não tem menu lateral nenhum. */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_SIDEBAR }} />
+        {/* F70B (decisão 7) — a cor da empresa na moldura, ANTES do cromo: o primeiro paint já sai com ela. */}
+        <MarcaDaEmpresa corAcento={corAcento} />
         <SidebarColapsoProvider>
         <ProgressoNavegacaoProvider>
           <BarraProgressoNavegacao />
@@ -200,6 +222,7 @@ export default async function AppLayout({
                 hrefRelatorios={hrefRelatorios}
                 versao={VERSAO_ATUAL}
                 empresas={empresas}
+                sigla={sigla}
               />
               <div className="flex flex-1">
                 <SidebarLateral

@@ -532,7 +532,7 @@ begin
   -- FILIAL e não de um default, a linha 8a vai numa filial da EMPRESA B: ela tem de voltar na B. E a linha
   -- sem filial de onde tirar (a filial não existe no destino) é RECUSADA (23502) — nunca grava errado (8c).
   -- =========================================================================
-  insert into public.empresas (slug, nome) values ('f63-restauracao-b', 'Empresa B da restauração (F63)')
+  insert into public.empresas (slug, nome, sigla) values ('f63-restauracao-b', 'Empresa B da restauração (F63)', 'EMPB')
   returning id into v_emp8;
   -- F65 (23/09/2026): o ativo da empresa B vai para uma filial DA B. Até a F65 a fixture o punha na filial da WAP
   -- (`v_f1`) — uma incoerência que o banco não via; a FK composta `ativos_filial_id_fkey` (0166) a recusa (23503), e é

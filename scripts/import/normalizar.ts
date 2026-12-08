@@ -4,7 +4,8 @@
 // De→Para da spec §5 (ampliados em 15/07/2026) sobre os valores crus das
 // planilhas. Nada aqui toca banco ou filesystem — tudo testável no Vitest.
 
-import { canonicalizarPatrimonio } from '../../src/lib/patrimonio'
+import { canonicalizarPatrimonio, DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '../../src/lib/patrimonio'
+import { SIGLA_PADRAO } from '../../src/lib/identidade/sistema'
 import type {
   CategoriaAtivo,
   FilialOficial,
@@ -12,6 +13,9 @@ import type {
   TermoStatus,
   TipoMovimentacao,
 } from './tipos'
+
+// F70B: a carga global é da WAP — a régua é o padrão (7) e o prefixo de exemplo é a sigla padrão.
+const FORMATO_WAP = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, SIGLA_PADRAO)
 
 // ---------------------------------------------------------------------------
 // Texto
@@ -122,7 +126,7 @@ export function parsePatrimonio(
     bruto = bruto.replace(/^stfc/i, 'STF')
     prefixoCorrigido = true
   }
-  const canonico = canonicalizarPatrimonio(bruto)
+  const canonico = canonicalizarPatrimonio(bruto, FORMATO_WAP)
   if (canonico) return { ok: true, canonico, original, prefixoCorrigido }
 
   // Só dígitos: inferência de prefixo
@@ -131,7 +135,7 @@ export function parsePatrimonio(
     const alvo = soDigitos.replace(/^0+/, '') || '0'
     // 1º: hostname da própria linha (costuma ser o patrimônio canônico);
     // só confia em prefixo conhecido (um hostname "WW224001" não vira prefixo)
-    const hostBruto = hostname ? canonicalizarPatrimonio(hostname) : null
+    const hostBruto = hostname ? canonicalizarPatrimonio(hostname, FORMATO_WAP) : null
     const hostCanonico = parecePatrimonioConhecido(hostBruto) ? hostBruto : null
     if (hostCanonico) {
       const numHost = hostCanonico.slice(-7).replace(/^0+/, '') || '0'

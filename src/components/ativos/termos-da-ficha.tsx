@@ -28,6 +28,7 @@ import {
 } from '@/lib/dominio'
 import type { TermoGerado } from '@/lib/queries/termos'
 import { baixarDeUrl } from '@/lib/download'
+import { MSG_TERMO_INDISPONIVEL } from '@/lib/termos/disponibilidade'
 
 // Seção "Termos" da ficha (F5A §5): histórico dos termos gerados (download +
 // editar) e geração retroativa a partir das movimentações elegíveis do ativo.
@@ -47,6 +48,7 @@ export function TermosDaFicha({
   devolMovId,
   devolTipo,
   podeEscrever,
+  emiteTermo,
 }: {
   ativoId: string
   // null = ativo sem patrimônio físico (F7E) — o rótulo do termo mostra "sem patrimônio".
@@ -59,6 +61,8 @@ export function TermosDaFicha({
   devolMovId: string | null
   devolTipo: TermoTipo | null
   podeEscrever: boolean
+  // F70B — a empresa escolhida tem modelo de termo? Falso: sem gerar/editar, a frase no lugar; baixar segue.
+  emiteTermo: boolean
 }) {
   const router = useRouter()
   const [baixando, setBaixando] = useState<string | null>(null)
@@ -98,7 +102,10 @@ export function TermosDaFicha({
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="text-base">Termos</CardTitle>
         <div className="flex flex-wrap gap-2">
-          {podeEscrever && respMovId && categoriaTemTermo(categoria) && !temTermoResp && (
+          {!emiteTermo && (
+            <p className="text-xs text-muted-foreground">{MSG_TERMO_INDISPONIVEL}</p>
+          )}
+          {emiteTermo && podeEscrever && respMovId && categoriaTemTermo(categoria) && !temTermoResp && (
             <GerarTermoDialog
               familia="responsabilidade"
               categoria={categoria}
@@ -113,7 +120,7 @@ export function TermosDaFicha({
               }
             />
           )}
-          {podeEscrever && devolMovId && devolTipo && !temTermoDevol && (
+          {emiteTermo && podeEscrever && devolMovId && devolTipo && !temTermoDevol && (
             <GerarTermoDialog
               familia="devolucao"
               tipoDevolucao={devolTipo}
@@ -183,7 +190,7 @@ export function TermosDaFicha({
                   </p>
                 </div>
                 <div className="flex gap-1">
-                  {podeEscrever && (
+                  {emiteTermo && podeEscrever && (
                     <GerarTermoDialog
                       familia={familiaDoTipo(t.tipo)}
                       categoria={categoria}

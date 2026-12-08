@@ -75,7 +75,9 @@ declare
                                                   'relatorio_publico_ler_ativos', 'relatorio_publico_ler_movimentacoes',
                                                   'relatorio_publico_ler_itens',
                                                   -- F69 (0219): o recorte da security definer pela empresa informada
-                                                  'senhas_acesso_da_empresa'];
+                                                  'senhas_acesso_da_empresa',
+                                                  -- F70B (0240): a partição das views de colaboradores por empresa (junção)
+                                                  'textos_de_colaboradores_por_empresa'];
   k_autor   constant uuid := '63000000-0000-4000-8000-000000000001';
   -- uma empresa que NÃO existe (o v4 fictício) — o alvo da FK
   k_fantasma constant uuid := '63000000-0000-4000-8000-0000000000f0';

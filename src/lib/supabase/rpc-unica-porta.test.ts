@@ -109,7 +109,7 @@ const ISENCOES_DE_SCRIPTS: Record<string, string> = {
   'scripts/perf/medir-guarda.mjs':
     'JavaScript puro (.mjs) que mede o custo de papel_atual() direto contra o Supabase; não importa TypeScript e não passa por client tipado',
   'scripts/perf/decompor-layout.mjs':
-    'JavaScript puro (.mjs) da v1.80.1 que reproduz as leituras do layout de (app) na mesma ordem para medir cada etapa; a única RPC é contexto_da_sessao, só leitura, a mesma do getOperador; não importa TypeScript',
+    'JavaScript puro (.mjs) da v1.80.1 que reproduz as leituras do layout de (app) na mesma ordem para medir cada etapa; a única RPC é contexto_com_marca (F70B; antes contexto_da_sessao), só leitura, a mesma do getOperador; não importa TypeScript',
   'scripts/formas/censo.mjs':
     'JavaScript puro (.mjs) do censo da F58: lê database.ts pelo compilador em runtime e só chama rel_* conferidas no corpo vivo antes da chamada; não importa TypeScript',
   'scripts/formas/conferir.mts':

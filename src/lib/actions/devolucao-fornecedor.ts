@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirEscritaEm, exigirPapel } from '@/lib/auth/acesso'
+import { MSG_FALHA_AO_CONFERIR, exigirEscritaEm, exigirPapel, marcaDaEmpresaNaSessao } from '@/lib/auth/acesso'
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import { traduzErroBanco } from '@/lib/actions/erros'
 import {
-  devolverFornecedorSchema,
+  schemaDevolucaoFornecedor,
   type DevolverFornecedorInput,
 } from '@/lib/validators/devolucao-fornecedor'
 import {
@@ -36,17 +37,22 @@ export type DevolverFornecedorResult = {
 export async function devolverAoFornecedor(
   input: DevolverFornecedorInput,
 ): Promise<DevolverFornecedorResult> {
-  const parsed = devolverFornecedorSchema.safeParse(input)
+  const supabase = await createClient()
+  const cargo = await exigirPapel(supabase, 'operador')
+  if (!cargo.ok) return { ok: false, erroGeral: cargo.erro }
+
+  // F70B (PLAN-F70B decisão 10): a RÉGUA do patrimônio do substituto é a da empresa da guarda — a escolhida, a mesma em
+  // que o ativo é lido logo abaixo (e o substituto não pode ser de outra: `exigirEscritaEm` recusa o lote de duas
+  // empresas). O schema é montado com ela, depois da guarda; a régua nunca vem do payload.
+  const marca = await marcaDaEmpresaNaSessao(supabase, cargo.empresaId)
+  if (!marca) return { ok: false, erroGeral: MSG_FALHA_AO_CONFERIR }
+  const parsed = schemaDevolucaoFornecedor(formatoPatrimonio(marca.patrimonioDigitos, marca.sigla)).safeParse(input)
   if (!parsed.success) {
     return {
       ok: false,
       erros: [...new Set(parsed.error.issues.map((i) => i.message))],
     }
   }
-
-  const supabase = await createClient()
-  const cargo = await exigirPapel(supabase, 'operador')
-  if (!cargo.ok) return { ok: false, erroGeral: cargo.erro }
 
   const dados = parsed.data
 

@@ -117,8 +117,8 @@ export function BarraProgressoNavegacao() {
     >
       <div
         className={cn(
-          'h-full w-full origin-left rounded-r-full bg-brand-amarelo',
-          'shadow-[0_0_8px_var(--brand-amarelo)]',
+          'h-full w-full origin-left rounded-r-full bg-marca-acento',
+          'shadow-[0_0_8px_var(--marca-acento)]',
         )}
         style={{
           animation:

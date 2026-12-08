@@ -132,7 +132,7 @@ begin
     perform set_config('track_functions', 'all', true);
   end if;
 
-  insert into public.empresas (slug, nome) values ('v1801-mesa-b', 'Empresa B da mesa (v1.80.1)') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('v1801-mesa-b', 'Empresa B da mesa (v1.80.1)', 'EMPB') returning id into v_emp_b;
   insert into public.filiais (nome, slug, empresa_id) values ('V1801 Mesa A1', 'v1801-mesa-a1', v_emp_a) returning id into v_fa1;
   insert into public.filiais (nome, slug, empresa_id) values ('V1801 Mesa A2', 'v1801-mesa-a2', v_emp_a) returning id into v_fa2;
   insert into public.filiais (nome, slug, empresa_id) values ('V1801 Mesa A3', 'v1801-mesa-a3', v_emp_a) returning id into v_fa3;

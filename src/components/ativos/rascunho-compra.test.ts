@@ -6,7 +6,7 @@ import {
   rascunhoVazio,
   type RascunhoCompra,
 } from '@/components/ativos/rascunho-compra'
-import { MAX_LOTE_COMPRA } from '@/lib/patrimonio'
+import { MAX_LOTE_COMPRA, formatoPatrimonio } from '@/lib/patrimonio'
 
 // Dados 100% fictícios (CLAUDE.md): patrimônio de exemplo, sem colaborador real.
 function bruto(over: Record<string, unknown> = {}): string {
@@ -273,7 +273,7 @@ describe('contarPatrimoniosRascunho', () => {
     const r = desserializarRascunhoCompra(
       bruto({ textoLista: 'WAP0001234, ST-A\nWAP0001235, ST-B\nlinha inválida' }),
     )!
-    expect(contarPatrimoniosRascunho(r)).toBe(2)
+    expect(contarPatrimoniosRascunho(r, formatoPatrimonio(7, 'WAP'))).toBe(2)
   })
 
   it('modo faixa conta pela expansão de início..fim', () => {
@@ -285,14 +285,14 @@ describe('contarPatrimoniosRascunho', () => {
         faixaFim: 'WAP0006030',
       }),
     )!
-    expect(contarPatrimoniosRascunho(r)).toBe(5)
+    expect(contarPatrimoniosRascunho(r, formatoPatrimonio(7, 'WAP'))).toBe(5)
   })
 
   it('faixa incompleta (só início, ou início > fim) conta zero, nunca lança', () => {
     const soInicio = desserializarRascunhoCompra(
       bruto({ modo: 'faixa', textoLista: '', faixaInicio: 'WAP0006026', faixaFim: '' }),
     )!
-    expect(contarPatrimoniosRascunho(soInicio)).toBe(0)
+    expect(contarPatrimoniosRascunho(soInicio, formatoPatrimonio(7, 'WAP'))).toBe(0)
 
     const invertida = desserializarRascunhoCompra(
       bruto({
@@ -302,7 +302,7 @@ describe('contarPatrimoniosRascunho', () => {
         faixaFim: 'WAP0006026',
       }),
     )!
-    expect(contarPatrimoniosRascunho(invertida)).toBe(0)
+    expect(contarPatrimoniosRascunho(invertida, formatoPatrimonio(7, 'WAP'))).toBe(0)
   })
 
   it('a contagem nunca ultrapassa o teto do lote', () => {
@@ -316,6 +316,6 @@ describe('contarPatrimoniosRascunho', () => {
         faixaFim: `WAP0${String(MAX_LOTE_COMPRA + 500).padStart(6, '0')}`,
       }),
     )!
-    expect(contarPatrimoniosRascunho(r)).toBe(0)
+    expect(contarPatrimoniosRascunho(r, formatoPatrimonio(7, 'WAP'))).toBe(0)
   })
 })

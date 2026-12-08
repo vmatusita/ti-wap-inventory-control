@@ -1,0 +1,27 @@
+# F70B — Frente B: src/lib/identidade/cor.test.ts no commit ANTERIOR à correção (e49a331e), só com o teste novo copiado (worktree temporário)
+# 08/12/2026 — regerada: a primeira captura rodou depois da correção e saiu verde
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b
+
+ ❯ |puro| src/lib/identidade/cor.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/identidade/cor.test.ts [ src/lib/identidade/cor.test.ts ]
+Error: Cannot find package '@/lib/identidade/cor' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b/src/lib/identidade/cor.test.ts
+ ❯ src/lib/identidade/cor.test.ts:7:1
+      5| import { describe, expect, it } from 'vitest'
+      6|
+      7| import { COR_ACENTO_PADRAO, CROMO, compor, derivarCoresDaMarca, razaoD…
+       | ^
+      8|
+      9| // A DERIVAÇÃO DA COR DA EMPRESA (F70B · PLAN-F70B decisão 6 e §2.2).
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  12:44:47
+   Duration  313ms (transform 54ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

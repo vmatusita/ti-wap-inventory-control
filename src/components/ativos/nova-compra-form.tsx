@@ -32,10 +32,12 @@ import {
   chavePatrimonio,
   duplicatasDaLista,
   erroTetoLista,
+  exemploPatrimonio,
   expandirFaixa,
   parearFaixaComServiceTags,
   parsearLista,
   MAX_LOTE_COMPRA,
+  type FormatoPatrimonio,
   type ItemPatrimonio,
 } from '@/lib/patrimonio'
 import { AvisoSemFilialDeEscrita } from '@/components/layout/aviso-sem-escrita'
@@ -313,6 +315,7 @@ export function NovaCompraForm({
   filiais,
   inicial = null,
   ultimaCompra = null,
+  formato,
 }: {
   // F21 — SÓ as filiais em que este cargo pode ESCREVER (a página recorta com
   // `filiaisParaEscrita`): é o campo que decide onde o ativo nasce.
@@ -322,6 +325,8 @@ export function NovaCompraForm({
   inicial?: DadosCompraInicial | null
   // A6 — última compra registrada por este operador (botão "Repetir última").
   ultimaCompra?: DadosCompraInicial | null
+  // F70B — a régua do patrimônio da empresa escolhida (prop do Server Component).
+  formato: FormatoPatrimonio
 }) {
   const router = useRouter()
   // F70 — as chaves de rascunho e de defaults levam o slug da empresa escolhida.
@@ -522,7 +527,7 @@ export function NovaCompraForm({
     duplicadas: Set<string>
   }>(() => {
     if (modo === 'lista') {
-      const { itens, erros } = parsearLista(textoLista)
+      const { itens, erros } = parsearLista(textoLista, formato)
       const mensagens = erros.map((e) => ({
         linha: e.linha,
         texto: `Linha ${e.linha}: ${e.msg}`,
@@ -552,7 +557,7 @@ export function NovaCompraForm({
     }
     const vazio = { itens: [], erros: [], duplicadas: new Set<string>() }
     if (!faixaInicio.trim() || !faixaFim.trim()) return vazio
-    const r = expandirFaixa(faixaInicio, faixaFim)
+    const r = expandirFaixa(faixaInicio, faixaFim, formato)
     if (r.erro) return { ...vazio, erros: [r.erro] }
     const patrimonios = r.itens ?? []
     const pareado = parearFaixaComServiceTags(patrimonios, faixaSts)
@@ -566,7 +571,7 @@ export function NovaCompraForm({
       }
     }
     return { ...vazio, itens: pareado.itens ?? [] }
-  }, [modo, textoLista, faixaInicio, faixaFim, faixaSts])
+  }, [modo, textoLista, faixaInicio, faixaFim, faixaSts, formato])
 
   // F25 — os campos do celular aparecem só quando a categoria é CELULAR e o lote
   // tem no máximo UMA unidade.
@@ -899,7 +904,7 @@ export function NovaCompraForm({
 
   // ATV-10b — só para o texto do banner: contagem de patrimônios e "há quanto
   // tempo", calculados fora do JSX para não repetir a chamada.
-  const qtdRascunho = rascunhoPendente ? contarPatrimoniosRascunho(rascunhoPendente) : 0
+  const qtdRascunho = rascunhoPendente ? contarPatrimoniosRascunho(rascunhoPendente, formato) : 0
   const tempoRascunho =
     rascunhoPendente?.salvoEm && agoraRascunho
       ? formatTempoRelativo(rascunhoPendente.salvoEm, agoraRascunho)
@@ -1001,7 +1006,8 @@ export function NovaCompraForm({
                 marcarAlteracao()
               }}
               placeholder={
-                'WAP0006026, ST-AAA111\nWAP0006027\tST-ABC123\nWAP0006028; ST-DEF456'
+                // F70B — os exemplos saem da régua da empresa
+                `${exemploPatrimonio(formato, 6026)}, ST-AAA111\n${exemploPatrimonio(formato, 6027)}\tST-ABC123\n${exemploPatrimonio(formato, 6028)}; ST-DEF456`
               }
               // `text-sm` puro (14px) dispara o zoom automático do iOS a cada
               // foco — e esta é a caixa de quem cola/bipa do celular.
@@ -1024,7 +1030,7 @@ export function NovaCompraForm({
                     setFaixaInicio(e.target.value)
                     marcarAlteracao()
                   }}
-                  placeholder="WAP0006026"
+                  placeholder={exemploPatrimonio(formato, 6026)}
                   className="font-mono tabular-nums"
                 />
               </div>
@@ -1037,7 +1043,7 @@ export function NovaCompraForm({
                     setFaixaFim(e.target.value)
                     marcarAlteracao()
                   }}
-                  placeholder="WAP0006035"
+                  placeholder={exemploPatrimonio(formato, 6035)}
                   className="font-mono tabular-nums"
                 />
               </div>
@@ -1365,7 +1371,7 @@ export function NovaCompraForm({
               setFornecedor(v)
               marcarAlteracao()
             }}
-            placeholder="WAP"
+            placeholder={formato.prefixoExemplo}
           />
           <div className="grid gap-2">
             <Label htmlFor="data-compra">Data da entrada</Label>

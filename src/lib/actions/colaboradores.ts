@@ -24,6 +24,9 @@ import {
 } from '@/lib/queries/itens'
 import { linhasOuFalha } from '@/lib/supabase/linhas'
 import { LEITURA_GRUPOS_A_CONSOLIDAR } from '@/lib/queries/formas/colaboradores'
+import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
+import { recorteDaEmpresa } from '@/lib/empresa/recorte'
+import { efetivar, type RecorteDeLeitura } from '@/lib/auth/recorte-leitura'
 
 // Re-export no ALIAS INLINE (a forma segura — ver o comentário longo em
 // actions/movimentacoes.ts sobre o defeito B1+B2 da F13).
@@ -306,10 +309,17 @@ export async function consolidarColaboradores(input: {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
 
-  const { data: gruposBrutos, error: erroFila } = await supabase
-    .from('v_colaboradores_textos')
-    .select(LEITURA_GRUPOS_A_CONSOLIDAR.select)
-    .in('nome_chave', parsed.data.chaves)
+  // F70B (decisão 16): os grupos são relidos NA EMPRESA DA GUARDA — a mesma do render (conferida acima). A view não tem
+  // `empresa_id` (a 7c): o recorte é pelas unidades dela (família 'unidades'), como a fila da tela. Uma chave que só existe
+  // na outra empresa não chega aqui, e o cadastro nasce na escolhida com a grafia e a filial DELA.
+  const recorte: RecorteDeLeitura = await recorteDaEmpresa(supabase, aut.empresaId)
+  const unidades = efetivar(recorte, { familia: 'id', modo: 'todas' })
+  const { data: gruposBrutos, error: erroFila } = await recortarPorUnidade(
+    supabase.from('v_colaboradores_textos').select(LEITURA_GRUPOS_A_CONSOLIDAR.select).in('nome_chave', parsed.data.chaves),
+    'filial_id',
+    unidades,
+    'unidades',
+  )
   if (erroFila) {
     return { ok: false, erro: traduzErroBanco(erroFila.message, erroFila.code) }
   }

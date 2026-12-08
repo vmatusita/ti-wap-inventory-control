@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { exigirEscrita, exigirPapel } from '@/lib/auth/acesso'
+import { MSG_FALHA_AO_CONFERIR, exigirEscrita, exigirPapel, marcaDaEmpresaNaSessao } from '@/lib/auth/acesso'
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { traduzErroBanco, type ActionResult } from '@/lib/actions/erros'
 import {
@@ -262,7 +263,14 @@ export async function corrigirPatrimonio(input: {
   const aut = await exigirEscrita(supabase, ativo.filial_id)
   if (!aut.ok) return { ok: false, erro: aut.erro }
 
-  const validacao = validarCorrecaoPatrimonio(ativo.patrimonio, parsed.data.patrimonio_novo)
+  // F70B (PLAN-F70B decisão 10): a régua é a da empresa da FILIAL do ativo (a da guarda), nunca do formulário.
+  const marca = await marcaDaEmpresaNaSessao(supabase, aut.empresaId)
+  if (!marca) return { ok: false, erro: MSG_FALHA_AO_CONFERIR }
+  const validacao = validarCorrecaoPatrimonio(
+    ativo.patrimonio,
+    parsed.data.patrimonio_novo,
+    formatoPatrimonio(marca.patrimonioDigitos, marca.sigla),
+  )
   if (!validacao.ok) return { ok: false, erro: validacao.erro }
   // No-op: já é o mesmo patrimônio canônico — não escreve nem cria anotação.
   if (validacao.noop) return { ok: true }

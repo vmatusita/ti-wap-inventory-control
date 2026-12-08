@@ -39,3 +39,24 @@ lugares que uma rota nova toca).
 - `registro-de-outra-empresa.tsx` — o aviso "Este registro é da <empresa>." com "Abrir na <empresa>". Recebe SÓ o id e o nome das
   empresas (do contexto) e a rota: nenhum campo do registro chega aqui (`src/lib/empresa/ficha.test.ts`).
 - `falha-ao-conferir.tsx` — o painel quando o banco não respondeu qual é a empresa da sessão: "Tentar de novo", sem deslogar.
+
+## A cara da empresa no cromo (F70B)
+
+A marca é da EMPRESA ESCOLHIDA e chega por PROP; o cromo nunca lê o contexto.
+
+- **`marca.tsx`** recebe `sigla` e `label` por prop (sem prop, o padrão da instância de `identidade/sistema.ts`: é o que as telas
+  sem sessão mostram até a F73, decisão 08/12-4). O chip pinta com `bg-marca-acento` + `text-marca-acento-texto`. O rótulo
+  ("Estoque TI") é do produto. O `(app)/layout.tsx` passa a sigla do `contextoDoApp()` ao `AppHeader`; a porta, a do endereço.
+- **`marca-da-empresa.tsx`** — Server Component, o ÚNICO que escreve os tokens da moldura: um `<style>` com
+  `:root{--marca-acento:#rrggbb;--marca-acento-texto:#rrggbb}`. O texto CSS sai SÓ de `derivarCoresDaMarca` (`src/lib/identidade/cor.ts`,
+  que garante o contraste no hex final); **nunca interpole `cor_acento` do banco** — um hex cru, mesmo "válido", pode não passar o
+  contraste, e um texto malformado seria injeção de CSS. Entra antes do cromo (sem pisca) no `(app)/layout.tsx` e em
+  `src/app/r/[empresa]/layout.tsx`; as telas sem sessão não o renderizam e ficam no padrão do `globals.css`.
+- **A moldura são seis arquivos e nove usos:** `marca`, `app-header` (o anel da marca e o CTA "Nova movimentação"), `user-menu` (o
+  avatar e o anel), `progresso-navegacao` (a barra e o brilho), `viewer-header` e `viewer-nav` (os anéis da porta). Só eles consomem
+  `--marca-acento`/`--marca-acento-texto`, e não usam mais `brand-amarelo`. Selos, âmbar de pendência (`--warning`), vermelho
+  destrutivo, gráficos e o conteúdo (abas, cartões, ajuda) NÃO consomem a cor da empresa. `src/lib/identidade/moldura.test.ts` conta
+  os usos e reprova um consumidor novo; uma classe de cor montada em runtime também reprova (Tailwind v4 varre literais).
+- **O seletor no topo (desktop) tem 32 px** (`h-8`: a linha da busca; o CTA tem 28 px; 40 px quebraria o alinhamento). O alvo de toque
+  do celular é a linha do menu, já com 40 px. Com uma empresa o seletor não desenha nada.
+- **O crédito** continua nos TRÊS pontos e é do PRODUTO: igual em toda empresa (08/12-3), nunca por empresa.

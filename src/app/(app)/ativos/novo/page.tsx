@@ -1,3 +1,4 @@
+import { formatoDaEscolhida } from '@/lib/empresa/identidade'
 import Link from 'next/link'
 import { ArrowLeft, Eye } from 'lucide-react'
 import { NovaCompraForm } from '@/components/ativos/nova-compra-form'
@@ -84,6 +85,9 @@ export default async function NovoEquipamentoPage({
     }
   }
 
+  // F70B — a régua do patrimônio da empresa escolhida desce por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+
   return (
     // F40 — o `mx-auto max-w-3xl` saiu do CONTAINER e virou `MEDIDA_DE_FORMULARIO`
     // no bloco dos campos (decisão do Johnny, 30/08/2026). É a única mudança de
@@ -116,6 +120,7 @@ export default async function NovoEquipamentoPage({
             filiais={opcoesDeEscrita}
             inicial={inicial}
             ultimaCompra={ultimaCompra}
+            formato={formato}
           />
         </div>
       ) : (

@@ -63,8 +63,8 @@ export function LegendaManutencao({
 // B4 — seção recolhível "Como ler este relatório" (glossário). Reusa GrupoColapsavel:
 // recolhida no mobile (<768px), aberta no desktop e NA IMPRESSÃO (o papel continua
 // útil). Fica ao fim do relatório, como um apêndice de referência. Só texto — sem href.
-export function GlossarioRelatorio() {
-  const verbetes = glossarioRelatorio()
+export function GlossarioRelatorio({ sigla }: { sigla: string }) {
+  const verbetes = glossarioRelatorio(sigla)
   return (
     <GrupoColapsavel
       id="como-ler"

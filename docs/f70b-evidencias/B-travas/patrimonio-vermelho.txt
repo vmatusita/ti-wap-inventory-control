@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/patrimonio.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/patrimonio.test.ts [ src/lib/patrimonio.test.ts ]
+TypeError: formatoPatrimonio is not a function
+ ❯ src/lib/patrimonio.test.ts:17:19
+     15|
+     16| // F70B (decisão 10): a régua virou argumento. Os 43 casos abaixo muda…
+     17| const FORMATO_7 = formatoPatrimonio(7, 'WAP')
+       |                   ^
+     18|
+     19| describe('canonicalizarPatrimonio', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  11:57:45
+   Duration  332ms (transform 60ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

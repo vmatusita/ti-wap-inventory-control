@@ -40,8 +40,8 @@ begin;
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('00000000-f652-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
         'f65.integridade@wap.ind.br', '', now(), now(), now());
-insert into public.empresas (slug, nome) values ('f65-int-b', 'Empresa B fictícia da integridade (F65)');
-insert into public.empresas (slug, nome) values ('f65-int-c', 'Empresa C fictícia da integridade (F65)');
+insert into public.empresas (slug, nome, sigla) values ('f65-int-b', 'Empresa B fictícia da integridade (F65)', 'EMPB');
+insert into public.empresas (slug, nome, sigla) values ('f65-int-c', 'Empresa C fictícia da integridade (F65)', 'EMPC');
 
 -- Uma tentativa isolada: roda o SQL numa subtransação (com a janela destrutiva aberta, para a guarda_acervo deixar o
 -- UPDATE de `movimentacoes`/`lancamentos_item` chegar à FK), força as FKs diferidas e DESFAZ. Devolve o SQLSTATE da
@@ -623,7 +623,9 @@ begin
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
                           -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
-                          'contexto_da_sessao');
+                          'contexto_da_sessao',
+                          -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
+                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -670,7 +672,9 @@ begin
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
                           -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
-                          'contexto_da_sessao'));
+                          'contexto_da_sessao',
+                          -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
+                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

@@ -2,7 +2,7 @@
 //
 // Desde a F62 o cargo e o status de cada pessoa moram em `public.membros`, POR EMPRESA. A legada é a dona de todo
 // cadastro anterior à virada. Desde a F70 (07/12/2026) o app NÃO a usa mais como "a empresa da operação": a empresa de
-// uma leitura ou escrita sem filial é a da SESSÃO (`src/lib/empresa/contexto.ts`, `contexto_da_sessao` no banco), e a de
+// uma leitura ou escrita sem filial é a da SESSÃO (`src/lib/empresa/contexto.ts`, `contexto_com_marca` no banco desde a F70B), e a de
 // uma escrita com filial é a DA FILIAL (`empresaDaFilial`). `empresaDaOperacao()` saiu deste arquivo na F70; a catraca
 // (`empresa-legada-catraca.test.ts`) reprova se ela voltar.
 //

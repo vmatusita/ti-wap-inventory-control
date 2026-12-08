@@ -1,3 +1,4 @@
+import { formatoDaEscolhida } from '@/lib/empresa/identidade'
 import Link from 'next/link'
 import { ArrowLeft, Eye, TriangleAlert } from 'lucide-react'
 import {
@@ -139,6 +140,9 @@ export default async function DevolucaoFornecedorPage({
     fornecedor: ativo.fornecedor,
   }
 
+  // F70B — a régua do patrimônio da empresa escolhida desce por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {voltar}
@@ -163,6 +167,7 @@ export default async function DevolucaoFornecedorPage({
         chamadoHerdado={chamados?.chamado ?? null}
         chamadoFornecedorHerdado={chamados?.chamado_fornecedor ?? null}
         filiais={filiaisParaEscrita(operador, filiais)}
+        formato={formato}
       />
     </div>
   )

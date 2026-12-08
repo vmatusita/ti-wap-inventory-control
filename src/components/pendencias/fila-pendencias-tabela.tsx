@@ -31,6 +31,8 @@ import {
   type FaixaIdadePendencia,
 } from '@/lib/pendencias/idade'
 import type { PendenciaDetalhe } from '@/lib/queries/pendencias-detalhe'
+import { MSG_TERMO_INDISPONIVEL } from '@/lib/termos/disponibilidade'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 
 // Uma linha da fila com o "desde" JÁ formatado no servidor (o Server Component
 // calcula formatDate + "há N dias" + o número de dias): evita `new Date()` no
@@ -68,6 +70,8 @@ export function FilaPendenciasTabela({
   rows,
   rotulosTipo,
   podeResolver = false,
+  emiteTermo,
+  formato,
 }: {
   rows: LinhaFila[]
   // F39 — o vocabulário vem do catálogo `tipos_item`, por PROP do Server
@@ -75,6 +79,10 @@ export function FilaPendenciasTabela({
   // os tipos, inclusive desativados — `pendencias_item.item` guarda slug histórico.
   rotulosTipo: MapaRotulosTipo
   podeResolver?: boolean
+  // F70B — a empresa escolhida emite termo? Falso: a linha termo fica, sem a ação, com a frase no lugar.
+  emiteTermo: boolean
+  // F70B — a régua do patrimônio da empresa escolhida (diálogo de corrigir patrimônio).
+  formato: FormatoPatrimonio
 }) {
   // F28/PND-02 — dois universos de seleção que NUNCA se misturam: item faltante
   // seleciona por `pendenciaItemId` (chave da tabela `pendencias_item`); termo
@@ -95,9 +103,11 @@ export function FilaPendenciasTabela({
         .map((r) => r.pendenciaItemId as string),
     [rows],
   )
+  // F70B (PLAN §2.4): empresa SEM modelo de termo não confirma assinatura pela fila — nem por linha, nem em lote. Sem
+  // termos selecionáveis, o "Selecionar todos" cobre só os itens e a barra nunca mostra "Confirmar assinatura (N)".
   const idsTermos = useMemo(
-    () => rows.filter((r) => r.tipo === 'termo').map((r) => r.id),
-    [rows],
+    () => (emiteTermo ? rows.filter((r) => r.tipo === 'termo').map((r) => r.id) : []),
+    [rows, emiteTermo],
   )
   const selecionadasItensVisiveis = useMemo(
     () => idsItens.filter((id) => selecionadasItens.has(id)),
@@ -254,7 +264,7 @@ export function FilaPendenciasTabela({
                         aria-label={`Selecionar ${rotuloTipoItem(p.item ?? 'item', rotulosTipo)}`}
                       />
                     )}
-                    {ehTermo && (
+                    {ehTermo && emiteTermo && (
                       <Checkbox
                         checked={selecionadasTermos.has(p.id)}
                         onCheckedChange={(c) => toggleTermo(p.id, c === true)}
@@ -331,7 +341,10 @@ export function FilaPendenciasTabela({
                 </TableCell>
                 {podeResolver && (
                   <TableCell className="text-right">
-                    {p.tipo === 'termo' && (
+                    {p.tipo === 'termo' && !emiteTermo && (
+                      <span className="text-xs text-muted-foreground">{MSG_TERMO_INDISPONIVEL}</span>
+                    )}
+                    {p.tipo === 'termo' && emiteTermo && (
                       <ConfirmarAssinaturaDialog
                         ativoId={p.id}
                         trigger={
@@ -351,6 +364,7 @@ export function FilaPendenciasTabela({
                         ativoId={p.id}
                         patrimonioAtual={p.patrimonio}
                         serviceTag={p.serviceTag}
+                        formato={formato}
                         trigger={
                           <Button variant="outline" size="sm" className="h-10 gap-1.5 sm:h-8">
                             <Tag className="size-3.5" />

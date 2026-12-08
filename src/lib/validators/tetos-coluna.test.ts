@@ -13,8 +13,14 @@ import {
   type TetoDeColuna,
 } from './tetos-coluna'
 import { anotacaoSchema, definirServiceTagSchema, editarAtivoSchema } from './ativo'
-import { compraLoteSchema } from './compra'
-import { devolverFornecedorSchema, substitutoSchema } from './devolucao-fornecedor'
+import { schemaCompra } from './compra'
+import { schemaDevolucaoFornecedor } from './devolucao-fornecedor'
+import { formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B (decisão 10): os schemas viraram fábricas e a régua virou argumento — só a CHAMADA mudou, nenhuma asserção.
+const compraLoteSchema = schemaCompra(formatoPatrimonio(7, 'WAP'))
+const devolverFornecedorSchema = schemaDevolucaoFornecedor(formatoPatrimonio(7, 'WAP'))
+const substitutoSchema = devolverFornecedorSchema.shape.substituto.unwrap()
 import { colaboradorInlineSchema, colaboradorSchema } from './colaborador'
 import { estornoLancamentoSchema, itemCatalogoSchema, itemInlineSchema, lancamentoItemSchema, TETO_MOTIVO_ESTORNO } from './item'
 import { estornoActionSchema, movimentacaoSchema } from './movimentacao'

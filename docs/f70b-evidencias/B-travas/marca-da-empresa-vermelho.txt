@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |componentes| src/components/layout/marca-da-empresa.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx [ src/components/layout/marca-da-empresa.test.tsx ]
+Error: Cannot find module './marca-da-empresa' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/components/layout/marca-da-empresa.test.tsx
+ ❯ src/components/layout/marca-da-empresa.test.tsx:11:1
+      9| import { semComentarios } from '@/lib/layout/texto-fonte'
+     10|
+     11| import { MarcaDaEmpresa } from './marca-da-empresa'
+       | ^
+     12|
+     13| // A INJEÇÃO DA COR DA EMPRESA (F70B · PLAN-F70B decisão 7) — rig de c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  11:57:41
+   Duration  775ms (transform 158ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

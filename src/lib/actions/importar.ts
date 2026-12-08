@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { traduzirErroStorage } from '@/lib/supabase/erros-do-banco'
-import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin, marcaDaEmpresaNaSessao } from '@/lib/auth/acesso'
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import { empresaDaFilial, unidadesDaMesmaEmpresa } from '@/lib/escopo/empresa-da-filial'
 import { registrarEventoAdmin } from '@/lib/auditoria-registro'
 import { registrarFalha } from '@/lib/observabilidade'
@@ -409,8 +410,11 @@ export async function validarImport(formData: FormData): Promise<ValidarImportRe
   const empresaDoPlano = await empresaDaFilial(client, filial.id)
   if (empresaDoPlano === null) return { ok: false, erro: 'Filial não encontrada.' }
   let vocabulario: Awaited<ReturnType<typeof lerVocabularioImport>>
+  // F70B (PLAN-F70B decisão 10): a régua do patrimônio é a da empresa da filial do import.
+  const marca = await marcaDaEmpresaNaSessao(client, empresaDoPlano)
+  if (marca === null) return { ok: false, erro: 'Filial não encontrada.' }
   try {
-    vocabulario = await lerVocabularioImport(client, empresaDoPlano)
+    vocabulario = await lerVocabularioImport(client, empresaDoPlano, formatoPatrimonio(marca.patrimonioDigitos, marca.sigla))
   } catch (erro) {
     registrarFalha({ escopo: 'import.vocabulario', erro, ctx: { filialId: filial.id }, operador: aut.uid })
     return { ok: false, erro: 'Não foi possível ler o vocabulário do import. Tente novamente.' }
@@ -554,8 +558,11 @@ export async function aplicarImport(input: {
   // Fecha "o servidor nunca julga com o vocabulário do cliente" também para quem
   // não passa pelo motor inteiro.
   let vocabulario: Awaited<ReturnType<typeof lerVocabularioImport>>
+  // F70B (PLAN-F70B decisão 10): a régua do patrimônio é a da empresa da filial do import.
+  const marca = await marcaDaEmpresaNaSessao(client, empresaDoImport)
+  if (marca === null) return { ok: false, erro: 'Filial não encontrada.' }
   try {
-    vocabulario = await lerVocabularioImport(client, empresaDoImport)
+    vocabulario = await lerVocabularioImport(client, empresaDoImport, formatoPatrimonio(marca.patrimonioDigitos, marca.sigla))
   } catch (erro) {
     registrarFalha({ escopo: 'import.vocabulario', erro, ctx: { filialId: filial.id }, operador: aut.uid })
     return { ok: false, erro: 'Não foi possível ler o vocabulário do import. Tente novamente.' }
@@ -971,8 +978,11 @@ export async function baixarCsvCorrigido(formData: FormData): Promise<BaixarCsvC
   const empresaDoPlano = await empresaDaFilial(client, filial.id)
   if (empresaDoPlano === null) return { ok: false, erro: 'Filial não encontrada.' }
   let vocabulario: Awaited<ReturnType<typeof lerVocabularioImport>>
+  // F70B (PLAN-F70B decisão 10): a régua do patrimônio é a da empresa da filial do import.
+  const marca = await marcaDaEmpresaNaSessao(client, empresaDoPlano)
+  if (marca === null) return { ok: false, erro: 'Filial não encontrada.' }
   try {
-    vocabulario = await lerVocabularioImport(client, empresaDoPlano)
+    vocabulario = await lerVocabularioImport(client, empresaDoPlano, formatoPatrimonio(marca.patrimonioDigitos, marca.sigla))
   } catch (erro) {
     registrarFalha({ escopo: 'import.vocabulario', erro, ctx: { filialId: filial.id }, operador: aut.uid })
     return { ok: false, erro: 'Não foi possível ler o vocabulário do import. Tente novamente.' }

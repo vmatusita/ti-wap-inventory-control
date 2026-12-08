@@ -34,16 +34,29 @@ function BotaoSair() {
 // F68 (19/11/2026): era o shell reduzido do grupo `(app)`; agora é o da porta da EMPRESA (`(sessao)/layout.tsx` da árvore
 // `src/app/r/**`). Os destinos saem só de `caminhoDaPorta` (a mesma empresa, sempre). O "Sair" encerra a sessão NO
 // BANCO (`sairDaPorta` → `relatorio_publico_dados`, pedido `encerrar`) e apaga o cookie.
-export function ViewerHeader({ rotulo, slug, empresaNome }: { rotulo: string; slug: string; empresaNome: string }) {
+//
+// F70B: o chip leva a sigla da empresa do ENDEREÇO (`sigla`, da leitura `marca` do layout de `/r/<slug>`), na cor dela; o
+// rótulo ao lado é do PRODUTO.
+export function ViewerHeader({
+  rotulo,
+  slug,
+  empresaNome,
+  sigla,
+}: {
+  rotulo: string
+  slug: string
+  empresaNome: string
+  sigla: string
+}) {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-brand-dark px-4 text-brand-dark-texto md:px-6 print:hidden">
       {/* A marca leva ao arquivo de gerados DESTA empresa — nunca a `/`, que não é da porta. */}
       <Link
         href={caminhoDaPorta(slug, 'gerados')}
         aria-label="Ir para os relatórios gerados"
-        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-amarelo"
+        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-marca-acento"
       >
-        <Marca label={`${identidadeDoSistema().nome} · Relatórios`} labelClassName="hidden sm:inline" />
+        <Marca sigla={sigla} label={`${identidadeDoSistema().nome} · Relatórios`} labelClassName="hidden sm:inline" />
       </Link>
 
       <ViewerNav slug={slug} />

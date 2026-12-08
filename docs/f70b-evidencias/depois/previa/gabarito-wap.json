@@ -1,0 +1,11 @@
+{
+  "topo/topo": "zero",
+  "menu-usuario/menu-usuario": "zero",
+  "barra-progresso/barra-progresso": "zero",
+  "ficha-termos/ficha-termos": "zero",
+  "painel-sucesso/painel-sucesso": "zero",
+  "fila-pendencias/fila-pendencias": "zero",
+  "login/login": "zero",
+  "porta-entrada/porta-entrada": "zero",
+  "porta-cabecalho/porta-cabecalho": "zero"
+}

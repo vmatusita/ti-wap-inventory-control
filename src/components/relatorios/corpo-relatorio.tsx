@@ -66,6 +66,7 @@ function serieDoSnapshot(s: SnapshotRelatorio): SerieMovimentacoes {
 // nem recebe a prop — a grade dele fica idêntica à de antes desta fase.
 export function CorpoRelatorio({
   snapshot,
+  sigla,
   ehOperador = false,
   links,
   recorteFilial,
@@ -74,6 +75,8 @@ export function CorpoRelatorio({
   semPessoas = false,
 }: {
   snapshot: AnySnapshot
+  /** F70B — a sigla da empresa do relatório (no app, a escolhida; na porta, a do endereço). */
+  sigla: string
   ehOperador?: boolean
   /** F68 — a PORTA PÚBLICA (o gestor por senha): as colunas de PESSOA (colaborador, setor, autor da anotação) SOMEM da
    *  tela — não ficam vazias. A porta já não devolve esses campos (lista branca, decisão 19/11-2); aqui é a tela. */
@@ -93,6 +96,7 @@ export function CorpoRelatorio({
     return (
       <CorpoRelatorioV2
         snapshot={snapshot}
+        sigla={sigla}
         ehOperador={ehOperador}
         links={links}
         recorteFilial={recorteFilial}
@@ -102,16 +106,18 @@ export function CorpoRelatorio({
       />
     )
   }
-  return <CorpoRelatorioV1 snapshot={snapshot} ehOperador={ehOperador} semPessoas={semPessoas} />
+  return <CorpoRelatorioV1 snapshot={snapshot} sigla={sigla} ehOperador={ehOperador} semPessoas={semPessoas} />
 }
 
 // Grade da F3 (v1) — usada só para reabrir snapshots gerados antes do F3B.
 function CorpoRelatorioV1({
   snapshot,
+  sigla,
   ehOperador,
   semPessoas,
 }: {
   snapshot: SnapshotRelatorio
+  sigla: string
   ehOperador: boolean
   semPessoas: boolean
 }) {
@@ -120,7 +126,7 @@ function CorpoRelatorioV1({
   const temMovimentacao = serieMov.pontos.some((p) => p.saidas > 0 || p.devolucoes > 0)
   return (
     <div className="space-y-4">
-      <KpiTiles kpis={s.kpis} />
+      <KpiTiles kpis={s.kpis} sigla={sigla} />
 
       {ehOperador && <PendenciasChips pendencias={s.pendencias} />}
 

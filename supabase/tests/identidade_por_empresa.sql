@@ -72,7 +72,7 @@ declare
   v_tinha_n bigint;
 begin
   -- ---------------------------------------------------------------- as fixtures
-  insert into public.empresas (slug, nome) values ('f69-identidade-b', 'Empresa B da identidade (F69)') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f69-identidade-b', 'Empresa B da identidade (F69)', 'EMPB') returning id into v_emp_b;
   insert into public.empresa_dominios (empresa_id, dominio) values (v_emp_b, '@empresa-b.test'), (v_emp_b, '@stefanini.com');
   select id into v_fa from public.filiais where empresa_id = v_emp_a and ativo order by id limit 1;
   insert into public.filiais (nome, slug, empresa_id) values ('F69 Filial B', 'f69-filial-b', v_emp_b) returning id into v_fb;

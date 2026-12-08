@@ -6,6 +6,10 @@ import type { Filial } from '@/lib/queries/filiais'
 import type { ValidacaoImport } from '@/lib/import'
 import type { CustoSubstituir, TermoMultiFilial } from '@/lib/queries/import-logs'
 import * as importarActions from '@/lib/actions/importar'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7) — o motor recebe o formato pelo vocabulário.
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // GRAU 2 (interação real) do piso de teste de componente, aprovado 22/09/2026
 // (reauditoria de dívida técnica, passo 5, frente E/K/Y). Este é o wizard de
@@ -108,7 +112,7 @@ function renderWizard() {
   return render(
     <ImportarWizard
       filiais={[FILIAL_FAKE]}
-      vocabulario={{ categorias: [], estados: [], prefixosPatrimonio: [] }}
+      vocabulario={{ categorias: [], estados: [], prefixosPatrimonio: [], formatoPatrimonio: FORMATO }}
       empresaId={EMPRESA_FAKE}
     />,
   )

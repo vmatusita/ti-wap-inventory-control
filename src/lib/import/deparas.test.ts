@@ -14,6 +14,10 @@ import {
   patrimonioVazio,
   resolverDataEntrega,
 } from './deparas'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
+
+// F70B: a régua da WAP (7).
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 // Nenhum dado real — tudo fictício (padrão WAP0001234 / "Fulano").
 //
@@ -155,16 +159,16 @@ describe('resolverDataEntrega (F7E — dd/MMM com ano da inclusão)', () => {
 describe('patrimonioVazio (F7E)', () => {
   it('vazios/placeholders → true', () => {
     for (const v of ['', '-', 'n/a', 'N/A', 'x', '0', 'SEM PATRIMONIO', 'sem patrimônio', 'Sem Patrimônio']) {
-      expect(patrimonioVazio(v), `"${v}" deveria ser vazio-na-prática`).toBe(true)
+      expect(patrimonioVazio(v, FORMATO), `"${v}" deveria ser vazio-na-prática`).toBe(true)
     }
-    expect(patrimonioVazio(null)).toBe(true)
-    expect(patrimonioVazio(undefined)).toBe(true)
+    expect(patrimonioVazio(null, FORMATO)).toBe(true)
+    expect(patrimonioVazio(undefined, FORMATO)).toBe(true)
   })
   it('patrimônio canônico ou só-números NÃO é vazio', () => {
-    expect(patrimonioVazio('WAP0001234')).toBe(false)
-    expect(patrimonioVazio('WAP4491')).toBe(false)
-    expect(patrimonioVazio('12345')).toBe(false)
-    expect(patrimonioVazio('ABC')).toBe(false)
+    expect(patrimonioVazio('WAP0001234', FORMATO)).toBe(false)
+    expect(patrimonioVazio('WAP4491', FORMATO)).toBe(false)
+    expect(patrimonioVazio('12345', FORMATO)).toBe(false)
+    expect(patrimonioVazio('ABC', FORMATO)).toBe(false)
   })
 
   // F7F+ (Johnny, 20/07/2026): família textual "sem patrimônio" da WAP → vazio.
@@ -175,23 +179,23 @@ describe('patrimonioVazio (F7E)', () => {
       'S/PAT', 's/ pat', 's/patrimonio',
       'sem plaqueta', 'SEM PLACA', 'sem etiqueta', 'sem número', 'sem num', 'sem identificação',
     ]) {
-      expect(patrimonioVazio(v), `"${v}" deveria ser vazio-na-prática (F7F)`).toBe(true)
+      expect(patrimonioVazio(v, FORMATO), `"${v}" deveria ser vazio-na-prática (F7F)`).toBe(true)
     }
   })
 
   it('a guarda não deixa um patrimônio VÁLIDO virar vazio, nem solta lixo/só-números', () => {
     // Prefixos que "parecem" a família mas canonicalizam → seguem patrimônio válido.
-    expect(patrimonioVazio('SEM0001234')).toBe(false) // SEM + 7 dígitos = canônico
-    expect(patrimonioVazio('SEMP0001234')).toBe(false) // SEMP + 7 dígitos = canônico
-    expect(patrimonioVazio('SEM-0001234')).toBe(false) // canonicaliza (tira o '-')
+    expect(patrimonioVazio('SEM0001234', FORMATO)).toBe(false) // SEM + 7 dígitos = canônico
+    expect(patrimonioVazio('SEMP0001234', FORMATO)).toBe(false) // SEMP + 7 dígitos = canônico
+    expect(patrimonioVazio('SEM-0001234', FORMATO)).toBe(false) // canonicaliza (tira o '-')
     // Lixo sem declaração de ausência e só-números seguem bloqueando (decisão 5).
-    expect(patrimonioVazio('WAPalmaq-teste')).toBe(false)
-    expect(patrimonioVazio('semaforo')).toBe(false) // "sem" no início, mas não é "sem pat…"
-    expect(patrimonioVazio('semana')).toBe(false)
-    expect(patrimonioVazio('nadador')).toBe(false) // "nada" no início, mas é palavra, não ausência
-    expect(patrimonioVazio('3652')).toBe(false)
-    expect(patrimonioVazio('12345')).toBe(false)
-    expect(patrimonioVazio('ABC')).toBe(false)
+    expect(patrimonioVazio('WAPalmaq-teste', FORMATO)).toBe(false)
+    expect(patrimonioVazio('semaforo', FORMATO)).toBe(false) // "sem" no início, mas não é "sem pat…"
+    expect(patrimonioVazio('semana', FORMATO)).toBe(false)
+    expect(patrimonioVazio('nadador', FORMATO)).toBe(false) // "nada" no início, mas é palavra, não ausência
+    expect(patrimonioVazio('3652', FORMATO)).toBe(false)
+    expect(patrimonioVazio('12345', FORMATO)).toBe(false)
+    expect(patrimonioVazio('ABC', FORMATO)).toBe(false)
   })
 
   // F7-pós (Johnny, 20/07/2026): AMPLIA a família — tudo que DECLARE ausência importa
@@ -211,7 +215,7 @@ describe('patrimonioVazio (F7E)', () => {
       // só símbolos/pontuação
       '--', '---', '...', '???', '//', '*', '- - -',
     ]) {
-      expect(patrimonioVazio(v), `"${v}" deveria ser vazio-na-prática (F7-pós)`).toBe(true)
+      expect(patrimonioVazio(v, FORMATO), `"${v}" deveria ser vazio-na-prática (F7-pós)`).toBe(true)
     }
   })
 })

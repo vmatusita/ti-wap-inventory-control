@@ -27,6 +27,9 @@
 //   amarelo da marca: `--brand-dark-texto` e `--brand-amarelo-texto`.
 // Em qualquer variante (`dark:`, `hover:`, `/70`), fora de teste, fora de
 // comentário.
+// · F70B — o texto da casa (`text-brand-amarelo-texto`, preto fixo) no mesmo
+//   trecho de classe que o fundo da cor da EMPRESA: o par da moldura é
+//   `bg-marca-acento` + `text-marca-acento-texto` (a derivação pode pedir branco).
 // · v1.66.4 (item AB) — o PAR da caixa de atenção âmbar: `bg-amber-50` com
 //   `dark:bg-amber-950/40`, `text-amber-900` com `dark:text-amber-200` (com o mesmo
 //   `/NN` dos dois lados, ou sem nenhum) e `border-amber-300` com
@@ -83,6 +86,18 @@ function parDoCallout(propriedade: string, claro: string, escuro: string, alfa: 
   return new RegExp(`${classeClara}(?:(?=.*${classeEscura})|(?<=${classeEscura}.*))`, 'g')
 }
 
+/**
+ * F70B — o TEXTO FIXO sobre um FUNDO que muda: casa a classe de texto `texto` quando a classe de fundo `fundo` está no MESMO
+ * trecho de classe, antes ou depois. Montado a partir de dois argumentos pelo mesmo motivo de `parDoCallout` (o literal do
+ * par no fonte desta regra seria acusado por ela mesma).
+ */
+function textoSobreFundo(texto: string, fundo: string): RegExp {
+  const semPrefixo = String.raw`(?<![\w:/!-])`
+  const fimDaClasse = String.raw`(?![\w/-])`
+  const classeDoFundo = String.raw`(?<![\w-])(?:[\w-]+:)*${fundo}${fimDaClasse}`
+  return new RegExp(`${semPrefixo}${texto}${fimDaClasse}(?:(?=.*${classeDoFundo})|(?<=${classeDoFundo}.*))`, 'g')
+}
+
 export const PARES_PROIBIDOS: readonly ParProibido[] = [
   {
     nome: 'verde de sucesso cru',
@@ -117,6 +132,14 @@ export const PARES_PROIBIDOS: readonly ParProibido[] = [
     nome: 'borda crua da caixa de atenção âmbar',
     token: 'border-callout-atencao-borda',
     padrao: parDoCallout('border', 'amber-300', 'amber-900', true),
+  },
+  // F70B — a MOLDURA pinta com a cor da EMPRESA (`--marca-acento`, derivada em `identidade/cor.ts`), e a derivação escolhe o
+  // texto preto OU branco. O texto fixo da casa (o preto de `--brand-amarelo-texto`) sobre ela apagaria o chip de uma
+  // empresa de azul escuro. `text-black`/`text-white` crus já caem nas duas entradas acima.
+  {
+    nome: 'texto da casa sobre a cor da empresa',
+    token: 'text-marca-acento-texto (o texto sobre a cor da empresa, que pode ser branco)',
+    padrao: textoSobreFundo('text-brand-amarelo-texto', 'bg-marca-acento'),
   },
 ]
 

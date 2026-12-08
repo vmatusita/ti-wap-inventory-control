@@ -180,6 +180,15 @@ export const COLUNAS_DE_RETORNO_ANULAVEIS = {
       evidencia: 's.ultimo_uso',
     },
   },
+  // F70B (0238) — o contexto com a marca. `empresas.cor_acento` é anulável (0152): a empresa sem cor usa o padrão do produto
+  // (a derivação de `identidade/cor.ts` cai no `#eda100`). As outras oito colunas saem de colunas NOT NULL ou de expressões
+  // que nunca dão NULL (o `= any (…)` do termo com o id não nulo).
+  contexto_com_marca: {
+    cor_acento: {
+      motivo: '`empresas.cor_acento` é anulável (0152): a empresa sem cor própria fica com o padrão do produto',
+      evidencia: 'm.sigla, m.cor_acento, m.patrimonio_digitos',
+    },
+  },
 } as const satisfies MapaDeColunas
 
 /** RPCs cujo retorno ESCALAR pode ser NULL. */

@@ -1,3 +1,4 @@
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -90,7 +91,7 @@ function renderForm() {
   // F70 — o formulário lê o escopo (slug da empresa) do provider do layout de `(app)`.
   return render(
     <EscopoDoNavegador escopo="empresa-alfa">
-      <NovaMovimentacaoForm filiais={[]} motivos={[]} empresaId="empresa-alfa" ativosIniciais={[ATIVO_FAKE]} />
+      <NovaMovimentacaoForm filiais={[]} motivos={[]} empresaId="empresa-alfa" ativosIniciais={[ATIVO_FAKE]} formato={formatoPatrimonio(7, 'WAP')} emiteTermo />
     </EscopoDoNavegador>,
   )
 }

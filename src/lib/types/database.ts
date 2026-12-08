@@ -366,6 +366,8 @@ export type Database = {
           nome: string
           patrimonio_digitos: number
           razao_social: string | null
+          // F70B hand-fix (08/12/2026): à mão antes do apply (0237); a geração do MCP a substitui.
+          sigla: string
           slug: string
         }
         Insert: {
@@ -377,6 +379,7 @@ export type Database = {
           nome: string
           patrimonio_digitos?: number
           razao_social?: string | null
+          sigla: string
           slug: string
         }
         Update: {
@@ -388,6 +391,7 @@ export type Database = {
           nome?: string
           patrimonio_digitos?: number
           razao_social?: string | null
+          sigla?: string
           slug?: string
         }
         Relationships: []
@@ -1627,6 +1631,16 @@ export type Database = {
         }
         Relationships: []
       }
+      // F70B hand-fix (08/12/2026): à mão antes do apply (0240); a geração do MCP a substitui.
+      v_colaboradores_consolidacao_por_filial: {
+        Row: {
+          filial_id: number | null
+          grupos: number | null
+          ja_cadastrado: boolean | null
+          registros: number | null
+        }
+        Relationships: []
+      }
       v_colaboradores_textos: {
         Row: {
           colaborador_id: string | null
@@ -1901,6 +1915,21 @@ export type Database = {
           sou_dev_aqui: boolean
           sou_plataforma: boolean
           tem_outra_empresa: boolean
+        }[]
+      }
+      // F70B hand-fix (08/12/2026): à mão antes do apply (0238); a geração do MCP a substitui.
+      contexto_com_marca: {
+        Args: { p_empresa?: string }
+        Returns: {
+          cor_acento: string
+          emite_termo: boolean
+          escolhida: boolean
+          id: string
+          nome: string
+          papel: Database["public"]["Enums"]["papel_usuario"]
+          patrimonio_digitos: number
+          sigla: string
+          slug: string
         }[]
       }
       // F70 hand-fix (07/12/2026): à mão antes do apply (0231); a geração do MCP a substitui.
@@ -2477,6 +2506,19 @@ export type Database = {
       termo_ancora_coerente: {
         Args: { p_ativo_ids: string[]; p_movimentacao_ids: string[] }
         Returns: boolean
+      }
+      // F70B hand-fix (08/12/2026): à mão antes do apply (0240); a geração do MCP a substitui.
+      textos_de_colaboradores_por_empresa: {
+        Args: never
+        Returns: {
+          colaborador_id: string
+          filial_id: number
+          grafia_exemplo: string
+          grafias: number
+          ja_cadastrado: boolean
+          nome_chave: string
+          ocorrencias: number
+        }[]
       }
       transferir_item: {
         Args: {

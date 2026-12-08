@@ -1,0 +1,58 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/identidade/sem-literais.test.ts (21 tests | 2 failed) 124ms
+     × a lista LEEM_A_FONTE e exatamente quem importa a fonte (sem entrada morta, sem ausente) 16ms
+     × src/app/r/[empresa]/layout.tsx nao tem literal da sigla, do nome ou do autor 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/identidade/sem-literais.test.ts > quem le a fonte nao escreve a identidade como texto (F61) > a lista LEEM_A_FONTE e exatamente quem importa a fonte (sem entrada morta, sem ausente)
+AssertionError: um arquivo passou a ler a fonte e nao entrou em LEEM_A_FONTE: expected [ …(10) ] to deeply equal [ …(12) ]
+
+- Expected
++ Received
+
+  [
+    "src/app/(app)/ajuda/page.tsx",
+-   "src/app/(app)/layout.tsx",
+    "src/app/(app)/versoes/page.tsx",
+    "src/app/auth/confirm/page.tsx",
+    "src/app/layout.tsx",
+    "src/app/login/page.tsx",
+    "src/app/not-found.tsx",
+-   "src/app/r/[empresa]/layout.tsx",
+    "src/components/layout/credito-autor.tsx",
+    "src/components/layout/marca.tsx",
+    "src/components/layout/rodape-sidebar.tsx",
+    "src/components/layout/viewer-header.tsx",
+  ]
+
+ ❯ src/lib/identidade/sem-literais.test.ts:122:86
+    120|       .map((f) => f.arquivo)
+    121|       .sort()
+    122|     expect(importam, 'um arquivo passou a ler a fonte e nao entrou em …
+       |                                                                                      ^
+    123|   })
+    124|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |puro| src/lib/identidade/sem-literais.test.ts > quem le a fonte nao escreve a identidade como texto (F61) > src/app/r/[empresa]/layout.tsx nao tem literal da sigla, do nome ou do autor
+Error: ENOENT: no such file or directory, open 'C:\Users\victor.matusita\ti-wap-inventory-control\src\app\r\[empresa]\layout.tsx'
+ ❯ src/lib/identidade/sem-literais.test.ts:126:19
+    124|
+    125|   it.each(LEEM_A_FONTE)('%s nao tem literal da sigla, do nome ou do au…
+    126|     const texto = readFileSync(join(RAIZ, arquivo), 'utf8')
+       |                   ^
+    127|     expect(literaisProibidos(arquivo, texto)).toEqual([])
+    128|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 19 passed (21)
+   Start at  11:57:20
+   Duration  1.38s (transform 256ms, setup 0ms, import 871ms, tests 124ms, environment 0ms)
+

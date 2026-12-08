@@ -239,7 +239,12 @@ declare
     -- linha por empresa que a sessão alcança (empresas_do_membro() com cargo em papel_na_empresa()), com a escolhida marcada; lê
     -- `public.empresas` (deny-all, 0152) como dona, só as linhas cujo id veio de empresas_do_membro(). search_path vazio, `stable`,
     -- SQL fixo; EXECUTE SÓ de authenticated (revoke de public, anon, authenticated e service_role e grant só a authenticated).
-    'contexto_da_sessao'
+    'contexto_da_sessao',
+    -- F70B (08/12/2026, 0238) — UMA, 84 no total: `contexto_com_marca(p_empresa uuid default null)`, o contexto da sessão com a
+    -- marca, a régua e o termo de cada empresa alcançável. O corpo da 0231 (as mesmas CTEs, a mesma escolha) mais quatro colunas
+    -- lidas da MESMA linha de `public.empresas` (deny-all) e `emite_termo` de empresas_com_modelo_de_termo(). search_path vazio,
+    -- `stable`, SQL fixo; EXECUTE SÓ de authenticated. A `contexto_da_sessao` sai na contração (0241).
+    'contexto_com_marca'
   ];
 
   -- -----------------------------------------------------------------------

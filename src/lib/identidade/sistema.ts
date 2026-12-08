@@ -13,14 +13,19 @@
 // `lib/escopo/chave.ts`.
 //
 // ============================================================================
-// COMO A F70 TROCA ISTO
+// PRODUTO × EMPRESA (F70B, 08/12/2026 — PLAN-F70B decisões 3, 13 e 14)
 // ============================================================================
-// Hoje só existe uma organização, e a resposta é fixa. Na virada multiempresa o
-// `contextoDoApp()` resolve a empresa POR REQUEST, no servidor, e a identidade
-// desce por PROP: a `Marca` já recebe `sigla` e `label`, o metadata passa a
-// `generateMetadata`, e o crédito respeita a configuração da empresa. Esta função
-// vira o valor-padrão da instância, ou some. Nenhum consumidor precisa mudar de
-// FORMA — só de fonte.
+// Desde a F70B a sigla é da EMPRESA (`empresas.sigla`, 0237): o `contextoDoApp()`
+// a resolve POR REQUEST, no servidor, e ela desce por PROP (`(app)/layout.tsx` →
+// `AppHeader` → `Marca`; na porta, a empresa do ENDEREÇO). `identidadeDaEmpresa`
+// monta o que a tela mostra a partir da sigla; nenhum `'use client'` lê o contexto.
+//
+// O que é do PRODUTO não muda com a empresa: o nome do sistema ("Estoque TI") e o
+// crédito de autoria (08/12-3) — iguais para todas.
+//
+// `identidadeDoSistema()` é o PADRÃO da instância (`SIGLA_PADRAO`, a WAP): o que
+// mostram as telas SEM sessão (login, convite, definir senha, `not-found` e erros
+// da raiz, o `not-found` da porta) até a F73 (08/12-4), e o `metadata` raiz.
 //
 // ============================================================================
 // O QUE ESTE MÓDULO NÃO É
@@ -59,22 +64,27 @@ export type IdentidadeDoSistema = {
   /**
    * O crédito de autoria, ou `null` para DESLIGÁ-LO. Desligado, nenhum dos
    * consumidores (login, pé da sidebar, `/versoes`) renderiza link, separador ou
-   * linha vazia. O padrão é LIGADO, igual a hoje: o que exibir para outros
-   * clientes é decisão do Johnny (PLANO-MULTIEMPRESA §10, item 3).
+   * linha vazia. É do PRODUTO (08/12-3): o mesmo para todas as empresas.
    */
   credito: CreditoDeAutoria | null
 }
 
-const SIGLA = 'WAP'
+/** A sigla padrão da instância — a das telas sem sessão (08/12-4). A de uma empresa vem do banco (`empresas.sigla`). */
+export const SIGLA_PADRAO = 'WAP'
 const NOME = 'Estoque TI'
 
-/** A identidade exibida da instância. Hoje, uma só. */
-export function identidadeDoSistema(): IdentidadeDoSistema {
+/** A identidade exibida de UMA empresa, pela sigla dela. O nome do sistema e o crédito são do produto. */
+export function identidadeDaEmpresa({ sigla }: { readonly sigla: string }): IdentidadeDoSistema {
   return {
-    sigla: SIGLA,
+    sigla,
     nome: NOME,
-    nomeCompleto: `${NOME} ${SIGLA}`,
-    descricao: `Controle de ativos de TI da ${SIGLA}`,
+    nomeCompleto: `${NOME} ${sigla}`,
+    descricao: `Controle de ativos de TI da ${sigla}`,
     credito: { autor: 'vmatusita', site: 'https://www.vmatusita.com.br' },
   }
+}
+
+/** A identidade padrão da instância (a WAP): a das telas sem sessão e do `metadata` raiz. */
+export function identidadeDoSistema(): IdentidadeDoSistema {
+  return identidadeDaEmpresa({ sigla: SIGLA_PADRAO })
 }

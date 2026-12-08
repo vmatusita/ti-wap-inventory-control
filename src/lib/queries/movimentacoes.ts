@@ -6,7 +6,7 @@ import type {
   TermoStatus,
   TipoMovimentacao,
 } from '@/lib/dominio'
-import { canonicalizarPatrimonio, patrimoniosRepetidos } from '@/lib/patrimonio'
+import { canonicalizarPatrimonio, patrimoniosRepetidos, type FormatoPatrimonio } from '@/lib/patrimonio'
 import {
   patrimoniosDuplicados,
   resumoDe,
@@ -541,6 +541,9 @@ export type ListarMovimentacoesParams = {
   // `todas`, com nome, e não um campo esquecido.
   unidades: UnidadesEfetivas<'id'>
   q?: string
+  // F70B (PLAN-F70B decisão 10) — a régua do patrimônio da empresa ESCOLHIDA (a lista é dela), para a busca reconhecer o
+  // patrimônio digitado fora do formato; a page a tira de `formatoDaEscolhida()`.
+  formato: FormatoPatrimonio
   // F28/MOV-05 — filtro "Minhas" (`?autor=eu` na URL). O uid chega AQUI já
   // resolvido pela page (a partir da sessão) — nunca vem cru da URL, e o
   // sentinela `'eu'` nunca aparece nesta assinatura.
@@ -606,9 +609,10 @@ const FORMA_PATRIMONIO_CRU = /^[A-Za-z0-9-]{4,}$/
 //    no patrimônio do ativo (embed `!inner`) pelas DUAS formas — canônica e crua.
 //  - Se tem a FORMA de um patrimônio fora do padrão, procura pela forma crua.
 //  - Senão, procura por trecho no colaborador da própria movimentação.
-// Pura — testada em `movimentacoes.test.ts`.
+// Pura — testada em `movimentacoes.test.ts`. F70B: `f` é a régua da empresa da lista (a escolhida).
 export function interpretarBuscaMovimentacao(
   q: string | null | undefined,
+  f: FormatoPatrimonio,
 ): BuscaMovimentacao {
   const termo = (q ?? '').trim()
   if (!termo) return null
@@ -616,7 +620,7 @@ export function interpretarBuscaMovimentacao(
   // guarda "WAP4491". Para DECIDIR o ramo vale o termo original — senão
   // "Ana 12" viraria "ANA12" e seria lido como patrimônio.
   const cru = termo.toUpperCase().replace(/\s+/g, '')
-  const canonico = canonicalizarPatrimonio(termo)
+  const canonico = canonicalizarPatrimonio(termo, f)
   if (canonico) return { campo: 'patrimonio', valor: canonico, canonico, cru }
   if (FORMA_PATRIMONIO_CRU.test(termo) && /\d/.test(termo)) {
     return { campo: 'patrimonio', valor: cru, canonico: null, cru }
@@ -728,7 +732,7 @@ export async function listarMovimentacoes(
     MOV_PAGE_SIZE_MAX,
     Math.max(1, params.pageSize ?? MOV_PAGE_SIZE),
   )
-  const busca = interpretarBuscaMovimentacao(params.q)
+  const busca = interpretarBuscaMovimentacao(params.q, params.formato)
   const faixa = (p: number) =>
     queryLista(supabase, params, busca).range(
       (p - 1) * pageSize,

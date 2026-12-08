@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 // =============================================================================
@@ -13,8 +14,9 @@ import { describe, expect, it } from 'vitest'
 //                         `empresa`, 0191 — a revisão adversarial da F70 tornou a empresa OBRIGATÓRIA nas leituras da mesa);
 //   2. `recortarPorUnidade(` — o recorte da empresa, que traduz o `todas` em igualdade (família 'empresa_id'/'unidades'/'empresa');
 //   3. uma EXCEÇÃO NOMINAL, com a categoria e o motivo — e a lista é CONTADA (arquivo × função × tabela × número de usos).
-// O caminho 1 e o 2 valem quando o filtro está na MESMA declaração da consulta, ou numa declaração do mesmo arquivo que ela chama
-// (o idioma de `queries/ativos.ts`: a consulta numa função, os filtros noutra).
+// Desde a F70B (decisão 15) o caminho 1 e o 2 valem POR CONSULTA, não por declaração: a própria cadeia do `.from(…)` tem de chegar à
+// aplicadora — dentro dos argumentos dela, por uma variável (ou um apelido) passada a ela na mesma função, ou como retorno de uma
+// função passada a ela. Ver `aplicaNaConsulta`.
 //
 // O QUE NÃO CONTA COMO LEITURA (classificado, não ignorado): ESCRITA (`insert`/`update`/`delete`/`upsert` na cadeia — a empresa é
 // do `with check`, da FK composta e do `empresa_id` do payload, e a trava da F63 já conta o literal) e STORAGE
@@ -27,12 +29,14 @@ import { describe, expect, it } from 'vitest'
 //                        (`empresaDaFilial`) e a RPC/RLS conferem; a saúde do sistema não é tela;
 //   GESTAO_PELA_EMPRESA  a gestão (F69) e o vocabulário do import pedem a empresa à mão (`.eq('empresa_id', empresaId)`, 1º parâmetro
 //                        sem default): estão na catraca do literal (empresa-acervo-sem-leitura.test.ts) e em fronteira-admin.test.ts;
-//   VIEW_SEM_EMPRESA     LACUNA CONHECIDA: a view agrega por `nome_chave` SEM empresa; particionar exige migration (decisão da F70 §6).
-// A lacuna tem TETO: só encolhe (`TETO_DAS_LACUNAS`). A antiga categoria MESA saiu na revisão adversarial da F70: a mesa lê as views
+//   (F70B, decisão 16: a categoria VIEW_SEM_EMPRESA SAIU — as views de colaboradores são lidas pela empresa; não há mais lacuna aceita,
+//    e `TETO_DAS_LACUNAS` é ZERO.) A antiga categoria MESA saiu na revisão adversarial da F70: a mesa lê as views
 // pela igualdade `daEmpresaDaMesa` (e `chavesDasFiliais`, pelos ids das filiais da escolhida, é POR_FILIAL).
 //
-// LIMITE CONHECIDO (revisão adversarial da F70, achado 9 — backlog F70B): a trava aprova por DECLARAÇÃO, não por consulta — um
-// `daEmpresa` numa função isenta as outras leituras da mesma função. A leitura sem empresa ao lado de uma com empresa é revisão.
+// F70B (decisão 15, o achado 9 da revisão adversarial da F70): a trava deve aprovar por CONSULTA, não por DECLARAÇÃO — um `daEmpresa`
+// numa função NÃO isenta as outras leituras da mesma função. O bloco "caso sintético do achado 9" abaixo nasceu VERMELHO (o motor
+// de texto aprovava por declaração) e ficou verde com o motor pelo AST; as leituras que ele passou a ver viraram exceções CONTADAS
+// (89 entradas, 94 leituras) ou foram corrigidas (as duas de colaboradores, decisão 16).
 // =============================================================================
 
 const RAIZ = process.cwd()
@@ -53,51 +57,6 @@ function arquivos(dir: string): string[] {
     else if (/\.(ts|tsx)$/.test(nome) && !/\.test\.tsx?$/.test(nome)) out.push(p)
   }
   return out
-}
-
-/** Onde termina o `(`/`<` que abre em `i`, atravessando texto e template. */
-function fimDoPar(texto: string, i: number): number {
-  const abre = texto[i]
-  const fecha = abre === '(' ? ')' : '>'
-  let prof = 0
-  for (let j = i; j < texto.length; j++) {
-    const c = texto[j]
-    if (c === "'" || c === '"' || c === '`') {
-      for (j++; j < texto.length && texto[j] !== c; j++) if (texto[j] === '\\') j++
-      continue
-    }
-    if (c === abre) prof++
-    else if (c === fecha && --prof === 0) return j + 1
-  }
-  return -1
-}
-
-/** A cadeia de métodos a partir de `i` (logo depois do `)` do `.from(…)`): `.x(…)?.y<T>(…)…`. */
-function cadeiaDeMetodos(texto: string, i: number): string {
-  let fim = i
-  for (;;) {
-    let j = fim
-    while (j < texto.length && /\s/.test(texto[j])) j++
-    const ponto = texto.startsWith('?.', j) ? 2 : texto[j] === '.' ? 1 : 0
-    if (!ponto) break
-    j += ponto
-    const nome = /^[A-Za-z_$][\w$]*/.exec(texto.slice(j))
-    if (!nome) break
-    j += nome[0].length
-    while (j < texto.length && /\s/.test(texto[j])) j++
-    if (texto[j] === '<') {
-      const f = fimDoPar(texto, j)
-      if (f < 0) break
-      j = f
-    }
-    if (texto[j] === '(') {
-      const f = fimDoPar(texto, j)
-      if (f < 0) break
-      j = f
-    }
-    fim = j
-  }
-  return texto.slice(i, fim)
 }
 
 /** As tabelas com `empresa_id` (as `Row` do `database.ts`) e TODAS as views: o universo da trava. */
@@ -125,7 +84,7 @@ function declaracoesDeTopo(texto: string): Declaracao[] {
 
 /** Os caminhos que aplicam a empresa a uma consulta: o helper da igualdade, o recorte por unidade e a igualdade das views de conflito
  * (coluna `empresa`, 0191 — `daEmpresaDaMesa`, src/lib/queries/conflitos.ts). */
-const APLICA_EMPRESA = /\b(?:daEmpresa|daEmpresaDaMesa|recortarPorUnidade)\(/
+const APLICADORAS = new Set(['daEmpresa', 'daEmpresaDaMesa', 'recortarPorUnidade'])
 
 export type Leitura = {
   arquivo: string
@@ -134,35 +93,193 @@ export type Leitura = {
   linha: number
   /** insert/update/delete/upsert na cadeia: ESCRITA, não conta como leitura (a empresa é do `with check` e da FK composta). */
   escrita: boolean
-  /** a empresa entra por `daEmpresa`/`recortarPorUnidade`, na própria declaração ou numa do mesmo arquivo que ela chama. */
+  /** a empresa entra na PRÓPRIA consulta (F70B, decisão 15): ver `aplicaNaConsulta`. */
   aplica: boolean
+}
+
+// ---- o motor por CONSULTA (F70B, decisão 15) — lê o AST do compilador TypeScript, como `src/lib/varredura/literais.ts` ----
+
+const INVOLUCRO = (n: ts.Node): n is ts.ParenthesizedExpression | ts.AsExpression | ts.NonNullExpression | ts.SatisfiesExpression =>
+  ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isNonNullExpression(n) || ts.isSatisfiesExpression(n)
+
+/** A expressão sem os invólucros que não mudam a consulta: parênteses, `as`, `!`, `satisfies`. */
+function desembrulhar(n: ts.Expression): ts.Expression {
+  while (INVOLUCRO(n)) n = n.expression
+  return n
+}
+
+/** O topo da cadeia de métodos que começa no `.from(…)` (`c.from('t').select().eq()…`) e os nomes dos métodos dela. */
+function topoDaCadeia(from: ts.CallExpression): { topo: ts.Expression; metodos: string[] } {
+  let topo: ts.Expression = from
+  const metodos: string[] = []
+  for (;;) {
+    const p = topo.parent
+    if (INVOLUCRO(p) && p.expression === topo) topo = p
+    else if (ts.isPropertyAccessExpression(p) && p.expression === topo) {
+      metodos.push(p.name.text)
+      topo = p
+    } else if (ts.isCallExpression(p) && p.expression === topo) topo = p
+    else return { topo, metodos }
+  }
+}
+
+/** A raiz de uma cadeia (`q.eq(…).order(…)` → `q`): o identificador onde ela começa, ou `undefined`. */
+function raizDaCadeia(n: ts.Expression): string | undefined {
+  let e = desembrulhar(n)
+  for (;;) {
+    if (ts.isIdentifier(e)) return e.text
+    if (ts.isCallExpression(e) || ts.isPropertyAccessExpression(e)) e = desembrulhar(e.expression)
+    else return undefined
+  }
+}
+
+/** O nome da declaração de TOPO que contém o nó (a chave das exceções: arquivo × função × tabela). */
+function nomeDeTopo(n: ts.Node, sf: ts.SourceFile): string {
+  let s: ts.Node = n
+  while (s.parent && s.parent !== sf) s = s.parent
+  if (ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) return s.name?.text ?? '(topo)'
+  if (ts.isVariableStatement(s)) {
+    const d = s.declarationList.declarations[0]
+    return ts.isIdentifier(d.name) ? d.name.text : '(topo)'
+  }
+  return '(topo)'
+}
+
+/** A função mais próxima que envolve o nó (o escopo da regra (b)), ou o arquivo. */
+function funcaoQueEnvolve(n: ts.Node): ts.Node {
+  for (let p = n.parent; p; p = p.parent) if (ts.isFunctionLike(p)) return p
+  return n.getSourceFile()
+}
+
+/** O nome com que uma função é chamada: `function f` ou `const f = (…) => …` (atravessando `cache(…)`). */
+function nomeDaFuncao(f: ts.Node): string | undefined {
+  if ((ts.isFunctionDeclaration(f) || ts.isFunctionExpression(f)) && f.name) return f.name.text
+  let p: ts.Node = f.parent
+  while (p && (INVOLUCRO(p) || ts.isCallExpression(p))) p = p.parent
+  return p && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name) ? p.name.text : undefined
+}
+
+function chamadasDe(raiz: ts.Node, nomes: ReadonlySet<string>): ts.CallExpression[] {
+  const out: ts.CallExpression[] = []
+  const visitar = (n: ts.Node) => {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && nomes.has(n.expression.text)) out.push(n)
+    ts.forEachChild(n, visitar)
+  }
+  visitar(raiz)
+  return out
+}
+
+/**
+ * A empresa entra NESTA consulta (e não numa vizinha da mesma função — o achado 9 da revisão da F70) se:
+ *  (a) a cadeia está DENTRO dos argumentos de uma chamada aplicadora — `daEmpresa(`, `daEmpresaDaMesa(`, `recortarPorUnidade(` ou uma
+ *      função do mesmo arquivo que as chama —, sem atravessar a fronteira de uma função;
+ *  (b) a cadeia foi atribuída a uma variável (ou a um apelido dela: `const b = a.eq(…)`), e essa variável é argumento de uma aplicadora
+ *      (ou é reatribuída por uma: `q = daEmpresa(q, e)`) na mesma função;
+ *  (c) a cadeia (ou a variável dela) é o RETORNO de uma função, e essa função é passada a uma aplicadora (a herança nomeada).
+ */
+function aplicaNaConsulta(topo: ts.Expression, aplicadoras: ReadonlySet<string>, sf: ts.SourceFile): boolean {
+  // (a)
+  let filho: ts.Node = topo
+  for (let p = topo.parent; p && !ts.isFunctionLike(p) && p !== sf; filho = p, p = p.parent) {
+    if (ts.isCallExpression(p) && ts.isIdentifier(p.expression) && aplicadoras.has(p.expression.text) && p.arguments.some((a) => a === filho)) {
+      return true
+    }
+  }
+  // (b) a variável que guarda a cadeia, e os apelidos dela no mesmo escopo
+  const escopo = funcaoQueEnvolve(topo)
+  const vars = new Set<string>()
+  // o "pai" da consulta: atravessa os invólucros e o ternário que escolhe ENTRE DUAS CADEIAS (`let q = c ? a.from(…) : a.from(…)`,
+  // o idioma de `queryLista` em queries/movimentacoes.ts) — a condição dele não é a consulta
+  const pai = (() => {
+    let f: ts.Node = topo
+    let p: ts.Node = topo.parent
+    while (INVOLUCRO(p) || (ts.isConditionalExpression(p) && p.condition !== f)) [f, p] = [p, p.parent]
+    return p
+  })()
+  if (ts.isVariableDeclaration(pai) && ts.isIdentifier(pai.name)) vars.add(pai.name.text)
+  if (ts.isBinaryExpression(pai) && pai.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(pai.left)) vars.add(pai.left.text)
+  if (vars.size) {
+    for (let mudou = true; mudou; ) {
+      mudou = false
+      const visitar = (n: ts.Node) => {
+        let nome: string | undefined
+        let valor: ts.Expression | undefined
+        if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) [nome, valor] = [n.name.text, n.initializer]
+        if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(n.left)) [nome, valor] = [n.left.text, n.right]
+        if (nome && valor && !vars.has(nome) && !ts.isAwaitExpression(desembrulhar(valor))) {
+          const r = raizDaCadeia(valor)
+          if (r && vars.has(r)) {
+            vars.add(nome)
+            mudou = true
+          }
+        }
+        ts.forEachChild(n, visitar)
+      }
+      visitar(escopo)
+    }
+    const argDaVariavel = (a: ts.Expression) => {
+      const r = raizDaCadeia(a)
+      return r !== undefined && vars.has(r)
+    }
+    if (chamadasDe(escopo, aplicadoras).some((c) => funcaoQueEnvolve(c) === escopo && c.arguments.some(argDaVariavel))) return true
+  }
+  // (c) o retorno de uma função passada a uma aplicadora
+  const retornada =
+    (ts.isReturnStatement(pai) && pai.expression !== undefined) ||
+    (ts.isArrowFunction(pai) && pai.body === desembrulhar(topo)) ||
+    (() => {
+      let achou = false
+      const visitar = (n: ts.Node) => {
+        if (ts.isReturnStatement(n) && n.expression && funcaoQueEnvolve(n) === escopo) {
+          const r = raizDaCadeia(n.expression)
+          if (r && vars.has(r) && ts.isIdentifier(desembrulhar(n.expression))) achou = true
+        }
+        if (!achou) ts.forEachChild(n, visitar)
+      }
+      if (vars.size) visitar(escopo)
+      return achou
+    })()
+  const nome = retornada && escopo !== sf ? nomeDaFuncao(escopo) : undefined
+  if (nome) {
+    const passada = (a: ts.Expression) => {
+      const e = desembrulhar(a)
+      return (ts.isIdentifier(e) && e.text === nome) || (ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === nome)
+    }
+    if (chamadasDe(sf, aplicadoras).some((c) => c.arguments.some(passada))) return true
+  }
+  return false
 }
 
 /** Toda `.from('<tabela do universo>')` de um texto, classificada. `storage.from('bucket')` NÃO é consulta de tabela. */
 function leiturasDeUmTexto(fonte: string, arquivo: string, universo: ReadonlySet<string>): Leitura[] {
-  const texto = semComentarios(fonte)
-  const decls = declaracoesDeTopo(texto)
-  const aplicadoras = decls.filter((d) => APLICA_EMPRESA.test(texto.slice(d.i, d.fim))).map((d) => d.nome)
-  const declDe = (i: number) => decls.filter((d) => d.i <= i && i < d.fim).at(-1)
-  const saida: Leitura[] = []
-  for (const m of texto.matchAll(/\.from\(\s*(['"`])([a-z_0-9]+)\1\s*\)/g)) {
-    if (/storage\s*$/.test(texto.slice(Math.max(0, m.index - 12), m.index))) continue
-    if (!universo.has(m[2])) continue
-    const cadeia = cadeiaDeMetodos(texto, m.index + m[0].length)
-    const d = declDe(m.index)
-    const corpo = d ? texto.slice(d.i, d.fim) : ''
-    const aplica =
-      APLICA_EMPRESA.test(corpo) ||
-      aplicadoras.some((n) => n !== d?.nome && new RegExp(String.raw`\b${n}\(`).test(corpo))
-    saida.push({
-      arquivo,
-      funcao: d?.nome ?? '(topo)',
-      tabela: m[2],
-      linha: texto.slice(0, m.index).split('\n').length,
-      escrita: /\.(?:insert|update|delete|upsert)\(/.test(cadeia),
-      aplica,
-    })
+  const sf = ts.createSourceFile(arquivo, fonte, ts.ScriptTarget.Latest, true, arquivo.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  // as aplicadoras do arquivo: as três, e as declarações de TOPO que chamam uma delas (o idioma "a consulta numa função, o filtro noutra")
+  const aplicadoras = new Set(APLICADORAS)
+  for (const s of sf.statements) {
+    const nomes = ts.isFunctionDeclaration(s) && s.name ? [s.name.text] : ts.isVariableStatement(s) ? s.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) ? [d.name.text] : [])) : []
+    if (nomes.length && chamadasDe(s, APLICADORAS).length) for (const n of nomes) aplicadoras.add(n)
   }
+  const saida: Leitura[] = []
+  const visitar = (n: ts.Node) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'from' && n.arguments.length === 1) {
+      const arg = n.arguments[0]
+      const alvo = n.expression.expression
+      const doStorage = (ts.isIdentifier(alvo) && alvo.text === 'storage') || (ts.isPropertyAccessExpression(alvo) && alvo.name.text === 'storage')
+      if (!doStorage && (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) && universo.has(arg.text)) {
+        const { topo, metodos } = topoDaCadeia(n)
+        saida.push({
+          arquivo,
+          funcao: nomeDeTopo(n, sf),
+          tabela: arg.text,
+          linha: sf.getLineAndCharacterOfPosition(n.expression.name.getStart(sf)).line + 1,
+          escrita: metodos.some((m) => m === 'insert' || m === 'update' || m === 'delete' || m === 'upsert'),
+          aplica: aplicaNaConsulta(topo, aplicadoras, sf),
+        })
+      }
+    }
+    ts.forEachChild(n, visitar)
+  }
+  visitar(sf)
   return saida
 }
 
@@ -191,8 +308,22 @@ const EXCECOES: readonly (readonly [string, string, string, number, Categoria])[
   ['src/lib/queries/ativos.ts', 'buscarVinculoAtivo', 'ativos', 1, 'POR_ID'],
   ['src/lib/queries/ativos.ts', 'buscarSubstitutoDe', 'ativos', 1, 'POR_ID'],
   ['src/lib/queries/ativos.ts', 'listarAnotacoesDoAtivo', 'anotacoes', 1, 'POR_ID'],
-  ['src/lib/queries/colaboradores.ts', 'resumoDaConsolidacao', 'v_colaboradores_consolidacao', 1, 'VIEW_SEM_EMPRESA'],
   ['src/lib/queries/conflitos.ts', 'chavesDasFiliais', 'v_conflitos_filiais', 1, 'POR_FILIAL'],
+  // F70B (decisão 15): as duas contagens por `filial_id` da mesma função — os ids são os das unidades da escolhida (`paraIds`)
+  ['src/lib/queries/conflitos.ts', 'contarGruposConflito', 'v_conflitos_filiais', 2, 'POR_FILIAL'],
+  // F70B (decisão 15): a ficha da zona destrutiva — o ativo é lido com `daEmpresa` logo antes; os filhos vão pelo id dele
+  ['src/lib/queries/dev-destrutivo.ts', 'carregarFichaDestrutiva', 'movimentacoes', 2, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'carregarFichaDestrutiva', 'anotacoes', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'carregarFichaDestrutiva', 'pendencias_item', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'carregarFichaDestrutiva', 'termos_gerados', 1, 'POR_ID'],
+  // F70B (decisão 15): a contagem de lançamentos por item do catálogo que `daEmpresa` acabou de ler
+  ['src/lib/queries/dev-destrutivo.ts', 'listarItensDestrutivo', 'lancamentos_item', 1, 'POR_ID'],
+  // F70B (decisão 15): o backup do reset — os lotes são ids de ativos lidos com `daEmpresa` no mesmo backup
+  ['src/lib/queries/dev-destrutivo.ts', 'montarBackupDoReset', 'movimentacoes', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'montarBackupDoReset', 'anotacoes', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'montarBackupDoReset', 'pendencias_item', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'montarBackupDoReset', 'termos_gerados', 1, 'POR_ID'],
+  ['src/lib/queries/dev-destrutivo.ts', 'montarBackupDoReset', 'ativos', 1, 'POR_ID'],
   ['src/lib/queries/eventos-admin.ts', 'listarAutoresDaAuditoria', 'membros', 1, 'GESTAO_PELA_EMPRESA'],
   ['src/lib/queries/import-logs.ts', 'idsDaFilial', 'ativos', 1, 'POR_FILIAL'],
   ['src/lib/queries/import-logs.ts', 'contarMovs', 'movimentacoes', 1, 'POR_FILIAL'],
@@ -212,8 +343,12 @@ const EXCECOES: readonly (readonly [string, string, string, number, Categoria])[
   ['src/lib/queries/itens.ts', 'lancamentosJaEstornados', 'lancamentos_item', 1, 'POR_ID'],
   ['src/lib/queries/itens.ts', 'itensQueForamJunto', 'lancamentos_item', 1, 'POR_ID'],
   ['src/lib/queries/itens.ts', 'acessoriosDasMovimentacoes', 'lancamentos_item', 1, 'POR_ID'],
+  // F70B (decisão 15): "já estornada?" — pelos ids da página que a consulta principal (com a empresa) acabou de ler
+  ['src/lib/queries/itens.ts', 'getHistoricoLancamentos', 'lancamentos_item', 1, 'POR_ID'],
   ['src/lib/queries/movimentacoes.ts', 'listarMovimentacoesDoAtivo', 'movimentacoes', 1, 'POR_ID'],
   ['src/lib/queries/movimentacoes.ts', 'ultimoEnvioManutencao', 'movimentacoes', 1, 'POR_ID'],
+  // F70B (decisão 15): idem, os estornos dos ids da página da lista
+  ['src/lib/queries/movimentacoes.ts', 'listarMovimentacoes', 'movimentacoes', 1, 'POR_ID'],
   ['src/lib/queries/pendencias-item.ts', 'listarPendenciasItemDoAtivo', 'v_pendencias_item', 1, 'POR_ID'],
   ['src/lib/queries/termos.ts', 'listarTermosDoAtivo', 'termos_gerados', 1, 'POR_ID'],
   ['src/lib/queries/vocabulario-import.ts', 'lerVocabularioImport', 'filiais', 1, 'GESTAO_PELA_EMPRESA'],
@@ -226,7 +361,6 @@ const EXCECOES: readonly (readonly [string, string, string, number, Categoria])[
   ['src/lib/actions/ativos.ts', 'atualizarDadosCadastrais', 'ativos', 1, 'POR_ID'],
   ['src/lib/actions/ativos.ts', 'corrigirPatrimonio', 'ativos', 1, 'POR_ID'],
   ['src/lib/actions/ativos.ts', 'definirServiceTag', 'ativos', 1, 'POR_ID'],
-  ['src/lib/actions/colaboradores.ts', 'consolidarColaboradores', 'v_colaboradores_textos', 1, 'VIEW_SEM_EMPRESA'],
   ['src/lib/actions/importar.ts', 'filialPorId', 'filiais', 1, 'POR_FILIAL'],
   ['src/lib/actions/importar.ts', 'urlBackup', 'import_logs', 1, 'POR_FILIAL'],
   ['src/lib/actions/itens.ts', 'lancarItens', 'itens', 1, 'POR_ID'],
@@ -237,6 +371,9 @@ const EXCECOES: readonly (readonly [string, string, string, number, Categoria])[
   ['src/lib/actions/movimentacoes.ts', 'estornarMovimentacao', 'movimentacoes', 1, 'POR_ID'],
   ['src/lib/actions/movimentacoes.ts', 'estornarMovimentacao', 'ativos', 1, 'POR_ID'],
   ['src/lib/actions/movimentacoes.ts', 'estornarMovimentacao', 'lancamentos_item', 1, 'POR_ID'],
+  // F70B (decisão 15): o lote lê as FILIAIS dos alvos para exigir escrita em todas (`exigirEscritaEm`) — era aprovado por herança
+  // (`montarLancamentosDaResolucao`), o limite que o achado 9 apontou; por consulta, é a exceção da filial
+  ['src/lib/actions/pendencias.ts', 'resolverPendenciaItem', 'pendencias_item', 1, 'POR_FILIAL'],
   ['src/lib/actions/pendencias.ts', 'reabrirPendenciaItem', 'pendencias_item', 1, 'POR_ID'],
   ['src/lib/actions/pendencias.ts', 'reabrirPendenciaItem', 'lancamentos_item', 1, 'POR_ID'],
   ['src/lib/actions/termos.ts', 'cidadesDasFiliais', 'filiais', 1, 'POR_FILIAL'],
@@ -255,7 +392,7 @@ const EXCECOES: readonly (readonly [string, string, string, number, Categoria])[
   ['src/app/api/saude/route.ts', 'GET', 'filiais', 1, 'POR_FILIAL'],
 ]
 
-const CATEGORIAS = ['POR_ID', 'POR_FILIAL', 'GESTAO_PELA_EMPRESA', 'VIEW_SEM_EMPRESA'] as const
+const CATEGORIAS = ['POR_ID', 'POR_FILIAL', 'GESTAO_PELA_EMPRESA'] as const
 type Categoria = (typeof CATEGORIAS)[number]
 
 const MOTIVO: Record<Categoria, string> = {
@@ -265,12 +402,13 @@ const MOTIVO: Record<Categoria, string> = {
     'a operação tem filial: a empresa é a DELA (empresaDaFilial) e o banco confere (RPC/RLS); ou é a saúde do sistema (service, não é tela)',
   GESTAO_PELA_EMPRESA:
     'gestão/vocabulário que pede a empresa à mão (empresaId, 1º parâmetro sem default): contada na catraca do literal e em fronteira-admin.test.ts',
-  VIEW_SEM_EMPRESA:
-    'LACUNA: a view agrega por nome_chave sem empresa; particionar exige migration (F70 §6) — o resumo mistura empresas até lá',
 }
 
-/** O teto das lacunas: só ENCOLHE (entrada nova numa lacuna é decisão, e o teto sobe à mão). */
-const TETO_DAS_LACUNAS = 2
+/**
+ * O teto das lacunas — F70B (decisão 16): ZERO. A categoria VIEW_SEM_EMPRESA saiu: as views de colaboradores passam a ser lidas
+ * pela empresa (a função `security invoker` da 0240 + `recortarPorUnidade`), e leitura sem empresa e sem exceção nominal é falha.
+ */
+const TETO_DAS_LACUNAS = 0
 
 const chave = (a: string, f: string, t: string) => `${a}::${f}::${t}`
 const EXCECOES_POR_CHAVE = new Map(EXCECOES.map(([a, f, t, usos, categoria]) => [chave(a, f, t), { usos, categoria }]))
@@ -306,8 +444,8 @@ describe('trava 8 — o leitor direto por empresa (§2.6)', () => {
     }
   })
 
-  it('as categorias são as cinco e toda exceção tem categoria e motivo', () => {
-    expect([...CATEGORIAS]).toEqual(['POR_ID', 'POR_FILIAL', 'GESTAO_PELA_EMPRESA', 'VIEW_SEM_EMPRESA'])
+  it('as categorias são as três (a VIEW_SEM_EMPRESA saiu na F70B) e toda exceção tem categoria e motivo', () => {
+    expect([...CATEGORIAS]).toEqual(['POR_ID', 'POR_FILIAL', 'GESTAO_PELA_EMPRESA'])
     for (const [a, f, t, usos, c] of EXCECOES) {
       expect(CATEGORIAS, chave(a, f, t)).toContain(c)
       expect(usos).toBeGreaterThan(0)
@@ -321,13 +459,18 @@ describe('trava 8 — o leitor direto por empresa (§2.6)', () => {
     // F70 (revisão adversarial): 83 → 77 — saíram as 4 da MESA (a igualdade `daEmpresaDaMesa` conta; `chavesDasFiliais` virou POR_FILIAL),
     // as 2 do catálogo da resolução de pendência (achado 2: `daEmpresa` na própria leitura) e `resolverPendenciaItem`/pendencias_item, que
     // passou a ser aprovada por HERANÇA (chama `montarLancamentosDaResolucao`, agora aplicadora — o limite do achado 9, declarado acima)
-    expect(EXCECOES.length, 'entradas (arquivo × função × tabela)').toBe(77)
-    expect(EXCECOES.reduce((n, e) => n + e[3], 0), 'leituras isentas').toBe(80)
-    expect(porCategoria('POR_ID')).toBe(34)
-    expect(porCategoria('POR_FILIAL')).toBe(26)
+    // F70B (decisão 15, o motor por CONSULTA): 75 → 89 entradas, 78 → 94 leituras — +13 POR_ID (filhos por id do registro que a
+    // consulta com a empresa acabou de ler: a ficha e o backup da zona destrutiva, os "já estornada?" de itens e movimentações) e +3
+    // POR_FILIAL (as duas contagens de `contarGruposConflito` pelos ids das unidades da escolhida, e `resolverPendenciaItem`, que
+    // deixou de passar por herança). As duas leituras de colaboradores foram CORRIGIDAS (decisão 16), não isentas.
+    expect(EXCECOES.length, 'entradas (arquivo × função × tabela)').toBe(89)
+    expect(EXCECOES.reduce((n, e) => n + e[3], 0), 'leituras isentas').toBe(94)
+    expect(porCategoria('POR_ID')).toBe(47)
+    expect(porCategoria('POR_FILIAL')).toBe(29)
     expect(porCategoria('GESTAO_PELA_EMPRESA')).toBe(18)
-    const lacunas = porCategoria('VIEW_SEM_EMPRESA')
-    expect(lacunas, 'as lacunas conhecidas só encolhem').toBeLessThanOrEqual(TETO_DAS_LACUNAS)
+    // F70B (decisão 16): lacuna = leitura SEM empresa e SEM exceção nominal. O teto é zero.
+    const lacunas = LEITURAS.filter((l) => !l.aplica && !EXCECOES_POR_CHAVE.has(chave(l.arquivo, l.funcao, l.tabela))).length
+    expect(lacunas, 'as lacunas conhecidas: o teto é ZERO').toBeLessThanOrEqual(TETO_DAS_LACUNAS)
   })
 
   it('o `.from(<variável>)` (tabela dinâmica) NÃO escapa: só o diagnóstico e o apagar-por-lote do import', () => {
@@ -385,6 +528,81 @@ describe('trava 8 — o leitor direto por empresa (§2.6)', () => {
   it('SINTÉTICO: o filtro em OUTRA função, que a consulta não chama, não vale', () => {
     const solta = 'function filtro(q: Q, e: string) { return daEmpresa(q, e) }\nexport async function lista() { return supabase.from(\'itens\').select(\'id\') }'
     expect(leiturasDeUmTexto(solta, 'x.ts', U)[0].aplica).toBe(false)
+  })
+})
+
+// F70B (decisão 15) — o CASO SINTÉTICO DO ACHADO 9. Uma função com duas leituras: a primeira passa por `daEmpresa`, a segunda não.
+// O motor de texto aprovava por DECLARAÇÃO (o filtro em qualquer ponto do corpo da função), então a segunda saía `aplica: true` — o
+// `daEmpresa` da vizinha a isentava. Deve acusar a SEGUNDA, e só ela. Nasceu vermelho; o motor pelo AST (`aplicaNaConsulta`) o fecha.
+describe('trava 8 — caso sintético do achado 9 (a empresa é por CONSULTA, não por declaração)', () => {
+  const U9 = new Set(['ativos', 'movimentacoes', 'itens'])
+  const DUAS = `export async function resumoMisturado(empresaId: string) {
+    const client = await createClient()
+    const { data: ativos } = await daEmpresa(client.from('ativos').select('id'), empresaId)
+    const { data: movs } = await client.from('movimentacoes').select('id')
+    return { ativos, movs }
+  }`
+
+  it('SINTÉTICO: a leitura sem empresa ao lado de uma COM empresa, na mesma função, é acusada', () => {
+    const l = leiturasDeUmTexto(DUAS, 'src/lib/queries/sintetico-9.ts', U9)
+    expect(l.map((x) => [x.tabela, x.aplica])).toEqual([
+      ['ativos', true],
+      ['movimentacoes', false],
+    ])
+  })
+
+  it('SINTÉTICO: a segunda leitura sem exceção nominal reprova o critério da trava', () => {
+    const l = leiturasDeUmTexto(DUAS, 'src/lib/queries/sintetico-9.ts', U9)
+    const sem = l.filter((x) => !x.aplica && !EXCECOES_POR_CHAVE.has(chave(x.arquivo, x.funcao, x.tabela)))
+    expect(sem.map((x) => x.tabela)).toEqual(['movimentacoes'])
+  })
+
+  it('SINTÉTICO: as duas leituras COM empresa (cada uma na sua consulta) passam', () => {
+    const certa = `export async function resumoCerto(empresaId: string) {
+      const client = await createClient()
+      const { data: ativos } = await daEmpresa(client.from('ativos').select('id'), empresaId)
+      const { data: movs } = await daEmpresa(client.from('movimentacoes').select('id'), empresaId)
+      return { ativos, movs }
+    }`
+    expect(leiturasDeUmTexto(certa, 'x.ts', U9).map((x) => x.aplica)).toEqual([true, true])
+  })
+
+  it('SINTÉTICO: o ternário entre duas cadeias, guardado e passado à aplicadora, conta (o idioma de queries/movimentacoes.ts)', () => {
+    const ternario = `function queryLista(porPat: boolean, r: R) {
+      let q = porPat ? client.from('movimentacoes').select('a') : client.from('movimentacoes').select('b')
+      if (r.de) q = q.gte('data', r.de)
+      q = recortarPorUnidade(q, 'filial_id', r.unidades, 'empresa_id')
+      return q
+    }`
+    expect(leiturasDeUmTexto(ternario, 'x.ts', U9).map((x) => x.aplica)).toEqual([true, true])
+  })
+
+  it('SINTÉTICO: o RESULTADO de uma leitura (awaited) usado noutra consulta com a empresa NÃO isenta a primeira', () => {
+    const resultado = `export async function filhos(empresaId: string) {
+      const { data: ids } = await client.from('ativos').select('id')
+      return daEmpresa(client.from('movimentacoes').select('id').in('ativo_id', ids), empresaId)
+    }`
+    expect(leiturasDeUmTexto(resultado, 'x.ts', U9).map((x) => [x.tabela, x.aplica])).toEqual([
+      ['ativos', false],
+      ['movimentacoes', true],
+    ])
+  })
+
+  it('SINTÉTICO: a função que RETORNA a consulta e é passada à aplicadora conta (a herança nomeada)', () => {
+    const heranca = `function base() { return client.from('itens').select('id') }
+    export async function lista(e: string) { return daEmpresa(base(), e) }`
+    expect(leiturasDeUmTexto(heranca, 'x.ts', U9).map((x) => x.aplica)).toEqual([true])
+    const semPassar = `function base() { return client.from('itens').select('id') }
+    export async function lista(e: string) { const q = base(); return q }`
+    expect(leiturasDeUmTexto(semPassar, 'x.ts', U9).map((x) => x.aplica)).toEqual([false])
+  })
+
+  it('SINTÉTICO: a consulta guardada numa variável e passada à aplicadora conta (o idioma de queries/ativos.ts)', () => {
+    const viaVariavel = `export async function lista(empresaId: string) {
+      const base = client.from('ativos').select('id')
+      return daEmpresa(base, empresaId)
+    }`
+    expect(leiturasDeUmTexto(viaVariavel, 'x.ts', U9).map((x) => x.aplica)).toEqual([true])
   })
 })
 

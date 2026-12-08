@@ -35,11 +35,15 @@ const FONTE = '@/lib/identidade/sistema'
 /** Os arquivos que leem a identidade da fonte única. Só CRESCE. */
 const LEEM_A_FONTE: readonly string[] = [
   'src/app/(app)/ajuda/page.tsx',
+  // F70B (decisão 4): o layout de (app) e o da porta passam a montar o título e a descrição por empresa (generateMetadata) —
+  // leem a fonte (identidadeDaEmpresa) e nunca escrevem a sigla. NASCEM VERMELHOS: o layout da porta ainda não existe.
+  'src/app/(app)/layout.tsx',
   'src/app/(app)/versoes/page.tsx',
   'src/app/auth/confirm/page.tsx',
   'src/app/layout.tsx',
   'src/app/login/page.tsx',
   'src/app/not-found.tsx',
+  'src/app/r/[empresa]/layout.tsx',
   'src/components/layout/credito-autor.tsx',
   'src/components/layout/marca.tsx',
   'src/components/layout/rodape-sidebar.tsx',
@@ -83,8 +87,7 @@ function literaisProibidos(arquivo: string, codigo: string): string[] {
   return achados
 }
 
-const importaAFonte = (texto: string) =>
-  new RegExp(`from\\s+['"]${FONTE.replace(/[/.]/g, '\\$&')}['"]`).test(texto)
+const importaAFonte = (texto: string) => new RegExp(`from\\s+['"]${FONTE.replace(/[/.]/g, '\\$&')}['"]`).test(texto)
 
 describe('a fonte unica devolve os textos de hoje (F61)', () => {
   it('a sigla, o nome, a grafia unica, a descricao e o credito', () => {
@@ -116,9 +119,7 @@ describe('quem le a fonte nao escreve a identidade como texto (F61)', () => {
       .filter((f) => f.arquivo !== 'src/lib/identidade/sistema.ts' && importaAFonte(f.texto))
       .map((f) => f.arquivo)
       .sort()
-    expect(importam, 'um arquivo passou a ler a fonte e nao entrou em LEEM_A_FONTE').toEqual(
-      [...LEEM_A_FONTE].sort(),
-    )
+    expect(importam, 'um arquivo passou a ler a fonte e nao entrou em LEEM_A_FONTE').toEqual([...LEEM_A_FONTE].sort())
   })
 
   it.each(LEEM_A_FONTE)('%s nao tem literal da sigla, do nome ou do autor', (arquivo) => {

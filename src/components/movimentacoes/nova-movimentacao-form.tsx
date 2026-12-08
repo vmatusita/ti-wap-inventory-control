@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { FileClock, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import type { FormatoPatrimonio } from '@/lib/patrimonio'
 import { PainelSucesso } from '@/components/movimentacoes/nova/painel-sucesso'
 import { PassoAtivos } from '@/components/movimentacoes/nova/passo-ativos'
 import { PassoMovimentacao } from '@/components/movimentacoes/nova/passo-movimentacao'
@@ -131,6 +132,8 @@ export function NovaMovimentacaoForm({
   tiposItem = [],
   tiposItemTodos = [],
   itensCatalogo = [],
+  formato,
+  emiteTermo,
 }: {
   filiais: Filial[]
   motivos: Motivo[]
@@ -178,6 +181,9 @@ export function NovaMovimentacaoForm({
   // precisa de todos, senão o slug cru vazaria para a tela.
   tiposItemTodos?: TipoItem[]
   itensCatalogo?: ItemDoCatalogo[]
+  // F70B — a régua do patrimônio e o termo da empresa escolhida (props do Server Component).
+  formato: FormatoPatrimonio
+  emiteTermo: boolean
 }) {
   const router = useRouter()
   // F70 — o rascunho do lote leva o slug da empresa escolhida na chave.
@@ -1240,6 +1246,7 @@ export function NovaMovimentacaoForm({
         sucesso={sucesso}
         onGerado={() => router.refresh()}
         onReiniciar={reiniciar}
+        emiteTermo={emiteTermo}
       />
     )
   }
@@ -1413,6 +1420,7 @@ export function NovaMovimentacaoForm({
           onAdicionarVarios={adicionarVarios}
           onRemover={remover}
           onAvancar={() => setPasso(2)}
+          formato={formato}
         />
       )}
 
