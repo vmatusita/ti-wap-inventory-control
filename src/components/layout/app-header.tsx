@@ -39,6 +39,7 @@ export function AppHeader({
   hrefRelatorios,
   versao,
   empresas,
+  sigla,
 }: {
   nome: string
   papel?: PapelUsuario
@@ -58,6 +59,9 @@ export function AppHeader({
   versao: string
   /** F70 — a empresa escolhida e as alcançáveis (id e nome, do contexto da sessão). O seletor só aparece com 2 ou mais. */
   empresas?: { escolhida: EmpresaDoSeletor; alcancaveis: readonly EmpresaDoSeletor[] }
+  /** F70B — a sigla da empresa ESCOLHIDA (`empresas.sigla`, do contexto da sessão): o chip da `Marca`, no topo e na gaveta.
+   *  Obrigatória: um topo sem ela mostraria a sigla padrão (a da WAP) para outra empresa. */
+  sigla: string
 }) {
   const [aberto, setAberto] = useState(false)
   // Gatilho da paleta global (OS-F11 / T1). `null` fora do provider — nesse caso
@@ -80,7 +84,7 @@ export function AppHeader({
         <SheetContent side="left" className="w-72 p-0 text-foreground">
           <SheetHeader className="border-b">
             <SheetTitle>
-              <Marca />
+              <Marca sigla={sigla} />
             </SheetTitle>
           </SheetHeader>
           <div className="px-3 pt-1 pb-3">
@@ -111,9 +115,9 @@ export function AppHeader({
       <Link
         href="/"
         aria-label="Ir para o início"
-        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-amarelo"
+        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-marca-acento"
       >
-        <Marca />
+        <Marca sigla={sigla} />
       </Link>
 
       <div className="ml-auto flex items-center gap-3">
@@ -168,7 +172,7 @@ export function AppHeader({
           <Button
             asChild
             size="sm"
-            className="h-10 bg-brand-amarelo text-brand-amarelo-texto hover:bg-brand-amarelo/90 sm:h-7"
+            className="h-10 bg-marca-acento text-marca-acento-texto hover:bg-marca-acento/90 sm:h-7"
           >
             <Link href="/movimentacoes/nova">
               <Plus className="size-4" />

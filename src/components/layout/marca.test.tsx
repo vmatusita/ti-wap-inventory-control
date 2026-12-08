@@ -12,6 +12,9 @@ import { Marca } from './marca'
 //     `scripts/contraste.mjs` passaria a medir um par que ninguém usa;
 //   · o rótulo padrão sair de outro lugar que não a fonte única.
 // Render estático; nada de clique.
+//
+// F70B — o par do chip passou a ser o da cor da EMPRESA (`bg-marca-acento` + `text-marca-acento-texto`, PLAN-F70B §2.2
+// linha 1): a derivação de `identidade/cor.ts` pode pedir texto branco, e o preto da casa sobre ela reprovaria.
 
 /** A `className` do primeiro `<span>` (o chip). */
 function classesDoChip(html: string): string[] {
@@ -34,16 +37,17 @@ describe('Marca — a sigla e o nome chegam por prop, com o padrão da fonte ún
     expect(html).not.toContain('Estoque TI')
   })
 
-  it('o chip usa o PAR de tokens da marca — nunca o preto cru', () => {
+  it('o chip usa o PAR de tokens da cor da empresa — nunca o preto cru nem o texto fixo da casa', () => {
     const chip = classesDoChip(renderToStaticMarkup(<Marca />))
-    expect(chip).toContain('bg-brand-amarelo')
-    expect(chip).toContain('text-brand-amarelo-texto')
+    expect(chip).toContain('bg-marca-acento')
+    expect(chip).toContain('text-marca-acento-texto')
     expect(chip).not.toContain('text-black')
+    expect(chip).not.toContain('text-brand-amarelo-texto')
   })
 
   it('o tamanho grande muda só a escala do texto, não o par', () => {
     const chip = classesDoChip(renderToStaticMarkup(<Marca size="lg" labelClassName="text-brand-dark-texto" />))
     expect(chip).toContain('text-sm')
-    expect(chip).toContain('text-brand-amarelo-texto')
+    expect(chip).toContain('text-marca-acento-texto')
   })
 })

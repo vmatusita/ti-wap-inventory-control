@@ -4,7 +4,9 @@ import { getOperador } from '@/lib/auth/acesso'
 import { formatDate } from '@/lib/format'
 import { VERSOES, versaoAtual } from '@/lib/versoes/registry'
 import { CreditoAutor } from '@/components/layout/credito-autor'
-import { identidadeDoSistema } from '@/lib/identidade/sistema'
+import type { Metadata } from 'next'
+import { escolhidaDoRequest } from '@/lib/empresa/identidade'
+import { identidadeDaEmpresa, identidadeDoSistema } from '@/lib/identidade/sistema'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
 import { Badge } from '@/components/ui/badge'
 
@@ -15,9 +17,15 @@ import { Badge } from '@/components/ui/badge'
 //
 // O visualizador por senha NAO alcanca esta tela: o proxy so o deixa entrar em
 // `/relatorios/**`, e esta rota vive no grupo `(app)`.
-export const metadata = {
-  title: 'Versões',
-  description: `O que mudou em cada versão do ${identidadeDoSistema().nomeCompleto}.`,
+// F70B (decisão 4) — a descrição e o rodapé levam o nome do sistema com a sigla da empresa ESCOLHIDA; o crédito é do PRODUTO
+// (08/12-3). Sem operador, o padrão. Memoizado com o layout no mesmo request (`escolhidaDoRequest`).
+async function identidadeDaPagina() {
+  const escolhida = await escolhidaDoRequest()
+  return escolhida ? identidadeDaEmpresa(escolhida) : identidadeDoSistema()
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: 'Versões', description: `O que mudou em cada versão do ${(await identidadeDaPagina()).nomeCompleto}.` }
 }
 
 // F60 · fato 17 — teto de execução ESCRITO, não herdado (ata da F60 em docs/DECISOES.md). Sem
@@ -32,6 +40,7 @@ export const maxDuration = 60
 
 export default async function VersoesPage() {
   const operador = await getOperador()
+  const identidade = await identidadeDaPagina()
   if (!operador) redirect('/login')
 
   // `versaoAtual()` e nao `VERSOES[0]`: o registry e a fonte unica, e quem
@@ -114,10 +123,10 @@ export default async function VersoesPage() {
       </ol>
 
       {/* F61 — o nome sai da fonte única, e o crédito desligado nela não deixa o
-          separador " · " pendurado no fim da linha. */}
+          separador " · " pendurado no fim da linha. F70B — com a sigla da empresa escolhida. */}
       <p className="border-t pt-4 text-xs text-muted-foreground">
-        {identidadeDoSistema().nomeCompleto} · <span className="tabular-nums">v{atual.versao}</span>
-        {identidadeDoSistema().credito ? (
+        {identidade.nomeCompleto} · <span className="tabular-nums">v{atual.versao}</span>
+        {identidade.credito ? (
           <>
             {' '}·{' '}
             <CreditoAutor />
