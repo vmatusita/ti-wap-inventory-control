@@ -31,12 +31,12 @@ export const maxDuration = 60
 export default async function AdminColaboradoresPage() {
   // F70: o cadastro e a fila são os da empresa ESCOLHIDA; a mesma empresa desce aos formulários (`empresaDoRender`, decisão 5).
   const empresaId = await empresaDaSessao()
-  // a fila lê uma view sem `empresa_id`: recorta pelas unidades da escolhida (a vista `todas`, sem filtro de filial)
+  // a fila e o resumo leem views sem `empresa_id`: recortam pelas unidades da escolhida (a vista `todas`, sem filtro de filial)
   const unidades = efetivar(await recorteDaSessao(), { familia: 'id', modo: 'todas' })
   const [colaboradores, fila, resumo, filiais] = await Promise.all([
     listarColaboradoresAdmin(empresaId),
     filaDeConsolidacao(unidades),
-    resumoDaConsolidacao(),
+    resumoDaConsolidacao(unidades),
     listarFiliais(),
   ])
 

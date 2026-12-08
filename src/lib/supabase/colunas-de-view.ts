@@ -85,10 +85,12 @@ export const COLUNAS_DE_VIEW_NAO_NULAS = {
       motivo: '`count(*)` das linhas de `por_nome` do grupo (uma por nome distinto) — nunca nulo, sempre ≥ 1',
       evidencia: 'count(*)::bigint as grafias',
     },
+    // F70B (0240): a view passou a projetar `textos_de_colaboradores_por_empresa()` — o corpo da 0144 com a empresa (a da
+    // filial do texto) na chave de todo agrupamento; as evidências são as do corpo da função (a trava as acha nele).
     filial_id: {
       motivo:
-        'join INTERNO com `por_filial` na posição 1, e `movimentacoes.filial_id`/`lancamentos_item.filial_id` são `smallint not null` nas duas tabelas-fonte',
-      evidencia: 'join por_filial pf on pf.nome_chave = g.nome_chave and pf.pos = 1',
+        'join INTERNO com `por_filial` na posição 1 (por empresa e chave), e `movimentacoes.filial_id`/`lancamentos_item.filial_id` são `smallint not null` nas duas tabelas-fonte',
+      evidencia: 'join por_filial pf on pf.emp = g.emp and pf.nome_chave = g.nome_chave and pf.pos = 1',
     },
     ja_cadastrado: {
       motivo: 'é uma comparação `IS NOT NULL` — nunca produz NULL',
@@ -99,6 +101,21 @@ export const COLUNAS_DE_VIEW_NAO_NULAS = {
     ja_cadastrado: {
       motivo: 'é o `group by` — a coluna que ele agrupa nunca sai nula (herdado de `v_colaboradores_textos.ja_cadastrado`, sempre não-nulo)',
       evidencia: 'group by t.ja_cadastrado',
+    },
+    grupos: {
+      motivo: '`count(*)` — nunca nulo',
+      evidencia: 'count(*)::bigint as grupos',
+    },
+    registros: {
+      motivo: '`coalesce(sum(…), 0)` — nunca nulo',
+      evidencia: 'coalesce(sum(t.ocorrencias), 0)::bigint as registros',
+    },
+  },
+  // F70B (0240): a sucessora por filial — o mesmo `group by`, com `filial_id` na chave.
+  v_colaboradores_consolidacao_por_filial: {
+    ja_cadastrado: {
+      motivo: 'é o `group by` — a coluna que ele agrupa nunca sai nula (herdado de `v_colaboradores_textos.ja_cadastrado`, sempre não-nulo)',
+      evidencia: 'group by t.ja_cadastrado, t.filial_id',
     },
     grupos: {
       motivo: '`count(*)` — nunca nulo',
