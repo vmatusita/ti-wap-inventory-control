@@ -15,6 +15,7 @@ import { listarFiliais } from '@/lib/queries/filiais'
 import { selecaoDeUnidadesPorSlug } from '@/lib/filtros/filial'
 import { efetivar, lerUnidades, paraIds } from '@/lib/auth/recorte-leitura'
 import { empresaDaSessao } from '@/lib/empresa/contexto'
+import { escolhidaDaSessao } from '@/lib/empresa/identidade'
 import { recorteDaSessao } from '@/lib/empresa/recorte'
 import { recortarPorUnidade } from '@/lib/queries/recorte-consulta'
 import { podeEscrever } from '@/lib/auth/papeis'
@@ -212,6 +213,8 @@ export default async function DashboardPage() {
   // fica sem mínimo no mapa e nunca alerta (repor.ts). O card só existe quando
   // há o que repor — ver o comentário na renderização.
   const repor = itensParaRepor(saldosItens, minimosDoCatalogo(catalogoItens))
+  // F70B: a sigla da empresa ESCOLHIDA — a posse da reserva técnica nos tiles.
+  const { sigla } = await escolhidaDaSessao()
 
   return (
     <div className="space-y-6">
@@ -225,7 +228,7 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <KpiTiles kpis={kpis} links={LINKS_KPI} />
+      <KpiTiles kpis={kpis} sigla={sigla} links={LINKS_KPI} />
 
       {/* Itens para repor (F12 · I5) — card INLINE, não tile do KpiTiles: os
           tiles contam ativos patrimoniados por status, e um nono tile contando

@@ -47,6 +47,9 @@ export type LinksKpi = Partial<Record<keyof KpisRelatorio, string>>
 // KPI tiles (spec §7 / mockup + OS-F3 3.3.1). Reconcilia a lista da spec §7
 // (inclui "em triagem") com o mockup (inclui "reserva técnica"): mostra os dois.
 // v2 (F3B): quando `anterior` vem, mostra o Δ vs período anterior (setinha ▲▼).
+// F70B (PLAN-F70B decisão 9, §2.5): a posse da reserva técnica é da EMPRESA do relatório — o marcador `{sigla}` do
+// subtítulo vira a sigla que chega por prop (no app, a escolhida; na porta, a do endereço). Para a WAP, a frase de sempre.
+// (Fica uma constante `TILES`: as páginas da ajuda leem os rótulos dela pelo texto — `comecar.test.ts`.)
 const TILES: { chave: keyof KpisRelatorio; rotulo: string; sub: string }[] = [
   { chave: 'total', rotulo: 'Total de ativos', sub: 'no inventário' },
   { chave: 'em_uso', rotulo: 'Em uso', sub: 'com colaborador/setor' },
@@ -56,7 +59,7 @@ const TILES: { chave: keyof KpisRelatorio; rotulo: string; sub: string }[] = [
   // e só quem foi mandado à triagem de propósito (`envio_triagem`) aparece aqui.
   { chave: 'em_triagem', rotulo: 'Em triagem', sub: 'separados p/ conferência' },
   { chave: 'em_manutencao', rotulo: 'Em manutenção', sub: 'conserto/assistência' },
-  { chave: 'defasado', rotulo: 'Reserva técnica', sub: 'defasados / posse WAP' },
+  { chave: 'defasado', rotulo: 'Reserva técnica', sub: 'defasados / posse {sigla}' },
 ]
 
 // Δ vs período anterior: seta + valor. F16/T2 — a COR carrega a semântica por
@@ -111,11 +114,14 @@ export function DeltaKpi({
 
 export function KpiTiles({
   kpis,
+  sigla,
   anterior,
   links,
   periodo,
 }: {
   kpis: KpisRelatorio
+  /** F70B — a sigla da empresa do relatório (a posse da reserva técnica). */
+  sigla: string
   anterior?: KpisRelatorio
   links?: LinksKpi
   /** F29/REL-07 — período do relatório, para a Dica dizer a janela de comparação.
@@ -157,7 +163,7 @@ export function KpiTiles({
                 />
               )}
             </div>
-            <div className="text-xs text-muted-foreground">{t.sub}</div>
+            <div className="text-xs text-muted-foreground">{t.sub.replace('{sigla}', sigla)}</div>
           </>
         )
 

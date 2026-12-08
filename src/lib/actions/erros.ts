@@ -1,5 +1,6 @@
 import { MSG_CHAMADO_OBRIGATORIO } from '@/lib/validators/item'
 import { registrarFalha } from '@/lib/observabilidade'
+import { MSG_TERMO_INDISPONIVEL } from '@/lib/termos/disponibilidade'
 import { casa, casaConstraint, FRASES_DO_MOTOR, fraseDeComprimento, MSG_SQL } from '@/lib/supabase/erros-do-banco'
 
 // Contrato de retorno padrão das Server Actions simples (ok + erro opcional).
@@ -390,7 +391,7 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
     return 'A operação chegou sem a empresa. Recarregue a página e tente de novo.'
   }
   if (casa(m, MSG_SQL.termoSemModeloNaEmpresa)) {
-    return 'A emissão de termo ainda não está disponível para esta empresa.'
+    return MSG_TERMO_INDISPONIVEL
   }
 
   if (casa(m, MSG_SQL.saldoAlvoInvalido)) {

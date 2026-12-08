@@ -54,6 +54,7 @@ function Frescor({ data }: { data: string | null }) {
 // MESMA grade serve a página ao vivo e o snapshot congelado.
 export function CorpoRelatorioV2({
   snapshot,
+  sigla,
   ehOperador = false,
   links,
   recorteFilial,
@@ -62,6 +63,8 @@ export function CorpoRelatorioV2({
   semPessoas = false,
 }: {
   snapshot: SnapshotRelatorioV2
+  /** F70B — a sigla da empresa do relatório (os tiles e o glossário). */
+  sigla: string
   ehOperador?: boolean
   /** F68 — a porta pública: as colunas de pessoa somem (ver CorpoRelatorio). */
   semPessoas?: boolean
@@ -119,6 +122,7 @@ export function CorpoRelatorioV2({
       {/* 1. KPIs gerais + série */}
       <KpiTiles
         kpis={s.kpis}
+        sigla={sigla}
         anterior={s.kpisAnterior}
         links={links}
         periodo={periodo}
@@ -460,7 +464,7 @@ export function CorpoRelatorioV2({
 
       {/* 11. Como ler este relatório (F17/B4 — glossário; apêndice de referência,
           visível para operador E visualizador, no ao vivo e nos snapshots v2). */}
-      <GlossarioRelatorio />
+      <GlossarioRelatorio sigla={sigla} />
     </div>
   )
 }

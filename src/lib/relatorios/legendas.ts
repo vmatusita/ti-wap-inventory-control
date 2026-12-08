@@ -101,7 +101,8 @@ export type VerbeteRelatorio = {
 // O glossário do relatório. Os verbetes de status cobrem TODO o STATUS_ORDEM (o teste
 // falha se um valor novo do enum entrar sem verbete); os demais explicam o que conta
 // como Saída/Entrada/Transferência, o estoque as-of e o estorno.
-export function glossarioRelatorio(): VerbeteRelatorio[] {
+// F70B (PLAN-F70B decisão 9): a posse da reserva técnica é da empresa do relatório (`sigla`).
+export function glossarioRelatorio(sigla: string): VerbeteRelatorio[] {
   return [
     {
       termo: 'Total de ativos',
@@ -146,7 +147,7 @@ export function glossarioRelatorio(): VerbeteRelatorio[] {
       termo: 'Reserva técnica (Defasado)',
       status: 'defasado',
       definicao:
-        'Equipamento obsoleto / fim de vida útil, ainda em posse da WAP como reserva — não é mais distribuído.',
+        `Equipamento obsoleto / fim de vida útil, ainda em posse da ${sigla} como reserva — não é mais distribuído.`,
     },
     {
       termo: 'Descartado',

@@ -14,6 +14,7 @@ import { listarTiposItem, type TipoItem } from '@/lib/queries/tipos-item'
 import { mapaRotulosTipo } from '@/lib/itens/rotulo-tipo'
 import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
 import { registrarFalha } from '@/lib/observabilidade'
+import { escolhidaDaSessao } from '@/lib/empresa/identidade'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2). Estático: o snapshot (filial +
 // período) já está no banner e no `<h1>` da própria tela.
@@ -99,6 +100,8 @@ export default async function RelatorioGeradoPage({
   // O slug vem do PRÓPRIO snapshot congelado (`meta.filialSlug`, gravado na geração):
   // dispensa consultar `filiais` e continua certo para o consolidado ('geral').
   const hrefAoVivo = `/relatorios/${s.meta.filialSlug}?preset=custom&de=${detalhe.periodo_de}&ate=${detalhe.periodo_ate}`
+  // F70B: a sigla da empresa ESCOLHIDA (o snapshot é dela) — os tiles e o glossário.
+  const { sigla } = await escolhidaDaSessao()
 
   return (
     <div className="space-y-4">
@@ -150,6 +153,7 @@ export default async function RelatorioGeradoPage({
 
       <CorpoRelatorio
         snapshot={s}
+        sigla={sigla}
         ehOperador
         rotulosTipo={mapaRotulosTipo(tiposItem)}
       />

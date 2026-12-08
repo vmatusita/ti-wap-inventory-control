@@ -49,6 +49,7 @@ import {
 import { podeEscreverNoEscopo } from '@/components/layout/permissoes'
 import { eAdmin } from '@/lib/auth/papeis'
 import { registrarFalha } from '@/lib/observabilidade'
+import { escolhidaDaSessao, formatoDaEscolhida } from '@/lib/empresa/identidade'
 
 function Dado({
   label,
@@ -215,6 +216,10 @@ export default async function AtivoFichaPage({
   // valor codificado na URL.
   const marcaModelo = [ativo.marca, ativo.modelo].filter(Boolean).join(' ')
 
+  // F70B — a régua do patrimônio e o termo da empresa escolhida descem por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+  const emiteTermo = (await escolhidaDaSessao()).emiteTermo
+
   return (
     <Pagina>
       {/* F29/UXG-10b — grava na SESSÃO deste navegador que este ativo foi aberto, e é
@@ -303,7 +308,7 @@ export default async function AtivoFichaPage({
                 </Link>
               </Button>
               <AnotarDialog ativoId={ativo.id} />
-              <EditarAtivoDialog ativo={ativo} />
+              <EditarAtivoDialog ativo={ativo} formato={formato} />
               {/* F19 — as ações de EXCEÇÃO (corrigir/definir patrimônio, definir service
                   tag) saem da barra para o menu "⋯": eram 6 controles lado a lado
                   disputando atenção com o CTA "Nova movimentação". */}
@@ -311,6 +316,7 @@ export default async function AtivoFichaPage({
                 ativoId={ativo.id}
                 patrimonio={ativo.patrimonio}
                 serviceTag={ativo.service_tag}
+                formato={formato}
               />
             </>
           ) : (
@@ -473,6 +479,7 @@ export default async function AtivoFichaPage({
         devolMovId={devolMov?.id ?? null}
         devolTipo={devolTipo}
         podeEscrever={podeEscreverNesta}
+        emiteTermo={emiteTermo}
       />
 
       {/* Linha do tempo — F40: o `<h2>` de 18px escrito à mão virou o degrau de

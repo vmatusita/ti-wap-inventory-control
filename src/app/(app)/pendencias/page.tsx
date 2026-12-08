@@ -35,6 +35,7 @@ import {
 import { contarGruposConflito, listarConflitos } from '@/lib/queries/conflitos'
 import { eAdmin } from '@/lib/auth/papeis'
 import { registrarFalha } from '@/lib/observabilidade'
+import { escolhidaDaSessao, formatoDaEscolhida } from '@/lib/empresa/identidade'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -265,6 +266,10 @@ export default async function PendenciasPage({
         ]
       : chips
 
+  // F70B — a régua do patrimônio e o termo da empresa escolhida descem por prop aos Client Components.
+  const formato = await formatoDaEscolhida()
+  const emiteTermo = (await escolhidaDaSessao()).emiteTermo
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -364,6 +369,8 @@ export default async function PendenciasPage({
             rows={linhas}
             rotulosTipo={mapaRotulosTipo(tiposItem)}
             podeResolver={podeEscrever(operador.papel)}
+            emiteTermo={emiteTermo}
+            formato={formato}
           />
         )}
       </div>

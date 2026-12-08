@@ -34,6 +34,7 @@ import { BotaoImprimir } from '@/components/relatorios/botao-imprimir'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
 import { registrarFalha } from '@/lib/observabilidade'
 import { recusarFilialInexistente, rotaComBusca } from '@/lib/unidades/pertinencia'
+import { escolhidaDaSessao } from '@/lib/empresa/identidade'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2). Estático (não por filial): o nome
 // exato da filial já está no `<h1>` da própria tela.
@@ -174,6 +175,8 @@ export default async function RelatorioFilialPage({
   // corrente fixa: quem analisa junho e clica em "Gerar relatório" congelava julho
   // sem nada dizer. Os atalhos abaixo devolvem a semana a um clique.
   const padraoDialog = periodoInicialDoDialog(periodo, semana, tetoData)
+  // F70B: a sigla da empresa ESCOLHIDA (o relatório é dela) — os tiles e o glossário.
+  const { sigla } = await escolhidaDaSessao()
 
   return (
     <div className="space-y-4">
@@ -232,6 +235,7 @@ export default async function RelatorioFilialPage({
           olha pode navegar?") e continua sendo só do operador. */}
       <CorpoRelatorio
         snapshot={snapshot}
+        sigla={sigla}
         ehOperador
         links={links}
         recorteFilial={recorteFilial}
