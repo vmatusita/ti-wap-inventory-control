@@ -23,6 +23,15 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.80.1',
+    data: '2026-12-08',
+    titulo: 'As telas abrem mais rápido',
+    mudancas: [
+      'Toda tela depois do login (Ativos, Movimentações, Itens, Pendências, Relatórios, Ajuda e as demais) abre cerca de dez vezes mais rápido: de 4 a 5 segundos para menos de 1 segundo. O atraso vinha da conta de conflitos entre filiais que entra no número ao lado de Pendências no menu.',
+      'Nada mais muda: o número ao lado de Pendências é o mesmo de antes, e a tela de Pendências lista os mesmos conflitos entre filiais.',
+    ],
+  },
+  {
     versao: '1.80.0',
     data: '2026-12-07',
     fase: 'F70',
