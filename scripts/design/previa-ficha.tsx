@@ -44,6 +44,7 @@
 // `scripts/design/capturar.mjs` se recusaria a fotografar a tela de verdade. Daí
 // o COMPONENTE REAL alimentado por dados 100% FICTÍCIOS, em vez da tela ao vivo.
 
+import { formatoPatrimonio } from '@/lib/patrimonio'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -374,12 +375,13 @@ function Miolo({ cenario }: { cenario: CenarioFicha }) {
                 </Link>
               </Button>
               <AnotarDialog ativoId={ativo.id} />
-              <EditarAtivoDialog ativo={ativo} />
+              <EditarAtivoDialog ativo={ativo} formato={formatoPatrimonio(7, 'WAP')} />
               {/* F19 — as ações de EXCEÇÃO saem da barra para o menu "⋯". */}
               <AcoesExcecaoFicha
                 ativoId={ativo.id}
                 patrimonio={ativo.patrimonio}
                 serviceTag={ativo.service_tag}
+                formato={formatoPatrimonio(7, 'WAP')}
               />
             </>
           ) : (
@@ -528,6 +530,7 @@ function Miolo({ cenario }: { cenario: CenarioFicha }) {
         devolMovId={devolMov?.id ?? null}
         devolTipo={devolTipo}
         podeEscrever={podeEscreverNesta}
+        emiteTermo
       />
 
       {/* Linha do tempo — F40: título de seção padrão do produto (16px). */}

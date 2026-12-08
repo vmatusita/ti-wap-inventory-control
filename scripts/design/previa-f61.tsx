@@ -406,15 +406,16 @@ function VitrineCromo() {
           eDev
           hrefRelatorios="/relatorios/geral"
           versao={versaoAtual().versao}
+          sigla="WAP"
         />
       </Quadro>
 
       <Quadro id="viewer-header" titulo="ViewerHeader (sessão por senha)">
-        <ViewerHeader rotulo={`Filial ${FILIAL_CERRADO_ALTO.nome}`} slug="ficticia" empresaNome="Empresa Fictícia" />
+        <ViewerHeader rotulo={`Filial ${FILIAL_CERRADO_ALTO.nome}`} slug="ficticia" empresaNome="Empresa Fictícia" sigla="WAP" />
       </Quadro>
 
       <Quadro id="acesso-form" titulo="src/components/relatorios/acesso-form.tsx">
-        <AcessoForm slug="ficticia" empresaNome="Empresa Fictícia" next="" />
+        <AcessoForm slug="ficticia" empresaNome="Empresa Fictícia" sigla="WAP" next="" />
       </Quadro>
 
       <Quadro id="rodape-sidebar" titulo="RodapeSidebar (expandido)">
@@ -707,10 +708,10 @@ function VitrineRelatorio() {
   return (
     <PaginaDaVitrine vitrine="relatorio">
       <Quadro id="kpi-tiles" titulo="KpiTiles (sem Δ)">
-        <KpiTiles kpis={KPIS_PREVIA} />
+        <KpiTiles kpis={KPIS_PREVIA} sigla="WAP" />
       </Quadro>
       <Quadro id="kpi-tiles-delta" titulo="KpiTiles (com Δ vs período anterior)">
-        <KpiTiles kpis={KPIS_PREVIA} anterior={KPIS_ANTERIOR_PREVIA} periodo={PERIODO_PREVIA} />
+        <KpiTiles kpis={KPIS_PREVIA} sigla="WAP" anterior={KPIS_ANTERIOR_PREVIA} periodo={PERIODO_PREVIA} />
       </Quadro>
       <Quadro id="grupo-kpis" titulo="GrupoKpis">
         <GrupoKpis kpis={KPIS_PREVIA} anterior={KPIS_ANTERIOR_PREVIA} periodo={PERIODO_PREVIA} />
@@ -818,7 +819,7 @@ function VitrineRelatorio() {
         <LegendaManutencao casos={MANUTENCAO_CASOS_PREVIA} />
       </Quadro>
       <Quadro id="glossario-relatorio" titulo="GlossarioRelatorio">
-        <GlossarioRelatorio />
+        <GlossarioRelatorio sigla="WAP" />
       </Quadro>
 
       <Quadro id="lista-manutencao" titulo="ListaManutencao">
@@ -1047,7 +1048,7 @@ function VitrineSelosSucesso() {
   return (
     <PaginaDaVitrine vitrine="selos-sucesso">
       <Quadro id="painel-sucesso" titulo="PainelSucesso (nova movimentação)">
-        <PainelSucesso sucesso={SUCESSO_LOTE_PREVIA} onGerado={noop} onReiniciar={noop} />
+        <PainelSucesso sucesso={SUCESSO_LOTE_PREVIA} onGerado={noop} onReiniciar={noop} emiteTermo />
       </Quadro>
 
       <Quadro id="status-badge" titulo="StatusBadge em_estoque (controle: não muda)">

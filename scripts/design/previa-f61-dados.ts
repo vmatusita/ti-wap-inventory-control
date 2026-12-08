@@ -15,6 +15,7 @@
 // linhas (Sicrano Oliveira, Fulana Pereira). E-MAILS só em domínio fictício
 // (`exemplo.test`, reservado pela RFC 2606 para documentação — nunca resolve).
 
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio } from '@/lib/patrimonio'
 import type { GrupoItem, TipoLancamento, TipoMovimentacao } from '@/lib/dominio'
 import type { Filial } from '@/lib/queries/filiais'
 import type { ItemAdmin } from '@/lib/queries/itens'
@@ -423,6 +424,7 @@ export const VOCABULARIO_CLIENTE_PREVIA: VocabularioCliente = {
     { estado: 'em_estoque', rotulo: 'Em estoque' },
     { estado: 'em_uso', rotulo: 'Em uso' },
   ],
+  formatoPatrimonio: formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP'),
   prefixosPatrimonio: ['WAP'],
 }
 
