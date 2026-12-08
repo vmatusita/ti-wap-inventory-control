@@ -103,9 +103,11 @@ export function FilaPendenciasTabela({
         .map((r) => r.pendenciaItemId as string),
     [rows],
   )
+  // F70B (PLAN §2.4): empresa SEM modelo de termo não confirma assinatura pela fila — nem por linha, nem em lote. Sem
+  // termos selecionáveis, o "Selecionar todos" cobre só os itens e a barra nunca mostra "Confirmar assinatura (N)".
   const idsTermos = useMemo(
-    () => rows.filter((r) => r.tipo === 'termo').map((r) => r.id),
-    [rows],
+    () => (emiteTermo ? rows.filter((r) => r.tipo === 'termo').map((r) => r.id) : []),
+    [rows, emiteTermo],
   )
   const selecionadasItensVisiveis = useMemo(
     () => idsItens.filter((id) => selecionadasItens.has(id)),

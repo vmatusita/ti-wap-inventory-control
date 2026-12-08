@@ -311,7 +311,9 @@ const SEP_BUSCA = String.fromCharCode(1)
 // tem exatamente os dígitos da régua da empresa dele (prefixo + N dígitos). Vale igual no app e na porta (que não recebe
 // a régua: a marca do endereço não a traz) sem prop nova, e uma linha fora do formato (a plaqueta crua) só casa pela
 // substring. Divergência declarada do §2.3 do PLAN ("prop: a escolhida / a do endereço"): ata da F70B.
-const CANONICO_DA_LINHA = new RegExp(`^${PREFIXO_PATRIMONIO_FONTE}(\d{1,12})$`)
+// ⚠ `\\d` (barra DUPLA): num template literal `\d` vira `d` e a regex nunca casa — foi o achado alto da revisão da F70B
+// ("WAP1234" e "wap 1234" deixaram de achar o ativo). `casa-busca.test.ts` prova o comportamento.
+const CANONICO_DA_LINHA = new RegExp(`^${PREFIXO_PATRIMONIO_FONTE}(\\d{1,12})$`)
 
 export function casaBusca(
   campos: (string | null | undefined)[],

@@ -370,7 +370,10 @@ export function conferirEmpresaDoRender(
 
 /**
  * F70B (PLAN-F70B decisão 10) — a MARCA de uma empresa alcançável pela sessão (a sigla, a cor, a régua do patrimônio e se
- * emite termo), tirada do contexto MEMOIZADO das guardas: nenhuma leitura nova. A action passa `aut.empresaId` (a empresa
+ * emite termo), tirada do contexto das guardas (`cargoDoRequest`). ⚠ Leitura nova só no render: o `cache()` do React não é
+ * garantido dentro de Server Action (ver o comentário de `cargoDoRequest`), e ali esta função pode refazer a chamada de
+ * `contexto_com_marca` — uma ida a mais ao banco por action, sem mudar o resultado (a revisão da F70B, achado A1; levar o
+ * contexto na `Autorizacao` está no backlog da fase). A action passa `aut.empresaId` (a empresa
  * que a guarda autorizou — a das filiais, nas guardas de escrita) ou a empresa da filial do import. A empresa de uma
  * escrita em outra empresa alcançável também está aqui (o contexto traz TODAS as alcançáveis). Fora delas (não acontece
  * depois de uma guarda que autorizou) → `null`, e a action recusa sem gravar.
