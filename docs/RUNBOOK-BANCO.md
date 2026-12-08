@@ -1647,6 +1647,19 @@ O bloco abaixo abre com a divergência do ledger medida em 23/07/2026, que é a 
   de `sem_uso` igual à de `scripts/colaboradores/medir-uso.mts` no mesmo banco → `generate_typescript_types` de
   PRODUÇÃO, que substitui o hand-fix do `database.ts`. **Rollback:** derrubar a função (nenhum dado foi tocado), com o
   app de volta a uma versão que não a chama. Detalhe e comandos no topo de `docs/RELATORIO-v1.71.1-v1.71.2.md`.
+- **`0235` e `0236` — a mesa de conflitos sem custo por linha** (entrega avulsa v1.80.1, 08/12/2026).
+  `0235_mesa_empresa_por_unidade` (ADITIVA: `create or replace view public.v_conflitos_filiais` — a empresa sai de um CTE
+  `unidades as materialized`, uma linha por filial, em vez de `empresa_da_filial()` por ativo) e
+  `0236_mesa_grupos_materializados` (ADITIVA: o mesmo corpo com `grupos as materialized` — achado do ensaio). As 27 colunas,
+  `security_invoker`, relacl e comentário iguais; nenhuma função, policy ou grant. Ledger: `mesa_empresa_por_unidade`,
+  `mesa_grupos_materializados`. **Aplicadas pelo conector, sem pré-requisito de deploy** (o app não muda): ensaio
+  (`20261208091938` e `20261208092545`) e produção (`20261208092945` e `20261208093006`, hora local). **A sonda:**
+  `md5(pg_get_viewdef('public.v_conflitos_filiais'))` = `b6ae432f…` nos dois bancos e na mesa PGlite (o texto aplicado é o
+  do arquivo); `v_conflitos_filiais_grupos` intocada (`335fe747…`); a equivalência viva × o corpo da 0191 embutido, por
+  cargo (dono, operador, admin), mesmo md5 de linhas; a contagem do selo como `authenticated` com claims ≤ 150 ms;
+  advisors depois = antes. Scripts e números em `docs/v1.80.1-evidencias/banco/`. **Rollback:**
+  `supabase/rollback/v1.80.1-desfaz.sql` (o corpo da 0191, byte a byte — desfaz as duas; nenhum dado, nenhuma ordem com o
+  app).
 ---
 
 ## Anexo B — reconciliação do ledger (opcional, cosmética)

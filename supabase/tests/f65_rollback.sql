@@ -131,6 +131,8 @@ $f$;
 -- F67C (16/11/2026): e a F67C antes da F67B — a cadeia inteira tem a F67C por cima (17 funções recriadas, a ferramenta de
 -- órfão nova e os defaults tirados das 20); ela sai PRIMEIRO, e o que este roteiro prova não muda.
 -- F68 (19/11/2026): a cadeia inteira tem a F68 por cima — ela sai ANTES da F67C (rollback-f68.test.ts).
+-- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+\ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql
 \ir ../rollback/F69B-2-desfaz-expansao.sql

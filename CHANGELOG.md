@@ -6,6 +6,28 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 08/12/2026 — As telas abrem mais rápido ✅
+
+Entrega avulsa (**v1.80.1**) · **com migrations `0235` (a mesa de conflitos resolve a empresa uma vez por unidade) e
+`0236` (os grupos da mesa calculados uma vez)** — **as duas ADITIVAS: o mesmo `create or replace` de
+`v_conflitos_filiais`, as mesmas 27 colunas e as mesmas linhas, nenhuma policy, função ou grant** · sem dependência
+nova · o app não muda. Origem: o achado da F70 (ata (hh)). Plano em [`docs/PLAN-v1.80.1.md`](docs/PLAN-v1.80.1.md), ata
+em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-08 · v1.80.1), relatório em
+[`docs/RELATORIO-v1.80.1.md`](docs/RELATORIO-v1.80.1.md), evidências em
+[`docs/v1.80.1-evidencias/`](docs/v1.80.1-evidencias/).
+
+- ⚡ **Toda rota logada ~10× mais rápida em produção:** TTFB p50 de 4,3–5,4 s para 355–676 ms (mediana das 15 rotas: 410
+  ms); as 4 públicas sem regressão; 0 falha no `medir.mjs`.
+- 🔎 **A causa:** a contagem de conflitos do selo (em todo request do layout) custava ~4,4 s sob RLS — a view chamava
+  `empresa_da_filial()` por ATIVO (função com `SET`, não embutida: 1.634 consultas a `filiais` com a RLS reavaliada), e
+  o CTE `grupos` embutido era reagregado por linha num nested loop. Agora: ~65 ms sob RLS (média real das chamadas novas
+  do selo, na forma do PostgREST: 167 ms, contra 4.446 ms).
+- ✅ **O mesmo resultado:** a view viva × o corpo da 0191, linha a linha, como o dono, o operador e o admin (md5 iguais);
+  o roteiro novo `supabase/tests/mesa_empresa_por_unidade.sql` (C1–C9) e o rollback `supabase/rollback/v1.80.1-desfaz.sql`,
+  ensaiado nos 13 `f6x_rollback.sql`.
+- 🧰 **Os instrumentos saem sem derrubar a sessão do outro:** `conferir.mts`, `medir.mjs` e `smoke-prod.mjs` passam a
+  `signOut({ scope: 'local' })`; e `scripts/perf/decompor-layout.mjs` (novo) mede o caminho crítico do layout por etapa.
+
 ## 07/12/2026 — F70 · A empresa da sessão ✅
 
 Fase **F70** (**v1.80.0**) · **com migrations `0231` (a função `contexto_da_sessao`: a empresa escolhida e as alcançáveis,

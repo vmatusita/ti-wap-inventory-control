@@ -51,8 +51,9 @@ describe('a resolução da definição viva de view (guarda do próprio teste)',
   it('acha as views do mapa nas migrations em que vivem', () => {
     // F70: a 0233 recriou `v_estoque_atual` com o id da filial no fim (a família id do recorte); a 0006 é a definição ANTERIOR.
     expect(definicaoViva('v_estoque_atual')?.arquivo).toBe('0233_estoque_atual_com_filial.sql')
-    // F67: a 0191 recriou a view com a partição por empresa (a coluna `empresa` no fim).
-    expect(definicaoViva('v_conflitos_filiais')?.arquivo).toBe('0191_mesa_por_empresa.sql')
+    // F67: a 0191 recriou a view com a partição por empresa (a coluna `empresa` no fim); a v1.80.1 a recriou duas vezes (0235:
+    // a empresa resolvida uma vez por filial; 0236: os grupos materializados), com as mesmas 27 colunas, na mesma ordem.
+    expect(definicaoViva('v_conflitos_filiais')?.arquivo).toBe('0236_mesa_grupos_materializados.sql')
   })
   it('uma view inexistente não resolve', () => {
     expect(definicaoViva('v_que_nao_existe')).toBeNull()

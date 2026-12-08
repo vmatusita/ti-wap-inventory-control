@@ -1,0 +1,53 @@
+PRODUÇÃO (pbtjcalbmepmrqzprusb) — o apply da 0235 e da 0236, 08/12/2026
+Todas as leituras: execute_sql pelo conector, como o dono (postgres) ou dentro de um `do` com transaction_read_only = on e
+`set local role authenticated` + claims resolvidas no próprio SQL (nenhum id sai daqui). Os md5 de linhas são de
+to_jsonb ordenado — servem para comparar, não revelam conteúdo.
+
+1) ANTES DO APPLY (09:27:16 -03)
+   último no ledger ........ 20261207170443 fila_pendencias_com_filial
+   viewdef v_conflitos_filiais ......... c369c0a13a8098bb90da9f1121d209b7  (= o da 0191 na mesa PGlite)
+   viewdef v_conflitos_filiais_grupos .. 335fe74789f362061a516dc8ef626e9f
+   reloptions ........ security_invoker=true
+   relacl (md5) ...... 46875263bd6598c4534e2df7d1847a5e
+   comentário (md5) .. 92867ad55dff6f689f722df6acf3dd4e
+   colunas (md5 de nome:tipo, em ordem) .. 91e39246dc2b5f6da06a7bfaa36ef45e (27 colunas)
+   linhas como o dono: lados 110:7ca3c54fdc2810eb74610ca335168654 · grupos 54:806a36414b24027217b6151400f371bb
+   pg_stat_statements do selo (queryid -8111882591613015065): 481 chamadas, 2.091.021,1 ms no total (média 4.347 ms)
+   acervo: 1.634 ativos, 6 filiais
+
+2) APPLY (apply_migration pelo conector, o texto do arquivo inteiro, cabeçalho e rodapé incluídos)
+   20261208092945 mesa_empresa_por_unidade   (0235)
+   20261208093006 mesa_grupos_materializados (0236)
+   (a versão do ledger é a hora local, -03 — memória "apply pelo MCP: provar exatidão")
+
+3) DEPOIS DO APPLY (09:30:14 -03) — catálogo
+   viewdef v_conflitos_filiais ......... b6ae432faed5f8842b98c04cb3121eae  (= o do ensaio e o da mesa PGlite com 0235+0236:
+                                                                            o texto aplicado é o do arquivo)
+   viewdef v_conflitos_filiais_grupos .. 335fe74789f362061a516dc8ef626e9f  (intocada)
+   reloptions, relacl, comentário, colunas: IGUAIS aos de antes (os quatro md5 acima)
+   linhas como o dono: lados 110:7ca3c54fdc2810eb74610ca335168654 · grupos 54:806a36414b24027217b6151400f371bb (IGUAIS)
+
+4) R4 — EQUIVALÊNCIA (banco/equivalencia-depois.sql: a view VIVA × o corpo da 0191 embutido na consulta, todas as
+   colunas, por cargo; transação só leitura)
+   dono     lados-vivo 110:7ca3c54f… = lados-0191 110:7ca3c54f… · grupos-vivo 54:806a3641… = grupos-0191 54:806a3641…
+   operador lados-vivo 110:7ca3c54f… = lados-0191 110:7ca3c54f… · grupos-vivo 54:806a3641… = grupos-0191 54:806a3641…
+   admin    lados-vivo 110:7ca3c54f… = lados-0191 110:7ca3c54f… · grupos-vivo 54:806a3641… = grupos-0191 54:806a3641…
+   → PASSA: a mesma saída, linha a linha, para os três (o operador e o admin da empresa veem os 110 lados e os 54 grupos,
+     como o dono — o acervo é de uma empresa só).
+
+5) R3 — O SELO (banco/medir-selo.sql: EXPLAIN ANALYZE, 1 aquecimento + 3 medidas da contagem e 2 da forma do PostgREST)
+                     contagem (view)          forma do PostgREST (head + count exact)
+   operador          68,0 · 70,9 · 64,5 ms    135,6 · 138,8 ms
+   admin             64,4 · 71,2 · 66,5 ms    146,6 · 148,7 ms
+   dono (sem RLS)    54,3 · 59,5 ms           —
+   antes (mesma régua, achado-e-prova-previa.txt): ~1.800 ms sob RLS na contagem, ~3.600 ms na forma do PostgREST, 39 ms
+   como o dono.
+   → PASSA: ≤ 150 ms sob RLS (régua: 150) e ≤ 300 ms na forma do PostgREST (régua: 300).
+   Nota — o dono. Mediu 54–60 ms aqui contra 39 ms no antes, e um A/B intercalado na mesma transação (09:33, a contagem
+   da view viva × a mesma contagem sobre o corpo da 0191 embutido, 1 aquecimento + 4 pares) deu vivo 60,0 · 74,1 · 64,2 ·
+   72,5 ms × 0191 46,5 · 58,5 · 92,7 · 56,9 ms: como o dono, a forma nova custa ~10 ms a MAIS (medianas 68 × 58 ms). No
+   ensaio o dono caiu (11,7 → 7 ms); em produção o `grupos as materialized` tira do planejador um plano que, sem RLS, era
+   um pouco melhor. Quem lê assim são só as funções `security definer` da mesa e do import (uma chamada por ação do
+   administrador). O caminho de toda rota logada é o de RLS: ~1.800 → ~65 ms. Troca aceita e registrada (DECISOES.md).
+
+6) ADVISORS — antes × depois: iguais lint a lint (banco/advisors.txt).

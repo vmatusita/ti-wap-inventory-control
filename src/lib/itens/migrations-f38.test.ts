@@ -355,6 +355,10 @@ const DA_F38 = [
   '0232',
   '0233',
   '0234',
+  // v1.80.1 (08/12/2026, entrega avulsa de desempenho) — a `0235` recria `v_conflitos_filiais` com a empresa resolvida uma
+  // vez por filial (uma CTE `materialized`) e a `0236` materializa também os grupos, sem tocar função, intocável ou acervo.
+  '0235',
+  '0236',
 ]
 
 /**

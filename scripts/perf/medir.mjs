@@ -456,8 +456,10 @@ async function main() {
 
   if (ctx.db) {
     try {
-      await ctx.db.auth.signOut()
-      log('  sessão encerrada (signOut).')
+      // v1.80.1 — escopo LOCAL: o padrão (`global`) revogaria as sessões do smoke e do conferidor, que usam a mesma conta
+      // (ata F70 (ff)). Com `local`, só a sessão desta medição sai.
+      await ctx.db.auth.signOut({ scope: 'local' })
+      log('  sessão encerrada (signOut local).')
     } catch (erro) {
       log(`  aviso: signOut falhou — ${descreverErro(erro)}`)
     }

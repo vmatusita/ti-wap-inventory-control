@@ -1,0 +1,40 @@
+---------------------------------------------------------------
+Decomposição do layout de (app) · rótulo "depois-v1.80.1"
+Método: 2 aquecimento(s) + 11 rodada(s)
+---------------------------------------------------------------
+  aquecimento 1/2 concluído
+  aquecimento 2/2 concluído
+  rodada 1/11 concluída
+  rodada 2/11 concluída
+  rodada 3/11 concluída
+  rodada 4/11 concluída
+  rodada 5/11 concluída
+  rodada 6/11 concluída
+  rodada 7/11 concluída
+  rodada 8/11 concluída
+  rodada 9/11 concluída
+  rodada 10/11 concluída
+  rodada 11/11 concluída
+
+etapa                       p50 (ms)   p95 (ms)   peso p50
+  E0_proxy_getUser               26.1       37.1      8.6 %
+  E1_layout_getUser              27.6       40.8      9.1 %
+  E2_perfil_contexto             33.1       48.9       11 %
+  E3_unidades_vinculos           29.9       41.7      9.9 %
+  E4_filiais_shell               26.8       61.5      8.9 %
+  E5_selo                       143.4      171.1     47.5 %
+  total                           302      324.9
+
+leitura (sozinha)           p50 (ms)   p95 (ms)
+  proxy_getUser                  26.1       37.1
+  profiles                       31.2       48.9
+  contexto_da_sessao             32.4       44.4
+  filiais_unidades               29.9       41.7
+  vinculos                          0          0
+  filiais_shell                  26.8       61.5
+  selo_pendencias                46.6         69
+  selo_conflitos                143.4        171
+
+sessão: cargo admin, selo no modo todas; contagens do selo: pendências 105, conflitos 54
+resultado em docs/v1.80.1-evidencias/tempo/decompor-depois.json
+  sessão encerrada (signOut local).

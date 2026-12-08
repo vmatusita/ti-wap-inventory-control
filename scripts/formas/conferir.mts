@@ -389,7 +389,9 @@ for (const d of CATALOGO) {
   else if (d.tipo === 'rpc') pontos.push(...(await conferirRpc(d)))
   else recibos.push(d.rotulo)
 }
-await db.auth.signOut().catch(() => {})
+// v1.80.1 — escopo LOCAL: o padrão do supabase-js é `global`, que revoga TODAS as sessões da conta — e o smoke e o
+// medir.mjs entram com a mesma (ata F70 (ff): o fim do conferidor derrubou a sessão do smoke no meio da Parte C).
+await db.auth.signOut({ scope: 'local' }).catch(() => {})
 
 for (const p of pontos) {
   if (p.count !== null && p.count > 0 && p.lidas === 0 && p.erros.length === 0) p.nao_provado = 'há linhas e nenhuma foi lida'

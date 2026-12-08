@@ -1,0 +1,89 @@
+{
+  "rotulo": "antes-v1.80.1",
+  "quando": "2026-12-08T12:22:04.211Z",
+  "metodo": {
+    "aquecimento": 2,
+    "rodadas": 11,
+    "origem": "esta máquina → Supabase (peso relativo; não é o TTFB da Vercel)"
+  },
+  "sessao": {
+    "cargo": "admin",
+    "modo_do_selo": "todas"
+  },
+  "contagens": {
+    "pendencias": 105,
+    "conflitos": 54
+  },
+  "etapas": {
+    "E0_proxy_getUser": {
+      "p50_ms": 35.4,
+      "p95_ms": 46.5
+    },
+    "E1_layout_getUser": {
+      "p50_ms": 32.3,
+      "p95_ms": 46.6
+    },
+    "E2_perfil_contexto": {
+      "p50_ms": 47.1,
+      "p95_ms": 64.5
+    },
+    "E3_unidades_vinculos": {
+      "p50_ms": 31.2,
+      "p95_ms": 53.2
+    },
+    "E4_filiais_shell": {
+      "p50_ms": 37.6,
+      "p95_ms": 46.4
+    },
+    "E5_selo": {
+      "p50_ms": 4200.2,
+      "p95_ms": 4545.1
+    },
+    "total": {
+      "p50_ms": 4380,
+      "p95_ms": 4702.2
+    }
+  },
+  "peso_percentual_p50": {
+    "E0_proxy_getUser": 0.8,
+    "E1_layout_getUser": 0.7,
+    "E2_perfil_contexto": 1.1,
+    "E3_unidades_vinculos": 0.7,
+    "E4_filiais_shell": 0.9,
+    "E5_selo": 95.9
+  },
+  "leituras": {
+    "proxy_getUser": {
+      "p50_ms": 35.4,
+      "p95_ms": 46.5
+    },
+    "profiles": {
+      "p50_ms": 42,
+      "p95_ms": 63.8
+    },
+    "contexto_da_sessao": {
+      "p50_ms": 36.9,
+      "p95_ms": 64.4
+    },
+    "filiais_unidades": {
+      "p50_ms": 31.2,
+      "p95_ms": 53.2
+    },
+    "vinculos": {
+      "p50_ms": 0,
+      "p95_ms": 0
+    },
+    "filiais_shell": {
+      "p50_ms": 37.6,
+      "p95_ms": 46.4
+    },
+    "selo_pendencias": {
+      "p50_ms": 79.8,
+      "p95_ms": 104.9
+    },
+    "selo_conflitos": {
+      "p50_ms": 4200.1,
+      "p95_ms": 4545
+    }
+  }
+}

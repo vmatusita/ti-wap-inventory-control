@@ -15409,3 +15409,79 @@ execução entram abaixo, à medida que a medição as tomar.
   empresa" e `aria-haspopup=menu`, e o Tab os alcança. O anúncio e o foco depois da troca ficam com o teste de DOM.
   *Observação:* o gatilho do topo em 1366 tem 32 px; o do menu (toque) tem 40 px, a régua da casa. Vai para a F70B, que
   redesenha o topo. *Motivo:* o critério pede a prova pelo leitor de tela, e o instrumento citado não alcança um menu.
+
+## 2026-12-08 · Entrega avulsa (v1.80.1) · o selo de conflitos sem custo por linha
+
+**Contexto.** Origem: o achado da F70 (ata (hh) acima). Toda rota logada de produção estava a 4,3–5,4 s de TTFB. Plano
+em [`PLAN-v1.80.1.md`](PLAN-v1.80.1.md), escrito às 09:05, antes do "antes" das rotas e de qualquer apply, com a régua
+R1–R5. Migrations `0235` e `0236`. Relatório em [`RELATORIO-v1.80.1.md`](RELATORIO-v1.80.1.md), evidências em
+[`v1.80.1-evidencias/`](v1.80.1-evidencias/).
+
+1. **O mapa do `CLAUDE.md` (o PARE).** Os 25 diretórios de topo de `src/lib` e os 12 de `src/components` batem com o disco.
+   Na lista de aninhados há uma divergência, e ela não é nova: `src/lib/relatorios/montagem/CLAUDE.md` (F68B) não está na
+   lista da raiz. A ata da F68B (item 1 de 30/11) já a destinou à F71. *Escolha:* seguir e registrar. *Motivo:* não é área
+   criada por fase sem atualizar o mapa, que é o que o PARE protege.
+2. **D1 — reescrever a view, não esconder o selo.** Havia três opções (PLAN §2):
+   - (a) uma `security definer` de contagem: só o selo ficaria rápido, e o advisor ganharia +1 WARN;
+   - (b) tirar o selo do caminho crítico com Suspense: o TTFB cairia, mas o banco continuaria gastando ~4 s por navegação;
+   - (c) a view sem RLS por linha.
+
+   *Escolha:* (c). *Motivo:* todo leitor da view fica rápido (o selo, a mesa de `/pendencias`, a busca e o
+   `import_contar_conflitos`), sem objeto novo e sem texto de policy tocado. A prova prévia veio de produção, só leitura:
+   o corpo novo dava 62–65 ms sob RLS e as mesmas linhas em md5.
+3. **D2 — a decomposição de `/ajuda`.** Medida por `scripts/perf/decompor-layout.mjs` (novo, só leitura, nenhum id na saída).
+   Antes, o selo era 95,9% do caminho crítico do layout: 4.200 de 4.380 ms. A `contexto_da_sessao` da F70 custa 36,9 ms
+   sozinha e roda em paralelo com `profiles` (etapa E2: 47 ms). *Conclusão:* a F70 não era a causa do TTFB. O deslocamento
+   de +5% da ata (hh) fica dentro do ruído da ida e volta.
+4. **D3 — `signOut({ scope: 'local' })` nos três instrumentos.** A ordem pedia a troca em `scripts/formas/conferir.mts:392`.
+   O mesmo defeito estava em `scripts/perf/medir.mjs` e `scripts/smoke/smoke-prod.mjs`: os três entram com a mesma conta, e
+   o escopo padrão (global) derruba a sessão dos outros. *Escolha:* trocar nos três, nesta entrega. *Motivo:* é a mesma
+   correção, nos instrumentos que esta entrega usa. Eles continuam rodando em série, e a série do "depois" não teve nenhum
+   aviso de sessão. O instrumento novo, `scripts/perf/decompor-layout.mjs`, entrou na lista de isenções de
+   `rpc-unica-porta.test.ts` com o motivo escrito: é JavaScript puro e chama só `contexto_da_sessao`, a mesma leitura do
+   `getOperador`.
+5. **D4 — a `0235`, ADITIVA.** O mesmo `create or replace view public.v_conflitos_filiais` da 0191, com a empresa vinda de
+   um CTE `unidades as materialized` (uma linha por filial, a mesma `empresa_da_filial(f.id)`). A view continua sem citar
+   `empresa_id` (a 7c). Ficam iguais as 27 colunas, `security_invoker`, o relacl e o comentário.
+6. **D5 revisto antes de qualquer apply.** A premissa de que os roteiros de rollback não mudavam estava errada para dois
+   deles: o `F67C-desfaz` e o `F67B-desfaz` não recriam a view, e `f67b_rollback.sql`/`f67c_rollback.sql` comparam o
+   `pg_get_viewdef` de toda view de `public`. *Escolha:*
+   - o `v1.80.1-desfaz.sql` entra IMEDIATAMENTE antes de cada `F70-desfaz.sql` dos 13 `f6x_rollback.sql` (o padrão da F70);
+   - `f68b`/`f69` reaplicam a `0235` e a `0236` depois da `0234`;
+   - o `f70_rollback.sql` fica como está.
+
+   A trava é `src/lib/validators/rollback-v1-80-1.test.ts`.
+7. **A `0236` — o achado do ensaio.** Com a 0235 no ensaio, o selo sob RLS caiu de 980 para ~520 ms, longe dos 150 ms da R3.
+   O plano mostrou um segundo custo por linha, que a 0191 já tinha e que a função por ativo escondia: o CTE `grupos`, de uso
+   único, é embutido, e sob RLS o planejador o põe do lado de dentro de um nested loop. A agregação rodava 1.606 vezes, uma
+   por linha de `ident`. *Escolha:* migration NOVA, `0236_mesa_grupos_materializados`: o corpo da 0235 com `grupos as
+   materialized` e nada mais. *Motivo:* a 0235 já estava no ledger do ensaio e não se edita. No ensaio, a contagem caiu para
+   10 ms sob RLS e 21 ms na forma do PostgREST. Produção recebeu a 0235 e a 0236 em seguida, o mesmo par do ensaio. O
+   desfaz único devolve o corpo da 0191 e desfaz as duas.
+8. **D6 — sem ordem com o app.** A view devolve as mesmas linhas, e nenhum deploy era pré-requisito. A sequência foi:
+   ensaio (09:19 e 09:25), produção (09:29:45 e 09:30:06), e o deploy do app (só scripts e documentos) depois do merge.
+9. **A troca aceita como o dono.** Em produção, um A/B intercalado mostra a forma nova ~10 ms MAIS lenta sem RLS: medianas
+   de 68 e 58 ms na contagem do selo. No ensaio, o dono tinha ficado mais rápido (11,7 → 7 ms). Sem RLS, leem assim só as
+   funções `security definer` da mesa e do import, uma vez por ação do administrador. O caminho de toda rota é o de RLS:
+   ~1.800 → ~65 ms. *Escolha:* aceitar e registrar (`producao.txt` §5). Fica no `supabase/CLAUDE.md` que materializar
+   não é reflexo: meça as duas formas como `authenticated`.
+10. **A mesa PGlite.** A suíte inteira deu 77 roteiros, 72 verdes. Os 5 vermelhos reprovam com os MESMOS valores no `HEAD`
+    sem a entrega:
+    - `fuso_do_negocio`;
+    - as travas advisory de `f38_itens_com_ativo` e `transferencia_item`;
+    - as constantes de md5 do CI em `f67_rollback` e `f67b_rollback`.
+
+    São diferenças de ambiente já registradas (memória "Mesa com PGlite"). `mesa_empresa_por_unidade.sql` passou 9/9, e
+    reprovou sem a entrega (C3, C5, C8, C9) e com só a 0235 (C5, C9). A autoridade é o CI.
+11. **A régua, cumprida.**
+    - **R1:** as 15 rotas logadas ficaram com p50 de 355–676 ms, contra 4.255–5.415 ms antes (7,1× a 12,5×, todas abaixo
+      de 0,5×), e a mediana dos 15 p50 é 410 ms.
+    - **R2:** as 4 públicas ficaram dentro do teto.
+    - **R3:** o selo sob RLS ficou em 64–71 ms, e a forma do PostgREST em 136–149 ms. As chamadas reais novas do selo em
+      `pg_stat_statements` dão 167 ms de média: são 208 chamadas, exatamente as dos dois instrumentos, todas depois do apply.
+    - **R4:** a view viva e o corpo da 0191 deram o mesmo md5 como o dono, o operador e o admin.
+    - **R5:** o `medir.mjs` teve 0 falha; o smoke, 115 OK, 1 aviso (o de sempre: `kits_modelos` sem kit para provar a RLS)
+      e 0 falha; o conferidor, 274 pontos, 0 recusadas e 0 reprovados.
+12. **Fora, para o backlog (regra 1).** Os relatórios (`/relatorios/geral` e `/relatorios/[filial]`) são as rotas mais
+    lentas depois desta entrega: ~670 ms de p50 e p95 acima de 1 s. O peso deles é o das próprias `rel_*`, e não foi
+    medido aqui.

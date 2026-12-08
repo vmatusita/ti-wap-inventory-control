@@ -1,0 +1,45 @@
+ENSAIO (sgmvldiizsrjbxzzpmhh, rotulo_de_ambiente() = 'desenvolvimento') — 08/12/2026
+Medida: `do` com transaction_read_only = on terminado em raise exception (nada persiste); as contas resolvidas DENTRO do
+SQL (a primeira membership ativa de cada cargo na empresa, por id); explain (analyze) da contagem do selo
+(`count(chave)` em v_conflitos_filiais_grupos pela empresa) e da forma que o PostgREST executa (head + count exact:
+pgrst_source + pgrst_source_count). Execution Time em ms. Script: o mesmo de banco/medir-selo.sql.
+
+Retrato antes da 0235 (09:18 -03): ledger até 20261207165918 fila_pendencias_com_filial; 1.606 ativos, 6 filiais,
+0 lados / 0 grupos de conflito; viewdef(v_conflitos_filiais) c369c0a1…; viewdef(grupos) 335fe747…;
+reloptions security_invoker=true; comentário 92867ad5…; colunas (27, nome:tipo) md5 91e39246….
+
+1) ANTES (corpo da 0191)
+   operador  view-count 980,0 · 982,0 · 982,8     pgrst-forma 1.969,0 · 1.964,5
+   admin     view-count 979,1 · 990,2 · 981,3     pgrst-forma 1.961,9 · 1.962,4
+   dono      view-count 11,7 · 11,7
+
+2) DEPOIS DA 0235 (apply 20261208091938 mesa_empresa_por_unidade)
+   catálogo: viewdef b6a9620d… (unidades AS MATERIALIZED; sem empresa_da_filial(a.filial_id)); grupos 335fe747… (igual);
+             reloptions, relacl, comentário 92867ad5… e colunas 91e39246… IGUAIS aos de antes; 0 lados / 0 grupos.
+   operador  view-count 524,7 · 538,2 · 596,5     pgrst-forma 1.073,3 · 1.036,6
+   admin     view-count 517,4 · 518,5 · 518,4     pgrst-forma 1.037,2 · 1.036,0
+   dono      view-count 7,0 · 6,9
+
+   O PLANO (admin, explain analyze costs off): o CTE `grupos`, embutido, fica do lado de dentro de um Nested Loop contra
+   `CTE Scan on ident` — `GroupAggregate (actual time=0.321..0.321 rows=0 loops=1606)`, Rows Removed by Filter 1606 —:
+   a agregação roda de novo para cada uma das 1.606 linhas (≈ 515 ms). A função por unidade já está certa
+   (`CTE unidades` → `Seq Scan on filiais` rows=6 loops=1).
+
+3) A VARIANTE `grupos as materialized` (DDL numa transação desfeita pelo raise exception, ensaio)
+   operador  view-count 10,3 · 10,2 · 10,3        pgrst-forma 21,5 · 21,0
+   admin     view-count 10,0 · 9,9 · 9,8          pgrst-forma 20,6 · 20,7
+   dono      view-count 7,0 · 7,0
+   → vira a migration 0236_mesa_grupos_materializados.sql (a 0235 já estava aplicada no ensaio: não se edita).
+
+4) DEPOIS DA 0236 (apply 20261208092545 mesa_grupos_materializados)
+   catálogo: viewdef b6ae432f… (unidades AS MATERIALIZED e grupos AS MATERIALIZED; sem empresa_da_filial(a[_n].filial_id));
+             grupos 335fe747… (igual); reloptions, relacl, comentário 92867ad5… e colunas 91e39246… IGUAIS aos de antes;
+             0 lados / 0 grupos.
+   operador  view-count 10,3 · 10,4 · 10,4        pgrst-forma 21,2 · 20,6
+   admin     view-count 9,8 · 9,9 · 9,8           pgrst-forma 20,5 · 20,8
+   dono      view-count 7,0 · 6,9
+
+5) EXATIDÃO (o texto aplicado = o arquivo): md5(pg_get_viewdef(v_conflitos_filiais)) no ensaio = o da mesa PGlite (a cadeia
+   do repositório aplicada num PG 17.5) nos três estados — 0191 c369c0a13a8098bb90da9f1121d209b7, só a 0235
+   b6a9620d7b66aaa232769fa4d0975c9e, 0235+0236 b6ae432faed5f8842b98c04cb3121eae; v_conflitos_filiais_grupos
+   335fe74789f362061a516dc8ef626e9f nos três (intocada).

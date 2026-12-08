@@ -1530,8 +1530,10 @@ async function parteB() {
   } finally {
     // signOut SEMPRE — inclusive se algum check explodir no meio.
     try {
-      await db.auth.signOut()
-      log('  sessão encerrada (signOut).')
+      // v1.80.1 — escopo LOCAL: o padrão (`global`) revogaria as sessões do conferidor e do medir.mjs, que usam a mesma
+      // conta (ata F70 (ff)). Com `local`, só a sessão deste smoke sai.
+      await db.auth.signOut({ scope: 'local' })
+      log('  sessão encerrada (signOut local).')
     } catch (erro) {
       log(`  aviso: signOut falhou — ${descreverErro(erro)}`)
     }
