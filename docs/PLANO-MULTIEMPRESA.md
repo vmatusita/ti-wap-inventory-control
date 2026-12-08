@@ -2073,6 +2073,122 @@ render; o forjado em `isolamento_tenant.sql`; os planos pelo nome do índice; o 
 
 ### F70B — A cara da empresa
 
+*(Reescrita em 08/12/2026: a ficha de origem era um parágrafo ("A marca por empresa onde o cliente a lê") e fica no fim desta
+seção, como registro. Plano: `docs/PLAN-F70B.md`; ordem: `docs/prompts/F70B-cara-da-empresa-ultracode.md`; ata:
+`docs/DECISOES.md`, 2026-12-08 · F70B.)*
+
+**Objetivo.** A segunda das três em que a decisão 07/12-1 dividiu a F70: o app mostra a cara da empresa ESCOLHIDA onde o
+cliente a lê, com o banco como fonte de cada resposta, e **nada muda para quem opera a WAP**.
+
+**Entra.**
+
+- **A sigla por empresa** (`0237`): `empresas.sigla text not null`, CHECK `^[A-Z][A-Z0-9]{1,5}$`, sem default permanente. Chip,
+  título da aba, descrição e os exemplos de patrimônio saem dela. O nome do sistema ("Estoque TI") e o crédito são do produto.
+- **A função nova do contexto** (`0238`): `contexto_com_marca(p_empresa)` devolve, por empresa alcançável, as cinco colunas da
+  `contexto_da_sessao` mais `sigla`, `cor_acento`, `patrimonio_digitos` e `emite_termo` (lida de `empresas_com_modelo_de_termo()`,
+  nunca copiada). O app troca para ela; a antiga fica para o app velho (a janela) e sai na **contração planejada** (`0241`, PR
+  próprio `f70b-contracao`, depois do deploy).
+- **A cor só na moldura** (decisão 08/12-1): `--marca-acento`/`--marca-acento-texto`, escritos por um `<style>` de servidor
+  (`MarcaDaEmpresa`) só com a SAÍDA de `derivarCoresDaMarca` (`src/lib/identidade/cor.ts`): três pares (acento × cromo ≥ 3:1;
+  texto × acento ≥ 4,5:1; texto × acento a 90% ≥ 4,5:1) medidos no hex final, por busca binária em OKLCH com matiz preservado. A
+  WAP passa pelo mesmo caminho (`#eda100`, texto preto). Seis arquivos da moldura, nove usos; o resto de `brand-amarelo` (conteúdo,
+  gráficos) não muda.
+- **A porta com a marca do endereço** (`0239`): pedido `marca` em `relatorio_publico_dados` (slug → sigla, nome, cor), layout novo
+  `src/app/r/[empresa]/layout.tsx`. Nenhuma função `anon` nova.
+- **A régua do patrimônio por empresa**: `patrimonio_digitos` da LINHA da empresa, em todo validator, prévia, busca e no import;
+  as funções de `patrimonio.ts` recebem um `FormatoPatrimonio` sem padrão (`formatoPatrimonio(digitos, sigla)`).
+- **O termo na tela**: o botão "Gerar termo" some para a empresa sem modelo e o fluxo explica por quê
+  (`MSG_TERMO_INDISPONIVEL`, a frase do gatilho da `0192`); a fonte é `emite_termo` do contexto.
+- **As frases da empresa** (o censo da F61, 27 literais em 18 arquivos): cada uma com destino; para a WAP todas saem iguais.
+- **O que a F70 deixou aqui**: a trava 8 por CONSULTA (AST) e não por declaração; as views de colaboradores por empresa
+  (`0240`: `textos_de_colaboradores_por_empresa()` invoker, `v_colaboradores_textos` sobre ela, `v_colaboradores_consolidacao_por_filial`);
+  as exceções por arquivo COM contagem da trava "sem mistura"; o gatilho do seletor no topo em 32 px.
+
+**Decisões do Johnny (08/12/2026).**
+
+1. **(08/12-1) A cor por empresa entra, só na moldura.** Chip, topo e destaques da marca; selos, âmbar de pendência, vermelho
+   destrutivo e gráficos não mudam. Descartado: cortar a peça e manter o amarelo para todas.
+2. **(08/12-2) "Filial" continua "filial" para todas as empresas.** Nenhum texto de tela, ajuda ou mensagem muda (a troca custaria
+   578 ocorrências e 426 asserções da ajuda e não tem pedido de cliente); volta à mesa na F71, com a spec.
+3. **(08/12-3) O crédito "Desenvolvido por vmatusita" aparece em todas as empresas.** É a assinatura do produto. Descartado:
+   configurável por empresa; só na WAP.
+4. **(08/12-4) As telas sem sessão mostram a marca da WAP até a F73.** Login, definir senha, confirmar e-mail, `not-found` e erros
+   da raiz. A porta `/r/<empresa>`, que sabe a empresa pelo endereço, mostra a marca dela. Descartado: a marca neutra do produto; a
+   última empresa do aparelho.
+
+**Divergências da ficha de origem e da ordem** (cada uma na ata e no `PLAN-F70B.md`):
+
+- **A máscara só no TypeScript.** A ficha de origem pedia a régua "consumida pela RPC" e um "CHECK de formato na coluna". Fica a
+  decisão 5 da F56: o formato do patrimônio é monopólio do TS (`patrimonio-sql.test.ts` exige o texto da régua em `deparas.ts`); o
+  banco só barra sanidade (1–12). A régua vem da linha da empresa (o contexto), nunca de parâmetro nem de entrada.
+- **A sigla é coluna nova**, não `config` (a sigla precisa do CHECK de forma, e `config` é objeto livre). A `0237` usa o default
+  literal do `add column` e o derruba no mesmo arquivo, com um `do` de pré-condição (uma empresa só); não é backfill de negócio.
+- **O exemplo de patrimônio usa a sigla**, não "o primeiro prefixo da empresa": `import_prefixos_patrimonio` não tem ordem, e o
+  primeiro da WAP seria `LEA`, mudando toda mensagem da WAP. O motor do import segue com `prefixos[0]`, como hoje.
+- **A porta ganha a marca**, que a ficha de origem não previa (a porta já sabia o nome da empresa pelo endereço desde a F68, não a
+  cor nem a sigla). O layout da porta NÃO chama `notFound()` (o `not-found` do segmento não pega o que o layout do mesmo segmento
+  lança): slug inexistente fica sem `<style>` e quem decide o 404 é a página.
+- **Os dois consumidores da `Marca` que a ordem listava** (`casco-de-autenticacao`, `acesso-form`) usam a `Marca` com o padrão,
+  não a função de identidade; as telas sem sessão seguem assim por decisão (08/12-4).
+- **A régua de tempo** usa o "antes" de HOJE (459,3 ms), não o da v1.80.1 (410 ms): o ar de 08/12 estava mais lento com o mesmo
+  código.
+- **O que a F70 deixou** entrou aqui (a F70 o listou como backlog): trava 8 por consulta (`TETO_DAS_LACUNAS` de 2 para 0, a
+  categoria `VIEW_SEM_EMPRESA` saiu, as exceções restantes contadas), views por empresa, exceções da "sem mistura" por arquivo.
+
+**Números medidos** (08/12/2026; mesa e prévia — o que depende de CI, dos dois bancos ou de produção fica `⟨G: a medir⟩`):
+
+- **Contraste da moldura:** 168 linhas medidas em 4 empresas × 2 temas, 0 reprovadas (`docs/f70b-evidencias/depois/contraste-moldura.json`).
+  A WAP: texto 9,70:1 (hover 8,06:1), acento sobre o cromo 8,73:1 — os de antes. Fictícias: Alfa (`#2a0a6b` no banco, escura demais,
+  sai `#6152b2` com texto branco: 6,25:1, anel 3,02:1), Beta (`#f4f0ff`, sai como veio, texto preto 18,75:1), Gama (`#b0602a`, sai como
+  veio, texto branco 4,61:1, anel 4,10:1).
+- **A derivação:** varredura de 6.096 cores (o cubo sRGB de passo 17, 4.096, mais 2.000 de semente fixa), nos dois temas; os 30
+  casos de `cor.test.ts` em 1,5 s (alvo < 5 s).
+- **Nada muda na WAP (pixel):** a prévia `previa-f70b.tsx` antes × depois, 72 comparações, 0 reprovações (zero pixel fora do
+  antialias; o maior desvio, 16 níveis de um canal, só em contorno de texto no menu e na entrada da porta em 390 px);
+  `docs/f70b-evidencias/depois/comparacao-wap.txt`.
+- **Mesa PGlite (PG 17.5):** `contexto_com_marca` 28 asserções, `porta_marca` 8, `colaboradores_por_empresa` 7, `isolamento_tenant` 55
+  (98 no total, 0 problemas); as cinco mutações do injetor DETECTADAS (`docs/f70b-evidencias/E-injetor/mesa-pglite.txt`); teto do
+  injetor 229 → 234.
+- **As travas nasceram vermelhas** (`docs/f70b-evidencias/B-travas/`): 17 das 19 nasceram vermelhas antes do código; `sem-mistura` e
+  `sem-sessao` nasceram verdes (travam o que já era verdade).
+- **A trava 8 por consulta:** 89 exceções contadas (94 leituras) depois da leitura por AST; as duas de colaboradores foram corrigidas.
+- **Linha de base:** 324 arquivos, 10.002 casos antes; depois ⟨G: a medir⟩.
+- **Os dois bancos depois do apply:** funções 135 → ⟨G: a medir⟩ (esperado 137: `contexto_com_marca` e
+  `textos_de_colaboradores_por_empresa`), `security definer` 83 → ⟨G: a medir⟩ (esperado 84), advisor
+  `authenticated_security_definer_function_executable` 50 → ⟨G: a medir⟩ (esperado 51: cresce pelo desenho), `anon` = as duas da
+  porta (igual); a visão conta a conta (divergência 0); as views de colaboradores (contagem e hash iguais às do "antes").
+- **A régua de tempo** (escrita antes de medir): mediana dos p50 logados antes 459,3 ms; depois ≤ 528 ms (1,15×) e nenhuma rota com
+  p50 > max(1,30 × o dela, o dela + 150 ms); depois ⟨G: a medir⟩.
+
+**Não entra.** A governança na tela (F70C); a spec e o `CLAUDE.md` da raiz (F71); a segunda empresa real e a decisão sobre as telas
+sem sessão (F73); tela de edição de sigla, cor ou régua (não há: é migration, RUNBOOK, Anexo F70B); a cor da empresa fora da moldura;
+"unidade" no rótulo (08/12-2); a dívida de contraste dos usos de conteúdo (10–13, 19 e 20–22 do §2.2 do PLAN: o amarelo da casa sobre o
+claro, 2,17:1 contra 3:1 exigido) vai para o backlog com o número.
+
+**Entregas.** As migrations `0237`–`0240` (a `0241` é a contração planejada, PR próprio); `supabase/rollback/F70B-desfaz.sql`; os
+roteiros `empresa_sigla.sql`, `contexto_com_marca.sql`, `porta_marca.sql`, `colaboradores_por_empresa.sql` e `f70b_rollback.sql`;
+`src/lib/identidade/{cor,sistema}.ts`, `src/lib/empresa/identidade.ts`, `src/lib/termos/disponibilidade.ts`, `src/lib/patrimonio.ts`,
+`src/components/layout/{marca,marca-da-empresa,app-header}.tsx`, `src/app/r/[empresa]/layout.tsx`; as travas do §2.6 do PLAN; as
+prévias `scripts/design/previa-f70b.tsx` e as fotos em `docs/f70b-evidencias/`; a ata, a emenda F70B da `MATRIZ-REGRAS.md`
+(R-ACC-199 a R-ACC-206), o ADR-002 §25 e o Anexo F70B do RUNBOOK.
+
+**Pronto quando.** Para a WAP, o pixel, o título, os textos, a régua de 7 e os termos são os de antes; para uma empresa fictícia
+com cor, sigla e régua diferentes, o topo, a aba, os exemplos e o botão de termo mostram a dela, com todo par de contraste
+passando no hex final; uma cor malformada no banco não chega ao CSS; a empresa sem modelo não vê o botão "Gerar termo"; a
+porta de um endereço mostra a marca do endereço.
+
+**Trava.** A derivação (`cor.test.ts`); a moldura × língua funcional (`moldura.test.ts`); a identidade por empresa e a réplica da
+`sem-wapismo` para `src/**` (`sem-sigla.test.ts`); as telas sem sessão sem contexto (`sem-sessao-sem-contexto.test.ts`); a catraca da
+régua (`patrimonio-regua.test.ts`); o termo (`disponibilidade.test.ts`); a trava 8 por consulta e a "sem mistura" por arquivo; os cinco
+roteiros SQL e as cinco mutações do injetor (234).
+
+**Reversão.** O app PRIMEIRO (revert do PR e deploy), depois `supabase/rollback/F70B-desfaz.sql`, que roda ANTES do `F70-desfaz.sql`
+(RUNBOOK, Anexo F70B). Com a contração `0241` aplicada, o bloco 1 do arquivo roda antes de tudo.
+
+**Notas.** Para a F70C, a F71 e a F73: nas fichas de cada uma, no fim, como as das fases anteriores (*Nota F70B, 08/12/2026*).
+
+#### A ficha de origem da F70B (até 08/12/2026)
+
 **Objetivo.** A marca por empresa onde o cliente a lê.
 
 **Entra.** A marca por empresa (nome, sigla, cor), o título, o crédito; a cor e o contraste (`cor_acento`, derivação com
@@ -2100,6 +2216,12 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   universal na spec.
 - **F72:** o recorte da tela já não depende do piso.
 - **F73:** a régua de custo do contexto com dezenas de empresas.
+- *(Nota F70B, 08/12/2026 — o que a cara da empresa deixa para a tela de gestão.)* A marca no topo (a sigla, o nome e a cor da
+  empresa ESCOLHIDA) não muda as telas de usuários e de domínios. A tela de domínios mostra os da escolhida, e o chip dela já é o
+  da escolhida; nenhuma tela da F70C precisa mexer na identidade. Se a F70C criar uma tela com cabeçalho próprio, a sigla desce
+  por prop do Server Component (`escolhidaDaSessao()` em `src/lib/empresa/identidade.ts`), como na `Marca`: nenhum `'use client'`
+  lê o contexto. A frase "Peça à TI da …" e o exemplo `voce@wap.ind.br` do login ficam com a WAP (08/12-4); o domínio do convite
+  é desta fase.
 
 #### A ficha de origem da F70 (até 07/12/2026)
 
@@ -2247,6 +2369,14 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   se algum texto de documento citar a trava do último administrador contando o dev (12/11-3), ela agora conta só o `admin` ATIVO
   da empresa; a plataforma não conta (01/12-5). O nome da plataforma é legível por todo membro ativo (01/12-6), uma
   exceção à leitura de perfis por colega.
+- *(Nota F70B, 08/12/2026 — o que a cara da empresa deixa para os documentos; SÓ listado, o `CLAUDE.md` da RAIZ NÃO foi editado
+  aqui.)* (1) **"Filial" fica** (08/12-2): a spec e a ajuda mantêm o vocabulário para todas as empresas; "unidade" volta à mesa
+  aqui, com a spec, só se houver pedido de cliente (custo medido: 578 ocorrências e 426 asserções na ajuda). (2) **A cara da empresa
+  entra na spec:** sigla, nome, cor, régua do patrimônio e emissão de termo vêm da LINHA da empresa; a cor só veste a moldura; o
+  nome do sistema e o crédito são do produto. (3) **Nas convenções da raiz,** "Patrimônio no formato canônico (`WAP0004491`)" passa a
+  depender da régua da empresa (`patrimonio_digitos`; o exemplo da WAP é de 7 dígitos), e a sigla da empresa é o prefixo de exemplo.
+  (4) **O contexto da sessão** passa a se chamar `contexto_com_marca` nos documentos que citam `contexto_da_sessao` (a F70), depois
+  da contração `0241`. (5) **A nota de escopo da emenda F70** da `MATRIZ-REGRAS.md` ("a cara da empresa: F70B") é histórica.
 
 **Não entra.** Reescrever as ~5.900 linhas de conteúdo de `src/lib/ajuda/conteudo/`.
 
@@ -2361,6 +2491,16 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   veria os totais de B. Hoje, com uma empresa, é o mesmo número. A F73 decide o "resumo por empresa" (a Parte B do `saude.yml`, a
   conta do smoke) antes do primeiro cliente real. (3) **A conta da plataforma não é gerida por empresa nenhuma:** o admin do
   cliente não a vê nem a edita; só a plataforma age sobre o próprio acesso, por migration (RUNBOOK, Anexo F69B).
+- *(Nota F70B, 08/12/2026 — o que a cara da empresa deixa para o piloto.)* (1) **As telas sem sessão** (login, definir senha,
+  confirmar e-mail, `not-found` e erros da raiz) mostram a marca da WAP por decisão (08/12-4): ao entrar o cliente real, a decisão
+  volta (a marca neutra do produto, ou a da empresa do convite). A porta `/r/<empresa>` já mostra a marca do endereço. (2) **Uma
+  empresa nova ganha sigla, cor e régua por MIGRATION** (não há tela): a sigla é obrigatória (23502 sem ela), a cor é opcional (nulo
+  = o amarelo do produto, e qualquer hex que o admin cadastre sai da derivação com o contraste garantido), a régua do patrimônio tem
+  default 7 (RUNBOOK, Anexo F70B). (3) **Liberar o termo de uma empresa = migration com os modelos dela**
+  (`empresas_com_modelo_de_termo()`, `0192`): a tela acompanha sozinha pelo `emite_termo` do contexto, sem mudança de código. (4) **O
+  crédito** é do produto (08/12-3): nada a decidir. (5) **A régua de custo do contexto** com dezenas de empresas: a função lê
+  `empresas` e a lista de modelos por linha alcançável. (6) **O prefixo de exemplo do patrimônio** é a sigla com forma de prefixo
+  (2 a 4 letras); uma sigla de 5 ou 6 caracteres, ou com dígito, cai no neutro `AB`.
 
 **Pronto quando.** Um restore por tenant voltou de verdade, uma vez, com termo `.docx` incluído; o segundo cliente opera uma semana e o canário roda sem acusar nada.
 
@@ -2524,7 +2664,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F69 | Identidade e governança de contas por empresa (domínios por empresa, o vínculo no convite, a conta compartilhada, `queries/admin.ts` por empresa, a leitura de perfis por colega) | virada | 5 migrations de expansão (`0218`–`0222`) + 1 de contração (`0223`) + `handle_new_user` em duas etapas + admin |
 | F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`, o cargo dev fora da gestão por empresa) | virada | 6 migrations de expansão (`0224`–`0229`) + 1 de contração (`0230`, destrutiva, com backup) + rollback em dois arquivos |
 | F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
-| F70B | A cara da empresa (marca, cor, máscara de patrimônio, trava de termo na UI) | virada | código + migration |
+| F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) — **em fechamento** | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
 | F70C | A governança na tela (domínios, "Tirar da empresa", contas da plataforma) | virada | código |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |

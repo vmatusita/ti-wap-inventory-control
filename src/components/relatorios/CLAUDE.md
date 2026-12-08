@@ -29,3 +29,13 @@ componentes do operador. O que é dele:
 `queries/**`; o dado chega por prop, de um Server Component) ou montar `href` fora de `/r/…` quando renderizado na porta.
 `confinamento-viewer.test.ts` confere o fecho de `/r/**` e a página; só `realtime-refresh` e `gerar-relatorio-dialog` ficam de
 fora dele (são do operador).
+
+## O amarelo dos gráficos é DADO, não marca (F70B)
+
+A cor da empresa (`--marca-acento`) veste só a moldura (o topo e o cabeçalho da porta). **Os gráficos ficam no amarelo da casa**:
+`--chart-2: var(--brand-amarelo)` é a série "Saídas" (`barras-divergentes`, `grafico-mov-serie`, `corpo-relatorio`,
+`corpo-relatorio-v2`), e o sentido de uma série não pode mudar de uma empresa para outra. Também ficam no `brand-amarelo` as abas e
+os chips deste diretório (`filial-tabs`, `chips-ancora`), o cartão de observação e o botão "Gerar relatório": são CONTEÚDO, que
+acompanha o tema. Nada aqui consome `marca-acento`; `src/lib/identidade/moldura.test.ts` reprova se consumir. O texto "posse da
+<sigla>" dos KPIs e das legendas (`kpi-tiles.tsx`, `legendas.ts`) recebe a sigla por prop (a escolhida no app, a do endereço na
+porta) — nunca literal. A dívida de contraste do amarelo da casa sobre o fundo claro (2,17:1 contra 3:1) está no backlog da F70B.
