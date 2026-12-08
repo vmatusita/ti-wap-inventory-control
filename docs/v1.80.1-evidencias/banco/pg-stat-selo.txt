@@ -1,0 +1,15 @@
+pg_stat_statements 08/12/2026 09:05:08 -03 (antes do medir 'antes'): selo (queryid -8111882591613015065, grupos por empresa) calls 273 total_exec_time 1213902,7 ms (média 4446,5)
+
+Leituras em produção na janela do "depois" (mesmo queryid: a forma do selo lê a view pelo nome, e o jumble da consulta não
+muda com o corpo da view — `selo_ainda_no_stat = 1` logo depois do apply):
+  09:27:16 -03 (antes do apply) ........ 481 chamadas · 2.091.021,1 ms no total
+  09:34:11 -03 (logo depois do medir.mjs e do decompor-layout.mjs) .. 689 chamadas · 2.125.799,6 ms no total
+  Δ 09:27→09:34: 208 chamadas, 34.778,5 ms → **167 ms por chamada** (R3 pede ≤ 300 ms: PASSA).
+  As 208 chamadas são exatamente as dos dois instrumentos, todas DEPOIS do apply (09:30:06): o medir.mjs começou às
+  09:31:53 e faz 15 rotas logadas × 13 passadas = 195 leituras do selo; o decompor-layout.mjs, 2 + 11 = 13. Nenhuma chamada
+  com o corpo da 0191 entrou na janela. Cada chamada é a forma do PostgREST (head + count exact: a view avaliada duas vezes);
+  a média antes era 4.446,5 ms (09:05) — ~27× menos.
+  09:35:55 -03 (fim da série: smoke e conferidor) ...................... 752 chamadas · 2.133.893,7 ms no total
+  Δ 09:34:11→09:35:55: 63 chamadas, 8.094,1 ms → 128 ms por chamada (o smoke e o conferidor). O mínimo histórico do selo
+  caiu de 3.752 ms para 105,5 ms.
+  Janela inteira do "depois" (09:27:16→09:35:55, só chamadas do corpo novo): 271 chamadas, 42.872,6 ms → 158 ms por chamada.

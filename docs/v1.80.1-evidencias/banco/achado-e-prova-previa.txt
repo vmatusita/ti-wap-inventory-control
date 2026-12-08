@@ -1,0 +1,40 @@
+v1.80.1 — O ACHADO REFEITO E A PROVA PRÉVIA DO CORPO NOVO. 08/12/2026, 08:40–09:00 (horário de Brasília). Produção
+(pbtjcalbmepmrqzprusb; o banco confirmou o alvo: rotulo_de_ambiente() nulo). Só leitura: `do` com transaction_read_only = on,
+terminado em raise exception (a transação volta). As contas foram resolvidas DENTRO do SQL (a primeira membership ativa de
+cada cargo na empresa, por id); nenhum id, nome ou e-mail saiu do banco. EXPLAIN (ANALYZE, FORMAT JSON) de SELECT.
+
+1. O TAMANHO DO ACERVO
+   ativos 1634 · filiais 6 · empresas 1 · movimentacoes 4077 · termos_gerados 357 · PG 17.6
+
+2. pg_stat_statements (authenticated), a chamada real do selo, acumulada até 08/12 08:45
+   WITH pgrst_source AS (SELECT chave FROM v_conflitos_filiais_grupos WHERE empresa = $1 LIMIT $2 OFFSET $3),
+        pgrst_source_count AS (SELECT $5 FROM v_conflitos_filiais_grupos WHERE empresa = $4) SELECT (SELECT count(*) ...)
+   calls 271 · média 4450,9 ms · mín. 3752,4 ms · máx. 7066,9 ms
+   (a mesma view, pelo SLUG de filial, a forma anterior à F70: 1135 chamadas a 961,1 ms; 912 a 580,4 ms com `= ANY`)
+   As demais leituras do layout, no banco: filiais 0,5–1,6 ms · profiles 0,9–2,9 ms · membros 2,5 ms · operador_filiais
+   0,7–1,8 ms · v_fila_pendencias (count) 15,8 ms.
+
+3. O CUSTO POR CARGO (execução, ms; 1 aquecimento descartado)
+   operador  view-count 1810,0 1801,0 1788,5 · pgrst-forma 3600,5 3594,3 · corpo-novo 63,2 62,4 65,2
+   admin     view-count 1806,8 1818,2 1825,4 · pgrst-forma 3589,6 3692,8 · corpo-novo 63,1 63,7 61,6
+   dono      view-count 38,9 39,1               · corpo-novo 49,6 49,9
+   view-count  = select count(chave) from v_conflitos_filiais_grupos where empresa = $1
+   pgrst-forma = os dois CTEs da forma do PostgREST (pgrst_source com limit 1000 + pgrst_source_count)
+   corpo-novo  = a mesma contagem sobre o corpo da 0235 inline (o CTE `unidades` materializado), agregado como a 0191
+
+4. A CAUSA
+   v_conflitos_filiais (0191) chama public.empresa_da_filial(a.filial_id) POR ATIVO no CTE `ident`. A função é
+   `language sql stable`, `set search_path = ""` (proconfig) — o Postgres não embute função com SET —, então são 1634
+   execuções da consulta `select f.empresa_id from public.filiais f where f.id = $1`, cada uma com a RLS de `filiais`
+   (os initplans papel_atual() e empresas_do_membro()) reavaliada. As policies de leitura de ativos/filiais/movimentacoes/
+   termos_gerados estão na forma `(select …)`. Das 9 views de public, só v_conflitos_filiais chama a função.
+
+5. A EQUIVALÊNCIA (a view viva, a 0191, × o corpo da 0235 inline) — n:md5 de to_jsonb de todas as colunas
+   lados  ordenados por ativo_id; grupos agregados como a 0191, ordenados por (empresa, chave)
+   dono      lados-antes 110:7ca3c54fdc2810eb74610ca335168654  lados-novo 110:7ca3c54fdc2810eb74610ca335168654
+             grupos-antes 54:806a36414b24027217b6151400f371bb  grupos-novo 54:806a36414b24027217b6151400f371bb
+   operador  lados-antes 110:7ca3c54fdc2810eb74610ca335168654  lados-novo 110:7ca3c54fdc2810eb74610ca335168654
+             grupos-antes 54:806a36414b24027217b6151400f371bb  grupos-novo 54:806a36414b24027217b6151400f371bb
+   admin     lados-antes 110:7ca3c54fdc2810eb74610ca335168654  lados-novo 110:7ca3c54fdc2810eb74610ca335168654
+             grupos-antes 54:806a36414b24027217b6151400f371bb  grupos-novo 54:806a36414b24027217b6151400f371bb
+   O corpo inline foi GERADO do arquivo da migration (o trecho de `with unidades` a `) t on true`), não transcrito à mão.

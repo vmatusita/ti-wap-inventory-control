@@ -1,0 +1,45 @@
+---------------------------------------------------------------
+Harness de performance · F33 · rótulo "depois-v1.80.1"
+Alvo: https://ti-wap-inventory-control.vercel.app
+Método: 2 passada(s) de aquecimento + 11 rodadas round-robin
+---------------------------------------------------------------
+Rotas medidas: 19
+
+  aquecimento 1/2 concluído
+  aquecimento 2/2 concluído
+  rodada 1/11 concluída
+  rodada 2/11 concluída
+  rodada 3/11 concluída
+  rodada 4/11 concluída
+  rodada 5/11 concluída
+  rodada 6/11 concluída
+  rodada 7/11 concluída
+  rodada 8/11 concluída
+  rodada 9/11 concluída
+  rodada 10/11 concluída
+  rodada 11/11 concluída
+  sessão encerrada (signOut local).
+
+| Rota | Sessão | HTTP | TTFB mediana | TTFB p95 | Total mediana | Total p95 | HTML (bytes) | n |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `/vercel.svg (controle estático)` | publico | 200 | 15.2 | 45.4 | 19.7 | 45.7 | 128 | 11 |
+| `/login` | publico | 200 | 37.4 | 56.9 | 42 | 58 | 15.197 | 11 |
+| `/r/wap/relatorios/acesso` | publico | 200 | 134.5 | 171.5 | 143.3 | 172.2 | 19.486 | 11 |
+| `/login (com sessão — sonda do getUser do proxy)` | operador | 200 | 68.5 | 190.7 | 69.2 | 207.5 | 15.197 | 11 |
+| `/ (dashboard)` | operador | 200 | 434.9 | 553.4 | 443.6 | 561.5 | 116.056 | 11 |
+| `/ativos` | operador | 200 | 369.1 | 609 | 395.6 | 714 | 410.172 | 11 |
+| `/ativos/[id]` | operador | 200 | 398.3 | 671.9 | 431.2 | 680.6 | 151.925 | 11 |
+| `/movimentacoes` | operador | 200 | 405.9 | 540.9 | 475.2 | 1285.5 | 337.291 | 11 |
+| `/movimentacoes/nova` | operador | 200 | 354.6 | 437.1 | 370.7 | 565.1 | 112.165 | 11 |
+| `/itens` | operador | 200 | 416.6 | 517.6 | 461.3 | 916.4 | 313.250 | 11 |
+| `/itens/historico` | operador | 200 | 386.1 | 443.3 | 411.4 | 2137.2 | 235.311 | 11 |
+| `/itens/conferencia` | operador | 200 | 391 | 430.7 | 393.2 | 586.2 | 143.353 | 11 |
+| `/pendencias` | operador | 200 | 509.2 | 594.4 | 531.9 | 607.1 | 239.256 | 11 |
+| `/ajuda` | operador | 200 | 386.3 | 443.2 | 396.6 | 624.7 | 150.138 | 11 |
+| `/admin/colaboradores` | operador | 200 | 474.8 | 544.5 | 701.9 | 1204.7 | 2.085.977 | 11 |
+| `/relatorios/geral` | operador | 200 | 665.6 | 1122.6 | 1076.2 | 1602.2 | 481.831 | 11 |
+| `/relatorios/[filial]` | operador | 200 | 676.1 | 1029.7 | 914 | 1398.6 | 466.161 | 11 |
+| `/relatorios/gerados` | operador | 200 | 410.1 | 453.1 | 416 | 463.5 | 204.338 | 11 |
+| `/relatorios/gerados/[id]` | operador | 200 | 426 | 586.7 | 443.8 | 617.1 | 380.129 | 11 |
+
+JSON gravado em .\docs\v1.80.1-evidencias\tempo\depois.json

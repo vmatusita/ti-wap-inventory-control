@@ -1,0 +1,27 @@
+Advisors (get_advisors pelo conector), contagem por lint — antes × depois do apply da 0235
+
+ENSAIO (sgmvldiizsrjbxzzpmhh), antes (08/12/2026 09:17 -03)
+  segurança:   INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+               WARN authenticated_security_definer_function_executable 50 · WARN auth_leaked_password_protection 1
+  desempenho:  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 37 ·
+               WARN multiple_permissive_policies 1
+
+PRODUÇÃO (pbtjcalbmepmrqzprusb), antes (08/12/2026 09:17 -03)
+  segurança:   INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+               WARN authenticated_security_definer_function_executable 50 · WARN auth_leaked_password_protection 1
+  desempenho:  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 6 ·
+               WARN multiple_permissive_policies 1
+
+ENSAIO (sgmvldiizsrjbxzzpmhh), depois da 0235 e da 0236 (08/12/2026 09:29 -03)
+  segurança:   INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+               WARN authenticated_security_definer_function_executable 50 · WARN auth_leaked_password_protection 1
+  desempenho:  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 37 ·
+               WARN multiple_permissive_policies 1
+  → iguais ao antes, lint a lint (a entrega troca o corpo de uma view: nenhuma função, policy, índice ou grant novo).
+
+PRODUÇÃO (pbtjcalbmepmrqzprusb), depois da 0235 e da 0236 (08/12/2026 09:31 -03)
+  segurança:   INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+               WARN authenticated_security_definer_function_executable 50 · WARN auth_leaked_password_protection 1
+  desempenho:  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 6 ·
+               WARN multiple_permissive_policies 1
+  → iguais ao antes, lint a lint.

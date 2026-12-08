@@ -1,0 +1,278 @@
+[conferir] alvo PRODUCAO · ref pbtjcalbmepmrqzprusb · HEAD 0eb7e86f (+ árvore com mudança em src/scripts — rodada NÃO vale como gate) · só leitura
+[conferir] login ok
+  ok      tipos-item.listar                                          lidas     10 · count     10 · recusadas 0
+  ok      tipos-item.admin                                           lidas     10 · count     10 · recusadas 0
+  ok      relatorios.rel-estoque-asof · consolidado · data 1         lidas   1616 · count   1616 · recusadas 0
+  ok      relatorios.rel-estoque-asof · consolidado · data 2         lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-estoque-asof · consolidado · data 3         lidas    377 · count    377 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #1 · data 1           lidas   1142 · count   1142 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #1 · data 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #1 · data 3           lidas    312 · count    312 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #2 · data 1           lidas    167 · count    167 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #2 · data 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #2 · data 3           lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #3 · data 1           lidas    179 · count    179 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #3 · data 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #3 · data 3           lidas     14 · count     14 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #4 · data 1           lidas     57 · count     57 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #4 · data 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #4 · data 3           lidas      4 · count      4 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #5 · data 1           lidas     71 · count     71 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #5 · data 2           lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #5 · data 3           lidas     22 · count     22 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #6 · data 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #6 · data 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-estoque-asof · filial #6 · data 3           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-saldo-itens · consolidado · data 1          lidas    175 · count    175 · recusadas 0
+  ok      relatorios.rel-saldo-itens · consolidado · data 2          lidas    175 · count    175 · recusadas 0
+  ok      relatorios.rel-saldo-itens · consolidado · data 3          lidas    175 · count    175 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #1 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #1 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #1 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #2 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #2 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #2 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #3 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #3 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #3 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #4 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #4 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #4 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #5 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #5 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #5 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #6 · data 1            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #6 · data 2            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-saldo-itens · filial #6 · data 3            lidas     50 · count     50 · recusadas 0
+  ok      relatorios.rel-mov-itens · consolidado · janela 1          lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · consolidado · janela 2          lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · consolidado · janela 3          lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #1 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #1 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #1 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #2 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #2 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #2 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #3 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #3 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #3 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #4 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #4 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #4 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #5 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #5 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #5 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #6 · janela 1            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #6 · janela 2            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-mov-itens · filial #6 · janela 3            lidas     25 · count     25 · recusadas 0
+  ok      relatorios.rel-frescor-itens · consolidado · data 1        lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-frescor-itens · consolidado · data 2        lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · consolidado · data 3        lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #1 · data 1          lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #1 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #1 · data 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #2 · data 1          lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #2 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #2 · data 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #3 · data 1          lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #3 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #3 · data 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #4 · data 1          lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #4 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #4 · data 3          lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #5 · data 1          lidas      1 · count      1 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #5 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #5 · data 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #6 · data 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #6 · data 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-frescor-itens · filial #6 · data 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · consolidado · janela 1        lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · consolidado · janela 2        lidas     14 · count     14 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · consolidado · janela 3        lidas     14 · count     14 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #1 · janela 1          lidas      2 · count      2 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #1 · janela 2          lidas     12 · count     12 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #1 · janela 3          lidas     12 · count     12 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #2 · janela 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #2 · janela 2          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #2 · janela 3          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #3 · janela 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #3 · janela 2          lidas     11 · count     11 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #3 · janela 3          lidas     11 · count     11 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #4 · janela 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #4 · janela 2          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #4 · janela 3          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #5 · janela 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #5 · janela 2          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #5 · janela 3          lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #6 · janela 1          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #6 · janela 2          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-mov-por-mes · filial #6 · janela 3          lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · consolidado · janela 1         lidas      3 · count      3 · recusadas 0
+  ok      relatorios.rel-por-motivo · consolidado · janela 2         lidas     12 · count     12 · recusadas 0
+  ok      relatorios.rel-por-motivo · consolidado · janela 3         lidas     12 · count     12 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #1 · janela 1           lidas      3 · count      3 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #1 · janela 2           lidas     11 · count     11 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #1 · janela 3           lidas     11 · count     11 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #2 · janela 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #2 · janela 2           lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #2 · janela 3           lidas      8 · count      8 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #3 · janela 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #3 · janela 2           lidas      9 · count      9 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #3 · janela 3           lidas      9 · count      9 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #4 · janela 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #4 · janela 2           lidas      5 · count      5 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #4 · janela 3           lidas      5 · count      5 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #5 · janela 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #5 · janela 2           lidas      7 · count      7 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #5 · janela 3           lidas      7 · count      7 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #6 · janela 1           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #6 · janela 2           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-por-motivo · filial #6 · janela 3           lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · consolidado · janela 1             lidas      5 · count      5 · recusadas 0
+  ok      relatorios.rel-resumo · consolidado · janela 2             lidas     86 · count     86 · recusadas 0
+  ok      relatorios.rel-resumo · consolidado · janela 3             lidas     86 · count     86 · recusadas 0
+  ok      relatorios.rel-resumo · filial #1 · janela 1               lidas      5 · count      5 · recusadas 0
+  ok      relatorios.rel-resumo · filial #1 · janela 2               lidas     30 · count     30 · recusadas 0
+  ok      relatorios.rel-resumo · filial #1 · janela 3               lidas     30 · count     30 · recusadas 0
+  ok      relatorios.rel-resumo · filial #2 · janela 1               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #2 · janela 2               lidas     13 · count     13 · recusadas 0
+  ok      relatorios.rel-resumo · filial #2 · janela 3               lidas     13 · count     13 · recusadas 0
+  ok      relatorios.rel-resumo · filial #3 · janela 1               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #3 · janela 2               lidas     21 · count     21 · recusadas 0
+  ok      relatorios.rel-resumo · filial #3 · janela 3               lidas     21 · count     21 · recusadas 0
+  ok      relatorios.rel-resumo · filial #4 · janela 1               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #4 · janela 2               lidas      7 · count      7 · recusadas 0
+  ok      relatorios.rel-resumo · filial #4 · janela 3               lidas      7 · count      7 · recusadas 0
+  ok      relatorios.rel-resumo · filial #5 · janela 1               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #5 · janela 2               lidas     15 · count     15 · recusadas 0
+  ok      relatorios.rel-resumo · filial #5 · janela 3               lidas     15 · count     15 · recusadas 0
+  ok      relatorios.rel-resumo · filial #6 · janela 1               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #6 · janela 2               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.rel-resumo · filial #6 · janela 3               lidas      0 · count      0 · recusadas 0
+  ok      relatorios.ultimas-movimentacoes                           lidas   4077 · count   4077 · recusadas 0
+  ok      relatorios.tabela-do-periodo                               lidas   4077 · count   4077 · recusadas 0
+  ok      relatorios.mov-itens-do-periodo                            lidas    532 · count    532 · recusadas 0
+  ok      conflitos.lados                                            lidas    110 · count    110 · recusadas 0
+  ok      movimentacoes.linha-do-tempo                               lidas   4077 · count   4077 · recusadas 0
+  ok      admin.motivos                                              lidas     14 · count     14 · recusadas 0
+  ok      admin.senhas-acesso · empresa legada                       lidas      6 · count      6 · recusadas 0
+  ok      admin.contas-da-empresa · empresa legada                   lidas     12 · count     12 · recusadas 0
+  ok      ativos.lista                                               lidas   1634 · count   1634 · recusadas 0
+  ok      ativos.ficha                                               lidas   1634 · count   1634 · recusadas 0
+  ok      ativos.vinculo                                             lidas   1634 · count   1634 · recusadas 0
+  ok      ativos.anotacoes                                           lidas     68 · count     68 · recusadas 0
+  ok      ativos.resumo                                              lidas   1634 · count   1634 · recusadas 0
+  ok      ativos.recentes-do-operador                                lidas   4077 · count   4077 · recusadas 0
+  ok      ativos.export                                              lidas   1634 · count   1634 · recusadas 0
+  ok      colaboradores.fila-consolidacao                            lidas    979 · count    979 · recusadas 0
+  ok      colaboradores.resumo-consolidacao                          lidas      2 · count      2 · recusadas 0
+  ok      colaboradores.por-nome-chave                               lidas    150 · count    150 · recusadas 0
+  ok      colaboradores.sugestao-cadastro                            lidas    150 · count    150 · recusadas 0
+  ok      colaboradores.sugestao-movimentacoes                       lidas   4077 · count   4077 · recusadas 0
+  ok      colaboradores.sugestao-lancamentos                         lidas    532 · count    532 · recusadas 0
+  ok      colaboradores.uso-efetivo · única                          lidas    150 · count    150 · recusadas 0
+  ok      compras.ultima-do-operador                                 lidas   4077 · count   4077 · recusadas 0
+  ok      dev-destrutivo.candidatos                                  lidas   1634 · count   1634 · recusadas 0
+  ok      dev-destrutivo.movimentacoes-do-ativo                      lidas   4077 · count   4077 · recusadas 0
+  ok      dev-destrutivo.termos-do-ativo                             lidas    357 · count    357 · recusadas 0
+  ok      dev-destrutivo.itens                                       lidas     25 · count     25 · recusadas 0
+  ok      dev-destrutivo.backup-ativos                               lidas   1634 · count   1634 · recusadas 0
+  ok      dev-destrutivo.backup-movimentacoes                        lidas   4077 · count   4077 · recusadas 0
+  ok      dev-destrutivo.backup-anotacoes                            lidas     68 · count     68 · recusadas 0
+  ok      dev-destrutivo.backup-pendencias-item                      lidas     65 · count     65 · recusadas 0
+  ok      dev-destrutivo.backup-termos-gerados                       lidas    357 · count    357 · recusadas 0
+  ok      dev-destrutivo.backup-lancamentos-item                     lidas    532 · count    532 · recusadas 0
+  ok      eventos-admin.listar                                       lidas    132 · count    132 · recusadas 0
+  ok      import-logs.par-com-patrimonio-em-outra-filial             lidas   1634 · count   1634 · recusadas 0
+  ok      import-logs.par-sem-patrimonio-em-outra-filial             lidas   1634 · count   1634 · recusadas 0
+  ok      import-logs.backup-ativos                                  lidas   1634 · count   1634 · recusadas 0
+  ok      import-logs.backup-movimentacoes                           lidas   4077 · count   4077 · recusadas 0
+  ok      import-logs.backup-anotacoes                               lidas     68 · count     68 · recusadas 0
+  ok      import-logs.backup-termos-gerados                          lidas    357 · count    357 · recusadas 0
+  ok      import-logs.backup-pendencias-item                         lidas     65 · count     65 · recusadas 0
+  ok      import-logs.backup-lancamentos-item-desvinculados          lidas    532 · count    532 · recusadas 0
+  ok      itens.ativos                                               lidas     25 · count     25 · recusadas 0
+  ok      itens.admin                                                lidas     25 · count     25 · recusadas 0
+  ok      itens.historico-lancamentos                                lidas    532 · count    532 · recusadas 0
+  ok      itens.historico-export                                     lidas    532 · count    532 · recusadas 0
+  ok      itens.lancamentos-saldo-apos                               lidas    532 · count    532 · recusadas 0
+  ok      itens.ultimo-lancamento                                    lidas    532 · count    532 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #1                        lidas      4 · count      4 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #2                        lidas      1 · count      1 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #3                        lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #4                        lidas      3 · count      3 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #5                        lidas      3 · count      3 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #6                        lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #7                        lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #8                        lidas      4 · count      4 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #9                        lidas      3 · count      3 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #10                       lidas      1 · count      1 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #11                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #12                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #13                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #14                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #15                       lidas      5 · count      5 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #16                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #17                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #18                       lidas      1 · count      1 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #19                       lidas      4 · count      4 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #20                       lidas      1 · count      1 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #21                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #22                       lidas      1 · count      1 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #23                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #24                       lidas      0 · count      0 · recusadas 0
+  ok      itens.saldo-colaborador · pessoa #25                       lidas      5 · count      5 · recusadas 0
+  ok      itens.junto-do-ativo                                       lidas    357 · count    357 · recusadas 0
+  ok      itens.acessorios-movimentacoes                             lidas    532 · count    532 · recusadas 0
+  ok      kits.ativos                                                lidas      0 · count      0 · recusadas 0
+  ok      kits.admin                                                 lidas      0 · count      0 · recusadas 0
+  ok      motivos.listar                                             lidas     14 · count     14 · recusadas 0
+  ok      movimentacoes.envio-manutencao                             lidas   4077 · count   4077 · recusadas 0
+  ok      movimentacoes.ultima-do-usuario                            lidas   4077 · count   4077 · recusadas 0
+  ok      movimentacoes.para-duplicar                                lidas   4077 · count   4077 · recusadas 0
+  ok      movimentacoes.sugestao-colaborador                         lidas   1647 · count   1647 · recusadas 0
+  ok      movimentacoes.sugestao-setor                               lidas    562 · count    562 · recusadas 0
+  ok      movimentacoes.candidatas-duplicata                         lidas   4077 · count   4077 · recusadas 0
+  ok      movimentacoes.lista                                        lidas   4077 · count   4077 · recusadas 0
+  ok      movimentacoes.lista-por-patrimonio                         lidas   4077 · count   4077 · recusadas 0
+  ok      pendencias-detalhe.fila                                    lidas    105 · count    105 · recusadas 0
+  ok      pendencias-detalhe.service-tags                            lidas   1634 · count   1634 · recusadas 0
+  ok      pendencias-item.do-ativo                                   lidas     65 · count     65 · recusadas 0
+  ok      termos.do-ativo                                            lidas    357 · count    357 · recusadas 0
+  ok      vocabulario-import.categorias                              lidas      5 · count      5 · recusadas 0
+  ok      vocabulario-import.estados                                 lidas     17 · count     17 · recusadas 0
+  ok      auth.contexto-da-sessao · sem empresa pedida               lidas      1 · count      1 · recusadas 0
+  ok      auth.contexto-da-sessao · empresa legada                   lidas      1 · count      1 · recusadas 0
+  ok      auth.perfil-operador                                       lidas     17 · count     17 · recusadas 0
+  ok      auth.membro-operador                                       lidas     15 · count     15 · recusadas 0
+  ok      dashboard.fila-pendencias                                  lidas    105 · count    105 · recusadas 0
+  ok      colaboradores.grupos-a-consolidar                          lidas    979 · count    979 · recusadas 0
+  ok      itens.lancamento-para-estorno                              lidas    532 · count    532 · recusadas 0
+  ok      movimentacoes.ativos-do-lote                               lidas   1634 · count   1634 · recusadas 0
+  ok      movimentacoes.itens-a-estornar                             lidas    532 · count    532 · recusadas 0
+  ok      pendencias.tipos-para-ponte                                lidas     10 · count     10 · recusadas 0
+  ok      pendencias.itens-para-ponte                                lidas     25 · count     25 · recusadas 0
+  ok      pendencias.lancamentos-da-reabertura                       lidas    532 · count    532 · recusadas 0
+  ok      relatorios.ultima-versao                                   lidas     15 · count     15 · recusadas 0
+  ok      termos.cidades-das-filiais                                 lidas      6 · count      6 · recusadas 0
+  ok      termos.mov-para-termo                                      lidas   4077 · count   4077 · recusadas 0
+  ok      termos.existentes-do-conjunto                              lidas    357 · count    357 · recusadas 0
+  ok      termos.url-termo                                           lidas    357 · count    357 · recusadas 0
+  ok      termos.alvos-assinatura-lote                               lidas   1634 · count   1634 · recusadas 0
+  ok      ativos.mesma-identidade                                    lidas   1634 · count   1634 · recusadas 0
+  ok      gerados.lista                                              lidas     15 · count     15 · recusadas 0
+  ok      gerados.detalhe                                            lidas     15 · count     15 · recusadas 0
+  ok      conflitos.backup-ativos                                    lidas   1634 · count   1634 · recusadas 0
+  ok      conflitos.backup-movimentacoes                             lidas   4077 · count   4077 · recusadas 0
+  ok      conflitos.backup-anotacoes                                 lidas     68 · count     68 · recusadas 0
+  ok      conflitos.backup-pendencias-item                           lidas     65 · count     65 · recusadas 0
+  ok      conflitos.backup-termos-gerados                            lidas    357 · count    357 · recusadas 0
+  ok      dashboard.rel-contagem-status · consolidado                lidas      9 · count      9 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #1                  lidas      9 · count      9 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #2                  lidas      2 · count      2 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #3                  lidas      4 · count      4 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #4                  lidas      2 · count      2 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #5                  lidas      3 · count      3 · recusadas 0
+  ok      dashboard.rel-contagem-status · filial #6                  lidas      0 · count      0 · recusadas 0
+[conferir] 2 descritor(es) sem linha no alvo (forma não exercitada aqui): kits.ativos, kits.admin
+[conferir] 274 pontos · 115550 linhas · 0 recusadas · 0 reprovados · C:/Users/VICTOR~1.MAT/AppData/Local/Temp/claude/s/840006887533/scratchpad/depois/conferidor-producao.json
