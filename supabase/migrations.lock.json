@@ -238,6 +238,7 @@
     "0233_estoque_atual_com_filial.sql": "8cdc4478bb9ec1edba0a4ac701b889839234af306a4d8f7320c18b8611535a1f",
     "0234_fila_pendencias_com_filial.sql": "e63523dd7d18b5ddbcd81b6d0e1fef3536a92f430b1c9e4a26867f1e02f2ee75",
     "0235_mesa_empresa_por_unidade.sql": "7299bd3231ee793fc7315d60d58149f9d967081fbd716d5be8a1022edfc01ecc",
-    "0236_mesa_grupos_materializados.sql": "748f14d3a5c38f1e5f5457bb646fbcb0cfd5469e5209e4e042160c3e081be51c"
+    "0236_mesa_grupos_materializados.sql": "748f14d3a5c38f1e5f5457bb646fbcb0cfd5469e5209e4e042160c3e081be51c",
+    "0237_empresa_sigla.sql": "feaebfee37eb0665cceb47703a59dbe66b274836bca2a239174c7837d11e3862"
   }
 }
