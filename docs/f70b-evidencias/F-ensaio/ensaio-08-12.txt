@@ -1,0 +1,66 @@
+F70B — o ENSAIO (sgmvldiizsrjbxzzpmhh), 08/12/2026. Só contagens, hashes, nomes de objeto e a marca da WAP (configuração de
+esquema). Instrumentos: docs/f70b-evidencias/instrumentos.sql (blocos 1–5, o "antes") e instrumentos-depois.sql (6–8).
+Código congelado: d372078a (PLAN-F70B.md). As migrations aplicadas pelo apply_migration do MCP com o texto LF do arquivo.
+
+== O "antes" refeito, logo antes dos applies (13:36–13:37) ==
+(1) catálogo: fn_n=135 · fn_secdef=83 · fn_md5=b6f2c02f82b2157102fd0eb388796f23 · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+    anon_exec = relatorio_publico_abrir(p_slug text, p_senha text, p_origem text), relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb)
+    empresas: 9 colunas (sem sigla) · 10 constraints · funcoes_contexto=1 · contexto_md5=ad8b083290b210ef9adf845086f4bb8c
+    porta_md5=289a62c6467aa753e714a89eeb39a060 · v_textos_def_md5=7c4fa2c3c79c78adf8d8c4b2ea39522e · v_consol_def_md5=2e49beb0277cb293fcf0fd0feed413b7
+    as duas views: security_invoker=true · ledger_n=233 (último: mesa_grupos_materializados) · PG 17.11
+    = igual ao antes-08-12.txt (catálogo, policies, porta, ledger)
+(2) 13 checagens: operador_sem_filial=1, as outras 12 = 0
+(3) empresas=1 · wap_marca_de_hoje=1 (wap/WAP/#eda100/7) · com_modelo_de_termo=1
+(4) v_colaboradores_textos 780 linhas md5 816c25059f73bfa551191b8e9834bda9 · v_colaboradores_consolidacao 1 linha md5 7fb11ca6320e076ab867fe78a618a183
+    filiais=6 · membros=5 · auth.users=5
+(5) contexto conta a conta (contexto_da_sessao): contas=5 · md5=aa1a656406e0bd8e24e8e5669447a98a
+    histograma: n=0|esc=-|pap=-|forj=-|wap=- ×2 · n=1|esc=wap|pap=admin|forj=wap|wap=wap ×1 · …|pap=consulta|… ×1 · …|pap=operador|… ×1
+    = igual ao antes-08-12.txt
+
+== Os applies, um a um (CI verde sobre o código congelado: run 48108012754, verificar + banco-sem-docker) ==
+0237 empresa_sigla (ledger 20261208134504): empresas com 10 colunas, sigla:text NOT NULL SEM default; 11 constraints;
+     CHECK (sigla ~ '^[A-Z][A-Z0-9]{1,5}$'); comentário md5 e6571793b7e374aa4fbfbebe29f3cdf3 (= o calculado do arquivo);
+     empresas=1, com sigla 'WAP'=1; funções 135 / md5 b6f2c02f… (iguais), policies 62 / 4b479600… (iguais), anon igual,
+     porta 289a62c6… e view textos 7c4fa2c3… (iguais).
+0238 contexto_com_marca (ledger 20261208134541): prosrc md5 5b079d1ec23aca8dcc6935983c1f0b24, 871 caracteres (= o do CI);
+     security definer, stable, search_path vazio, dono postgres, EXECUTE só postgres + authenticated; comentário md5
+     2d4e650611e1f44f11f09747fd46fe60 (= o do arquivo); retorno TABLE(id, slug, nome, papel, escolhida, sigla, cor_acento,
+     patrimonio_digitos, emite_termo); definer 83 → 84; as 135 de antes: md5 b6f2c02f… (byte a byte iguais); policies e anon iguais.
+0239 porta_marca (ledger 20261208135026): relatorio_publico_dados prosrc md5 8ab767af121198ae794d79ad22bcf141, 27780
+     caracteres (= o do CI); definer, volatile, search_path vazio, EXECUTE só postgres + anon; comentário md5
+     a9258bdaf9b63f7816a72448ab91c75e; anon_exec = relatorio_publico_abrir, relatorio_publico_dados (igual); policies iguais;
+     as 134 fora da fase (sem contexto_com_marca e relatorio_publico_dados): md5 ef98ae5aa05600a47d9632147031f148.
+0240 colaboradores_por_empresa (ledger 20261208135111): textos_de_colaboradores_por_empresa prosrc md5
+     52226b0dc4b1c70ae8cfd353260ea541, 1861 caracteres (= o do CI); invoker, stable, search_path vazio; EXECUTE postgres +
+     authenticated + service_role (o service_role vem do default ACL do projeto — memória da F69); comentários md5
+     287f1ccf… (função) e 4e0b8ec3… (view nova) = os do arquivo; v_colaboradores_textos security_invoker, as 7 colunas
+     iguais; a view nova security_invoker, sem anon; funções 137 · definer 84 · anon igual · policies iguais · ledger 237.
+
+== As views de colaboradores DEPOIS (13:51) ==
+v_colaboradores_textos 780 linhas md5 816c25059f73bfa551191b8e9834bda9 (= antes)
+v_colaboradores_consolidacao 1 linha md5 7fb11ca6320e076ab867fe78a618a183 (= antes; definição 2e49beb0… intocada)
+v_colaboradores_consolidacao_por_filial: soma grupos/registros 780/1344 = a da v_colaboradores_consolidacao (780/1344)
+
+== A prova viva (instrumentos-depois.sql) ==
+(6) conta a conta, v_alvo='ensaio' (13:51:43): contas=5 · md5_antiga=aa1a656406e0bd8e24e8e5669447a98a ·
+    md5_nova=aa1a656406e0bd8e24e8e5669447a98a (= o "antes") · DIVERGÊNCIAS 0
+    histograma da marca: 'wap:WAP:#eda100:7:t forj=WAP' ×3 · '- forj=-' ×2 (as 2 contas sem empresa alcançável)
+(7) a porta como anon (13:51:52): marca/wap → {ok, marca} ok=true, marca {cor_acento, nome, sigla, slug} = wap/WAP/#eda100;
+    marca/inexistente → {ok, recusa} ok=false recusa='empresa'; porta/wap → {empresa, ok}; porta/inexistente → {ok, recusa}
+    recusa='empresa' (a forma antiga não mudou)
+(8) a FIXTURE (13:52:03, transação que termina em raise — nada persiste; empresa BETA fictícia, régua 6, cor #2a0a6b, sem
+    modelo; conta fictícia operador na WAP e admin na Beta):
+    com nulo     → wap:WAP:#eda100:7:t:operador:ESC , beta:BETA:#2a0a6b:6:f:admin:
+    pedindo Beta → wap:…:operador: , beta:BETA:#2a0a6b:6:f:admin:ESC
+    pedindo WAP  → wap:…:operador:ESC , beta:…:admin:
+    = a marca e a régua de CADA linha; a escolha muda a escolhida; o termo só na WAP
+(8b) depois da fixture (13:52:09): empresas=1 · filiais=6 · membros=5 · auth.users=5 · perfis=5 (= o "antes")
+13 checagens depois: operador_sem_filial=1, as outras 12 = 0 (= o "antes")
+advisors (security): anon_security_definer 2 (igual) · authenticated_security_definer 50 → 51 (a contexto_com_marca, pelo
+    desenho — PLAN §4; volta a 50 na contração) · rls_enabled_no_policy 8 (igual) · leaked password 1 (igual)
+
+== O conferidor de formas contra o ENSAIO (13:52–13:54, só contagens; conferidor-ensaio.json) ==
+250 pontos · 88.238 linhas · 0 recusadas · 3 reprovados, os mesmos da F70/F69B: admin.senhas-acesso e admin.contas-da-empresa
+(42501, a conta do smoke no ensaio é `consulta`) e itens.saldo-colaborador (o ensaio não tem colaborador).
+Os pontos da fase: auth.contexto-com-marca (sem empresa pedida e com a legada) 1 linha cada, 0 recusadas;
+colaboradores.resumo-consolidacao (a view nova por filial) 6 linhas, 0 recusadas; fila/grupos 780, 0 recusadas.

@@ -15644,3 +15644,39 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   *Motivo:* a ordem ("Como trabalhar"): o cético tenta refutar só os críticos e altos; o que sobrevive é corrigido; o resto vai
   para o relatório. Os dois médios corrigidos entraram porque contrariam a letra do PLAN, e cada correção custou uma linha e um
   teste.
+- **(v) Os applies, no ensaio e em produção, com o código congelado em `d372078a`.** 08/12 · *Contexto:* CI verde sobre o SHA
+  congelado (run 48108012754, `verificar` + `banco-sem-docker`); as quatro aditivas pelo `apply_migration` do MCP, com o texto LF
+  exato de cada arquivo, uma por vez, cada uma com a prova de catálogo antes da seguinte. *Resultado:* ensaio às 13:45–13:51 e
+  produção às 13:54–13:58 (~1 h 07 depois do commit das migrations, dentro das 24 h); nos dois bancos os mesmos md5 de corpo e
+  de comentário das quatro, as funções fora da fase intactas (`ef98ae5a…`, as 134 sem a nova e a porta), funções 135 → 137,
+  definer 83 → 84, anon e policies iguais, e a paridade final ensaio × produção (funções `37c1fdc1…`, policies `4b479600…`,
+  views `319da4cc…`, `empresas` com as mesmas colunas e constraints). A prova viva: a `contexto_com_marca` conta a conta igual à
+  `contexto_da_sessao` em TODAS as contas vivas (14 em produção, 5 no ensaio; divergências 0, md5 do vetor = o do "antes"), a
+  marca de toda linha `wap:WAP:#eda100:7:t`, o forjado na WAP; a porta como anon com `marca` (WAP/`#eda100`) e a recusa
+  `empresa`, e `porta` na forma antiga; as views de colaboradores com o mesmo par (linhas, md5) do "antes" e a por filial
+  somando o mesmo; as 13 checagens e as contagens iguais; o advisor de authenticated definer 50 → 51 (a nova, pelo desenho). A
+  fixture da segunda empresa só no ensaio, numa transação que termina em raise (as contagens depois = as de antes); em produção,
+  nenhuma. Conferidor de formas: ensaio 250 pontos, 0 recusadas (os 3 reprovados de sempre do ensaio); produção 274 pontos,
+  115.596 linhas, 0 recusadas, 0 reprovados. Evidência: `f70b-evidencias/F-ensaio/` e `G-producao/`.
+- **(w) O smoke reprovou o `/versoes` por uma citação — falso positivo do instrumento, sem rollback.** 08/12 · *Contexto:* o
+  smoke da branch com `--app-antes-da-f70b` (o app no ar ainda é a v1.80.1) deu 114 OK, 1 aviso (o do kit, o de sempre) e 1
+  falha: `/versoes` "sem a marca da WAP de hoje: o aviso de termo indisponível no lugar do botão". A checagem nova da fase
+  (item (r)) procura a FRASE "A emissão de termo ainda não está disponível para esta empresa." em toda rota logada, e o
+  `/versoes` a mostra entre aspas, na mudança da v1.73.0 (F67), no ar desde 13/11. No app no ar a frase só existe ali e nos
+  mapas de erro, que respondem a uma ação e nunca entram no HTML da carga; o aviso que a checagem quer pegar (ficha, painel de
+  sucesso, fila) nem existe na v1.80.1. *Escolha:* não é reprovação do sistema: o banco passou em todas as provas, e a falha é
+  do instrumento, provada pelo código no ar. Não há rollback. O marcador passa a ser o ELEMENTO cujo texto inteiro é a frase
+  (`>` + a frase + `<`; os três usos a desenham assim, em `<p>` ou `<span>`), não a frase solta: contra amostras sintéticas ele
+  acusa os três avisos e nenhuma das três citações (as duas do `/versoes` e a escapada no payload). O conserto (`3a52e10a`) vai
+  no PR da contração, porque o PR de código está congelado no `d372078a` ("depois dele, só `docs/**` e `CHANGELOG.md`"). E,
+  como a ordem só libera o merge com o smoke limpo, o smoke rodou de novo, da branch com o conserto, ANTES do merge: 115 OK,
+  1 aviso (o do kit), 0 falha. O smoke pós-deploy roda da mesma branch. *Motivo:* depois do deploy a entrada da v1.81.0 cita a
+  frase de novo (é o texto de operador da mudança), e o `/versoes` reprovaria todo dia sem o conserto. Um rollback por um
+  marcador de texto desfaria quatro migrations provadas por um defeito que não é delas.
+- **(x) O `database.ts` à mão é o que produção gera.** 08/12 · *Contexto:* o item (s). *Resultado:* os tipos gerados de
+  PRODUÇÃO pelo MCP, comparados por bloco depois de normalizar os dois traços do gerador do MCP que o CLI não emite
+  (`ComputedFields: never` e `Args: Record<PropertyKey, never>`): `contexto_com_marca`, `textos_de_colaboradores_por_empresa`, as
+  três views de colaboradores e `contexto_da_sessao` iguais; em `empresas` a `sigla` igual (o resto é o `NonNullable<Json>` do
+  gerador numa coluna anterior à fase); a porta só com outra quebra de linha. *Escolha:* nenhum `cp` do arquivo gerado (a
+  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2); o comentário "F70B hand-fix" sai no PR da
+  contração, que já edita o arquivo para tirar a `contexto_da_sessao`.
