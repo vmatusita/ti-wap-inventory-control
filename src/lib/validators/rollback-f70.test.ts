@@ -145,7 +145,9 @@ describe('o ensaio f70_rollback.sql', () => {
 
   it('roda o arquivo duas vezes (uma e de novo), reaplica as quatro migrations e emite UMA linha FIM com rb0–rb7', () => {
     expect(sql.match(/^\\ir \.\.\/rollback\/F70-desfaz\.sql$/gm)).toHaveLength(2)
-    for (const m of DA_F70) expect(sql.split('\n').filter((l) => l === `\\ir ../migrations/${m.arquivo}`).length, m.arquivo).toBe(1)
+    // a 0231 aparece DUAS vezes: no começo (a cadeia nasce contraída; o roteiro parte do estado de antes da 0241) e na reaplicação
+    for (const m of DA_F70)
+      expect(sql.split('\n').filter((l) => l === `\\ir ../migrations/${m.arquivo}`).length, m.arquivo).toBe(m.arquivo.startsWith('0231') ? 2 : 1)
     expect(sql.split('\n').filter((l) => l.includes("'FIM f70_rollback:")).length).toBe(1)
     // rótulos LITERAIS: o injetor só reconhece `assert_zero_de('<rótulo>'`
     for (let n = 0; n <= 7; n++) expect(sql).toMatch(new RegExp(String.raw`assert_zero_de\('rb${n} `))

@@ -150,10 +150,8 @@ declare
     -- (perfis_de_colegas não tem parâmetro: fora deste universo, como as funções de conjunto.)
     'conta_por_email', 'contas_da_empresa', 'senhas_acesso_da_empresa', 'vincular_conta',
     'definir_situacao_na_empresa', 'conferir_troca_de_email',
-    -- F70 (07/12/2026, 0231): a empresa da sessão. Recebe `p_empresa` do cliente (o cookie do app) e NÃO decide por ele: o id só
-    -- SELECIONA entre as empresas alcançáveis, e o cargo de cada uma vem de `papel_na_empresa(<empresa do conjunto>)` — uma chamada
-    -- por empresa de empresas_do_membro(). Um id forjado ou alheio cai na primeira alcançável; nunca vaza o cargo de outra empresa.
-    'contexto_da_sessao',
+    -- F70 (07/12/2026, 0231): a `contexto_da_sessao` (a empresa da sessão) saiu na contração da F70B (0241); a substituta, abaixo, tem o
+    -- mesmo contrato.
     -- F70B (08/12/2026, 0238): o mesmo contrato com a marca, a régua e o termo (as colunas novas vêm da MESMA linha de empresas que o
     -- conjunto alcançável já escolheu; `p_empresa` só seleciona, como na 0231).
     'contexto_com_marca'

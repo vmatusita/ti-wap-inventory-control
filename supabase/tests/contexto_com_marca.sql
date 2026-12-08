@@ -1,8 +1,8 @@
 -- =====================================================================================================================
 -- contexto_com_marca.sql — F70B (0238): o contexto da sessão COM A MARCA, A RÉGUA E O TERMO de cada empresa alcançável
--- (PLAN-F70B decisão 2; a cópia fiel dos casos de contexto_da_sessao.sql, mais as quatro colunas novas).
+-- (PLAN-F70B decisão 2; herdou todos os casos do roteiro da contexto_da_sessao, aposentado na contração 0241, mais as quatro colunas novas).
 -- =====================================================================================================================
--- A MESMA fixture de contexto_da_sessao.sql (duas empresas FICTÍCIAS, Alfa e Beta, e seis contas fictícias), com a
+-- A fixture herdada do roteiro da contexto_da_sessao (duas empresas FICTÍCIAS, Alfa e Beta, e seis contas fictícias), com a
 -- ordem montada para que os mutantes da F70 não sejam equivalentes (Beta inserida primeiro, com o MENOR uuid; Alfa com
 -- created_at explícito e mais antigo). A F70B acrescenta à fixture a MARCA de cada uma, DIFERENTE entre as duas, para que
 -- os mutantes da decisão 20 não sejam equivalentes:
@@ -22,8 +22,7 @@
 --   C8   o catálogo: stable, security definer, search_path vazio, as NOVE colunas, sem coluna empresa_id;
 --   C9   a marca e a régua de CADA linha são as da empresa DAQUELA linha (nunca as da escolhida);
 --   C10  o termo: `emite_termo` = a empresa está em empresas_com_modelo_de_termo() — a WAP sim, Alfa e Beta não;
---   C11  a EQUIVALÊNCIA com a contexto_da_sessao (enquanto ela existir — a contração 0241 a derruba): para cada conta e
---        cada p_empresa da fixture, as cinco colunas de antes são as mesmas, na mesma ordem.
+--   C11  a função antiga (contexto_da_sessao, F70) não existe mais: a contração 0241 a derrubou e o app só chama esta.
 -- Tudo numa transação desfeita (rollback). Rótulos literais (o injetor de mutações só reconhece `✗ <rótulo>`).
 -- Nenhum grant de tabela é plantado: a função é security definer e o roteiro só a chama.
 -- =====================================================================================================================
@@ -55,37 +54,6 @@ begin
   perform set_config('request.jwt.claims', '', true);
   return v;
 end
-$fn$;
-
--- As cinco colunas de antes, pela função da F70 (só enquanto ela existir), no mesmo formato da f70b_ctx sem as novas.
-create function pg_temp.f70b_ctx_antigo(p_sub uuid, p_emp uuid) returns jsonb
-language plpgsql
-as $fn$
-declare
-  v jsonb;
-begin
-  perform set_config('request.jwt.claims',
-    case when p_sub is null then json_build_object('role', 'authenticated')::text
-         else json_build_object('sub', p_sub, 'role', 'authenticated')::text end, true);
-  set local role authenticated;
-  execute $q$
-    select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'slug', t.slug, 'nome', t.nome, 'papel', t.papel,
-                                                 'esc', t.escolhida) order by t.ord), '[]'::jsonb)
-      from public.contexto_da_sessao($1) with ordinality as t(id, slug, nome, papel, escolhida, ord)
-  $q$ into v using p_emp;
-  reset role;
-  perform set_config('request.jwt.claims', '', true);
-  return v;
-end
-$fn$;
-
--- só as cinco colunas de antes, na ordem (para comparar com a f70b_ctx_antigo)
-create function pg_temp.f70b_cinco(j jsonb) returns jsonb
-language sql
-as $fn$
-  select coalesce(jsonb_agg(jsonb_build_object('id', e -> 'id', 'slug', e -> 'slug', 'nome', e -> 'nome', 'papel', e -> 'papel',
-                                               'esc', e -> 'esc') order by o), '[]'::jsonb)
-    from jsonb_array_elements(j) with ordinality as x(e, o)
 $fn$;
 
 -- 'alfa:admin*,beta:consulta' — slug sem o prefixo, cargo e '*' na escolhida; só as empresas desta fixture.
@@ -167,11 +135,6 @@ declare
   v_err     text;
   v_arr     text[];
   v_dono    text;
-  v_contas  uuid[];
-  v_pedidos uuid[];
-  v_c       uuid;
-  v_p       uuid;
-  v_dif     int;
 begin
   -- ---------------------------------------------------------------- a fixture (como dono)
   insert into public.empresas (id, slug, nome, created_at, sigla, cor_acento, patrimonio_digitos)
@@ -422,26 +385,11 @@ begin
     v_falhas := v_falhas + 1; raise warning '✗ C10b o termo da conta de Alfa e Beta: % (% divergentes)', pg_temp.f70b_marcas(v_j), pg_temp.f70b_termo_divergente(v_j);
   end if;
 
-  -- ================================================================= C11 a equivalência com a contexto_da_sessao
+  -- ================================================================= C11 a função antiga saiu (a contração 0241)
   if to_regprocedure('public.contexto_da_sessao(uuid)') is null then
-    v_ok := v_ok + 1; raise notice '✓ C11 a contexto_da_sessao já saiu (contração 0241): a equivalência valeu até ela; nada a comparar';
+    v_ok := v_ok + 1; raise notice '✓ C11 a contexto_da_sessao saiu (contração 0241): o app só tem a contexto_com_marca';
   else
-    v_contas := array[k_conj, k_so_a, k_deslig, k_plat, k_sem, k_so_b, null];
-    v_pedidos := array[null, k_alfa, k_beta, public.empresa_legada(), 'f70b0000-0000-4000-8000-0000000000ff'::uuid];
-    v_dif := 0;
-    foreach v_c in array v_contas loop
-      foreach v_p in array v_pedidos loop
-        if pg_temp.f70b_cinco(pg_temp.f70b_ctx(v_c, v_p)) is distinct from pg_temp.f70b_ctx_antigo(v_c, v_p) then
-          v_dif := v_dif + 1;
-        end if;
-      end loop;
-    end loop;
-    -- o null dentro do foreach: a sessão sem sub (as duas devolvem zero linhas)
-    if v_dif = 0 then
-      v_ok := v_ok + 1; raise notice '✓ C11 as cinco colunas de antes são as da contexto_da_sessao, na mesma ordem, para as 7 sessões × 5 pedidos da fixture (35 pares)';
-    else
-      v_falhas := v_falhas + 1; raise warning '✗ C11 a equivalência com a contexto_da_sessao: % de 35 pares divergem', v_dif;
-    end if;
+    v_falhas := v_falhas + 1; raise warning '✗ C11 a contexto_da_sessao ainda existe depois da contração 0241';
   end if;
 
   raise notice 'FIM contexto_com_marca: % asserções, % falhas', v_ok + v_falhas, v_falhas;

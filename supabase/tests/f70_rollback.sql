@@ -26,6 +26,10 @@
 
 begin;
 
+-- F70B (contração 0241, 08/12/2026): a cadeia inteira nasce SEM a contexto_da_sessao (a 0241 a derrubou). Este roteiro prova o desfaz da
+-- F70 — que a inclui —, então parte do estado ANTES da contração: a 0231 a recria (como o BLOCO 1 do F70B-desfaz faria em produção).
+\ir ../migrations/0231_contexto_da_sessao.sql
+
 create function pg_temp.f70_impressao() returns text
 language sql as $f$
   with

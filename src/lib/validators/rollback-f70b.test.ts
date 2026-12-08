@@ -188,16 +188,18 @@ describe('os roteiros de rollback das fases anteriores rodam o da F70B primeiro 
 describe('o ensaio f70b_rollback.sql', () => {
   const sql = ler('supabase', 'tests', 'f70b_rollback.sql')
 
-  it('roda o desfaz três vezes (uma, de novo, e o contraído), reaplica as quatro migrations e emite UMA linha FIM com rb0–rb7', () => {
+  it('roda o desfaz três vezes (do estado contraído, de novo, e do não contraído), reaplica as quatro migrations duas vezes e a contração uma, e emite UMA linha FIM com rb0–rb7', () => {
     expect(sql.match(/^\\ir \.\.\/rollback\/F70B-desfaz\.sql$/gm)).toHaveLength(3)
     for (const m of ['0237_empresa_sigla', '0238_contexto_com_marca', '0239_porta_marca', '0240_colaboradores_por_empresa'])
-      expect(sql.split('\n').filter((l) => l === `\\ir ../migrations/${m}.sql`).length, m).toBe(1)
+      expect(sql.split('\n').filter((l) => l === `\\ir ../migrations/${m}.sql`).length, m).toBe(2)
+    expect(sql.split('\n').filter((l) => l === '\\ir ../migrations/0241_contracao_contexto_da_sessao.sql').length).toBe(1)
     expect(sql.split('\n').filter((l) => l.includes("'FIM f70b_rollback:")).length).toBe(1)
     // rótulos LITERAIS: o injetor só reconhece `assert_zero_de('<rótulo>'`
     for (let n = 0; n <= 7; n++) expect(sql).toMatch(new RegExp(String.raw`assert_zero_de\('rb${n} `))
     expect(sql).toMatch(/^begin;$/m)
     expect(sql).toMatch(/^rollback;$/m)
-    // o estado contraído: a 0241 simulada
+    // o estado inicial é o contraído (a 0241 está na cadeia); o roteiro recria a antiga pela 0231, para o oráculo e para o outro caminho
     expect(sql).toContain('drop function public.contexto_da_sessao(uuid);')
+    expect(sql).toContain('\\ir ../migrations/0231_contexto_da_sessao.sql')
   })
 })

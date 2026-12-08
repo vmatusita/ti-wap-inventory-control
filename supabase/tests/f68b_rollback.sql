@@ -222,6 +222,8 @@ delete from public.senha_tentativas where ip = '203.0.113.7';
 \ir ../migrations/0238_contexto_com_marca.sql
 \ir ../migrations/0239_porta_marca.sql
 \ir ../migrations/0240_colaboradores_por_empresa.sql
+-- F70B (contração 0241, 08/12/2026): e a contração por último — a cadeia inteira termina SEM a contexto_da_sessao, como a do "antes".
+\ir ../migrations/0241_contracao_contexto_da_sessao.sql
 select set_config('f68brb.reaplicado', pg_temp.f68b_impressao(), true),
        set_config('f68brb.n_reaplicado', pg_temp.f68b_objetos()::text, true),
        set_config('f68brb.pecas_reaplicado', pg_temp.f68b_pecas()::text, true),
