@@ -113,7 +113,10 @@ Horário de Brasília.
 | O ensaio: o "antes" refeito (13:36), os 4 applies (ledger 13:45–13:51), a prova viva, a fixture desfeita e o conferidor | 13:36 | 13:54 |
 | Produção: o "antes" refeito (13:53), os 4 applies (ledger 13:54–13:58), a prova viva, as checagens, os advisors e a paridade | 13:53 | 14:00 |
 | Produção: o smoke da branch (1 falha do instrumento), o conferidor, os tipos gerados; o conserto do marcador e o smoke de novo (0 falha) | 14:00 | 14:08 |
-| ⟨o merge, o deploy, o tempo, a contração e a Parte B — no fecho⟩ | | |
+| O CI do `f03aa9ee` (as evidências do apply), o PR #115 CLEAN e o merge normal (`92aa63a7`, 14:22:57) | 14:08 | 14:23 |
+| O deploy da Vercel (pronto às 14:23:55), `/api/saude` `1.81.0`, o T0 da janela nos dois bancos (14:24:13 e 14:29:07), o smoke pós-deploy (0 falha) e o tempo por rota (14:26–14:28) | 14:23 | 14:30 |
+| A ata do pós-deploy, as sabotagens no relatório, a contagem "uma por request" (14:36–14:38) e o CI do #116 verde | 14:30 | 14:42 |
+| ⟨a contração no ensaio, a janela de produção, a contração em produção, a Parte B e o fecho⟩ | | |
 
 ---
 
