@@ -402,7 +402,7 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // `f69b-ultimo-admin-conta-o-dev` (a trava contando `papel in ('admin','dev')`) — equivalente depois da contração, por isso só
     // o P11d a derruba. 217 − 4 + 12 = 225, sem folga. Quarentena: 2 de 227.
     // ⚠ E DE 225 PARA 229 NA F70 (07/12/2026), no número EXATO: quatro mutações, uma por classe de trava de estado de banco que nenhum teste
-    // de mesa derruba (decisão 16 do PLAN-F70): o forjado, a plataforma, a ordem da primeira empresa (contexto_da_sessao.sql) e a ordem do índice
+    // de mesa derruba (decisão 16 do PLAN-F70): o forjado, a plataforma, a ordem da primeira empresa (contexto_da_sessao.sql, aposentado na contração da F70B: hoje contexto_com_marca.sql) e a ordem do índice
     // de lista (planos_listas_f70.sql). 225 + 4 = 229, sem folga. Quarentena: 2 de 231.
     // ⚠ E DE 229 PARA 234 NA F70B (08/12/2026), no número EXATO: cinco mutações (decisão 20 do PLAN-F70B), uma por trava de estado de
     // banco que nenhum teste de mesa derruba: o forjado no contexto com a marca (F70B-a de isolamento_tenant.sql), a marca da escolhida

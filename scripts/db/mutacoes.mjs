@@ -4704,7 +4704,11 @@ const F69B_PLATAFORMA = [
 ]
 
 // =============================================================================
-// F70 (07/12/2026) — a empresa da sessão (0231 contexto_da_sessao, 0232 índices de lista). PLAN-F70 §6.16
+// F70 (07/12/2026) — a empresa da sessão (0231 contexto_da_sessao, 0232 índices de lista). PLAN-F70 §6.16. REAPONTADAS na contração da F70B (0241):
+// a função antiga saiu do banco, então as três mutações dela passaram a mutar a SUBSTITUTA (contexto_com_marca, o mesmo corpo) e a ser acusadas por
+// contexto_com_marca.sql, que herdou os casos do roteiro aposentado (os rótulos C1a, C4a e C5a não mudaram). A do forjado tem o mesmo SQL de
+// f70b-contexto-com-marca-aceita-forjado (M1), mas é acusada por OUTRO roteiro (C5a aqui, F70B-a em isolamento_tenant.sql): são duas linhas
+// de defesa distintas, e o total (234) não muda.
 // =============================================================================
 // Quatro mutações, UMA POR CLASSE DE TRAVA que nenhum teste de mesa derruba (estado de banco). Cada uma mede-se MORTA na mesa
 // PGlite (docs/f70-evidencias/B-travas/) e deixa o original passar.
@@ -4712,48 +4716,48 @@ const F69B_PLATAFORMA = [
 const F70_SESSAO = [
   {
     id: 'contexto-aceita-empresa-forjada',
-    roteiro: 'contexto_da_sessao.sql',
+    roteiro: 'contexto_com_marca.sql',
     classe: 'forjado-aceito',
     derruba: ['C5a'],
     porque:
       'A escolha usa o p_empresa CRU em vez de conferi-lo contra as empresas alcançáveis (o coalesce da escolha sem o filtro de validas): o cookie forjado (a empresa de outro) vira a escolhida. As linhas continuam vindo de validas, então a empresa alheia NÃO aparece: muda só a coluna escolhida, e o roteiro exige EXATAMENTE uma linha escolhida, a primeira.',
     sql: mutarFuncaoSemReplace(
-      'public.contexto_da_sessao(uuid)',
+      'public.contexto_com_marca(uuid)',
       '(select v.eid from validas v where v.eid = p_empresa),',
       `p_empresa,  ${MARCA}`,
       'contexto-aceita-empresa-forjada',
     ),
-    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
   },
   {
     id: 'contexto-sem-ramo-plataforma',
-    roteiro: 'contexto_da_sessao.sql',
+    roteiro: 'contexto_com_marca.sql',
     classe: 'ramo-da-plataforma-perdido',
     derruba: ['C4a'],
     porque:
       'O conjunto de empresas deixa de vir de empresas_do_membro() (que tem o ramo da plataforma) e passa a vir só da membership ativa: a plataforma, que não tem membership, deixa de alcançar empresa alguma e fica sem contexto.',
     sql: mutarFuncaoSemReplace(
-      'public.contexto_da_sessao(uuid)',
+      'public.contexto_com_marca(uuid)',
       'where e.id = any (array (select public.empresas_do_membro()))',
       `where e.id = any (array (select m.empresa_id from public.membros m where m.profile_id = auth.uid() and m.ativo))  ${MARCA}`,
       'contexto-sem-ramo-plataforma',
     ),
-    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
   },
   {
     id: 'contexto-primeira-sem-ordem',
-    roteiro: 'contexto_da_sessao.sql',
+    roteiro: 'contexto_com_marca.sql',
     classe: 'ordem-perdida',
     derruba: ['C1a'],
     porque:
       'A "primeira alcançável" perde o order by (o trecho mutado inclui o limit 1, porque o order by aparece duas vezes no corpo): quem não pediu empresa cai na primeira da varredura física, não na mais antiga. Só a fixture com a mais antiga inserida DEPOIS (e com o maior uuid) a acusa.',
     sql: mutarFuncaoSemReplace(
-      'public.contexto_da_sessao(uuid)',
+      'public.contexto_com_marca(uuid)',
       '(select v.eid from validas v order by v.ecriada, v.eid limit 1)) as eid',
       `(select v.eid from validas v limit 1)) as eid  ${MARCA}`,
       'contexto-primeira-sem-ordem',
     ),
-    prova: provaMarca('public.contexto_da_sessao(uuid)'),
+    prova: provaMarca('public.contexto_com_marca(uuid)'),
   },
   {
     id: 'indice-lista-ordem-trocada',

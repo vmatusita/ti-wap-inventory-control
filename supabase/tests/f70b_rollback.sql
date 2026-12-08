@@ -1,11 +1,12 @@
 -- =====================================================================================================================
 -- Roteiro de teste: O ROLLBACK DA F70B (08/12/2026) — supabase/rollback/F70B-desfaz.sql
 -- =====================================================================================================================
--- O QUE PROVA, no banco do CI (a cadeia inteira, COM a F70B — as migrations 0237–0240):
+-- O QUE PROVA, no banco do CI (a cadeia inteira, COM a F70B e a contração — as migrations 0237–0241; a contexto_da_sessao
+-- NÃO existe no estado inicial: a 0241 a derrubou):
 --   rb0 antes: o que a F70B pôs existe (a coluna empresas.sigla, o CHECK empresas_sigla_formato, contexto_com_marca, a função
 --       invoker textos_de_colaboradores_por_empresa, a view por filial e o pedido 'marca' no corpo de relatorio_publico_dados: 6);
---   rb1 depois do F70B-desfaz.sql nada da F70B sobrou (os 6: 0) e a contexto_da_sessao (0231) não foi tocada (o corpo, a ACL e o
---       comentário são os de antes);
+--   rb1 depois do F70B-desfaz.sql nada da F70B sobrou (os 6: 0) e a contexto_da_sessao, que a contração tinha derrubado (antes: não
+--       existia), VOLTOU com o corpo, a ACL e o comentário da própria 0231 (o oráculo: a 0231 reaplicada);
 --   rb2 relatorio_publico_dados e v_colaboradores_textos voltaram aos corpos da 0216 e da 0144, BYTE A BYTE, medido pelo próprio
 --       banco: depois do desfaz o roteiro REAPLICA a 0216 e a 0144 (create or replace sobre o mesmo nome) e o corpo, a ACL, o
 --       comentário, o reloptions e a definição da view não mudam — sem constante medida (o md5 do prosrc difere entre a mesa e o CI);
@@ -13,10 +14,11 @@
 --       restrições; índices; gatilhos; policies; reloptions e relacl das views) depois do desfaz difere da de antes SÓ no que a
 --       F70B pôs: funções, tabelas/views, colunas e restrições mudam; índices, gatilhos e policies são os MESMOS;
 --   rb4 rodar de novo é igual a rodar uma vez (idempotente);
---   rb5 o estado CONTRAÍDO (a 0241 simulada por um drop function da contexto_da_sessao): o desfaz a RECRIA com o mesmo corpo
---       (md5 do prosrc), a mesma ACL e o mesmo comentário que ela tinha antes do drop — e igual à da própria 0231 reaplicada —,
---       e o resto da impressão é o do desfaz de sempre;
---   rb6 reaplicar 0237–0240 devolve a impressão de antes, byte a byte (a F70B é re-aplicável: o ciclo), com a sigla da única empresa;
+--   rb5 o outro caminho, o estado NÃO contraído (a contexto_da_sessao recriada pela própria 0231 antes do desfaz, com a F70B
+--       reaplicada por cima — o que se tem se o BLOCO 1 já rodou): o desfaz não a altera (o mesmo corpo, ACL e comentário) e o
+--       resto da impressão é igual ao do caminho contraído;
+--   rb6 reaplicar 0237–0241 devolve a impressão de antes, byte a byte (a F70B e a contração são re-aplicáveis: o ciclo), com a
+--       sigla da única empresa;
 --   rb7 o rollback não toca dado: as linhas de ativos, filiais, colaboradores e do cadastro de empresas (menos a coluna sigla)
 --       não mudam em nenhum passo, e o ledger não é reescrito.
 --
@@ -110,7 +112,7 @@ language sql as $f$
             from pg_class c where c.oid = 'public.v_colaboradores_textos'::regclass)
 $f$;
 
--- a contexto_da_sessao: corpo, ACL, comentário, definer, volatilidade, search_path (vazio se não existe)
+-- a contexto_da_sessao: corpo, ACL, comentário, definer, volatilidade, search_path ('∅' se não existe — o estado contraído)
 create function pg_temp.f70b_ctx() returns text
 language sql as $f$
   select coalesce((select md5(p.prosrc) || '|' || coalesce(p.proacl::text, '') || '|' || md5(coalesce(obj_description(p.oid, 'pg_proc'), ''))
@@ -151,7 +153,7 @@ select set_config('f70brb.antes', pg_temp.f70b_impressao(), true),
        set_config('f70brb.emp_antes', pg_temp.f70b_empresas_sem_sigla(), true),
        set_config('f70brb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
--- o rollback
+-- o rollback, a partir do estado CONTRAÍDO (o real: a 0241 aplicada; o BLOCO 1 recria a contexto_da_sessao)
 \ir ../rollback/F70B-desfaz.sql
 select set_config('f70brb.depois1', pg_temp.f70b_impressao(), true),
        set_config('f70brb.n_depois1', pg_temp.f70b_objetos()::text, true),
@@ -171,24 +173,29 @@ select set_config('f70brb.depois2', pg_temp.f70b_impressao(), true),
 \ir ../migrations/0144_colaboradores_textos_por_nome.sql
 select set_config('f70brb.pecas_oraculo', pg_temp.f70b_pecas(), true);
 
--- o estado CONTRAÍDO: a 0241 (drop function contexto_da_sessao) simulada; o desfaz a recria
-drop function public.contexto_da_sessao(uuid);
-select set_config('f70brb.ctx_contraido', pg_temp.f70b_ctx(), true);
-\ir ../rollback/F70B-desfaz.sql
-select set_config('f70brb.ctx_recriada', pg_temp.f70b_ctx(), true),
-       set_config('f70brb.depois_contraido', pg_temp.f70b_impressao(), true),
-       set_config('f70brb.n_depois_contraido', pg_temp.f70b_objetos()::text, true);
-
 -- o oráculo da 0231: a função derrubada de novo e recriada pela PRÓPRIA 0231 — o mesmo corpo, a mesma ACL, o mesmo comentário
 drop function public.contexto_da_sessao(uuid);
 \ir ../migrations/0231_contexto_da_sessao.sql
 select set_config('f70brb.ctx_da_0231', pg_temp.f70b_ctx(), true);
 
--- a reaplicação da F70B
+-- o outro caminho, o NÃO contraído: a F70B reaplicada sobre a contexto_da_sessao recriada (0231) e o desfaz de novo
 \ir ../migrations/0237_empresa_sigla.sql
 \ir ../migrations/0238_contexto_com_marca.sql
 \ir ../migrations/0239_porta_marca.sql
 \ir ../migrations/0240_colaboradores_por_empresa.sql
+select set_config('f70brb.n_nc_antes', pg_temp.f70b_objetos()::text, true),
+       set_config('f70brb.ctx_nc_antes', pg_temp.f70b_ctx(), true);
+\ir ../rollback/F70B-desfaz.sql
+select set_config('f70brb.ctx_nc_depois', pg_temp.f70b_ctx(), true),
+       set_config('f70brb.depois_nc', pg_temp.f70b_impressao(), true),
+       set_config('f70brb.n_depois_nc', pg_temp.f70b_objetos()::text, true);
+
+-- a reaplicação da F70B e da contração
+\ir ../migrations/0237_empresa_sigla.sql
+\ir ../migrations/0238_contexto_com_marca.sql
+\ir ../migrations/0239_porta_marca.sql
+\ir ../migrations/0240_colaboradores_por_empresa.sql
+\ir ../migrations/0241_contracao_contexto_da_sessao.sql
 select set_config('f70brb.reaplicado', pg_temp.f70b_impressao(), true),
        set_config('f70brb.n_reaplicado', pg_temp.f70b_objetos()::text, true),
        set_config('f70brb.ctx_reaplicado', pg_temp.f70b_ctx(), true),
@@ -205,14 +212,15 @@ declare
   v_ant    text := current_setting('f70brb.antes');
   v_d1     text := current_setting('f70brb.depois1');
 begin
-  raise notice '(medição) a sigla de antes: %; o contexto recriado: %', current_setting('f70brb.sigla_antes'), current_setting('f70brb.ctx_recriada');
+  raise notice '(medição) a sigla de antes: %; o contexto depois do desfaz: %', current_setting('f70brb.sigla_antes'), current_setting('f70brb.ctx_depois1');
   if pg_temp.assert_zero_de('rb0 antes do rollback, o que a F70B pôs existe (a coluna sigla, o CHECK, contexto_com_marca, a função invoker, a view por filial e o pedido marca na porta)',
        (current_setting('f70brb.n_antes')::int <> 6)::int, 1) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
-  if pg_temp.assert_zero_de('rb1 depois do F70B-desfaz nada da F70B sobrou (os 6 objetos) e a contexto_da_sessao não foi tocada (corpo, ACL, comentário)' ||
+  if pg_temp.assert_zero_de('rb1 depois do F70B-desfaz nada da F70B sobrou (os 6 objetos) e a contexto_da_sessao, que a contração derrubara, voltou com o corpo, a ACL e o comentário da 0231' ||
        case when current_setting('f70brb.n_depois1')::int <> 0 then ' — sobraram ' || current_setting('f70brb.n_depois1') else '' end,
        current_setting('f70brb.n_depois1')::int
-       + (current_setting('f70brb.ctx_depois1') <> current_setting('f70brb.ctx_antes'))::int
-       + (current_setting('f70brb.ctx_antes') = '∅')::int, 6) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+       + (current_setting('f70brb.ctx_antes') <> '∅')::int
+       + (current_setting('f70brb.ctx_depois1') = '∅')::int
+       + (current_setting('f70brb.ctx_depois1') <> current_setting('f70brb.ctx_da_0231'))::int, 9) then v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   if pg_temp.assert_zero_de('rb2 relatorio_publico_dados e v_colaboradores_textos voltaram aos corpos da 0216 e da 0144, byte a byte (a reaplicação das duas migrations não muda corpo, ACL, comentário, reloptions, colunas)' ||
        case when current_setting('f70brb.pecas_depois1') <> current_setting('f70brb.pecas_oraculo')
             then ' — desfaz: ' || replace(current_setting('f70brb.pecas_depois1'), E'\n', ' // ') || ' · migrations: ' || replace(current_setting('f70brb.pecas_oraculo'), E'\n', ' // ') else '' end,
@@ -234,23 +242,25 @@ begin
        (current_setting('f70brb.depois2') <> v_d1)::int
        + (current_setting('f70brb.linhas_depois2') <> current_setting('f70brb.linhas_depois1'))::int, 2) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
-  if pg_temp.assert_zero_de('rb5 com a contração (0241) aplicada o desfaz RECRIA a contexto_da_sessao com o mesmo corpo, a mesma ACL e o mesmo comentário de antes, igual à da 0231, e o resto da impressão é o do desfaz' ||
-       case when current_setting('f70brb.ctx_recriada') <> current_setting('f70brb.ctx_antes')
-            then ' — recriada: ' || current_setting('f70brb.ctx_recriada') || ' · antes: ' || current_setting('f70brb.ctx_antes') else '' end,
-       (current_setting('f70brb.ctx_contraido') <> '∅')::int
-       + (current_setting('f70brb.ctx_recriada') <> current_setting('f70brb.ctx_antes'))::int
-       + (current_setting('f70brb.ctx_da_0231') <> current_setting('f70brb.ctx_recriada'))::int
-       + (current_setting('f70brb.depois_contraido') <> v_d1)::int
-       + (current_setting('f70brb.n_depois_contraido')::int <> 0)::int, 5) then
+  if pg_temp.assert_zero_de('rb5 com a contexto_da_sessao já recriada (o estado não contraído) o desfaz não a altera (mesmo corpo, ACL e comentário, igual à da 0231) e o resto da impressão é o do caminho contraído' ||
+       case when current_setting('f70brb.ctx_nc_depois') <> current_setting('f70brb.ctx_nc_antes')
+            then ' — depois: ' || current_setting('f70brb.ctx_nc_depois') || ' · antes: ' || current_setting('f70brb.ctx_nc_antes') else '' end,
+       (current_setting('f70brb.n_nc_antes')::int <> 6)::int
+       + (current_setting('f70brb.ctx_nc_antes') = '∅')::int
+       + (current_setting('f70brb.ctx_nc_antes') <> current_setting('f70brb.ctx_da_0231'))::int
+       + (current_setting('f70brb.ctx_nc_depois') <> current_setting('f70brb.ctx_nc_antes'))::int
+       + (current_setting('f70brb.depois_nc') <> v_d1)::int
+       + (current_setting('f70brb.n_depois_nc')::int <> 0)::int, 6) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
-  if pg_temp.assert_zero_de('rb6 reaplicar 0237–0240 devolve a impressão de antes, byte a byte (a coluna, a função, a view por filial, a porta e a leitura de colaboradores), com a sigla da única empresa' ||
+  if pg_temp.assert_zero_de('rb6 reaplicar 0237–0241 devolve a impressão de antes, byte a byte (a coluna, a função, a view por filial, a porta, a leitura de colaboradores e a contração), com a sigla da única empresa' ||
        case when current_setting('f70brb.reaplicado') <> v_ant
             then ' — reaplicado: ' || current_setting('f70brb.reaplicado') || ' · antes: ' || v_ant else '' end,
        (current_setting('f70brb.reaplicado') <> v_ant)::int
        + (current_setting('f70brb.n_reaplicado')::int <> 6)::int
        + (current_setting('f70brb.ctx_reaplicado') <> current_setting('f70brb.ctx_antes'))::int
+       + (current_setting('f70brb.ctx_reaplicado') <> '∅')::int
        + (current_setting('f70brb.pecas_reaplicado') <> current_setting('f70brb.pecas_antes'))::int
-       + (current_setting('f70brb.sigla_reaplicado') <> current_setting('f70brb.sigla_antes'))::int, 5) then
+       + (current_setting('f70brb.sigla_reaplicado') <> current_setting('f70brb.sigla_antes'))::int, 6) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   if pg_temp.assert_zero_de('rb7 o rollback não toca dado (ativos, filiais, colaboradores; empresas menos a sigla) e o ledger não é reescrito, em nenhum passo',
        (current_setting('f70brb.emp_depois1') <> current_setting('f70brb.emp_antes'))::int

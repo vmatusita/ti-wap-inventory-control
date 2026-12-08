@@ -217,14 +217,17 @@ const MARCA_WAP = {
   titulo: /<title>(?:[^<]* · )?Estoque TI WAP<\/title>/,
   // a prop vai no payload do RSC, um texto JSON dentro de uma string JS: as aspas chegam escapadas (`\"`)
   termoLigado: /emiteTermo\\?":true/,
-  avisoTermo: 'A emissão de termo ainda não está disponível',
+  // o aviso é um ELEMENTO cujo texto inteiro é a frase de `MSG_TERMO_INDISPONIVEL` (a ficha, o painel de sucesso e a fila o
+  // desenham assim: `…text-muted-foreground">` + a frase + `</p>` ou `</span>`). A frase SOLTA não serve: o `/versoes` a cita
+  // entre aspas no meio de uma mudança (a da v1.73.0 e a da v1.81.0) e reprovava sem aviso nenhum na tela (ata F70B (w)).
+  avisoTermo: />A emissão de termo ainda não está disponível para esta empresa\.</,
 }
 
 function faltasDaMarcaWap(corpo, { termo = false } = {}) {
   const faltas = []
   if (!MARCA_WAP.chip.test(corpo)) faltas.push('a sigla WAP no chip')
   if (!MARCA_WAP.titulo.test(corpo)) faltas.push('o título "… · Estoque TI WAP"')
-  if (corpo.includes(MARCA_WAP.avisoTermo)) faltas.push('o aviso de termo indisponível no lugar do botão')
+  if (MARCA_WAP.avisoTermo.test(corpo)) faltas.push('o aviso de termo indisponível no lugar do botão')
   if (!appAntesDaF70b) {
     if (!corpo.includes(MARCA_WAP.moldura)) faltas.push('os tokens da moldura com os valores de hoje')
     if (termo && !MARCA_WAP.termoLigado.test(corpo)) faltas.push('o termo ligado no formulário de movimentação')

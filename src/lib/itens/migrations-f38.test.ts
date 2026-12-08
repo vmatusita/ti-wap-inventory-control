@@ -368,6 +368,9 @@ const DA_F38 = [
   '0238',
   '0239',
   '0240',
+  // F70B, contração (08/12/2026) — a `0241` derruba a `contexto_da_sessao` (a F70 a criou; a `contexto_com_marca` a substituiu e o app
+  // só chama a nova). DESTRUTIVA só no sentido de apagar código do banco; nenhum intocável, enum ou acervo (REMOCOES_AUTORIZADAS, abaixo).
+  '0241',
 ]
 
 /**
@@ -936,6 +939,9 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // F69B — a 0227 troca a assinatura de `existe_outro_admin_ativo` (sai o DEFAULT do escopo): derruba a de (uuid, uuid) e
     // cria a de mesmo tipo sem o default. Não é intocável; a lista é EXAUSTIVA.
     '0227': ['existe_outro_admin_ativo'],
+    // F70B — a contração da função antiga da empresa da sessão (0231), sem consumidor desde a v1.81.0 (o app chama a
+    // `contexto_com_marca`). Só depois do deploy e da janela por `pg_stat_statements` (RUNBOOK, Anexo F70B). Não é intocável.
+    '0241': ['contexto_da_sessao'],
   }
 
   it('NENHUMA função intocável é recriada pelas migrations da fase', () => {
