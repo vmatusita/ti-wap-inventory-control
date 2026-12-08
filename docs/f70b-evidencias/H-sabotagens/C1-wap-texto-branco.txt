@@ -1,0 +1,112 @@
+# F70B — Sabotagem C1: a WAP que muda (texto do chip vira branco; o acento da WAP muda junto)
+Data: 08/12/2026 · SHA: d372078a (worktree temporário, destacado; a árvore principal não foi tocada)
+Arquivo(s) sabotado(s): src/lib/identidade/cor.ts
+Quebra: melhorTexto: 'return minimoDoTexto(BRANCO, acento) > minimoDoTexto(PRETO, acento) ? BRANCO : PRETO' → 'return BRANCO'
+
+## Diff da sabotagem (git diff -U0)
+diff --git a/src/lib/identidade/cor.ts b/src/lib/identidade/cor.ts
+index 3b13895f..7ea046e7 100644
+--- a/src/lib/identidade/cor.ts
++++ b/src/lib/identidade/cor.ts
+@@ -113 +113 @@ function melhorTexto(acento: string): HexNormalizado {
+-  return minimoDoTexto(BRANCO, acento) > minimoDoTexto(PRETO, acento) ? BRANCO : PRETO
++  return BRANCO
+
+## Comando (de dentro do worktree): NO_COLOR=1 FORCE_COLOR=0 npx vitest run src/lib/identidade src/components/layout
+## Saída COM a sabotagem (vermelha, cortada; ANSI removido)
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/sabotagens
+ ❯ |componentes| src/components/layout/marca-da-empresa.test.tsx (29 tests | 2 failed) 801ms
+     × a WAP (#eda100): as variáveis de hoje 47ms
+     × maiúsculas no banco saem normalizadas 28ms
+(node:18524) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23952) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9016) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+[cor] varredura de 6096 cores: 31280 ms (alvo < 5000 ms); 1752 alteradas, pior Δ matiz 179.94°, 3869 reprovadas
+ ❯ |puro| src/lib/identidade/cor.test.ts (30 tests | 3 failed) 31596ms
+     × a WAP (#eda100) sai #eda100 com texto #000000 (nenhum pixel muda) 52ms
+     × a WAP em maiúsculas é normalizada para minúsculas 46ms
+     × para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio 31309ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > a WAP (#eda100): as variáveis de hoje
+AssertionError: expected '<style>:root{--marca-acento:#ffffff;-…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:#ffffff;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:45:29
+     43|
+     44|   it('a WAP (#eda100): as variáveis de hoje', () => {
+     45|     expect(html('#eda100')).toBe('<style>:root{--marca-acento:#eda100;…
+       |                             ^
+     46|   })
+     47|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+ FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > maiúsculas no banco saem normalizadas
+AssertionError: expected '<style>:root{--marca-acento:#ffffff;-…' to be '<style>:root{--marca-acento:#eda100;-…' // Object.is equality
+Expected: "<style>:root{--marca-acento:#eda100;--marca-acento-texto:#000000}</style>"
+Received: "<style>:root{--marca-acento:#ffffff;--marca-acento-texto:#000000}</style>"
+ ❯ src/components/layout/marca-da-empresa.test.tsx:49:29
+     47|
+     48|   it('maiúsculas no banco saem normalizadas', () => {
+     49|     expect(html('#EDA100')).toBe('<style>:root{--marca-acento:#eda100;…
+       |                             ^
+     50|   })
+     51|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > a WAP (#eda100) sai #eda100 com texto #000000 (nenhum pixel muda)
+AssertionError: expected { acento: '#ffffff', texto: '#000000' } to deeply equal { acento: '#eda100', texto: '#000000' }
+- Expected
++ Received
+  {
+-   "acento": "#eda100",
++   "acento": "#ffffff",
+    "texto": "#000000",
+  }
+ ❯ src/lib/identidade/cor.test.ts:147:44
+    145| describe('derivarCoresDaMarca — os casos nomeados', () => {
+    146|   it('a WAP (#eda100) sai #eda100 com texto #000000 (nenhum pixel muda…
+    147|     expect(derivarCoresDaMarca('#eda100')).toEqual({
+       |                                            ^
+    148|       acento: '#eda100',
+    149|       texto: '#000000',
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > a WAP em maiúsculas é normalizada para minúsculas
+AssertionError: expected { acento: '#ffffff', texto: '#000000' } to deeply equal { acento: '#eda100', texto: '#000000' }
+- Expected
++ Received
+  {
+-   "acento": "#eda100",
++   "acento": "#ffffff",
+    "texto": "#000000",
+  }
+ ❯ src/lib/identidade/cor.test.ts:154:44
+    152|
+    153|   it('a WAP em maiúsculas é normalizada para minúsculas', () => {
+    154|     expect(derivarCoresDaMarca('#EDA100')).toEqual({
+       |                                            ^
+    155|       acento: '#eda100',
+    156|       texto: '#000000',
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+ FAIL  |puro| src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+AssertionError: 3869 cor(es) reprovada(s) (primeiras 15): expected [ …(15) ] to deeply equal []
+- Expected
++ Received
+- []
+...
+ Test Files  2 failed | 19 passed (21)
+      Tests  5 failed | 273 passed (278)
+
+## Testes vermelhos (5 linhas FAIL; todas em |componentes|, |puro|)
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > a WAP (#eda100): as variáveis de hoje
+FAIL  |componentes| src/components/layout/marca-da-empresa.test.tsx > MarcaDaEmpresa — só valores derivados chegam ao <style> > maiúsculas no banco saem normalizadas
+FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > a WAP (#eda100) sai #eda100 com texto #000000 (nenhum pixel muda)
+FAIL  |puro| src/lib/identidade/cor.test.ts > derivarCoresDaMarca — os casos nomeados > a WAP em maiúsculas é normalizada para minúsculas
+FAIL  |puro| src/lib/identidade/cor.test.ts > a varredura do cubo sRGB e de 2.000 cores de semente fixa > para CADA cor: P1, P2 e P3 no hex final, texto preto ou branco, saída minúscula de 6 dígitos, matiz preservado, e a cor que já passa sai como veio
+
+pixel: não rodado — a ata "2026-12-08 · F70B" (item (o)) não traz o comando exato previa-f70b + captura + comparar-pixels, e a captura exige navegador (Playwright) sobre a prévia; a prova de pixel da WAP aqui é a de hex (cor.test.ts: #eda100 + texto #000000 byte a byte). Obs.: identidade-por-empresa.test.ts cobre sigla/texto, não cor — não acusa esta quebra; quem acusa é cor.test.ts e marca-da-empresa.test.tsx.
+
+## Depois de desfazer (git restore) — mesma linha de comando
+ Test Files  21 passed (21)
+      Tests  278 passed (278)

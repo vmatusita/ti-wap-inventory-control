@@ -9,6 +9,16 @@
 > as quatro aditivas (`0237`–`0240`) aplicadas e provadas no ensaio (13:45–13:54) e em produção (13:54–14:08), com o conta a
 > conta em divergência 0 nas 14 contas vivas, a porta, as views iguais ao "antes", as 13 checagens e o advisor nos números
 > esperados, o smoke limpo (depois do conserto de um marcador, ata (w)) e o conferidor com 0 recusadas.
+>
+> **Em espera (08/12, 14:30):** a v1.81.0 está no ar desde 14:23:55. O smoke pós-deploy deu 0 falha, com os quatro marcadores
+> da WAP, e o tempo ficou dentro da régua. A contração (`0241`, PR [#116](https://github.com/vmatusita/ti-wap-inventory-control/pull/116))
+> só vai para PRODUÇÃO depois do teto da Skew Protection (12 h, receita (b) da F68B): **depois das 02:24 de 09/12**, com o
+> `pg_stat_statements` da `contexto_da_sessao` (papel `authenticated`) igual ao T0 de 1.507 e `dealloc`/`stats_reset` iguais.
+> Se esta sessão cair antes: (1) releia a janela pelo SQL do RUNBOOK (Anexo F67, passo 2) com `('contexto_da_sessao')`;
+> (2) Δ = 0 → aplique o texto exato de `supabase/migrations/0241_contracao_contexto_da_sessao.sql` (branch `f70b-contracao`)
+> pelo `apply_migration`, com o name `contracao_contexto_da_sessao`, ensaio primeiro; (3) confira funções 137 → 136 e
+> definer 84 → 83; (4) rode o smoke e depois o conferidor, nunca juntos; (5) faça o merge do #116 e dispare a Parte B do
+> `saude.yml`.
 
 A tela deixou de supor a WAP. O chip do topo, o título da aba, a descrição, a cor da moldura, a régua do patrimônio e o termo
 passam a ser os da **empresa da sessão** (`contexto_com_marca`, a função nova do contexto, `0238`), e na porta pública os da
@@ -310,7 +320,8 @@ Se o projeto parar aqui por dois meses:
   de dados do #84, como antes;
 - **o `<style>` da moldura** é escrito por request a partir do contexto; uma mudança de cor por migration vale no request
   seguinte, sem deploy;
-- **os tipos** batem com os gerados de produção, bloco a bloco (§7.5); o comentário "F70B hand-fix" sai no PR da contração.
+- **os tipos** batem com os gerados de produção, bloco a bloco (§7.5); os comentários "F70B hand-fix" ficam, como os das
+  fases anteriores.
 
 ---
 

@@ -15678,5 +15678,6 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   (`ComputedFields: never` e `Args: Record<PropertyKey, never>`): `contexto_com_marca`, `textos_de_colaboradores_por_empresa`, as
   três views de colaboradores e `contexto_da_sessao` iguais; em `empresas` a `sigla` igual (o resto é o `NonNullable<Json>` do
   gerador numa coluna anterior à fase); a porta só com outra quebra de linha. *Escolha:* nenhum `cp` do arquivo gerado (a
-  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2); o comentário "F70B hand-fix" sai no PR da
-  contração, que já edita o arquivo para tirar a `contexto_da_sessao`.
+  memória "tipos pelo MCP sem token": o arquivo inteiro não bate desde a v1.71.2). Os quatro comentários "F70B hand-fix"
+  ficam, como os das fases anteriores (F62 a F70): é a convenção do arquivo marcar o que entrou à mão. A contração tira só o
+  bloco da `contexto_da_sessao`.

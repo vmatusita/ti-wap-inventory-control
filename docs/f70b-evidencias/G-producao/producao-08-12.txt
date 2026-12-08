@@ -90,4 +90,29 @@ que o CLI não emite (`ComputedFields: never`; `Args: Record<PropertyKey, never>
   empresas → só `config: NonNullable<Json>` (gerador; coluna anterior à fase) e a linha de comentário do hand-fix — a
     `sigla` (Row string, Insert e Update `sigla?: string`) igual
   relatorio_publico_dados → só a quebra de linha dos Args (o Prettier do repositório); os mesmos quatro argumentos e tipos
-  ⇒ o hand-fix da F70B é o que o banco gera; o comentário "F70B hand-fix" sai no PR da contração (que já edita o arquivo).
+  ⇒ o hand-fix da F70B é o que o banco gera (os comentários "F70B hand-fix" ficam, como os das fases anteriores).
+
+== O merge e o deploy ==
+PR #115: CI verde sobre f03aa9ee (verificar 4m19s, banco-sem-docker 8m36s), CLEAN; merge normal às 14:22:57
+(92aa63a75f5ef23a67c6b2e30e54e3400aa3c8d3). Deploy de produção da Vercel: "Deployment has completed" às 14:23:55.
+/api/saude (14:24:21): ok · versao 1.81.0 · commit 92aa63a. Skew Protection ligada (data-dpl-id no HTML público).
+
+== O smoke pós-deploy, SEM a flag (os quatro marcadores da WAP), da branch com o conserto do marcador (terminou 14:25:59) ==
+RESUMO · 115 OK · 1 aviso · 0 n/a · 0 falha — o aviso é o do kit (o de sempre).
+  toda rota logada: a sigla WAP no chip, o `<style>` da moldura com `--marca-acento:#eda100;--marca-acento-texto:#000000`,
+  o título "… · Estoque TI WAP" e nenhum aviso de termo indisponível; /movimentacoes/nova com `emiteTermo` verdadeiro (o
+  "Gerar termo" onde estava); /r/wap/relatorios/acesso com a marca da WAP; /versoes OK; /api/saude 1.81.0 · 92aa63a.
+
+== O tempo por rota DEPOIS (medir.mjs, 11 rodadas round-robin, 14:26:05–14:28:06; tempo-depois.json) × o "antes" ==
+régua do PLAN §5: mediana dos p50 das 15 rotas logadas 459,3 → 451,3 ms (teto 528) · nenhuma rota acima de
+max(1,30 × a dela, a dela + 150 ms) — as maiores subidas: /itens/historico 410,4 → 476,2 (teto 560,4), /ativos/[id] 459,3 →
+491,5 (teto 609,3), /admin/colaboradores 507,7 → 538,7 (teto 660,0) · a porta /r/wap/relatorios/acesso 142,4 → 144,5 (teto
+292,4) · /login 52,4 → 42,7 · 0 falha em todas. Dentro da régua, sem remedição.
+
+== A janela da contração (pg_stat_statements, track=top, por papel; só números) ==
+PRODUÇÃO T0 14:24:13 (18 s depois do fim do deploy): contexto_da_sessao authenticated 1.507 chamadas (5 formas) ·
+  contexto_com_marca authenticated 4 (4 formas: o smoke e o conferidor da branch) · dealloc 8 · stats_reset 09/07 12:30.
+ENSAIO   T0 14:29:07: contexto_da_sessao authenticated 4 (4 formas) · contexto_com_marca authenticated 4 · dealloc 0 ·
+  stats_reset 30/11 13:16.
+O teto da Skew Protection é tratado como 12 h (RUNBOOK, receita (b) da F68B): o T1 de PRODUÇÃO vai depois das 02:24 de
+09/12; o do ensaio, depois de 30 min.
