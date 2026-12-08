@@ -14,7 +14,18 @@ import { Marca } from '@/components/layout/marca'
 // os revalida, e quem confere a senha é o banco. Erro sempre o mesmo para as cinco recusas ("Senha inválida.").
 const estadoInicial: EntrarPortaState = {}
 
-export function AcessoForm({ slug, empresaNome, next }: { slug: string; empresaNome: string; next: string }) {
+export function AcessoForm({
+  slug,
+  empresaNome,
+  sigla,
+  next,
+}: {
+  slug: string
+  empresaNome: string
+  /** F70B: a sigla da empresa do ENDEREÇO, no chip (a leitura `marca`). */
+  sigla: string
+  next: string
+}) {
   const [state, formAction, pending] = useActionState(entrarNaPorta, estadoInicial)
 
   useEffect(() => {
@@ -25,7 +36,7 @@ export function AcessoForm({ slug, empresaNome, next }: { slug: string; empresaN
     <div className="flex min-h-svh items-center justify-center bg-muted px-4 py-12">
       <Card className="w-full max-w-sm gap-0 overflow-hidden p-0">
         <div className="bg-brand-dark px-6 py-8 text-center">
-          <Marca size="lg" labelClassName="text-brand-dark-texto" />
+          <Marca size="lg" sigla={sigla} labelClassName="text-brand-dark-texto" />
           <p className="mt-2 text-sm text-brand-dark-texto/70">Relatórios · {empresaNome} · acesso por senha</p>
         </div>
 

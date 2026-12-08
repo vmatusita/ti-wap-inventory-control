@@ -1,7 +1,8 @@
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, FileText, TriangleAlert } from 'lucide-react'
 import { pedirPorta } from '@/lib/supabase/publico'
-import { sessaoDaPorta, tratarRecusa } from '@/lib/relatorios/porta-sessao'
+import { marcaDaPorta, sessaoDaPorta, tratarRecusa } from '@/lib/relatorios/porta-sessao'
 import { caminhoDaPorta } from '@/lib/auth/porta-rotas'
 import { FORMA_SNAPSHOT } from '@/lib/queries/formas/relatorios-gerados'
 import { LISTA_DO_SNAPSHOT, cabeNaLista, completarParaRender } from '@/lib/relatorios/lista-branca-porta'
@@ -37,6 +38,9 @@ export default async function GeradoDaPortaPage({ params }: { params: Promise<{ 
   }
   const snapshot = FORMA_SNAPSHOT.parse(completarParaRender(g.dados))
   const detalhe = (alvo: string) => caminhoDaPorta(slug, `gerados/${alvo}`)
+  // F70B: a sigla da empresa do ENDEREÇO (a leitura memoizada do layout) — os tiles e o glossário.
+  const marca = await marcaDaPorta(empresa)
+  if (!marca) notFound()
 
   return (
     <Pagina>
@@ -67,7 +71,13 @@ export default async function GeradoDaPortaPage({ params }: { params: Promise<{ 
         acoes={<BotaoImprimir />}
       />
 
-      <CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas rotulosTipo={mapaRotulosTipo(r.tipos)} />
+      <CorpoRelatorio
+        snapshot={snapshot}
+        ehOperador={false}
+        semPessoas
+        sigla={marca.sigla}
+        rotulosTipo={mapaRotulosTipo(r.tipos)}
+      />
 
       <nav
         aria-label="Navegar entre snapshots deste escopo"

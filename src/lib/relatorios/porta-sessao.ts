@@ -1,7 +1,8 @@
 import 'server-only'
+import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
-import { pedirPorta } from '@/lib/supabase/publico'
+import { pedirPorta, type MarcaDaPorta } from '@/lib/supabase/publico'
 import { PORTA_COOKIE, entradaDaPorta, slugValido } from '@/lib/auth/porta-rotas'
 
 // A SESSÃO DA PORTA PÚBLICA, conferida a cada request (F68) — por quem? Pelo BANCO: `relatorio_publico_dados` (pedido
@@ -27,6 +28,18 @@ export async function sessaoDaPorta(slug: string): Promise<SessaoDaPorta> {
   }
   return { token, empresa: r.sessao.empresa, rotulo: r.sessao.rotulo }
 }
+
+/**
+ * A MARCA da empresa do ENDEREÇO (F70B · decisão 8): slug, nome, sigla e `cor_acento`, pelo pedido `marca` (sem sessão).
+ * UMA leitura por request (React `cache`): o layout de `/r/<slug>`, o `generateMetadata` dele, a entrada e o layout da
+ * sessão pedem a mesma. `null` = o slug está fora do formato (não pergunta ao banco) ou não é de empresa nenhuma — quem
+ * chama decide o 404. Erro de banco LANÇA: a página cai no `error.tsx` da porta.
+ */
+export const marcaDaPorta = cache(async (slug: string): Promise<MarcaDaPorta | null> => {
+  if (!slugValido(slug)) return null
+  const r = await pedirPorta('marca', slug, null)
+  return r.ok ? r.marca : null
+})
 
 /** Uma recusa de pedido DEPOIS da sessão conferida (a sessão morreu entre o layout e a página, ou a diagonal). */
 export function tratarRecusa(slug: string, recusa: 'sessao' | 'empresa' | 'gerado'): never {

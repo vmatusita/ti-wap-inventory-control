@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { FileClock } from 'lucide-react'
 import { RecusaDaPorta, lerPorta } from '@/lib/supabase/publico'
-import { sessaoDaPorta, tratarRecusa } from '@/lib/relatorios/porta-sessao'
+import { marcaDaPorta, sessaoDaPorta, tratarRecusa } from '@/lib/relatorios/porta-sessao'
 import { fonteDaPorta } from '@/lib/relatorios/fonte-porta'
 import { getSnapshotRelatorioV2 } from '@/lib/relatorios/montagem/snapshot'
 import { recorteDaPorta } from '@/lib/auth/recorte-leitura'
@@ -73,6 +73,9 @@ export default async function AoVivoDaPortaPage({
   // As leituras, a montagem e a projeção num bloco só — uma recusa da porta no meio vira o destino certo (decisão 20);
   // o JSX fica FORA do try (a regra `react-hooks/error-boundaries`: o try não pega erro de render).
   const { filiais, tipos, snapshot } = await lerAoVivo()
+  // F70B: a sigla da empresa do ENDEREÇO (a leitura memoizada do layout) — os tiles e o glossário.
+  const marca = await marcaDaPorta(empresa)
+  if (!marca) notFound()
 
   return (
     <div className="space-y-4">
@@ -102,7 +105,14 @@ export default async function AoVivoDaPortaPage({
       {/* F32/RV-17 — a memória do "Ao vivo" do cabeçalho da porta (`viewer-nav.tsx`) */}
       <LembrarRelatorioVisitado empresaSlug={slug} slug={filial} />
 
-      <CorpoRelatorio snapshot={snapshot} ehOperador={false} semPessoas rotulosTipo={mapaRotulosTipo(tipos)} aoVivo />
+      <CorpoRelatorio
+        snapshot={snapshot}
+        ehOperador={false}
+        semPessoas
+        sigla={marca.sigla}
+        rotulosTipo={mapaRotulosTipo(tipos)}
+        aoVivo
+      />
     </div>
   )
 

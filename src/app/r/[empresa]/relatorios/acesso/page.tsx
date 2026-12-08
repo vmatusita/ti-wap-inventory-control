@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation'
 import { AcessoForm } from '@/components/relatorios/acesso-form'
-import { pedirPorta } from '@/lib/supabase/publico'
-import { slugValido } from '@/lib/auth/porta-rotas'
+import { marcaDaPorta } from '@/lib/relatorios/porta-sessao'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
 export const metadata = {
@@ -16,8 +15,9 @@ export const maxDuration = 60
 type SearchParams = { [key: string]: string | string[] | undefined }
 
 // A ENTRADA DA PORTA PÚBLICA DA EMPRESA (F68): `/r/<slug>/relatorios/acesso`. Fora do grupo `(app)` — nada do shell do
-// operador, nada da sessão do Supabase. O único pedido ao banco é o `porta` de `relatorio_publico_dados` (o único sem
-// sessão): o nome da empresa do slug, ou 404 se o slug não existe. O destino guardado (`next`) viaja num campo oculto e
+// operador, nada da sessão do Supabase. O único pedido ao banco é a MARCA do endereço (F70B: o `marca` de
+// `relatorio_publico_dados`, sem sessão, a MESMA leitura memoizada do layout de `/r/<slug>`): o nome e a sigla da empresa
+// do slug, ou 404 se o slug não existe. O destino guardado (`next`) viaja num campo oculto e
 // é revalidado DENTRO da mesma empresa pela Server Action.
 export default async function AcessoDaPortaPage({
   params,
@@ -27,10 +27,9 @@ export default async function AcessoDaPortaPage({
   searchParams: Promise<SearchParams>
 }) {
   const { empresa } = await params
-  if (!slugValido(empresa)) notFound()
-  const r = await pedirPorta('porta', empresa, null)
-  if (!r.ok) notFound()
+  const marca = await marcaDaPorta(empresa)
+  if (!marca) notFound()
   const sp = await searchParams
   const next = typeof sp.next === 'string' ? sp.next : ''
-  return <AcessoForm slug={r.empresa.slug} empresaNome={r.empresa.nome} next={next} />
+  return <AcessoForm slug={marca.slug} empresaNome={marca.nome} sigla={marca.sigla} next={next} />
 }
