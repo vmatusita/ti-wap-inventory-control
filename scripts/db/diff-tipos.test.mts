@@ -337,10 +337,13 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // F70B (08/12/2026): relações 40 -> 41 (v_colaboradores_consolidacao_por_filial, 0240), funções 122 -> 124 (+2: a 0238
     // cria contexto_com_marca, definer; a 0240 cria textos_de_colaboradores_por_empresa, invoker; a 0239 recria
     // relatorio_publico_dados, nome mantido), colunas +5 (empresas.sigla, 0237; as quatro da view nova). HAND-FIX datado no
-    // `database.ts`; a geração do MCP depois do apply o substitui. A contração (0241, PR próprio) tira contexto_da_sessao.
+    // `database.ts`; a geração do MCP depois do apply o substitui.
+    //
+    // F70B, contração (0241, 08/12/2026): funções 124 -> 123 (a 0241 derruba contexto_da_sessao; contexto_com_marca a substitui). HAND-FIX
+    // datado no `database.ts` (o bloco saiu); a geração do MCP depois do apply o substitui.
     expect(real.relacoes.size).toBe(41)
-    expect(real.funcoes.size).toBe(124)
-    expect(real.funcoes.has('contexto_da_sessao')).toBe(true)
+    expect(real.funcoes.size).toBe(123)
+    expect(real.funcoes.has('contexto_da_sessao')).toBe(false)
     expect(real.funcoes.has('contexto_com_marca')).toBe(true)
     expect(real.funcoes.has('textos_de_colaboradores_por_empresa')).toBe(true)
     expect(real.colunas.has('empresas.sigla')).toBe(true)

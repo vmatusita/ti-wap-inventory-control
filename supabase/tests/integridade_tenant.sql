@@ -142,7 +142,8 @@ declare
   -- conjunto sem elas (38), MEDIDA NO CI na cadeia inteira (run 47364585969, o primeiro push da F69B, job banco-sem-docker:
   -- `cede7290…`). A mesa PGlite dá o MESMO md5 na cadeia até a 0223 (sem a F69B) e na cadeia até a 0230 — a prova de que a
   -- F69B não tocou nenhuma das 38.
-  -- F70 (07/12/2026): a `contexto_da_sessao` (0231) é função NOVA da fase e entra nas duas listas de exclusão (L4, abaixo): o conjunto
+  -- F70 (07/12/2026): a `contexto_da_sessao` (0231) entrou nas duas listas de exclusão (L4, abaixo) e saiu delas na contração da F70B
+  -- (0241), quando a função deixou de existir: o conjunto
   -- continua com as MESMAS 38 funções e a constante é a MESMA, `cede7290…` (não há constante nova). A mesa PGlite não a mede (o md5
   -- do prosrc difere do CI); a conferência é do CI.
   k_funcoes_pre_0165 constant text := 'cede72908d095c54eea7f7ce26a486e6';
@@ -622,8 +623,6 @@ begin
                           -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
-                          -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
-                          'contexto_da_sessao',
                           -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
                           'contexto_com_marca', 'textos_de_colaboradores_por_empresa');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
@@ -671,8 +670,6 @@ begin
                           -- gatilho de dev) e a NOVA (o gatilho de plataforma_admins) — a plataforma sai de `membros`
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
-                          -- F70 (0231): a NOVA — a empresa da sessão (contexto_da_sessao); fora do conjunto, que continua com as mesmas 38
-                          'contexto_da_sessao',
                           -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
                           'contexto_com_marca', 'textos_de_colaboradores_por_empresa'));
   if pg_temp.assert_zero_de(

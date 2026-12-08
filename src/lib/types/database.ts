@@ -1932,17 +1932,6 @@ export type Database = {
           slug: string
         }[]
       }
-      // F70 hand-fix (07/12/2026): à mão antes do apply (0231); a geração do MCP a substitui.
-      contexto_da_sessao: {
-        Args: { p_empresa?: string }
-        Returns: {
-          escolhida: boolean
-          id: string
-          nome: string
-          papel: Database["public"]["Enums"]["papel_usuario"]
-          slug: string
-        }[]
-      }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
       contas_da_empresa: {
         Args: { p_empresa: string }

@@ -219,6 +219,8 @@ select set_config('f69rb.ate_0217', pg_temp.f69_impressao(), true);
 \ir ../migrations/0238_contexto_com_marca.sql
 \ir ../migrations/0239_porta_marca.sql
 \ir ../migrations/0240_colaboradores_por_empresa.sql
+-- F70B (contração 0241, 08/12/2026): e a contração por último — a cadeia inteira termina SEM a contexto_da_sessao, como a do "antes".
+\ir ../migrations/0241_contracao_contexto_da_sessao.sql
 select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_reaplicado', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.linhas_reaplicado', pg_temp.f69_linhas(), true),
