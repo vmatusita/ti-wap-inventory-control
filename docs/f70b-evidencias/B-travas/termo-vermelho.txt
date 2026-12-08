@@ -1,0 +1,27 @@
+# F70B — Frente B: src/lib/termos/disponibilidade.test.ts no commit ANTERIOR à correção (e49a331e), só com o teste novo copiado (worktree temporário)
+# 08/12/2026 — regerada: a primeira captura rodou depois da correção e saiu verde
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b
+
+ ❯ |puro| src/lib/termos/disponibilidade.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/termos/disponibilidade.test.ts [ src/lib/termos/disponibilidade.test.ts ]
+Error: Cannot find package '@/lib/termos/disponibilidade' imported from C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b/src/lib/termos/disponibilidade.test.ts
+ ❯ src/lib/termos/disponibilidade.test.ts:7:1
+      5|
+      6| import { semComentarios } from '@/lib/layout/texto-fonte'
+      7| import { MSG_TERMO_INDISPONIVEL } from '@/lib/termos/disponibilidade'
+       | ^
+      8|
+      9| // O TERMO NA TELA: A FONTE ÚNICA DO TEXTO E NENHUMA LISTA DE EMPRESAS…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  12:44:52
+   Duration  298ms (transform 52ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

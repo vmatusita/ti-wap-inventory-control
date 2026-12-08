@@ -1,0 +1,9 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  11:58:46
+   Duration  588ms (transform 54ms, setup 0ms, import 254ms, tests 27ms, environment 0ms)
+

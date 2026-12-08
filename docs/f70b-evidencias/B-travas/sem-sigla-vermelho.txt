@@ -1,0 +1,60 @@
++   {
++     "arquivo": "src/components/movimentacoes/devolucao-fornecedor-form.tsx",
++     "linha": 503,
++     "texto": "WAP-NB-1234",
++   },
++   {
++     "arquivo": "src/components/movimentacoes/nova/colar-lista-dialog.tsx",
++     "linha": 282,
++     "texto": "WAP0001234
++ WAP0001235	ST-ABC123
++ WAP0001236; ST-DEF456",
++   },
++   {
++     "arquivo": "src/components/relatorios/kpi-tiles.tsx",
++     "linha": 59,
++     "texto": "defasados / posse WAP",
++   },
++   {
++     "arquivo": "src/lib/patrimonio.ts",
++     "linha": 98,
++     "texto": "\" não está no formato de patrimônio (ex.: WAP0006026)",
++   },
++   {
++     "arquivo": "src/lib/relatorios/legendas.ts",
++     "linha": 149,
++     "texto": "Equipamento obsoleto / fim de vida útil, ainda em posse da WAP como reserva — não é mais distribuído.",
++   },
++   {
++     "arquivo": "src/lib/validators/ativo.ts",
++     "linha": 134,
++     "texto": "Patrimônio fora do formato (ex.: WAP0001234).",
++   },
++   {
++     "arquivo": "src/lib/validators/compra.ts",
++     "linha": 23,
++     "texto": "Patrimônio fora do formato canônico (ex.: WAP0006026)",
++   },
++   {
++     "arquivo": "src/lib/validators/devolucao-fornecedor.ts",
++     "linha": 47,
++     "texto": "Patrimônio fora do formato canônico (ex.: WAP0006026)",
++   },
++ ]
+
+ ❯ src/lib/identidade/sem-sigla.test.ts:95:107
+     93|     const fora = censo().filter((a) => !(a.arquivo in PERMANENTES))
+     94|     const relatorio = fora.map((a) => `  ${a.arquivo}:${a.linha} — ${J…
+     95|     expect(fora, `${fora.length} literal(is) com a sigla da WAP fora d…
+       |                                                                                                           ^
+     96|   }, 60_000)
+     97|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  11:57:25
+   Duration  4.66s (transform 142ms, setup 0ms, import 510ms, tests 3.86s, environment 0ms)
+

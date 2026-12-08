@@ -583,7 +583,7 @@ begin
   -- com o par simétrico (regra 3).
   -- =========================================================================
   v_emp_a := public.empresa_legada();
-  insert into public.empresas (slug, nome) values ('f62-iso-b', 'Empresa B do isolamento (F62)')
+  insert into public.empresas (slug, nome, sigla) values ('f62-iso-b', 'Empresa B do isolamento (F62)', 'EMPB')
   returning id into v_emp_b;
   insert into public.filiais (nome, slug, empresa_id)
   values ('F62 Isolamento B Matriz', 'f62-iso-b-matriz', v_emp_b)
@@ -901,7 +901,7 @@ begin
   v_ruins := 0; v_rotulos := '';
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  begin insert into public.empresas (slug, nome) values ('f62-iso-invasora', 'Invasora');
+  begin insert into public.empresas (slug, nome, sigla) values ('f62-iso-invasora', 'Invasora', 'INV');
         v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' insert-empresas';
   exception when others then null; end;
   begin update public.empresas set nome = 'Invadida' where id = v_emp_b;
@@ -1008,14 +1008,14 @@ begin
   v_ruins := 0; v_rotulos := '';
   foreach v_txt in array array['admin', 'todas', 'relatorios', 'Empresa-C', 'empresa c', '-c'] loop
     begin
-      insert into public.empresas (slug, nome) values (v_txt, 'Empresa sabotada (F62)');
+      insert into public.empresas (slug, nome, sigla) values (v_txt, 'Empresa sabotada (F62)', 'SAB');
       v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' ' || v_txt;
     exception when check_violation then
       null;
     end;
   end loop;
   begin
-    insert into public.empresas (slug, nome) values ('f62-iso-c', 'Empresa C do isolamento (F62)');
+    insert into public.empresas (slug, nome, sigla) values ('f62-iso-c', 'Empresa C do isolamento (F62)', 'EMPC');
   exception when others then
     v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' par-legitimo-recusado(' || sqlstate || ')';
   end;
@@ -1954,6 +1954,85 @@ begin
     perform set_config('request.jwt.claims', '', true);
     if pg_temp.assert_zero_de('F70-c a conta de A e B pedindo uma e depois a outra recebe a pedida como a única escolhida' ||
          case when v_ruins70 > 0 then ' —' || v_rot70 else '' end, v_ruins70, 2) then
+      v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  end;
+
+  -- =========================================================================
+  -- F70B (08/12/2026) — O FORJADO NO CONTEXTO COM A MARCA (PLAN-F70B decisões 2 e 20, M1; 0238 contexto_com_marca)
+  -- O mesmo forjado da F70, na função que o app passa a ler: quem é só da A pedindo p_empresa = B recebe UMA linha, a A,
+  -- escolhida — e a marca, a régua e o termo dessa linha são os DA A (nada da B vaza pela coluna nova). O simétrico, e a
+  -- conta das duas pedindo cada uma.
+  --   F70B-a — só da A pede a B: 1 linha, a A, escolhida, com a sigla e a régua da A
+  --   F70B-b — só da B pede a A: 1 linha, a B, escolhida, com a sigla e a régua da B
+  --   F70B-c — A e B: a escolhida é a pedida, uma só, e cada linha com a marca da própria empresa
+  -- =========================================================================
+  declare
+    v_ruins7b int;
+    v_rot7b   text;
+    v_n7b     int;
+    v_esc7b   int;
+    v_id7b    uuid;
+    v_sig7b   text;
+    v_div7b   int;
+  begin
+    v_ruins7b := 0; v_rot7b := '';
+    -- F70B-a
+    perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select count(*), count(*) filter (where c.escolhida), (array_agg(c.id) filter (where c.escolhida))[1], max(c.sigla)
+      into v_n7b, v_esc7b, v_id7b, v_sig7b
+      from public.contexto_com_marca(v_emp_b) c;
+    reset role;
+    if v_n7b <> 1 or v_esc7b <> 1 or v_id7b is distinct from v_emp_a
+       or v_sig7b is distinct from (select e.sigla from public.empresas e where e.id = v_emp_a) then
+      v_ruins7b := v_ruins7b + 1; v_rot7b := v_rot7b || ' só-A→B: ' || v_n7b || ' linhas, ' || v_esc7b || ' escolhidas, sigla ' || coalesce(v_sig7b, '∅');
+    end if;
+    -- F70B-b
+    perform set_config('request.jwt.claims', json_build_object('sub', k_oper_b, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select count(*), count(*) filter (where c.escolhida), (array_agg(c.id) filter (where c.escolhida))[1], max(c.sigla)
+      into v_n7b, v_esc7b, v_id7b, v_sig7b
+      from public.contexto_com_marca(v_emp_a) c;
+    reset role;
+    if v_n7b <> 1 or v_esc7b <> 1 or v_id7b is distinct from v_emp_b
+       or v_sig7b is distinct from (select e.sigla from public.empresas e where e.id = v_emp_b) then
+      v_ruins7b := v_ruins7b + 1; v_rot7b := v_rot7b || ' só-B→A: ' || v_n7b || ' linhas, ' || v_esc7b || ' escolhidas, sigla ' || coalesce(v_sig7b, '∅');
+    end if;
+    perform set_config('request.jwt.claims', '', true);
+    if pg_temp.assert_zero_de('F70B-a e F70B-b o p_empresa forjado no contexto com a marca devolve UMA linha escolhida, a da própria empresa, com a marca dela e nada da alheia' ||
+         case when v_ruins7b > 0 then ' —' || v_rot7b else '' end, v_ruins7b, 2) then
+      v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+
+    -- F70B-c
+    v_ruins7b := 0; v_rot7b := '';
+    perform set_config('request.jwt.claims', json_build_object('sub', k_consultor, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select count(*) filter (where c.escolhida), (array_agg(c.id) filter (where c.escolhida))[1] into v_esc7b, v_id7b
+      from public.contexto_com_marca(v_emp_b) c;
+    if v_esc7b <> 1 or v_id7b is distinct from v_emp_b then
+      v_ruins7b := v_ruins7b + 1; v_rot7b := v_rot7b || ' pede B: ' || v_esc7b || ' escolhidas';
+    end if;
+    select count(*) filter (where c.escolhida), (array_agg(c.id) filter (where c.escolhida))[1] into v_esc7b, v_id7b
+      from public.contexto_com_marca(v_emp_a) c;
+    if v_esc7b <> 1 or v_id7b is distinct from v_emp_a then
+      v_ruins7b := v_ruins7b + 1; v_rot7b := v_rot7b || ' pede A: ' || v_esc7b || ' escolhidas';
+    end if;
+    reset role;
+    -- a marca de cada linha é a da empresa da linha (lida como dono, fora da sessão)
+    perform set_config('request.jwt.claims', json_build_object('sub', k_consultor, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    create temp table f70b_ctx_iso on commit drop as select * from public.contexto_com_marca(v_emp_b);
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    select count(*) into v_div7b
+      from f70b_ctx_iso c join public.empresas e on e.id = c.id
+     where c.sigla is distinct from e.sigla or c.patrimonio_digitos is distinct from e.patrimonio_digitos
+        or c.cor_acento is distinct from e.cor_acento;
+    if v_div7b > 0 then
+      v_ruins7b := v_ruins7b + 1; v_rot7b := v_rot7b || ' ' || v_div7b || ' linha(s) com a marca de outra empresa';
+    end if;
+    if pg_temp.assert_zero_de('F70B-c a conta de A e B pedindo uma e depois a outra recebe a pedida como a única escolhida, e cada linha com a marca da própria empresa' ||
+         case when v_ruins7b > 0 then ' —' || v_rot7b else '' end, v_ruins7b, 3) then
       v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   end;
 

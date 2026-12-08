@@ -1,0 +1,132 @@
+# F70B — Frente B: src/lib/identidade/identidade-por-empresa.test.ts no commit ANTERIOR à correção (e49a331e), só com o teste novo copiado (worktree temporário)
+# 08/12/2026 — regerada: a primeira captura rodou depois da correção e saiu verde
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b
+
+ ❯ |puro| src/lib/identidade/identidade-por-empresa.test.ts (11 tests | 11 failed) 10ms
+     × Alfa: o chip, o título e a descrição são os da Alfa 3ms
+     × Alfa: nenhum campo carrega a sigla da WAP 0ms
+     × WAP: os textos de hoje, byte a byte 0ms
+     × a sigla é só texto: a de 6 caracteres e a com dígito entram como vieram 0ms
+     × a sigla WAP: nome do sistema e crédito iguais 0ms
+     × a sigla ALFA: nome do sistema e crédito iguais 0ms
+     × a sigla BETA01: nome do sistema e crédito iguais 0ms
+     × a sigla XY: nome do sistema e crédito iguais 0ms
+     × a forma devolvida é a MESMA de identidadeDoSistema() (as mesmas chaves) 0ms
+     × SIGLA_PADRAO é WAP 2ms
+     × identidadeDoSistema() = identidadeDaEmpresa({ sigla: SIGLA_PADRAO }) = os valores de hoje 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > identidadeDaEmpresa — a sigla muda o que a tela mostra > Alfa: o chip, o título e a descrição são os da Alfa
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:27:12
+     25| describe('identidadeDaEmpresa — a sigla muda o que a tela mostra', () …
+     26|   it('Alfa: o chip, o título e a descrição são os da Alfa', () => {
+     27|     expect(identidadeDaEmpresa({ sigla: 'ALFA' })).toEqual({
+       |            ^
+     28|       sigla: 'ALFA',
+     29|       nome: 'Estoque TI',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > identidadeDaEmpresa — a sigla muda o que a tela mostra > Alfa: nenhum campo carrega a sigla da WAP
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:37:48
+     35|
+     36|   it('Alfa: nenhum campo carrega a sigla da WAP', () => {
+     37|     const { sigla, nomeCompleto, descricao } = identidadeDaEmpresa({
+       |                                                ^
+     38|       sigla: 'ALFA',
+     39|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > identidadeDaEmpresa — a sigla muda o que a tela mostra > WAP: os textos de hoje, byte a byte
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:44:12
+     42|
+     43|   it('WAP: os textos de hoje, byte a byte', () => {
+     44|     expect(identidadeDaEmpresa({ sigla: 'WAP' })).toStrictEqual(DE_HOJ…
+       |            ^
+     45|   })
+     46|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > identidadeDaEmpresa — a sigla muda o que a tela mostra > a sigla é só texto: a de 6 caracteres e a com dígito entram como vieram
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:48:12
+     46|
+     47|   it('a sigla é só texto: a de 6 caracteres e a com dígito entram como…
+     48|     expect(identidadeDaEmpresa({ sigla: 'BETA01' }).nomeCompleto).toBe…
+       |            ^
+     49|     expect(identidadeDaEmpresa({ sigla: 'BETA01' }).descricao).toBe('C…
+     50|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o que é do PRODUTO não muda com a empresa (decisões 3 e 14) > a sigla WAP: nome do sistema e crédito iguais
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o que é do PRODUTO não muda com a empresa (decisões 3 e 14) > a sigla ALFA: nome do sistema e crédito iguais
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o que é do PRODUTO não muda com a empresa (decisões 3 e 14) > a sigla BETA01: nome do sistema e crédito iguais
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o que é do PRODUTO não muda com a empresa (decisões 3 e 14) > a sigla XY: nome do sistema e crédito iguais
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:55:16
+     53| describe('o que é do PRODUTO não muda com a empresa (decisões 3 e 14)'…
+     54|   it.each(['WAP', 'ALFA', 'BETA01', 'XY'])('a sigla %s: nome do sistem…
+     55|     const id = identidadeDaEmpresa({ sigla })
+       |                ^
+     56|     expect(id.nome).toBe(DE_HOJE.nome)
+     57|     expect(id.credito).toEqual(DE_HOJE.credito)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o que é do PRODUTO não muda com a empresa (decisões 3 e 14) > a forma devolvida é a MESMA de identidadeDoSistema() (as mesmas chaves)
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:61:24
+     59|
+     60|   it('a forma devolvida é a MESMA de identidadeDoSistema() (as mesmas …
+     61|     expect(Object.keys(identidadeDaEmpresa({ sigla: 'ALFA' })).sort())…
+       |                        ^
+     62|   })
+     63| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o padrão da instância (as telas sem sessão) > SIGLA_PADRAO é WAP
+AssertionError: expected undefined to be 'WAP' // Object.is equality
+
+- Expected:
+"WAP"
+
++ Received:
+undefined
+
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:67:26
+     65| describe('o padrão da instância (as telas sem sessão)', () => {
+     66|   it('SIGLA_PADRAO é WAP', () => {
+     67|     expect(SIGLA_PADRAO).toBe('WAP')
+       |                          ^
+     68|   })
+     69|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  |puro| src/lib/identidade/identidade-por-empresa.test.ts > o padrão da instância (as telas sem sessão) > identidadeDoSistema() = identidadeDaEmpresa({ sigla: SIGLA_PADRAO }) = os valores de hoje
+TypeError: identidadeDaEmpresa is not a function
+ ❯ src/lib/identidade/identidade-por-empresa.test.ts:71:49
+     69|
+     70|   it('identidadeDoSistema() = identidadeDaEmpresa({ sigla: SIGLA_PADRA…
+     71|     expect(identidadeDoSistema()).toStrictEqual(identidadeDaEmpresa({ …
+       |                                                 ^
+     72|     expect(identidadeDoSistema()).toStrictEqual(DE_HOJE)
+     73|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed (11)
+   Start at  12:44:50
+   Duration  364ms (transform 40ms, setup 0ms, import 64ms, tests 10ms, environment 0ms)
+

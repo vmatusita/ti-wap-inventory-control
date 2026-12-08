@@ -1,0 +1,60 @@
+
+- Expected
++ Received
+
+- []
++ [
++   "src/lib/import/deparas.ts: DIGITOS_PATRIMONIO (agora é DIGITOS_PATRIMONIO_PADRAO e só o padrão da coluna)",
++   "src/lib/patrimonio.ts: DIGITOS_PATRIMONIO (agora é DIGITOS_PATRIMONIO_PADRAO e só o padrão da coluna)",
++   "src/lib/patrimonio.ts: PATRIMONIO_CANONICAL_RE (a regex é montada por chamada: patrimonioCanonicoRe(formato))",
++   "src/lib/validators/compra.ts: PATRIMONIO_CANONICAL_RE (a regex é montada por chamada: patrimonioCanonicoRe(formato))",
++   "src/lib/validators/devolucao-fornecedor.ts: PATRIMONIO_CANONICAL_RE (a regex é montada por chamada: patrimonioCanonicoRe(formato))",
++ ]
+
+ ❯ src/lib/patrimonio-regua.test.ts:323:19
+    321|         resto.push(`${f.arquivo}: PATRIMONIO_CANONICAL_RE (a regex é m…
+    322|     }
+    323|     expect(resto).toEqual([])
+       |                   ^
+    324|   })
+    325|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/33]⎯
+
+ FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > nenhum 7 de patrimônio fora de DIGITOS_PATRIMONIO_PADRAO: patrimonio.ts tem UM literal 7 (a constante) e nenhum padStart(7)/{7}/{1,7} existe em src/**
+AssertionError: patrimonio.ts: o único `7` numérico é o de DIGITOS_PATRIMONIO_PADRAO: expected [ 17, 51, 52, 194 ] to have a length of 1 but got 4
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ src/lib/patrimonio-regua.test.ts:329:90
+    327|     const patrimonio = FONTES.find((f) => f.arquivo === 'src/lib/patri…
+    328|     const sete = setesNumericos(patrimonio.arquivo, patrimonio.codigo)
+    329|     expect(sete, 'patrimonio.ts: o único `7` numérico é o de DIGITOS_P…
+       |                                                                                          ^
+    330|     expect(semComentarios(patrimonio.codigo)).toMatch(/DIGITOS_PATRIMO…
+    331|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/33]⎯
+
+ FAIL  |puro| src/lib/patrimonio-regua.test.ts > a catraca: toda chamada passa a régua > a régua nunca é lida de FormData, searchParams, params ou do corpo do pedido: o 1º argumento de formatoPatrimonio é da linha da empresa
+AssertionError: nenhum chamador monta o formato: a régua da empresa não chega a lugar nenhum: expected 0 to be greater than or equal to 3
+ ❯ src/lib/patrimonio-regua.test.ts:360:99
+    358|       }
+    359|     }
+    360|     expect(total, 'nenhum chamador monta o formato: a régua da empresa…
+       |                                                                                                   ^
+    361|     expect(suspeitos).toEqual([])
+    362|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/33]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  33 failed | 9 passed (42)
+   Start at  11:57:48
+   Duration  5.70s (transform 321ms, setup 0ms, import 2.18s, tests 3.20s, environment 0ms)
+

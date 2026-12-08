@@ -1,0 +1,27 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+(node:13168) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ |dom| src/components/ativos/nova-compra-form-regua.dom.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |dom| src/components/ativos/nova-compra-form-regua.dom.test.tsx [ src/components/ativos/nova-compra-form-regua.dom.test.tsx ]
+TypeError: formatoPatrimonio is not a function
+ ❯ src/components/ativos/nova-compra-form-regua.dom.test.tsx:65:14
+     63|
+     64| describe('NovaCompraForm — régua de 6 dígitos (ALFA)', () => {
+     65|   const f6 = formatoPatrimonio(6, 'ALFA')
+       |              ^
+     66|
+     67|   it('o placeholder da lista colada traz os exemplos de 6 dígitos, der…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  11:58:29
+   Duration  4.38s (transform 559ms, setup 40ms, import 0ms, tests 0ms, environment 967ms)
+

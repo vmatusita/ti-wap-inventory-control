@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DIGITOS_PATRIMONIO, PATRIMONIO_CANONICAL_RE, PREFIXO_PATRIMONIO_FONTE } from './patrimonio'
+import { DIGITOS_PATRIMONIO_PADRAO, formatoPatrimonio, patrimonioCanonicoRe, PREFIXO_PATRIMONIO_FONTE } from './patrimonio'
 import { extrairPatrimonioDoHostname } from './import/deparas'
 import {
   corpoVigente,
@@ -17,7 +17,7 @@ import {
 // POR QUE ELA EXISTE
 //
 // Até a F56, o formato de patrimônio (prefixo de 2-4 letras + 7 dígitos) estava
-// hardcoded QUATRO vezes em dois arquivos (fato 18): `PATRIMONIO_CANONICAL_RE`
+// hardcoded QUATRO vezes em dois arquivos (fato 18): `patrimonioCanonicoRe(FORMATO)`
 // (`patrimonio.ts:5`), dentro de `canonicalizarPatrimonio` (`:13`), duas vezes
 // dentro de `expandirFaixa` (`:142-143`) e em `PATRIMONIO_EMBUTIDO_RE`
 // (`deparas.ts:166`, com a divergência DELIBERADA de aceitar 1-7 dígitos, não só
@@ -46,6 +46,9 @@ import {
 // AO LADO das asserções desta seção 2, comparando o literal do check com
 // `PREFIXO_PATRIMONIO_FONTE`.
 // =============================================================================
+
+// F70B (PLAN-F70B decisão 10): a régua é da empresa; aqui, a da WAP (o padrão, 7).
+const FORMATO = formatoPatrimonio(DIGITOS_PATRIMONIO_PADRAO, 'WAP')
 
 const RAIZ = process.cwd()
 const FONTE_PATRIMONIO_BRUTA = readFileSync(join(RAIZ, 'src', 'lib', 'patrimonio.ts'), 'utf8')
@@ -76,8 +79,9 @@ const FONTE_PATRIMONIO = semComentariosTs(FONTE_PATRIMONIO_BRUTA)
 // -----------------------------------------------------------------------------
 
 describe('a regex de patrimônio deriva de uma fonte só (Decisão 5, fato 18)', () => {
-  it('DIGITOS_PATRIMONIO é 7 (o tamanho do bloco de dígitos do formato canônico)', () => {
-    expect(DIGITOS_PATRIMONIO).toBe(7)
+  it('DIGITOS_PATRIMONIO_PADRAO é 7 (o tamanho do bloco de dígitos do formato canônico da WAP)', () => {
+    expect(DIGITOS_PATRIMONIO_PADRAO).toBe(7)
+    expect(FORMATO.digitos).toBe(7)
   })
 
   it('PREFIXO_PATRIMONIO_FONTE é o literal do prefixo (2 a 4 letras maiúsculas)', () => {
@@ -95,7 +99,7 @@ describe('a regex de patrimônio deriva de uma fonte só (Decisão 5, fato 18)',
     expect(ocorrencias).toBe(1)
   })
 
-  it('nenhuma cópia (fora de comentário) de patrimonio.ts hardcoda `\\d{7}` — todas interpolam DIGITOS_PATRIMONIO', () => {
+  it('nenhuma cópia (fora de comentário) de patrimonio.ts hardcoda `\\d{7}` — todas interpolam a régua (f.digitos)', () => {
     // `canonicalizarPatrimonio` continua com `\d+` LIVRE (o teto de 7 dígitos
     // SIGNIFICATIVOS é conferido em código, depois do match — unificar para
     // `\d{7}` quebraria zeros à esquerda, ex. WAP0000001 com 10 dígitos crus).
@@ -104,10 +108,10 @@ describe('a regex de patrimônio deriva de uma fonte só (Decisão 5, fato 18)',
     expect(FONTE_PATRIMONIO).not.toMatch(/\\d\{7\}/)
   })
 
-  it('PATRIMONIO_CANONICAL_RE é `new RegExp` construída a partir da fonte (não mais um literal `/…/`)', () => {
-    expect(PATRIMONIO_CANONICAL_RE).toBeInstanceOf(RegExp)
-    expect(PATRIMONIO_CANONICAL_RE.source).toBe(
-      `^${PREFIXO_PATRIMONIO_FONTE}\\d{${DIGITOS_PATRIMONIO}}$`,
+  it('patrimonioCanonicoRe é `new RegExp` construída a partir da fonte e da régua (não mais um literal `/…/`)', () => {
+    expect(patrimonioCanonicoRe(FORMATO)).toBeInstanceOf(RegExp)
+    expect(patrimonioCanonicoRe(FORMATO).source).toBe(
+      `^${PREFIXO_PATRIMONIO_FONTE}\\d{${FORMATO.digitos}}$`,
     )
   })
 
@@ -117,9 +121,9 @@ describe('a regex de patrimônio deriva de uma fonte só (Decisão 5, fato 18)',
     expect(codigo).toMatch(/PREFIXO_PATRIMONIO_FONTE/)
   })
 
-  it('a do hostname referencia DIGITOS_PATRIMONIO na quantificação `{1,…}` (texto — sem escapar barra invertida em regex de teste, que é frágil; ver a prova COMPORTAMENTAL logo abaixo)', () => {
+  it('a do hostname referencia a régua (f.digitos) na quantificação `{1,…}` (texto — sem escapar barra invertida em regex de teste, que é frágil; ver a prova COMPORTAMENTAL logo abaixo)', () => {
     const codigo = semComentariosTs(FONTE_DEPARAS)
-    expect(codigo).toContain('{1,${DIGITOS_PATRIMONIO}}')
+    expect(codigo).toContain('{1,${f.digitos}}')
   })
 
   it('COMPORTAMENTAL: extrairPatrimonioDoHostname aceita MENOS de 7 dígitos (a divergência deliberada — {1,DIGITOS}, não {DIGITOS} fixo)', () => {
@@ -130,8 +134,8 @@ describe('a regex de patrimônio deriva de uma fonte só (Decisão 5, fato 18)',
     // parâmetro (`VocabularioImport.prefixosPatrimonio`); aqui, os mesmos
     // PRO/WAP de sempre.
     const PREFIXOS = ['WAP', 'PRO', 'LEA', 'TEC', 'STF', 'PAT', 'NOO']
-    expect(extrairPatrimonioDoHostname('NB-PRO3694', PREFIXOS)).toBe('PRO0003694')
-    expect(extrairPatrimonioDoHostname('NB-WAP0001234', PREFIXOS)).toBe('WAP0001234')
+    expect(extrairPatrimonioDoHostname('NB-PRO3694', PREFIXOS, FORMATO)).toBe('PRO0003694')
+    expect(extrairPatrimonioDoHostname('NB-WAP0001234', PREFIXOS, FORMATO)).toBe('WAP0001234')
   })
 
   it('a divergência do hostname está documentada em comentário (não é acidente)', () => {

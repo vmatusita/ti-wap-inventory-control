@@ -1,0 +1,8 @@
+# F70B — Frente B: os roteiros SQL novos/estendidos na mesa PGlite (PG 17.5), cadeia até a 0236 (SEM as migrations da fase)
+# 08/12/2026 11:38 — vermelhos: nenhum objeto da F70B existe (a coluna sigla, a função, o pedido marca, a partição)
+✗ contexto_com_marca — erro: column m.sigla does not exist ; sem linha FIM
+✗ empresa_sigla — erro: column e.sigla does not exist ; sem linha FIM
+✗ porta_marca — erro: column "sigla" of relation "empresas" does not exist ; sem linha FIM
+✗ colaboradores_por_empresa — erro: column "sigla" of relation "empresas" does not exist ; sem linha FIM
+✗ isolamento_tenant — erro: column "sigla" of relation "empresas" does not exist ; sem linha FIM
+5 roteiro(s), 0 asserções; 5 com problema

@@ -1,0 +1,60 @@
+       |                                                             ^
+    332|   })
+    333|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — caso sintético do achado 9 (a empresa é por CONSULTA, não por declaração) > SINTÉTICO: a leitura sem empresa ao lado de uma COM empresa, na mesma função, é acusada
+AssertionError: expected [ [ 'ativos', true ], …(1) ] to deeply equal [ [ 'ativos', true ], …(1) ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      "ativos",
+      true,
+    ],
+    [
+      "movimentacoes",
+-     false,
++     true,
+    ],
+  ]
+
+ ❯ src/lib/empresa/leitor-direto.test.ts:406:48
+    404|   it('SINTÉTICO: a leitura sem empresa ao lado de uma COM empresa, na …
+    405|     const l = leiturasDeUmTexto(DUAS, 'src/lib/queries/sintetico-9.ts'…
+    406|     expect(l.map((x) => [x.tabela, x.aplica])).toEqual([
+       |                                                ^
+    407|       ['ativos', true],
+    408|       ['movimentacoes', false],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |puro| src/lib/empresa/leitor-direto.test.ts > trava 8 — caso sintético do achado 9 (a empresa é por CONSULTA, não por declaração) > SINTÉTICO: a segunda leitura sem exceção nominal reprova o critério da trava
+AssertionError: expected [] to deeply equal [ 'movimentacoes' ]
+
+- Expected
++ Received
+
+- [
+-   "movimentacoes",
+- ]
++ []
+
+ ❯ src/lib/empresa/leitor-direto.test.ts:415:38
+    413|     const l = leiturasDeUmTexto(DUAS, 'src/lib/queries/sintetico-9.ts'…
+    414|     const sem = l.filter((x) => !x.aplica && !EXCECOES_POR_CHAVE.has(c…
+    415|     expect(sem.map((x) => x.tabela)).toEqual(['movimentacoes'])
+       |                                      ^
+    416|   })
+    417|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 13 passed (17)
+   Start at  11:58:41
+   Duration  711ms (transform 85ms, setup 0ms, import 234ms, tests 113ms, environment 0ms)
+

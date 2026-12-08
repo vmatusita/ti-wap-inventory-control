@@ -1,0 +1,245 @@
+# F70B — Frente B: src/lib/empresa/contexto.test.ts no commit ANTERIOR à correção (e49a331e), só com o teste novo copiado (worktree temporário)
+# 08/12/2026 — regerada: a primeira captura rodou depois da correção e saiu verde
+
+ RUN  v4.1.11 C:/Users/victor.matusita/AppData/Local/Temp/claude/s/365437360905/scratchpad/wt-b
+
+ ❯ |puro| src/lib/empresa/contexto.test.ts (42 tests | 13 failed) 29ms
+     × ok: a escolhida e as alcançáveis, na ordem do banco 9ms
+     × chama a RPC contexto_com_marca — nunca a contexto_da_sessao (a antiga some na contração, 0241) 3ms
+     × a forma é estrita nas NOVE colunas: uma a mais, uma a menos ou de outro tipo é "falha" 1ms
+     × ok: cor_acento "#1e3a8a" (hex de 6 dígitos, em qualquer caixa, ou nulo) 1ms
+     × ok: cor_acento "#EDA100" (hex de 6 dígitos, em qualquer caixa, ou nulo) 0ms
+     × ok: cor_acento null (hex de 6 dígitos, em qualquer caixa, ou nulo) 0ms
+     × ok: patrimonio_digitos 1 1ms
+     × ok: patrimonio_digitos 7 0ms
+     × ok: patrimonio_digitos 12 0ms
+     × falha: 0 linhas marcadas como escolhida é o contrato quebrado (fecha) 2ms
+     × falha: 2 linhas marcadas como escolhida é o contrato quebrado (fecha) 1ms
+     × o banco ignora o cookie forjado: a escolhida devolvida é a primeira, e é ELA que o app usa 0ms
+     × ok: devolve o id da escolhida 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: a escolhida e as alcançáveis, na ordem do banco
+AssertionError: expected 'falha' to be 'ok' // Object.is equality
+
+Expected: "ok"
+Received: "falha"
+
+ ❯ src/lib/empresa/contexto.test.ts:110:20
+    108|   it('ok: a escolhida e as alcançáveis, na ordem do banco', async () =…
+    109|     const d = await contexto.lerContexto({ rpc: () => ({ returns: () =…
+    110|     expect(d.tipo).toBe('ok')
+       |                    ^
+    111|     if (d.tipo !== 'ok') return
+    112|     expect(d.contexto.escolhida).toEqual({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > chama a RPC contexto_com_marca — nunca a contexto_da_sessao (a antiga some na contração, 0241)
+AssertionError: expected [ 'contexto_da_sessao', …(1) ] to deeply equal [ 'contexto_com_marca', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "contexto_com_marca",
+-   "contexto_com_marca",
++   "contexto_da_sessao",
++   "contexto_da_sessao",
+  ]
+
+ ❯ src/lib/empresa/contexto.test.ts:187:19
+    185|     await contexto.lerContexto(client, null)
+    186|     await contexto.lerContexto(client, B)
+    187|     expect(nomes).toEqual(['contexto_com_marca', 'contexto_com_marca'])
+       |                   ^
+    188|   })
+    189|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > a forma é estrita nas NOVE colunas: uma a mais, uma a menos ou de outro tipo é "falha"
+AssertionError: expected 'falha' to be 'ok' // Object.is equality
+
+Expected: "ok"
+Received: "falha"
+
+ ❯ src/lib/empresa/contexto.test.ts:203:29
+    201|     }
+    202|     const base = linhas(A)[0] as Record<string, unknown>
+    203|     expect(await ler(base)).toBe('ok')
+       |                             ^
+    204|     expect(await ler({ ...base, coluna_nova: 1 })).toBe('falha')
+    205|     for (const coluna of ['sigla', 'cor_acento', 'patrimonio_digitos',…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: cor_acento "#1e3a8a" (hex de 6 dígitos, em qualquer caixa, ou nulo)
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: cor_acento "#EDA100" (hex de 6 dígitos, em qualquer caixa, ou nulo)
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: cor_acento null (hex de 6 dígitos, em qualquer caixa, ou nulo)
+AssertionError: expected 'falha' to be 'ok' // Object.is equality
+
+Expected: "ok"
+Received: "falha"
+
+ ❯ src/lib/empresa/contexto.test.ts:245:20
+    243|       null,
+    244|     )
+    245|     expect(d.tipo).toBe('ok')
+       |                    ^
+    246|     if (d.tipo === 'ok') expect(d.contexto.escolhida.corAcento).toBe(c…
+    247|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: patrimonio_digitos 1
+AssertionError: expected false to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+false
+
+ ❯ src/lib/empresa/contexto.test.ts:272:71
+    270|     }
+    271|     const d = await contexto.lerContexto({ rpc: () => ({ returns: () =…
+    272|     expect(d.tipo === 'ok' && d.contexto.escolhida.patrimonioDigitos).…
+       |                                                                       ^
+    273|   })
+    274|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: patrimonio_digitos 7
+AssertionError: expected false to be 7 // Object.is equality
+
+- Expected:
+7
+
++ Received:
+false
+
+ ❯ src/lib/empresa/contexto.test.ts:272:71
+    270|     }
+    271|     const d = await contexto.lerContexto({ rpc: () => ({ returns: () =…
+    272|     expect(d.tipo === 'ok' && d.contexto.escolhida.patrimonioDigitos).…
+       |                                                                       ^
+    273|   })
+    274|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > ok: patrimonio_digitos 12
+AssertionError: expected false to be 12 // Object.is equality
+
+- Expected:
+12
+
++ Received:
+false
+
+ ❯ src/lib/empresa/contexto.test.ts:272:71
+    270|     }
+    271|     const d = await contexto.lerContexto({ rpc: () => ({ returns: () =…
+    272|     expect(d.tipo === 'ok' && d.contexto.escolhida.patrimonioDigitos).…
+       |                                                                       ^
+    273|   })
+    274|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > falha: 0 linhas marcadas como escolhida é o contrato quebrado (fecha)
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > lerContexto — os três desfechos (decisão 5) > falha: 2 linhas marcadas como escolhida é o contrato quebrado (fecha)
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "escopo": "empresa.contexto-escolhida",
++   {
++     "ctx": {
++       "lidas": 2,
++       "problemas": [
++         {
++           "caminho": "[]",
++           "chaves": 4,
++           "codigo": "unrecognized_keys",
++         },
++       ],
++       "recusadas": 2,
++     },
++     "erro": ErroDeForma {
++       "message": "Forma inesperada em \"auth.contexto-da-sessao\": 2 de 2 linha(s) recusada(s) — [] (unrecognized_keys).",
++       "rotulo": "auth.contexto-da-sessao",
++       "problemas": [
++         {
++           "caminho": "[]",
++           "chaves": 4,
++           "codigo": "unrecognized_keys",
++         },
++       ],
++       "recusadas": 2,
++       "lidas": 2,
++       "name": "ErroDeForma",
++       "code": "F58_FORMA",
++     },
++     "escopo": "leitura.auth.contexto-da-sessao",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ src/lib/empresa/contexto.test.ts:307:28
+    305|       ).tipo,
+    306|     ).toBe('falha')
+    307|     expect(registrarFalha).toHaveBeenCalledWith(expect.objectContainin…
+       |                            ^
+    308|   })
+    309|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > o cookie só SELECIONA (decisão 3) > o banco ignora o cookie forjado: a escolhida devolvida é a primeira, e é ELA que o app usa
+AssertionError: expected false to be '00000000-f70a-4000-8000-0000000000a1' // Object.is equality
+
+- Expected:
+"00000000-f70a-4000-8000-0000000000a1"
+
++ Received:
+false
+
+ ❯ src/lib/empresa/contexto.test.ts:347:56
+    345|       rpc: (_n: string, a: unknown) => (h.pedidos.push(a), { returns: …
+    346|     } as never)
+    347|     expect(d.tipo === 'ok' && d.contexto.escolhida.id).toBe(A)
+       |                                                        ^
+    348|   })
+    349| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  |puro| src/lib/empresa/contexto.test.ts > empresaDaSessao / unidadesDaEscolhida (as páginas, sem guarda) > ok: devolve o id da escolhida
+SemEmpresaDaSessao: Não foi possível conferir a empresa da sessão agora.
+ ❯ src/lib/empresa/contexto.ts:135:30
+    133| export const empresaDaSessao = cache(async (): Promise<string> => {
+    134|   const d = await contextoDoApp()
+    135|   if (d.tipo !== 'ok') throw new SemEmpresaDaSessao(d.tipo)
+       |                              ^
+    136|   return d.contexto.escolhida.id
+    137| })
+ ❯ src/lib/empresa/contexto.test.ts:354:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 29 passed (42)
+   Start at  12:44:44
+   Duration  609ms (transform 163ms, setup 0ms, import 347ms, tests 29ms, environment 0ms)
+
