@@ -242,7 +242,7 @@ begin
 
   -- ---------------------------------------------------------------- as fixtures (como postgres)
   v_emp_a := public.empresa_legada();
-  insert into public.empresas (slug, nome) values ('f67-cargo-b', 'Empresa B do cargo por empresa (F67)')
+  insert into public.empresas (slug, nome, sigla) values ('f67-cargo-b', 'Empresa B do cargo por empresa (F67)', 'EMPB')
   returning id into v_emp_b;
   select id into v_fa1 from public.filiais where empresa_id = v_emp_a and ativo order by id limit 1;
   insert into public.filiais (nome, slug, empresa_id) values ('F67 Cargo A2', 'f67-cargo-a2', v_emp_a) returning id into v_fa2;

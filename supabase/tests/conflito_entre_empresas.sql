@@ -54,7 +54,7 @@ begin
   end if;
 
   -- ---------------------------------------------------------------- as fixtures (como postgres)
-  insert into public.empresas (slug, nome) values ('f67-conflito-b', 'Empresa B do conflito (F67)') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f67-conflito-b', 'Empresa B do conflito (F67)', 'EMPB') returning id into v_emp_b;
   insert into public.filiais (nome, slug, empresa_id) values ('F67 Conflito A1', 'f67-conflito-a1', v_emp_a) returning id into v_fa1;
   insert into public.filiais (nome, slug, empresa_id) values ('F67 Conflito A2', 'f67-conflito-a2', v_emp_a) returning id into v_fa2;
   insert into public.filiais (nome, slug, empresa_id) values ('F67 Conflito B1', 'f67-conflito-b1', v_emp_b) returning id into v_fb1;

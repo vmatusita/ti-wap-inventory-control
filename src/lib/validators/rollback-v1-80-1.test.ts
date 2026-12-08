@@ -37,7 +37,8 @@ function comandoDaView(sql: string): string {
 describe('o rollback da 0235 e da 0236 (supabase/rollback/v1.80.1-desfaz.sql)', () => {
   it('a 0235 e a 0236 são as últimas migrations e as únicas da entrega', () => {
     const migs = readdirSync(join(RAIZ, 'supabase', 'migrations')).filter((f) => /^\d{4}_.*\.sql$/.test(f))
-    expect(migs.filter((f) => f >= '0235')).toEqual(['0235_mesa_empresa_por_unidade.sql', '0236_mesa_grupos_materializados.sql'])
+    // F70B (08/12/2026): a 0237–0240 vêm depois (rollback-f70b.test.ts); a v1.80.1 é a 0235 e a 0236
+    expect(migs.filter((f) => f >= '0235' && f < '0237')).toEqual(['0235_mesa_empresa_por_unidade.sql', '0236_mesa_grupos_materializados.sql'])
   })
 
   it('o desfaz executa UM comando: o create or replace da 0191, byte a byte, entre o lock_timeout e o reset', () => {

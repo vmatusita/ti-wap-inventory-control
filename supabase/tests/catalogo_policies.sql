@@ -199,6 +199,12 @@ declare
   --   · senhas_acesso_da_empresa (0219) — as senhas de acesso DA EMPRESA informada (s.empresa_id = p_empresa), sem o hash.
   -- (vincular_conta, 0220, também lê filiais.empresa_id = p_empresa, mas dentro de um not exists que o predicado do 15h não
   -- toma por leitura de lote — o 15k a reprovaria como exceção fantasma —; por isso fica fora desta lista.)
+  -- F70B (08/12/2026) — UMA, a classe da v1.71.2 (integridade de JUNÇÃO, não recorte):
+  --   · textos_de_colaboradores_por_empresa (0240) — os textos de colaborador das movimentações e lançamentos agrupados por
+  --                                   (empresa da FILIAL, nome_chave), com o cadastro casado pela MESMA empresa
+  --                                   (`c.empresa_id = g.emp`). É `security invoker` (quem recorta é a RLS) e é FUNÇÃO, não
+  --                                   view, porque a 7c recusa view que leia a coluna — `v_colaboradores_textos` passa a
+  --                                   ler dela, com as mesmas 7 colunas.
   k_leitura_tenant text[] := array[
     'guarda_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
     'termo_da_empresa:termos_gerados,movimentacoes,ativos',
@@ -228,7 +234,8 @@ declare
     'relatorio_publico_ler_ativos:ativos,anotacoes',
     'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
     'relatorio_publico_ler_itens:itens,lancamentos_item,filiais',
-    'senhas_acesso_da_empresa:senhas_acesso'
+    'senhas_acesso_da_empresa:senhas_acesso',
+    'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores'
   ];
 
   -- =======================================================================

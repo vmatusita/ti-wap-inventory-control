@@ -46,7 +46,7 @@ begin
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   values (k_autor, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f67.termo@wap.ind.br', '', now(), now(), now());
-  insert into public.empresas (slug, nome) values ('f67-termo-b', 'Empresa B da trava do termo (F67)') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f67-termo-b', 'Empresa B da trava do termo (F67)', 'EMPB') returning id into v_emp_b;
   -- uma linha em cada tabela de negócio, por empresa (a fixture da F65; o termo da B ela planta com a trava fora do
   -- caminho, SÓ naquele insert — o termo da B pré-existente é o alvo do T3)
   v_a := pg_temp.f65_plantar(v_emp_a, 'f67t-a', k_autor, 'ZZTA');

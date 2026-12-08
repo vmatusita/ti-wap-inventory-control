@@ -72,7 +72,7 @@ begin
   perform pg_temp.plantar_cargo(k_operador, 'operador');
 
   -- F69B: a plataforma (linha em plataforma_admins, sem membership) e um membro ativo SÓ de uma empresa B fictícia
-  insert into public.empresas (slug, nome) values ('f69b-ledger-b', 'Empresa B fictícia da F69B') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f69b-ledger-b', 'Empresa B fictícia da F69B', 'EMPB') returning id into v_emp_b;
   insert into auth.users (id, instance_id, aud, role, email,
                           encrypted_password, email_confirmed_at, created_at, updated_at)
   values (k_plat,     '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',

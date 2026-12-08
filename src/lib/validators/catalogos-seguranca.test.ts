@@ -1051,6 +1051,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       'senhas_acesso_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
+      // F70B (08/12/2026): + UMA da classe da v1.71.2 (junção) — a partição das views de colaboradores por empresa (0240)
+      'textos_de_colaboradores_por_empresa',
       'vocabulario_unidades_guarda',
     ])
     // a guarda cobre as 20 de negócio; as outras duas, só as tabelas delas
@@ -1089,6 +1091,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     expect(tabelas.relatorio_publico_ler_itens).toEqual(['filiais', 'itens', 'lancamentos_item'])
     // F69: a listagem das senhas por empresa lê só senhas_acesso (vincular_conta, que lê filiais, fica FORA: o 15h não a toma por leitura de lote)
     expect(tabelas.senhas_acesso_da_empresa).toEqual(['senhas_acesso'])
+    // F70B: a partição dos textos de colaborador lê as duas fontes do texto, a filial (a empresa) e o cadastro casado
+    expect(tabelas.textos_de_colaboradores_por_empresa).toEqual(['colaboradores', 'filiais', 'lancamentos_item', 'movimentacoes'])
     expect(lista(fonte('empresa_no_vocabulario'), 'k_leitura_tenant'), 'empresa_no_vocabulario.sql: a cópia divergiu').toEqual(tenant)
     expect(lista(fonte('empresa_no_acervo'), 'k_leitura_tenant_nomes'), 'empresa_no_acervo.sql: a cópia dos nomes divergiu').toEqual(
       tenant.map((e) => e.split(':')[0]),

@@ -39,7 +39,7 @@ begin;
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('00000000-f651-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
         'f65.imutabilidade@wap.ind.br', '', now(), now(), now());
-insert into public.empresas (slug, nome) values ('f65-imut-b', 'Empresa B fictícia da imutabilidade (F65)');
+insert into public.empresas (slug, nome, sigla) values ('f65-imut-b', 'Empresa B fictícia da imutabilidade (F65)', 'EMPB');
 
 -- I1 como função: a lista de tabelas de `public` com `empresa_id` sem a guarda (roda duas vezes: a real e a sabotada).
 create function pg_temp.f65_sem_guarda(p_excecoes text[]) returns table (tabela text)

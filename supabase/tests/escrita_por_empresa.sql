@@ -432,7 +432,7 @@ begin
   -- 0 — o cenário (como `postgres`, antes de trocar de papel)
   -- =========================================================================
   v_emp_a := public.empresa_legada();
-  insert into public.empresas (slug, nome) values ('f67c-b', 'Empresa B fictícia da F67C') returning id into v_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f67c-b', 'Empresa B fictícia da F67C', 'EMPB') returning id into v_emp_b;
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.email, '', now(), now(), now()

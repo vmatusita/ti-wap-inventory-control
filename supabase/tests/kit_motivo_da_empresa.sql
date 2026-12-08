@@ -147,7 +147,7 @@ begin
     v_col, v_gat, pg_temp.f64_orfaos();
 
   -- A FIXTURE: a empresa B, um motivo que SÓ existe nela, e um motivo da WAP (o default).
-  insert into public.empresas (slug, nome) values ('f64-kit-b', 'Empresa B do kit (F64)') returning id into k_emp_b;
+  insert into public.empresas (slug, nome, sigla) values ('f64-kit-b', 'Empresa B do kit (F64)', 'EMPB') returning id into k_emp_b;
   insert into public.motivos (empresa_id, codigo, rotulo, aplica_a)
   values (public.empresa_legada(), 'f64-da-wap', 'Motivo F64 da WAP', array['saida']::public.tipo_movimentacao[]);
   begin

@@ -832,6 +832,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       'senhas_acesso_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
+      // F70B (08/12/2026): a partição dos textos de colaborador por empresa (0240, junção; catalogo_policies.sql, k_leitura_tenant)
+      'textos_de_colaboradores_por_empresa',
       'vocabulario_unidades_guarda',
     ])
     for (const [nome, tabelas] of LEITURA_TENANT) {

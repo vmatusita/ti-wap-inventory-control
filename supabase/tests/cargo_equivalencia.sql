@@ -273,7 +273,7 @@ begin
   -- O corpo antigo só conhece `profiles` (admin / operador); o vivo tem de dar o MESMO.
   -- =========================================================================
   if v_tem_membros then
-    insert into public.empresas (slug, nome) values ('f62-grade-b', 'Empresa B da grade (F62)')
+    insert into public.empresas (slug, nome, sigla) values ('f62-grade-b', 'Empresa B da grade (F62)', 'EMPB')
     returning id into v_empresa_b;
     insert into public.filiais (nome, slug, empresa_id)
     values ('F62 Grade B Matriz', 'f62-grade-b-matriz', v_empresa_b)

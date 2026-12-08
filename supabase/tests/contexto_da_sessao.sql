@@ -105,10 +105,10 @@ declare
   v_dono    text;
 begin
   -- ---------------------------------------------------------------- a fixture (como dono)
-  insert into public.empresas (id, slug, nome, created_at)
-  values (k_beta, 'f70-ctx-beta', 'Empresa Beta (F70)', timestamptz '2002-01-01 00:00:00+00');
-  insert into public.empresas (id, slug, nome, created_at)
-  values (k_alfa, 'f70-ctx-alfa', 'Empresa Alfa (F70)', timestamptz '2001-01-01 00:00:00+00');
+  insert into public.empresas (id, slug, nome, created_at, sigla)
+  values (k_beta, 'f70-ctx-beta', 'Empresa Beta (F70)', timestamptz '2002-01-01 00:00:00+00', 'BETA');
+  insert into public.empresas (id, slug, nome, created_at, sigla)
+  values (k_alfa, 'f70-ctx-alfa', 'Empresa Alfa (F70)', timestamptz '2001-01-01 00:00:00+00', 'ALFA');
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
   select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.email, '', now(), now(), now()

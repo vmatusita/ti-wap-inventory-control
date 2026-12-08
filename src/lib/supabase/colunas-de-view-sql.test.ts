@@ -39,6 +39,32 @@ export function definicaoViva(view: string): { arquivo: string; sql: string } | 
       viva = e.tipo === 'drop' ? null : { arquivo: m.arquivo, sql: normal(m.sql.slice(e.i, fimDoComando(m.sql, e.i))) }
     }
   }
+  if (!viva) return null
+  // F70B (0240): uma view que só PROJETA uma função de conjunto (`from public.<fn>() t`) tem o respaldo da coluna no corpo
+  // da função — a definição viva passa a incluir o corpo vivo dela (o último `create [or replace] function`, até o `$$;`
+  // que o fecha; um `drop function` posterior o apaga). A coluna continua exigida na VIEW (o `\b<coluna>\b` acima).
+  const fonte = /\bfrom public\.([a-z_][a-z0-9_]*)\(\)/.exec(viva.sql)
+  if (fonte) {
+    const corpo = corpoVivoDeFuncao(fonte[1])
+    if (corpo) viva = { arquivo: `${viva.arquivo} + ${corpo.arquivo}`, sql: `${viva.sql} ${corpo.sql}` }
+  }
+  return viva
+}
+
+/** O corpo vivo de uma função de `public` nas migrations (o último `create`, até o `$$;`), ou `null`. */
+function corpoVivoDeFuncao(fn: string): { arquivo: string; sql: string } | null {
+  let viva: { arquivo: string; sql: string } | null = null
+  const reCria = new RegExp(String.raw`create\s+(?:or\s+replace\s+)?function\s+public\.${fn}\s*\(`, 'gi')
+  const reDrop = new RegExp(String.raw`drop\s+function\s+(?:if\s+exists\s+)?public\.${fn}\b`, 'gi')
+  for (const m of MIGRATIONS) {
+    const eventos: { i: number; tipo: 'cria' | 'drop' }[] = []
+    for (const x of m.sql.matchAll(reCria)) eventos.push({ i: x.index ?? 0, tipo: 'cria' })
+    for (const x of m.sql.matchAll(reDrop)) eventos.push({ i: x.index ?? 0, tipo: 'drop' })
+    for (const e of eventos.sort((a, b) => a.i - b.i)) {
+      const fim = m.sql.indexOf('$$;', e.i)
+      viva = e.tipo === 'drop' || fim < 0 ? null : { arquivo: m.arquivo, sql: normal(m.sql.slice(e.i, fim)) }
+    }
+  }
   return viva
 }
 

@@ -359,6 +359,15 @@ const DA_F38 = [
   // vez por filial (uma CTE `materialized`) e a `0236` materializa também os grupos, sem tocar função, intocável ou acervo.
   '0235',
   '0236',
+  // F70B (08/12/2026) — a cara da empresa: a `0237` acrescenta `empresas.sigla` (coluna de exibição, CHECK de forma, o
+  // default literal só para a linha que existe e derrubado no mesmo arquivo); a `0238` cria `contexto_com_marca` (nova,
+  // definer); a `0239` RECRIA `relatorio_publico_dados` com o pedido `marca` (exceção nominal, abaixo); a `0240` cria a
+  // função invoker `textos_de_colaboradores_por_empresa` (lista das invoker, abaixo) e recria `v_colaboradores_textos`
+  // sobre ela (view: fora de RECRIACOES_AUTORIZADAS, como as da F70). Nenhuma toca intocável, enum ou acervo.
+  '0237',
+  '0238',
+  '0239',
+  '0240',
 ]
 
 /**
@@ -865,6 +874,12 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       'checagens_integridade_nucleo',
     ],
     '0230': ['membros_guarda_dev', 'plataforma_admins_fora_de_membros'],
+    // F70B (docs/PLAN-F70B.md decisão 8) — a 0239 RECRIA relatorio_publico_dados (0216) com o pedido novo `marca` (a marca
+    // da empresa do endereço, sem sessão) e a seção `marca` da lista branca. O que a torna aceitável é o diff: o corpo da
+    // 0216 BYTE A BYTE, mais três inserções (a seção de k_lista, duas variáveis e o ramo 0b); 'porta' e 'sessao' intactos.
+    // A prova é porta_marca.sql (M1–M7) e o isolamento_viewer.sql de sempre. Não é intocável — está aqui para a exceção
+    // ser EXAUSTIVA, como a da 0216.
+    '0239': ['relatorio_publico_dados'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`
@@ -1226,6 +1241,9 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
       // F69 (0218) — o casamento de e-mail com domínio: `security invoker` DE PROPÓSITO, sem EXECUTE para ninguém (só as
       // funções do dono a chamam; a chamada por um papel da API não leria a tabela deny-all de qualquer forma).
       'email_casa_dominio',
+      // F70B (0240) — a partição dos textos de colaborador por empresa: `security invoker` DE PROPÓSITO (a view que a lê é
+      // `security_invoker`, e quem recorta o que cada um vê é a RLS das tabelas de origem).
+      'textos_de_colaboradores_por_empresa',
     ]
     const tudo = arquivosDaFase()
       .map((a) => a.sql)

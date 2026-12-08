@@ -104,6 +104,8 @@ $f$;
 -- F68B (30/11/2026): a F68B (as leituras da porta e a contração) sai PRIMEIRO — o ensaio da F68 parte da cadeia até a
 -- 0212 (com as duas peças da 0025 de pé), que é o estado que o F68-desfaz.sql pressupõe (rollback-f68b.test.ts)
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
+-- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 \ir ../rollback/F69B-1-desfaz-contracao.sql

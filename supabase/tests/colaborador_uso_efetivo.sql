@@ -76,7 +76,7 @@ begin
   perform pg_temp.plantar_cargo(k_admin, 'admin');
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin, 'role', 'authenticated')::text, true);
 
-  insert into public.empresas (slug, nome) values ('zzue-b', 'Empresa B fictícia do uso efetivo (v1.71.2)')
+  insert into public.empresas (slug, nome, sigla) values ('zzue-b', 'Empresa B fictícia do uso efetivo (v1.71.2)', 'EMPB')
     returning id into v_emp_b;
   insert into public.filiais (nome, slug, empresa_id) values ('ZZUE B Unidade', 'zzue-b-unidade', v_emp_b)
     returning id into v_fb;
