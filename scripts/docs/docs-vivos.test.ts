@@ -134,6 +134,21 @@ export function cabecalho(texto: string): string {
 
 type Vivo = { readonly arquivo: string; readonly trecho: 'inteiro' | 'cabecalho' }
 
+/** Os vivos que o índice da F71 declara (`docs/README.md`, "Documentos vivos"): o mínimo que a varredura cobre. */
+const VIVOS_MINIMOS = [
+  'docs/ESPECIFICACAO.md',
+  'docs/PLANEJAMENTO.md',
+  'docs/ARQUITETURA.md',
+  'docs/ONBOARDING.md',
+  'docs/RUNBOOK-BANCO.md',
+  'docs/RUNBOOK-ALARME.md',
+  'docs/INVENTARIO-CREDENCIAIS.md',
+  'docs/MATRIZ-REGRAS.md',
+  'docs/prompts/README.md',
+] as const
+/** Os ADRs, vivos só no cabeçalho de status ("Decisões de arquitetura"). */
+const ADRS_MINIMOS = ['docs/ADR-001-rls-por-filial.md', 'docs/ADR-002-papeis-e-permissoes.md', 'docs/ADR-003-metodo-de-migration.md'] as const
+
 function vivos(): Vivo[] {
   const indice = readFileSync(join(RAIZ, 'docs/README.md'), 'utf8')
   const inteiros = linksDaSecao(indice, 'Documentos vivos')
@@ -166,8 +181,13 @@ describe('docs-vivos: nenhum documento vivo descreve o sistema com uma frase rev
   it('a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste)', () => {
     const lista = vivos()
     const nomes = lista.map((v) => v.arquivo)
-    expect(nomes).toContain('docs/ESPECIFICACAO.md')
-    expect(nomes).toContain('docs/ARQUITETURA.md')
+    // O conjunto mínimo é FIXO (achado da revisão adversarial): tirar uma linha da tabela do índice não pode tirar o
+    // documento da varredura sem que este teste mude junto. A ata (`DECISOES.md`) é append-only e fica FORA de propósito.
+    for (const arquivo of VIVOS_MINIMOS) expect(nomes, `${arquivo} saiu da lista de vivos`).toContain(arquivo)
+    for (const adr of ADRS_MINIMOS) {
+      expect(lista.find((v) => v.arquivo === adr)?.trecho, `${adr} varrido só no cabeçalho`).toBe('cabecalho')
+    }
+    expect(nomes).not.toContain('docs/DECISOES.md')
     expect(nomes).toContain('CLAUDE.md')
     expect(claudeAninhados().length).toBeGreaterThanOrEqual(15)
     for (const v of lista) expect(existsSync(join(RAIZ, v.arquivo)), `${v.arquivo} (citado como vivo) existe`).toBe(true)

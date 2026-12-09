@@ -25,9 +25,9 @@ const semComentario = (s: string) =>
 const CODIGO = semComentario(DESFAZ)
 
 describe('o rollback da F71 (supabase/rollback/F71-desfaz.sql) é COMPLETO contra a migration', () => {
-  it('a fase é a migration 0248, a última da cadeia', () => {
+  it('a fase é a migration 0248 (a primeira a partir dela; as seguintes são de outras fases, como na F70C)', () => {
     const migs = readdirSync(join(RAIZ, 'supabase', 'migrations')).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f >= '0248')
-    expect(migs).toEqual(['0248_versoes_por_empresa.sql'])
+    expect(migs[0]).toBe('0248_versoes_por_empresa.sql')
   })
 
   it('o que a 0248 cria é exatamente o que o desfaz derruba (uma função, pela assinatura)', () => {

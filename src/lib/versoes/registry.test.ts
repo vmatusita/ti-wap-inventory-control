@@ -198,6 +198,9 @@ describe('registry de versoes', () => {
 // Fresnomaq (o domínio e o termo); São José dos Pinhais (o foro do termo). O histórico até a 1.82.0 FICA como está — a
 // ordem da F71 proíbe reescrever entrada antiga: muda só quem vê.
 const PADRAO_SIGLA_REGISTRY = /\bWAP\b|WAP\d|WAP-|wap\.ind/
+// Mais estrito que o de `sem-sigla.test.ts` (achado da revisão adversarial): a sigla também sem caixa ("Wap", "wap"), como
+// palavra (o que vem colado a letra não é ela: "swap" passa), sobre o texto sem acento.
+const SIGLA_SEM_CAIXA = /(?<![\p{L}\p{N}])wap(?!\p{L})/u
 const NOMES_DE_CLIENTE = ['Matriz', 'Linhares', 'Stefanini', 'Fresnomaq', 'São José dos Pinhais'] as const
 const ULTIMA_COM_HISTORICO = '1.82.0'
 
@@ -206,8 +209,8 @@ const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLow
 /** Os nomes de cliente que um texto cita: a sigla pelo padrão, e os nomes por palavra inteira, sem caixa e sem acento. */
 export function nomesDeClienteEm(texto: string): string[] {
   const achados: string[] = []
-  if (PADRAO_SIGLA_REGISTRY.test(texto)) achados.push('a sigla WAP')
   const t = semAcento(texto)
+  if (PADRAO_SIGLA_REGISTRY.test(texto) || SIGLA_SEM_CAIXA.test(t)) achados.push('a sigla WAP')
   for (const nome of NOMES_DE_CLIENTE) {
     if (new RegExp(`(?<![\\p{L}\\p{N}])${semAcento(nome)}(?![\\p{L}\\p{N}])`, 'u').test(t)) achados.push(nome)
   }
@@ -236,6 +239,8 @@ describe('a linguagem neutra das entradas novas (F71 · decisão 4)', () => {
     ['sem acento e sem caixa', 'o foro de sao jose dos pinhais', ['São José dos Pinhais']],
     ['o texto neutro', 'Em Versões, cada empresa vê o que mudou desde que começou a usar o sistema.', []],
     ['palavra que só contém o nome', 'matrizes de permissão', []],
+    ['a sigla sem caixa', 'Para quem trabalha na Wap, nada muda.', ['a sigla WAP']],
+    ['palavra que só contém a sigla', 'o swap de memória', []],
   ])('%s', (_nome, texto, esperado) => {
     expect(nomesDeClienteEm(texto)).toEqual(esperado)
   })
