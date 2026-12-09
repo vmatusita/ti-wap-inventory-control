@@ -245,6 +245,7 @@
     "0240_colaboradores_por_empresa.sql": "6bdd7aeb62e88056f625fbfbc692bc97a1684b61441d8904ae4f7cfad3bfd232",
     "0241_contracao_contexto_da_sessao.sql": "180ec8d21b9b4726bc836e9f1d865fcf96b217b119497a477ca6c41189b9c3a6",
     "0242_membros_vinculo_encerrado.sql": "4c760ad99de784971703e2cc3e283f4c1e645951691f19abedf2a4cf84f7081b",
-    "0243_gestao_recusa_encerrado.sql": "ed451e4323ebd74ab7ac2e6d8e79f4726b5094985a23de179e0f6bbf842e1cb5"
+    "0243_gestao_recusa_encerrado.sql": "ed451e4323ebd74ab7ac2e6d8e79f4726b5094985a23de179e0f6bbf842e1cb5",
+    "0244_dominios_por_tela.sql": "b617e8ca7a4a586f91080a45b4c5ccd19550da7dee323a5e2a76ba564ea467b1"
   }
 }
