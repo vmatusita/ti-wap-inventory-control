@@ -2598,6 +2598,7 @@ export type Database = {
         }[]
       }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
+      versoes_visiveis_desde: { Args: { p_empresa: string }; Returns: string }
       vincular_conta: {
         Args: {
           p_alvo: string

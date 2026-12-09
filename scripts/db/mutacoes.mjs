@@ -5007,6 +5007,7 @@ const F70C_GOVERNANCA = [
 // F71 (09/12/2026) — as versões por empresa (0248, versoes_visiveis_desde). Duas mutações, uma por classe de trava SQL da fase
 // (PLAN-F71 decisão 1): a leitura sem a guarda e a origem recebendo a própria data. Cada uma medida morta na mesa PGlite
 // (docs/f71-evidencias/E-injetor/).
+/** @type {Mutacao[]} */
 const F71_VERSOES = [
   {
     id: 'f71-versoes-sem-guarda',

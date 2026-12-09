@@ -346,8 +346,13 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // acrescentar_/retirar_dominio_da_empresa (0244), tirar_da_empresa (0245), login_bloqueio_desejado,
     // login_bloqueado_desejado, dev_checagem_login_divergente (0246), contas_da_plataforma, ids_do_suporte_do_sistema (0247)),
     // colunas +1 (membros.encerrado_em, 0242). HAND-FIX datado no `database.ts`; a geração do MCP depois do apply o substitui.
+    //
+    // F71 (09/12/2026): relações 41 -> 41, funções 132 -> 133 (+1: versoes_visiveis_desde, 0248 — a partir de que dia a
+    // empresa vê as versões do sistema), colunas +0. HAND-FIX no `database.ts` (só o bloco da função); a geração do MCP depois
+    // do apply o confere.
     expect(real.relacoes.size).toBe(41)
-    expect(real.funcoes.size).toBe(132)
+    expect(real.funcoes.size).toBe(133)
+    expect(real.funcoes.has('versoes_visiveis_desde')).toBe(true)
     expect(real.funcoes.has('contexto_da_sessao')).toBe(false)
     expect(real.funcoes.has('contexto_com_marca')).toBe(true)
     expect(real.funcoes.has('textos_de_colaboradores_por_empresa')).toBe(true)
