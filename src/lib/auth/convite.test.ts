@@ -5,7 +5,6 @@ import {
   decidirConvite,
   decidirLinkDeAcesso,
   respostaDeConta,
-  msgDominioNaoAceito,
   MSG_VINCULADO_SEM_LINK,
   MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU,
   MSG_CONTA_APAGADA,
@@ -15,6 +14,7 @@ import {
   MSG_CONTA_DA_PLATAFORMA,
   type RespostaConta,
 } from '@/lib/auth/convite'
+import { msgDominioNaoAceito } from '@/lib/auth/dominios-texto'
 
 // A TRAVA DO LINK DE ACESSO (F69 · Frente B · decisões 5, 6 e 01/12-1 do Johnny).
 //
@@ -27,6 +27,9 @@ import {
 // Duas metades: (1) o comportamento do módulo, caso a caso (a tabela-verdade do PLAN-F69 §4); (2) a fonte das actions:
 // o único `generateLink({ type: 'recovery'` mora numa função que só recebe uma decisão do módulo, e os dois caminhos que
 // a chamam tiram a decisão da busca no banco ANTES.
+
+// F70C: a frase da recusa por domínio cita a lista DA EMPRESA do convite, que o chamador passa (`textoDosDominios`).
+const TEXTO_DOMINIOS = '@alfa.example'
 
 const base: RespostaConta = {
   existe: true,
@@ -46,55 +49,55 @@ const nova: RespostaConta = { ...base, existe: false, contaId: null, membroAqui:
 
 describe('decidirConvite — a tabela-verdade do convite', () => {
   it('a busca falhou → recusa (falha fechada)', () => {
-    expect(decidirConvite(null, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_BUSCA_FALHOU })
+    expect(decidirConvite(null, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_BUSCA_FALHOU })
   })
   it('cargo dev pedido → recusa SEMPRE, inclusive pela plataforma e por dev desta empresa (F69B)', () => {
     const frase = { caminho: 'recusar', mensagem: 'O cargo Desenvolvedor não se concede a usuários de uma empresa.' }
-    expect(decidirConvite(nova, 'dev')).toEqual(frase)
-    expect(decidirConvite({ ...nova, souDevAqui: true }, 'dev')).toEqual(frase)
-    expect(decidirConvite({ ...nova, souPlataforma: true, souDevAqui: true }, 'dev')).toEqual(frase)
+    expect(decidirConvite(nova, 'dev', TEXTO_DOMINIOS)).toEqual(frase)
+    expect(decidirConvite({ ...nova, souDevAqui: true }, 'dev', TEXTO_DOMINIOS)).toEqual(frase)
+    expect(decidirConvite({ ...nova, souPlataforma: true, souDevAqui: true }, 'dev', TEXTO_DOMINIOS)).toEqual(frase)
   })
   it('conta nova com domínio aceito aqui → convidar (link de convite + vínculo)', () => {
-    expect(decidirConvite(nova, 'operador')).toEqual({ caminho: 'convidar' })
+    expect(decidirConvite(nova, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'convidar' })
   })
   it('conta nova com domínio NÃO aceito aqui → recusa ANTES de criar a conta', () => {
-    const d = decidirConvite({ ...nova, dominioAceitoAqui: false }, 'operador')
+    const d = decidirConvite({ ...nova, dominioAceitoAqui: false }, 'operador', TEXTO_DOMINIOS)
     expect(d.caminho).toBe('recusar')
   })
   it('conta da plataforma → recusa SEMPRE, nem a plataforma a gere (F69B)', () => {
     const frase = { caminho: 'recusar', mensagem: 'Esta é uma conta do suporte do sistema: ela não é gerida por uma empresa.' }
     expect(MSG_CONTA_DA_PLATAFORMA).toBe(frase.mensagem)
-    expect(decidirConvite({ ...base, alvoPlataforma: true }, 'operador')).toEqual(frase)
-    expect(decidirConvite({ ...base, alvoPlataforma: true, souPlataforma: true }, 'operador')).toEqual(frase)
+    expect(decidirConvite({ ...base, alvoPlataforma: true }, 'operador', TEXTO_DOMINIOS)).toEqual(frase)
+    expect(decidirConvite({ ...base, alvoPlataforma: true, souPlataforma: true }, 'operador', TEXTO_DOMINIOS)).toEqual(frase)
   })
   it('conta apagada (perfil arquivado) → recusa', () => {
-    expect(decidirConvite({ ...base, perfilArquivado: true }, 'operador').caminho).toBe('recusar')
+    expect(decidirConvite({ ...base, perfilArquivado: true }, 'operador', TEXTO_DOMINIOS).caminho).toBe('recusar')
   })
   it('conta só desta empresa → link de recuperação, cargo intocado; desativada leva aviso', () => {
-    expect(decidirConvite(base, 'admin')).toEqual({ caminho: 'link', contaId: base.contaId })
-    const d = decidirConvite({ ...base, ativoAqui: false }, 'admin')
+    expect(decidirConvite(base, 'admin', TEXTO_DOMINIOS)).toEqual({ caminho: 'link', contaId: base.contaId })
+    const d = decidirConvite({ ...base, ativoAqui: false }, 'admin', TEXTO_DOMINIOS)
     expect(d.caminho).toBe('link')
     expect(d.caminho === 'link' && d.aviso).toBeTruthy()
   })
   it('alvo com o cargo dev nesta empresa (a conta do suporte, só na janela antes da 0230) → recusa para TODOS, o dev incluído', () => {
     // F69B (app-5): a conta do suporte não é gerida por empresa (a frase da 0228). Na F22, "só um dev desta empresa gera o link".
-    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
-    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
+    expect(decidirConvite({ ...base, papelAqui: 'dev' }, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
+    expect(decidirConvite({ ...base, papelAqui: 'dev', souDevAqui: true }, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
   })
   it('conta desta E de outra empresa → link RECUSADO, salvo a plataforma (01/12-1)', () => {
-    expect(decidirConvite({ ...base, temOutraEmpresa: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DE_OUTRA_EMPRESA })
-    expect(decidirConvite({ ...base, temOutraEmpresa: true, souPlataforma: true }, 'operador').caminho).toBe('link')
+    expect(decidirConvite({ ...base, temOutraEmpresa: true }, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DE_OUTRA_EMPRESA })
+    expect(decidirConvite({ ...base, temOutraEmpresa: true, souPlataforma: true }, 'operador', TEXTO_DOMINIOS).caminho).toBe('link')
   })
   it('conta SÓ de outra empresa → vincular sem link (01/12-1)', () => {
-    expect(decidirConvite({ ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: true }, 'consulta'))
+    expect(decidirConvite({ ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: true }, 'consulta', TEXTO_DOMINIOS))
       .toEqual({ caminho: 'vincular-sem-link', contaId: base.contaId, nuncaEntrou: false })
   })
   it('conta só de outra empresa com domínio NÃO aceito aqui → recusa', () => {
-    const d = decidirConvite({ ...base, membroAqui: false, papelAqui: null, temOutraEmpresa: true, dominioAceitoAqui: false }, 'consulta')
+    const d = decidirConvite({ ...base, membroAqui: false, papelAqui: null, temOutraEmpresa: true, dominioAceitoAqui: false }, 'consulta', TEXTO_DOMINIOS)
     expect(d.caminho).toBe('recusar')
   })
   it('conta sem vínculo nenhum → vincular e gerar o link (decisão 6)', () => {
-    expect(decidirConvite({ ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: false }, 'operador'))
+    expect(decidirConvite({ ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: false }, 'operador', TEXTO_DOMINIOS))
       .toEqual({ caminho: 'vincular-e-link', contaId: base.contaId, nuncaEntrou: false })
   })
 })
@@ -102,14 +105,14 @@ describe('decidirConvite — a tabela-verdade do convite', () => {
 describe('a ordem das recusas — o domínio ANTES de qualquer frase sobre o estado da conta em outra empresa', () => {
   const fora = { ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: true, dominioAceitoAqui: false }
   it('convite: plataforma, arquivada ou de outra empresa, mas domínio não aceito aqui → só "domínio não aceito"', () => {
-    const esperado = { caminho: 'recusar', mensagem: msgDominioNaoAceito() }
-    expect(decidirConvite({ ...fora, alvoPlataforma: true }, 'operador')).toEqual(esperado)
-    expect(decidirConvite({ ...fora, perfilArquivado: true }, 'operador')).toEqual(esperado)
-    expect(decidirConvite(fora, 'operador')).toEqual(esperado)
+    const esperado = { caminho: 'recusar', mensagem: msgDominioNaoAceito(TEXTO_DOMINIOS) }
+    expect(decidirConvite({ ...fora, alvoPlataforma: true }, 'operador', TEXTO_DOMINIOS)).toEqual(esperado)
+    expect(decidirConvite({ ...fora, perfilArquivado: true }, 'operador', TEXTO_DOMINIOS)).toEqual(esperado)
+    expect(decidirConvite(fora, 'operador', TEXTO_DOMINIOS)).toEqual(esperado)
   })
   it('convite: com domínio aceito, as frases de estado voltam (plataforma e arquivada)', () => {
-    expect(decidirConvite({ ...fora, dominioAceitoAqui: true, alvoPlataforma: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
-    expect(decidirConvite({ ...fora, dominioAceitoAqui: true, perfilArquivado: true }, 'operador')).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_APAGADA })
+    expect(decidirConvite({ ...fora, dominioAceitoAqui: true, alvoPlataforma: true }, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_DA_PLATAFORMA })
+    expect(decidirConvite({ ...fora, dominioAceitoAqui: true, perfilArquivado: true }, 'operador', TEXTO_DOMINIOS)).toEqual({ caminho: 'recusar', mensagem: MSG_CONTA_APAGADA })
   })
   it('link de acesso: quem não é desta empresa só ouve "não é usuária desta empresa", sem revelar plataforma/arquivada', () => {
     const esperado = { caminho: 'recusar', mensagem: MSG_NAO_E_DESTA_EMPRESA }
@@ -121,8 +124,8 @@ describe('a ordem das recusas — o domínio ANTES de qualquer frase sobre o est
 describe('nunca_entrou — a conta de outra empresa que ainda nunca entrou', () => {
   const soOutra = { ...base, membroAqui: false, papelAqui: null, ativoAqui: null, temOutraEmpresa: true }
   it('a decisão carrega o nuncaEntrou', () => {
-    expect(decidirConvite({ ...soOutra, nuncaEntrou: true }, 'consulta')).toEqual({ caminho: 'vincular-sem-link', contaId: base.contaId, nuncaEntrou: true })
-    expect(decidirConvite({ ...soOutra, nuncaEntrou: null }, 'consulta')).toMatchObject({ nuncaEntrou: false })
+    expect(decidirConvite({ ...soOutra, nuncaEntrou: true }, 'consulta', TEXTO_DOMINIOS)).toEqual({ caminho: 'vincular-sem-link', contaId: base.contaId, nuncaEntrou: true })
+    expect(decidirConvite({ ...soOutra, nuncaEntrou: null }, 'consulta', TEXTO_DOMINIOS)).toMatchObject({ nuncaEntrou: false })
   })
   it('a frase para quem nunca entrou NÃO diz "entra com a senha que já usa"', () => {
     expect(MSG_VINCULADO_SEM_LINK).toMatch(/senha que já usa/)
@@ -173,7 +176,7 @@ describe('respostaDeConta — a linha de conta_por_email → RespostaConta (estr
     expect(respostaDeConta({ ...linha, membro_aqui: undefined })).toBeNull()
   })
   it('resposta nula → decidirConvite e decidirLinkDeAcesso recusam (falha fechada)', () => {
-    expect(decidirConvite(respostaDeConta({}), 'operador').caminho).toBe('recusar')
+    expect(decidirConvite(respostaDeConta({}), 'operador', TEXTO_DOMINIOS).caminho).toBe('recusar')
     expect(decidirLinkDeAcesso(respostaDeConta({})).caminho).toBe('recusar')
   })
 })

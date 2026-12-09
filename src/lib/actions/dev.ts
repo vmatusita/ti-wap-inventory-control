@@ -8,12 +8,12 @@ import { registrarEventoAdmin } from '@/lib/auditoria-registro'
 import { registrarFalha } from '@/lib/observabilidade'
 import { traduzErroBanco } from '@/lib/actions/erros'
 import { casa, FRASES_DO_AUTH } from '@/lib/supabase/erros-do-banco'
-import { emailDoUsuario, getEstadoUsuario, idsDeAdminsAtivos } from '@/lib/queries/admin'
-import { rodarChecagens, type Checagem } from '@/lib/queries/dev'
+import { dominiosDaEmpresa, emailDoUsuario, getEstadoUsuario, idsDeAdminsAtivos } from '@/lib/queries/admin'
+import { rodarChecagens, rodarChecagensDeDiagnostico, type Checagem } from '@/lib/queries/dev'
 import { chamarRpc } from '@/lib/supabase/rpc'
 import { BAN_INDEFINIDO } from '@/lib/auth/conta-compartilhada'
 import {
-  alterarEmailUsuarioSchema,
+  criarAlterarEmailUsuarioSchema,
   apagarUsuarioSchema,
   encerrarSessoesSchema,
   validarExclusaoDeUsuario,
@@ -66,7 +66,15 @@ export async function alterarEmailUsuario(input: {
   if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
   const empresa = aut.empresaId // F70: a escolhida, lida UMA vez pela guarda (destino S)
 
-  const parsed = alterarEmailUsuarioSchema.safeParse(input)
+  // F70C: o e-mail novo confere pela lista DA EMPRESA ESCOLHIDA, lida do banco (D8) — nunca a do formulário. Falha fechada.
+  let dominios: string[]
+  try {
+    dominios = await dominiosDaEmpresa(aut.empresaId)
+  } catch (err) {
+    registrarFalha({ escopo: 'dev.alterar-email-dominios', erro: err, operador: aut.uid })
+    return { ok: false, erro: 'Não foi possível ler os domínios de e-mail aceitos por esta empresa agora. Recarregue a página.' }
+  }
+  const parsed = criarAlterarEmailUsuarioSchema(dominios).safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
@@ -296,14 +304,17 @@ export async function encerrarSessoes(input: { usuarioId: string; empresaDoRende
 
 // Roda as checagens de integridade sob demanda (o botão da /dev). Só leitura — a lista e o
 // SQL vivem em `dev_checagens_integridade()` (migration 0077); aqui só se exige o cargo.
+// F70C: `diagnostico` traz as checagens FORA DO ALARME (`CHECAGENS_DE_DIAGNOSTICO`, hoje só a 14ª) — a tela as mostra à
+// parte, marcadas, e elas não entram na contagem de "checagens com achados".
 export async function rodarChecagensIntegridade(): Promise<
-  { ok: true; checagens: Checagem[] } | { ok: false; erro: string }
+  { ok: true; checagens: Checagem[]; diagnostico: Checagem[] } | { ok: false; erro: string }
 > {
   const supabase = await createClient()
   const aut = await exigirDev(supabase)
   if (!aut.ok) return { ok: false, erro: aut.erro }
   try {
-    return { ok: true, checagens: await rodarChecagens() }
+    const [checagens, diagnostico] = await Promise.all([rodarChecagens(), rodarChecagensDeDiagnostico()])
+    return { ok: true, checagens, diagnostico }
   } catch (err) {
     registrarFalha({ escopo: 'dev.checagens-integridade', erro: err, operador: aut.uid })
     return { ok: false, erro: 'Não foi possível rodar as checagens agora.' }

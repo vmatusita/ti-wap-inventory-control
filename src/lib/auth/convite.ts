@@ -12,7 +12,7 @@
 // A tabela-verdade completa está no PLAN-F69 §4; `convite.test.ts` a cobre caso a caso.
 
 import { CARGOS_CONCEDIVEIS, PAPEIS, type PapelUsuario } from '@/lib/auth/papeis'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
+import { msgDominioNaoAceito } from '@/lib/auth/dominios-texto'
 import { MSG_CONTA_DA_PLATAFORMA, MSG_DEV_NAO_SE_CONCEDE } from '@/lib/validators/admin'
 
 /** A resposta de `conta_por_email(p_empresa, p_email)` (0219), já em camelCase. Uma linha, sempre. */
@@ -94,9 +94,9 @@ export const MSG_AVISO_DESATIVADA =
   'Atenção: o acesso desta pessoa está DESATIVADO. O link abaixo deixa ela definir uma senha, mas ela só volta a entrar depois que você clicar em "Reativar" na lista de usuários.'
 export const MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU =
   'O acesso a esta empresa foi liberado com o cargo escolhido, mas esta pessoa ainda nunca entrou no sistema: o primeiro acesso dela é pelo link de convite enviado pela outra empresa (ou pela plataforma). Nenhum link foi gerado aqui.'
-// A frase cita o espelho TS da lista da WAP (`dominios-email.ts`); a recusa de verdade é do banco, pela lista DA EMPRESA do
-// convite (`email_casa_dominio`, F69). A F70B traz a lista da empresa da sessão para a tela de convite.
-export const msgDominioNaoAceito = () => `Só e-mails ${DOMINIOS_TEXTO} podem ser convidados.`
+// F70C (09/12/2026): a frase do domínio recusado cita a lista DA EMPRESA do convite — o texto chega do chamador
+// (`textoDosDominios(dominiosDaEmpresa(aut.empresaId))`), nunca do espelho da WAP (`dominios-texto.ts`, D8). A recusa de
+// verdade continua do banco (`email_casa_dominio`, F69).
 
 /** As decisões que levam a um link de RECUPERAÇÃO — o tipo que `gerarLinkDeRecuperacao` exige no parâmetro. */
 export type DecisaoComLink =
@@ -115,8 +115,20 @@ export type DecisaoLink = { caminho: 'recusar'; mensagem: string } | Extract<Dec
 
 const recusar = (mensagem: string) => ({ caminho: 'recusar' as const, mensagem })
 
-/** O caminho do convite (Administração › Usuários › Convidar usuário) para a resposta do banco. */
-export function decidirConvite(resposta: RespostaConta | null, papelPedido: PapelUsuario): DecisaoConvite {
+/**
+ * O caminho do convite (Administração › Usuários › Convidar usuário) para a resposta do banco. `textoDominios` é o texto da
+ * lista DA EMPRESA do convite (F70C), usado só na frase da recusa por domínio.
+ *
+ * F70C — o vínculo ENCERRADO ("Tirar da empresa") chega aqui como NÃO-MEMBRO (a `conta_por_email` da 0245 o ignora na
+ * busca desta empresa): cai em `vincular-sem-link`/`vincular-e-link` e `vincular_conta` REABRE a mesma linha com o cargo e
+ * as filiais do convite; se a empresa deixou de aceitar o domínio dele, ouve a recusa do domínio (o banco recusaria o
+ * vínculo de qualquer jeito, 22023).
+ */
+export function decidirConvite(
+  resposta: RespostaConta | null,
+  papelPedido: PapelUsuario,
+  textoDominios: string,
+): DecisaoConvite {
   if (!resposta) return recusar(MSG_BUSCA_FALHOU)
   // F69B: só os cargos que uma empresa concede (CARGOS_CONCEDIVEIS, a fonte única — app-4); o dev não se concede a
   // ninguém, nem à plataforma (o banco recusa de novo, 0228)
@@ -124,13 +136,13 @@ export function decidirConvite(resposta: RespostaConta | null, papelPedido: Pape
 
   if (!resposta.existe) {
     // recusar ANTES de criar a conta: o gatilho aceita o domínio de QUALQUER empresa
-    return resposta.dominioAceitoAqui ? { caminho: 'convidar' } : recusar(msgDominioNaoAceito())
+    return resposta.dominioAceitoAqui ? { caminho: 'convidar' } : recusar(msgDominioNaoAceito(textoDominios))
   }
   const contaId = resposta.contaId
   if (!contaId) return recusar(MSG_BUSCA_FALHOU)
   // "domínio não aceito AQUI" ANTES de qualquer frase que revele o estado da conta em outra empresa (plataforma,
   // arquivada, outra empresa): quem não é membro daqui e tem domínio que esta empresa não aceita só ouve isso.
-  if (!resposta.membroAqui && !resposta.dominioAceitoAqui) return recusar(msgDominioNaoAceito())
+  if (!resposta.membroAqui && !resposta.dominioAceitoAqui) return recusar(msgDominioNaoAceito(textoDominios))
   if (resposta.alvoPlataforma) return recusar(MSG_CONTA_DA_PLATAFORMA)
   if (resposta.perfilArquivado) return recusar(MSG_CONTA_APAGADA)
 

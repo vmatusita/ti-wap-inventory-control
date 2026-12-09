@@ -11,14 +11,21 @@ import { cn } from '@/lib/utils'
 // ajuda própria só por causa de uma aba. O AdminNav também continua marcando "Usuários"
 // como aba ativa sem precisar saber desta divisão.
 export const ABA_AUDITORIA = 'auditoria'
+// F70C (PLAN-F70C D10) — a terceira aba: os domínios de e-mail aceitos pela empresa (a mesma matéria, a mesma rota).
+export const ABA_DOMINIOS = 'dominios'
 
-export function AbasUsuarios({ aba }: { aba: 'usuarios' | 'auditoria' }) {
+export function AbasUsuarios({ aba }: { aba: 'usuarios' | 'auditoria' | 'dominios' }) {
   const itens = [
     { chave: 'usuarios' as const, rotulo: 'Usuários', href: '/admin/usuarios' },
     {
       chave: 'auditoria' as const,
       rotulo: 'Auditoria',
       href: `/admin/usuarios?aba=${ABA_AUDITORIA}`,
+    },
+    {
+      chave: 'dominios' as const,
+      rotulo: 'Domínios',
+      href: `/admin/usuarios?aba=${ABA_DOMINIOS}`,
     },
   ]
 

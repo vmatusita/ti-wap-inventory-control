@@ -18,10 +18,12 @@ import {
 } from '@/components/ui/dialog'
 import { convidarUsuario } from '@/lib/actions/admin'
 import {
-  DOMINIOS_OPERADOR,
-  DOMINIOS_TEXTO,
-  emailDeOperador,
-} from '@/lib/auth/dominios-email'
+  MSG_EMPRESA_SEM_DOMINIO,
+  emailCasaDominios,
+  msgEmailForaDosDominios,
+  placeholderDoEmail,
+  textoDosDominios,
+} from '@/lib/auth/dominios-texto'
 import { validarVinculosDoPapel } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { CargoEFiliais, type FilialOpcao } from '@/components/admin/usuarios/cargo-e-filiais'
@@ -45,13 +47,20 @@ type Gerado =
 //
 // F69B: o seletor de cargo só oferece Administrador, Operador e Consulta (`CARGOS_CONCEDIVEIS`); o cargo Desenvolvedor
 // é do suporte do sistema e não se concede a ninguém.
+//
+// F70C (PLAN-F70C D8): os domínios aceitos são os DA EMPRESA, lidos do banco pelo Server Component
+// (`dominiosDaEmpresa(empresaId)`) e recebidos por PROP — nunca o espelho TS da WAP. A validação daqui é conveniência; a que
+// vale é a da action, que relê a lista da empresa da sessão.
 export function ConvidarUsuarioDialog({
   filiais,
   empresaId,
+  dominios,
 }: {
   filiais: readonly FilialOpcao[]
   /** F70 (decisão 5) — a empresa com que a tela foi desenhada; a action a confere com a da sessão. */
   empresaId: string
+  /** F70C — os domínios de e-mail aceitos por esta empresa (`empresa_dominios`), na ordem do banco. */
+  dominios: readonly string[]
 }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
@@ -66,9 +75,12 @@ export function ConvidarUsuarioDialog({
   const [enviando, start] = useTransition()
 
   const erroCargo = validarVinculosDoPapel(papel, filiaisEscolhidas)
-  const emailValido = emailDeOperador(email)
+  const textoDominios = textoDosDominios(dominios)
+  const semDominio = dominios.length === 0
+  const emailValido = emailCasaDominios(email, dominios)
   const valido = emailValido && !erroCargo
-  const erroDominio = email.length > 0 && !emailValido
+  // sem domínio nenhum, a frase da empresa (na descrição) já diz o porquê — a do campo citaria uma lista vazia
+  const erroDominio = email.length > 0 && !emailValido && !semDominio
 
   function fechar(open: boolean) {
     setAberto(open)
@@ -218,9 +230,15 @@ export function ConvidarUsuarioDialog({
               <DialogTitle>Convidar operador</DialogTitle>
               <DialogDescription>
                 Gera um <strong>link de convite</strong> para você enviar à pessoa
-                (sem e-mail automático). Só e-mails <strong>{DOMINIOS_TEXTO}</strong>{' '}
-                são aceitos. O <strong>cargo</strong> escolhido aqui vale a partir do
-                primeiro acesso.
+                (sem e-mail automático).{' '}
+                {semDominio ? (
+                  <strong>{MSG_EMPRESA_SEM_DOMINIO}</strong>
+                ) : (
+                  <>
+                    Só e-mails <strong>{textoDominios}</strong> são aceitos.
+                  </>
+                )}{' '}
+                O <strong>cargo</strong> escolhido aqui vale a partir do primeiro acesso.
               </DialogDescription>
             </DialogHeader>
 
@@ -229,7 +247,7 @@ export function ConvidarUsuarioDialog({
               <Input
                 id="convite-email"
                 type="email"
-                placeholder={`nome${DOMINIOS_OPERADOR[0]}`}
+                placeholder={placeholderDoEmail(dominios)}
                 value={email}
                 autoComplete="off"
                 onChange={(e) => setEmail(e.target.value)}
@@ -239,7 +257,7 @@ export function ConvidarUsuarioDialog({
               />
               {erroDominio && (
                 <p id="convite-email-erro" className="text-xs text-destructive">
-                  O e-mail precisa terminar com {DOMINIOS_TEXTO}.
+                  {msgEmailForaDosDominios(textoDominios)}.
                 </p>
               )}
             </div>
