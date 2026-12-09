@@ -58,13 +58,15 @@ function chamadas(texto: string): string[] {
 // grava a sua própria linha de `convite_gerado`, com a empresa ALVO (`empresa`, a da operação). 17 desde a revisão
 // adversarial da F69: o convite que VINCULA uma conta sem vínculo e gera o link (vincular-e-link) grava a trilha do
 // vínculo (cargo, filiais, desbloqueio, link gerado ou não) mesmo quando o link falha — antes ficava sem trilha nenhuma.
-describe('as 17 chamadas de registrarEventoAdmin informam a empresa', () => {
+// F70C (09/12/2026): 18 — o "Tirar da empresa" grava `usuario_tirado` com a empresa da sessão (`aut.empresaId`). As
+// escritas de domínio NÃO contam: a trilha delas é gravada DENTRO das RPCs (0244), na mesma transação.
+describe('as 18 chamadas de registrarEventoAdmin informam a empresa', () => {
   const todas = arquivos(join(process.cwd(), 'src', 'lib', 'actions')).flatMap((a) =>
     chamadas(readFileSync(a, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')).map((objeto) => ({ a, objeto })),
   )
 
-  it('universo contado: 17 chamadas', () => {
-    expect(todas).toHaveLength(17)
+  it('universo contado: 18 chamadas', () => {
+    expect(todas).toHaveLength(18)
   })
 
   it.each(todas.map((c, i) => [i, c.a.replaceAll('\\', '/').split('src/')[1], c.objeto] as const))(

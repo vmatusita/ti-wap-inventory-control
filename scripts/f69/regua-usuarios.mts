@@ -76,7 +76,7 @@ const db = createClient<Database>(url, anon, { auth: { persistSession: false, au
 // AS LEITURAS DO `listarUsuarios` NOVO, com a sessão (a mesma ordem e os mesmos filtros)
 const empresa = EMPRESA_LEGADA_ID
 const [membrosRes, vinculosRes, contasRes] = await Promise.all([
-  db.from('membros').select('profile_id, papel, ativo').eq('empresa_id', empresa),
+  db.from('membros').select('profile_id, papel, ativo, encerrado_em').eq('empresa_id', empresa).is('encerrado_em', null),
   db.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', empresa),
   chamarRpc(db, 'contas_da_empresa', { p_empresa: empresa }),
 ])

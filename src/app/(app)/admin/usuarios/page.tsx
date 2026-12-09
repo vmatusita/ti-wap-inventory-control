@@ -1,13 +1,15 @@
 import { redirect } from 'next/navigation'
 import { getOperador } from '@/lib/auth/acesso'
-import type { PapelUsuario } from '@/lib/auth/papeis'
-import { listarFiliaisParaVinculo, listarUsuarios } from '@/lib/queries/admin'
+import { eDev, type PapelUsuario } from '@/lib/auth/papeis'
+import { dominiosDaEmpresa, listarFiliaisParaVinculo, listarUsuarios } from '@/lib/queries/admin'
+import { registrarFalha } from '@/lib/observabilidade'
 import { EVENTOS_PAGE_SIZE, listarEventosAdmin } from '@/lib/queries/eventos-admin'
 import { paginaNumerica } from '@/lib/url-params'
 import { ConvidarUsuarioDialog } from '@/components/admin/convidar-usuario-dialog'
 import { LinkAjuda } from '@/components/layout/link-ajuda'
 import { AtivosPaginacao } from '@/components/ativos/ativos-paginacao'
-import { AbasUsuarios, ABA_AUDITORIA } from '@/components/admin/usuarios/abas-usuarios'
+import { AbasUsuarios, ABA_AUDITORIA, ABA_DOMINIOS } from '@/components/admin/usuarios/abas-usuarios'
+import { DominiosDaEmpresa } from '@/components/admin/usuarios/dominios-da-empresa'
 import { UsuariosTabela } from '@/components/admin/usuarios/usuarios-tabela'
 import { AuditoriaFiltro } from '@/components/admin/usuarios/auditoria-filtro'
 import { AuditoriaTabela } from '@/components/admin/usuarios/auditoria-tabela'
@@ -53,7 +55,8 @@ export default async function AdminUsuariosPage({
   if (!eu) redirect('/login')
 
   const sp = await searchParams
-  const aba = primeiro(sp.aba) === ABA_AUDITORIA ? 'auditoria' : 'usuarios'
+  const abaPedida = primeiro(sp.aba)
+  const aba = abaPedida === ABA_AUDITORIA ? 'auditoria' : abaPedida === ABA_DOMINIOS ? 'dominios' : 'usuarios'
 
   return (
     <div className="space-y-4">
@@ -72,6 +75,8 @@ export default async function AdminUsuariosPage({
 
       {aba === 'auditoria' ? (
         <SecaoAuditoria acao={primeiro(sp.acao) ?? null} page={paginaNumerica(primeiro(sp.page))} />
+      ) : aba === 'dominios' ? (
+        <SecaoDominios euPapel={eu.papel} />
       ) : (
         <SecaoUsuarios euId={eu.id} euPapel={eu.papel} />
       )}
@@ -90,9 +95,12 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
   const empresa = await empresaDaSessao()
   const desfecho = await contextoDoApp()
   const empresaNome = desfecho.tipo === 'ok' ? desfecho.contexto.escolhida.nome : ''
-  const [{ usuarios, avisoAuth }, filiais] = await Promise.all([
+  // F70C (D8): os domínios aceitos DESTA empresa, do banco, descem por prop ao convite e à troca de e-mail. Falhou a leitura
+  // → o convite não aparece (o aviso diz por quê); supor "vazia" diria "sem domínio", e supor a WAP seria o espelho de antes.
+  const [{ usuarios, avisoAuth }, filiais, dominios] = await Promise.all([
     listarUsuarios(empresa),
     listarFiliaisParaVinculo(empresa),
+    lerDominiosDaTela(empresa),
   ])
   const ativos = usuarios.filter((u) => u.ativo).length
 
@@ -103,7 +111,11 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
           {ativos} com acesso ativo
           {usuarios.length > ativos && ` · ${usuarios.length - ativos} desativado(s)`}
         </p>
-        <ConvidarUsuarioDialog filiais={filiais.filter((f) => f.ativo)} empresaId={empresa} />
+        {dominios ? (
+          <ConvidarUsuarioDialog filiais={filiais.filter((f) => f.ativo)} empresaId={empresa} dominios={dominios} />
+        ) : (
+          <p className="text-sm text-destructive">{MSG_DOMINIOS_INDISPONIVEIS}</p>
+        )}
       </div>
 
       {/* O `catch {}` vazio de antes escondia a falha do Auth e mostrava e-mail em branco
@@ -122,6 +134,7 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
         euPapel={euPapel}
         empresaId={empresa}
         empresaNome={empresaNome}
+        dominios={dominios}
         // F29/ADM-02a — com o Auth fora do ar, `ultimoAcesso` vem null para TODO
         // MUNDO; sem este sinal a tabela acusaria a equipe inteira de nunca ter
         // entrado, bem embaixo do aviso que diz que a leitura falhou.
@@ -129,6 +142,33 @@ async function SecaoUsuarios({ euId, euPapel }: { euId: string; euPapel: PapelUs
       />
     </div>
   )
+}
+
+const MSG_DOMINIOS_INDISPONIVEIS =
+  'Não foi possível ler os domínios de e-mail aceitos por esta empresa agora. Recarregue a página.'
+
+async function lerDominiosDaTela(empresa: string): Promise<string[] | null> {
+  try {
+    return await dominiosDaEmpresa(empresa)
+  } catch (err) {
+    registrarFalha({ escopo: 'admin.usuarios-dominios', erro: err })
+    return null
+  }
+}
+
+// F70C (PLAN-F70C D10) — a aba Domínios: o administrador vê a lista; o suporte do sistema (cargo dev, só da plataforma
+// desde a F69B) acrescenta e retira. A recusa de verdade é do banco.
+async function SecaoDominios({ euPapel }: { euPapel: PapelUsuario }) {
+  const empresa = await empresaDaSessao()
+  const dominios = await lerDominiosDaTela(empresa)
+  if (!dominios) {
+    return (
+      <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+        {MSG_DOMINIOS_INDISPONIVEIS}
+      </p>
+    )
+  }
+  return <DominiosDaEmpresa dominios={dominios} empresaId={empresa} podeGerir={eDev(euPapel)} />
 }
 
 async function SecaoAuditoria({ acao, page }: { acao: string | null; page: number }) {

@@ -444,13 +444,16 @@ describe('reconciliarLogin — a busca exaustiva: TODA ordem dos passos de duas 
       const r = await explorar(cfg, reconciliarLogin)
       expect(r.problemas).toEqual([])
       expect(r.divergentes).toEqual([])
-      // a busca não é vazia: há ordens de verdade a percorrer (o número entra no relatório)
-      expect(r.ordens).toBeGreaterThan(2)
+      // a busca não é vazia: há ordens de verdade a percorrer (o número entra no relatório). ≥ 2, não > 2 (ajuste declarado
+      // na ata da F70C): em "as duas ativas" só UMA das ações escreve (a outra decide "nada"), e as ordens são exatamente 2
+      if (process.env.F70C_ORDENS) console.log(`[ordens] ${cfg.nome}: ${r.ordens}`)
+      expect(r.ordens).toBeGreaterThanOrEqual(2)
     })
   }
 
   it('o contraste: com o app de ANTES (uma escrita, sem releitura) a mesma busca ACHA a divergência', async () => {
     const r = await explorar(CONFIGS[0], ingenuo)
+    if (process.env.F70C_ORDENS) console.log(`[ordens] contraste: ${r.ordens} ordens, ${r.divergentes.length} divergentes`)
     expect(r.divergentes.length).toBeGreaterThan(0)
   })
 })
