@@ -23,7 +23,7 @@ import { MAX_LINHAS_LOTE_ITEM, MAX_LINHAS_TRANSFERENCIA_ITEM } from '@/lib/valid
 import { MAX_LOTE_MOVIMENTACAO } from '@/lib/validators/movimentacao'
 import { CAP_EXPORT } from '@/lib/csv'
 import { TAMANHOS_PAGINA, TAMANHO_PAGINA_PADRAO } from '@/lib/ativos/lista'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
+import { msgDominioNaoAceito, msgEmailForaDosDominios } from '@/lib/auth/dominios-texto'
 import {
   PAPEIS,
   PAPEL_DESCRICAO,
@@ -202,7 +202,11 @@ describe('derivação (nenhum rótulo nem teto digitado à mão)', () => {
     contem('lancar-itens', `${MAX_LINHAS_LOTE_ITEM} linhas por lançamento`)
     contem('lista-de-ativos', `${CAP_EXPORT.toLocaleString('pt-BR')} linhas`)
     contem('import-de-startup', TAMANHO_MAX_ROTULO)
-    contem('usuarios-e-senhas', DOMINIOS_TEXTO)
+    // F71 (decisão 12): a lista de domínios deixou de ser constante — é da empresa. As duas frases da tela que a carregam
+    // vêm das funções reais (`msgEmailForaDosDominios`, `msgDominioNaoAceito`), com o lugar da lista apontado para a aba.
+    for (const msg of [msgEmailForaDosDominios('\u0000'), msgDominioNaoAceito('\u0000')]) {
+      for (const metade of msg.split('\u0000').map((m) => m.trim()).filter(Boolean)) contem('usuarios-e-senhas', metade)
+    }
   })
 
   it('os tamanhos de página saem de TAMANHOS_PAGINA e do padrão real', () => {
@@ -629,8 +633,59 @@ describe('operadores e senhas de acesso', () => {
     contem('usuarios-e-senhas', 'no próximo carregamento')
   })
 
-  it('não inventa auto-cadastro: só os domínios corporativos entram', () => {
-    contem('usuarios-e-senhas', DOMINIOS_TEXTO)
+  // F71 (decisão 12): mais forte que "cita a lista fixa" — a página aponta para a aba onde a lista da empresa está e não
+  // nomeia domínio de login nenhum (a lista de outra empresa nunca seria a da WAP).
+  it('não inventa auto-cadastro: só os domínios da empresa entram, e a lista está na aba "Domínios"', () => {
+    contem('usuarios-e-senhas', 'aba "Domínios"')
+    contem('usuarios-e-senhas', 'Administração › Usuários')
+    expect(texto('usuarios-e-senhas')).not.toMatch(/wap\.ind\.br|stefanini\.com/)
+  })
+
+  // F71 (09/12/2026 · decisão 09/12-6 do Johnny; censo `f71-evidencias/A-censo/ajuda-fatos.md`). "Tirar da empresa" e a aba
+  // "Domínios" nasceram na F70C sem prosa na ajuda. Cada rótulo citado tem de existir NA TELA (o componente real) e na
+  // página; a diferença entre Desativar e Tirar e quem vê/muda os domínios ficam presas por frase.
+  describe('Tirar da empresa e a aba Domínios (F71)', () => {
+    const tela = (...p: string[]) => readFileSync(join(process.cwd(), ...p), 'utf8')
+
+    it('cita os rótulos reais de "Tirar da empresa", de Desativar/Reativar e do convite', () => {
+      const tirar = tela('src', 'components', 'admin', 'usuarios', 'tirar-da-empresa.tsx')
+      const status = tela('src', 'components', 'admin', 'usuarios', 'status-usuario-acoes.tsx')
+      for (const [fonte, rotulo] of [
+        [tirar, 'Tirar da empresa'],
+        [tirar, 'Pessoa tirada da empresa.'],
+        [status, 'Desativar'],
+        [status, 'Reativar'],
+        [tela('src', 'components', 'admin', 'convidar-usuario-dialog.tsx'), 'Convidar usuário'],
+      ] as const) {
+        expect(fonte, `a tela tem "${rotulo}"`).toContain(rotulo)
+        contem('usuarios-e-senhas', rotulo)
+      }
+    })
+
+    it('explica a diferença: Desativar é reversível por Reativar; Tirar tira da lista, o nome fica no histórico e a volta é por convite', () => {
+      contem('usuarios-e-senhas', 'sai da lista de usuários')
+      contem('usuarios-e-senhas', 'continua no histórico')
+      contem('usuarios-e-senhas', '"Reativar" não traz de volta quem foi tirado')
+      contem('usuarios-e-senhas', 'convidar de novo')
+      contem('usuarios-e-senhas', ACAO_ROTULO.usuario_tirado)
+    })
+
+    it('descreve a aba "Domínios": as três abas reais, quem vê, quem muda e o efeito no convite', () => {
+      const abas = tela('src', 'components', 'admin', 'usuarios', 'abas-usuarios.tsx')
+      for (const rotulo of ['Usuários', 'Auditoria', 'Domínios']) {
+        expect(abas).toContain(`rotulo: '${rotulo}'`)
+        contem('usuarios-e-senhas', rotulo)
+      }
+      const dominios = tela('src', 'components', 'admin', 'usuarios', 'dominios-da-empresa.tsx')
+      for (const rotulo of ['Novo domínio', 'Acrescentar', 'Retirar']) {
+        expect(dominios, `a aba tem "${rotulo}"`).toContain(rotulo)
+        contem('usuarios-e-senhas', rotulo)
+      }
+      contem('usuarios-e-senhas', 'só o suporte do sistema acrescenta ou retira')
+      contem('usuarios-e-senhas', 'o convite só aceita e-mail com um dos finais da lista')
+      contem('usuarios-e-senhas', ACAO_ROTULO.dominio_acrescentado)
+      contem('usuarios-e-senhas', ACAO_ROTULO.dominio_retirado)
+    })
   })
 
   // F21 — o convite deixou de ser "dar acesso a tudo": ele carrega CARGO e, no

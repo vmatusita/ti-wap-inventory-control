@@ -1,0 +1,29 @@
+# A3b-excecao-com-contagem-errada — a frase na raiz e uma exceção em CITACOES com o número errado (2 declaradas, 1 no arquivo)
+# teste: scripts/docs/docs-vivos.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 306ms
+     × a lista de citações é EXATA: nenhuma entrada morta, nenhuma sem motivo, nenhuma fora dos vivos 255ms
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 passed (13)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada
+AssertionError: 1 ocorrência(s) de frase revogada fora das citações contadas:
+  CLAUDE.md — "todo logado ativo le tudo" ×1 (a exceção declara 2): expected [ { arquivo: 'CLAUDE.md', …(2) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "arquivo": "CLAUDE.md",
++     "frase": "todo logado ativo le tudo",
++     "n": 1,
++   },
++ ]
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > a lista de citações é EXATA: nenhuma entrada morta, nenhuma sem motivo, nenhuma fora dos vivos
+AssertionError: CLAUDE.md — "todo logado ativo le tudo": ocorrências reais × declaradas: expected 1 to be 2 // Object.is equality
+- Expected
++ Received
+- 2
++ 1
+    226|       expect(real, `${c.arquivo} — "${c.frase}": ocorrências reais × d…

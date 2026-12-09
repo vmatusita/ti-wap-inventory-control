@@ -20,7 +20,7 @@ const DESC_STATUS: Record<StatusAtivo, string> = {
   em_manutencao:
     'Em conserto ou assistência técnica. Daqui sai pelo retorno da manutenção (volta ao estoque) ou pela devolução ao fornecedor (baixa). O caso fica visível no relatório, com o tempo parado.',
   defasado:
-    'Obsoleto / fim de vida útil — não deve mais ser distribuído. Continua em posse da WAP e aparece no relatório como "Reserva técnica"; ainda pode ser descartado depois.',
+    'Obsoleto / fim de vida útil — não deve mais ser distribuído. Continua em posse da empresa e aparece no relatório como "Reserva técnica"; ainda pode ser descartado depois.',
   descartado:
     'Baixado em definitivo. Estado final, não retorna. Sai das contagens de inventário, mas a ficha e a linha do tempo continuam guardadas para consulta.',
   devolvido_fornecedor:

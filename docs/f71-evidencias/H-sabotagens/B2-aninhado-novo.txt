@@ -1,0 +1,23 @@
+# B2-aninhado-novo — um CLAUDE.md aninhado novo numa pasta temporária (src/lib/sabotagem-f71/)
+# teste: scripts/docs/claude-md-mapa.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 203ms
+     × todo diretório de topo de src/lib aparece no mapa 10ms
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz)
+AssertionError: expected [ 'scripts/db', …(14) ] to deeply equal [ 'scripts/db', …(15) ]
+- Expected
++ Received
+@@ -9,10 +9,9 @@
+-   "src/lib/sabotagem-f71",
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > todo diretório de topo de src/lib aparece no mapa
+AssertionError: diretórios de src/lib fora do mapa: expected [ 'sabotagem-f71' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "sabotagem-f71",
++ ]

@@ -61,7 +61,7 @@ export const manutencao: PaginaAjuda = {
     {
       tipo: 'nota',
       texto:
-        'São dois chamados diferentes, e a tela pede os dois separados de propósito. "Chamado (opcional)" é o chamado INTERNO — o número do atendimento aberto aqui na WAP, por isso só aceita dígitos. "Chamado do fornecedor" é o número que a ASSISTÊNCIA abriu do lado dela: ordem de serviço, protocolo de garantia, número de RMA — o que o fornecedor mandar. Como cada fornecedor usa um formato, o campo é texto livre e não valida nada: transcreva exatamente o que veio. É esse número que você vai citar ao cobrar o conserto, e sem ele o envio não pode ser registrado ("Informe o chamado do fornecedor"). Fornecedor que não dá número? Escreva o que identifica o atendimento — por exemplo "OS por e-mail em dd/MM/aaaa" (com a data do e-mail) ou o nome de quem atendeu. O campo aceita até 200 caracteres ("Chamado do fornecedor: no máximo 200 caracteres").',
+        'São dois chamados diferentes, e a tela pede os dois separados de propósito. "Chamado (opcional)" é o chamado INTERNO — o número do atendimento aberto aqui na empresa, por isso só aceita dígitos. "Chamado do fornecedor" é o número que a ASSISTÊNCIA abriu do lado dela: ordem de serviço, protocolo de garantia, número de RMA — o que o fornecedor mandar. Como cada fornecedor usa um formato, o campo é texto livre e não valida nada: transcreva exatamente o que veio. É esse número que você vai citar ao cobrar o conserto, e sem ele o envio não pode ser registrado ("Informe o chamado do fornecedor"). Fornecedor que não dá número? Escreva o que identifica o atendimento — por exemplo "OS por e-mail em dd/MM/aaaa" (com a data do e-mail) ou o nome de quem atendeu. O campo aceita até 200 caracteres ("Chamado do fornecedor: no máximo 200 caracteres").',
     },
     {
       tipo: 'nota',
@@ -141,7 +141,7 @@ export const manutencao: PaginaAjuda = {
       tipo: 'lista',
       itens: [
         `"${S.devolvido_fornecedor.rotulo}" é baixa terminal, igual ao "${S.descartado.rotulo}": o equipamento sai do inventário, dos KPIs e do estoque reconstruído por data. Também some das pendências.`,
-        `Desse estado só sai "${T.ajuste.rotulo}" (com justificativa). Nem "${T.transferencia.rotulo}" vale — não se transfere de filial um equipamento que não está mais com a WAP.`,
+        `Desse estado só sai "${T.ajuste.rotulo}" (com justificativa). Nem "${T.transferencia.rotulo}" vale — não se transfere de filial um equipamento que não está mais com a empresa.`,
         'A devolução limpa o Colaborador e o Setor da ficha do equipamento antigo.',
         'O caso deixa de contar como manutenção em aberto: no card do relatório ele passa a exibir o selo cinza "devolvido ao fornecedor em dd/MM/aaaa", e o selo "há N dias" some.',
         `Errou e registrou a devolução sem querer? Se ela for a última movimentação do equipamento antigo, "Estornar" na linha do tempo o devolve para o estado anterior — mas o substituto já cadastrado continua existindo, porque é outro ativo, com ficha própria. Nesse caso dê baixa nele também, por "${T.descarte.rotulo}" ou "${T.ajuste.rotulo}".`,

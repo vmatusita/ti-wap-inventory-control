@@ -1,0 +1,14 @@
+# B1-sem-montagem — src/lib/relatorios/montagem tirado da lista de aninhados
+# teste: scripts/docs/claude-md-mapa.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 187ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz)
+AssertionError: expected [ 'scripts/db', …(13) ] to deeply equal [ 'scripts/db', …(14) ]
+- Expected
++ Received
+@@ -8,10 +8,9 @@
+-   "src/lib/relatorios/montagem",

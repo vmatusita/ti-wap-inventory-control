@@ -195,7 +195,7 @@ describe('o rollback da F70C (supabase/rollback/F70C-desfaz.sql) é COMPLETO con
 
 describe('os roteiros de rollback das fases anteriores rodam o da F70C primeiro (a cadeia inteira tem a F70C por cima)', () => {
   const ROTEIROS = readdirSync(DIR_TESTES)
-    .filter((f) => /^f[67]\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f70c_rollback.sql')
+    .filter((f) => /^f[67]\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f70c_rollback.sql' && f !== 'f71_rollback.sql')
     .sort()
   const inclusoes = (arquivo: string) =>
     [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
@@ -208,7 +208,9 @@ describe('os roteiros de rollback das fases anteriores rodam o da F70C primeiro 
 
   it.each(ROTEIROS)('%s: todo F70B-desfaz é IMEDIATAMENTE precedido do F70C-desfaz, e o primeiro rollback é o F70C-desfaz', (arquivo) => {
     const inclui = inclusoes(arquivo)
-    const rollbacks = inclui.filter((x) => x.startsWith('rollback/'))
+    // F71 (09/12/2026): a F71 fica por cima da F70C — o F71-desfaz vem antes de todo F70C-desfaz (rollback-f71.test.ts confere
+    // a dela); aqui, a ordem das demais
+    const rollbacks = inclui.filter((x) => x.startsWith('rollback/') && x !== 'rollback/F71-desfaz')
     const f70b = inclui.flatMap((x, i) => (x === 'rollback/F70B-desfaz' ? [i] : []))
     const f70c = inclui.flatMap((x, i) => (x === 'rollback/F70C-desfaz' ? [i] : []))
     expect(f70c.length, `${arquivo}: não roda o F70C-desfaz`).toBeGreaterThan(0)
@@ -223,7 +225,8 @@ describe('os roteiros de rollback das fases anteriores rodam o da F70C primeiro 
       const iTopo = sql.indexOf('\\ir ../rollback/F70C-desfaz.sql', iBegin)
       expect(iBegin, arquivo).toBeGreaterThan(-1)
       expect(iTopo, arquivo).toBeGreaterThan(iBegin)
-      expect(inclusoes(arquivo)[0], arquivo).toBe('rollback/F70C-desfaz')
+      // F71 (09/12/2026): o F71-desfaz o antecede (o universo deles também é sem a F71)
+      expect(inclusoes(arquivo).filter((x) => x !== 'rollback/F71-desfaz')[0], arquivo).toBe('rollback/F70C-desfaz')
     }
   })
 

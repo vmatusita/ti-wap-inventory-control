@@ -1,6 +1,7 @@
 # ADR-001 — Escopo de RLS: modelo atual ("USING true") vs RLS por filial
 
 **Status:** aceito (manter o modelo atual; endurecer o caminho do visualizador) · 21/07/2026 — **sucedida em UM ponto** (papéis / policies de escrita) por [`ADR-002-papeis-e-permissoes.md`](ADR-002-papeis-e-permissoes.md) em 29/07/2026; ver a *Nota de sucessão* no §"Por quê (operador)". Todo o resto — **leitura ampla** para todo logado e o caminho do visualizador — continua valendo.
+**Estado em 09/12/2026:** emendada em mais de um ponto desde então — o recorte de leitura é por **empresa** (*Emenda F66*, no rodapé; [`ADR-002`](ADR-002-papeis-e-permissoes.md) §16), e o caminho do visualizador por senha é o da porta pública por empresa ([`ADR-002`](ADR-002-papeis-e-permissoes.md) §20, §21). O corpo abaixo é o contexto de 21/07/2026 e não foi reescrito.
 **Contexto do plano de dívida técnica:** item **M** de `docs/DIVIDA-TECNICA.md`.
 
 ## Contexto

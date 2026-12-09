@@ -249,6 +249,7 @@
     "0244_dominios_por_tela.sql": "b617e8ca7a4a586f91080a45b4c5ccd19550da7dee323a5e2a76ba564ea467b1",
     "0245_tirar_e_reconvite.sql": "e16cb8e8471df5b35bed65c10de16338d23c990b521365c288041db0111fdc8c",
     "0246_login_desejado.sql": "d898d99d25e4516fff6c62c5234d7c776753a2cd902ed0d04c71c0b54c920562",
-    "0247_suporte_do_sistema.sql": "9c87d55b3c5168a7d031377de56296b4c780b69c124139b2e360142f7d9df7c9"
+    "0247_suporte_do_sistema.sql": "9c87d55b3c5168a7d031377de56296b4c780b69c124139b2e360142f7d9df7c9",
+    "0248_versoes_por_empresa.sql": "b135a46c645428238bbede30c5d169a6bde37f9ee0bd7c7d98cb161261bd340b"
   }
 }

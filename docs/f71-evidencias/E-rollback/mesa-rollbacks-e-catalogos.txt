@@ -1,0 +1,23 @@
+# F71 · Frente E — rollback e catálogos na mesa PGlite (cadeia até a 0248), 09/12/2026
+# f67/f67b: rb2/rb4 (policies md5 contra a constante do CI) falham IGUAIS na base-0247 (antes da F71) — diferença de ambiente da mesa; o CI é a autoridade.
+✓ catalogo_secdef — 19 asserções
+✓ definer_sem_tenant — 12 asserções
+✓ integridade_tenant — 24 asserções
+✓ f71_rollback — 6 asserções
+✓ f70c_rollback — 9 asserções
+✓ f70b_rollback — 8 asserções
+✓ f70_rollback — 8 asserções
+✓ f69b_rollback — 15 asserções
+✓ f69_rollback — 10 asserções
+✓ f68b_rollback — 9 asserções
+✓ f68_rollback — 7 asserções
+✓ f67c_rollback — 11 asserções
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies:23f75895fe22ee72d63cbdc5966036d4:62: 1 de 1 fora da regra | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df2385787c2c4137c144786d21a7ca86:62: 1 de 1 fora da regra | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|gatilhos:faabdedeccadc5ee111e827b75da9976:52|policies:48cba67f59b48cfd39c1c88f614b1bfc:62|views:eb6a8509379eb9b77bfb59d4e7e5eb2f:9: 1 de 1 fora da regra
+✓ f66b_rollback — 5 asserções
+✓ f66_rollback — 6 asserções
+✓ f65_rollback — 5 asserções
+✓ f64_rollback — 5 asserções
+✓ f63_rollback — 5 asserções
+✓ f62_rollback — 4 asserções
+20 roteiro(s), 184 asserções; 2 com problema

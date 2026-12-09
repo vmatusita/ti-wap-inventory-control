@@ -232,6 +232,12 @@ export const ESCALARES_ANULAVEIS = {
     motivo: 'produção não tem linha em public.ambiente — o select sql devolve NULL',
     evidencia: 'from public.ambiente a order by a.rotulo limit 1',
   },
+  // F71 (0248) — a partir de quando a empresa vê as versões: NULO = "a lista inteira" (a empresa de ORIGEM, a primeira
+  // criada — ela usou o sistema antes da camada de empresa). Nunca "sem acesso": quem não pode ler recebe 42501.
+  versoes_visiveis_desde: {
+    motivo: 'a empresa de origem (a primeira criada) vê a lista inteira: a função devolve NULL para ela, e a data de criação para as outras',
+    evidencia: 'if v_origem = p_empresa then return null;',
+  },
 } as const satisfies { readonly [N in NomeRpc]?: EntradaDeMapa }
 
 // ---------------------------------------------------------------------------

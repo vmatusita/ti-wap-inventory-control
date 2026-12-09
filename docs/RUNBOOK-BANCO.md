@@ -86,8 +86,11 @@ As policies não a alcançam, então a autorização dela **tem de ser interna**
 segunda linha. Estas três valem para toda `security definer` nova ou recriada, e a terceira é
 a que a F52 acrescentou.
 
-1. **Autorização por dentro, antes de qualquer efeito.** A guarda de cargo (`e_admin()`,
-   `e_dev()`, `pode_escrever()`, `exigir_dev_para_destruir()`) vem **antes** da primeira
+1. **Autorização por dentro, antes de qualquer efeito.** A guarda de cargo, que desde a F67 é
+   **por empresa** (`e_admin_na(p_empresa)`, `e_dev_na(p_empresa)`, `pode_escrever_na(p_empresa)`,
+   `exigir_dev_para_destruir(p_empresa, p_justificativa)`; as formas sem empresa que sobraram, como
+   `e_admin()`, são o piso, só pareadas numa policy; a do dev sem empresa saiu na contração da
+   `0193`), vem **antes** da primeira
    escrita, da primeira trava e da primeira leitura que o chamador possa influenciar. Mover uma
    guarda para depois de um `lock` muda a ordem em que a recusa acontece — e num botão
    destrutivo isso é a diferença entre "recusado" e "recusado com o acervo já travado".
@@ -2408,14 +2411,16 @@ O domínio de login é DADO da empresa (`public.empresa_dominios`), não código
    Curinga, maiúscula ou ponto no fim reprovam com `23514`. A PK é `(empresa_id, dominio)`: o MESMO domínio pode estar em mais de uma
    empresa (o caso `@stefanini.com`), e cada uma o aceita por conta própria.
 3. **`npm run db:lock`** no mesmo commit (a trava de hash das migrations). A tabela é deny-all: não há policy a mexer.
-4. **O espelho do TS vale SÓ para a WAP, até a F70.** `DOMINIOS_OPERADOR` (`src/lib/auth/dominios-email.ts`) é o espelho da lista
+4. **Superado (F70C; o espelho saiu do repositório na F71): ver o Anexo F70C, receita (b), a aba Domínios.** O texto abaixo é o
+   registro do que valia na F69. **O espelho do TS valia SÓ para a WAP, até a F70.** `DOMINIOS_OPERADOR` (`src/lib/auth/dominios-email.ts`) é o espelho da lista
    da empresa legada e a trava `src/lib/validators/dominios-sql.test.ts` o compara com o seed da `0218` (e `dominios_login.sql` D1
    compara a tabela). **Domínio de OUTRA empresa não entra no TS** — a trava reprovaria; até a F70 o formulário de convite só
    conhece os três da WAP, e o banco (`vincular_conta`, `conta_por_email`) é quem confere o domínio da empresa do convite. A
    trava lê as migrations e exige que EXISTA UMA SÓ que semeie `empresa_dominios` com `public.empresa_legada()`, com os mesmos
    domínios do TS: a migration de domínio de OUTRA empresa usa o id dela (nunca `empresa_legada()`); acrescentar um domínio à
    própria WAP quebra a trava de propósito — exige mexer no TS e na trava no mesmo commit, com a decisão em `DECISOES.md`.
-   **Resumo (revisão adversarial): domínio novo da WAP até a F70 = migration nova + o array `DOMINIOS_OPERADOR` + o D1 de
+   **Superado (F70C): hoje o domínio se acrescenta e se retira pela aba Domínios (Anexo F70C, receita (b)); o resumo abaixo é o
+   registro da F69.** **Resumo (revisão adversarial): domínio novo da WAP até a F70 = migration nova + o array `DOMINIOS_OPERADOR` + o D1 de
    `supabase/tests/dominios_login.sql`** — a trava TS soma os seeds de TODAS as migrations para a empresa legada. O corpo do
    `handle_new_user` não se mexe: é uma lista fechada de literais, sem `like`/`ilike`/`similar to`/`~`/`||`.
 5. **O gatilho aceita o domínio de ALGUMA empresa.** Acrescentar o domínio a uma empresa permite o cadastro de um e-mail dele
@@ -2424,7 +2429,8 @@ O domínio de login é DADO da empresa (`public.empresa_dominios`), não código
 > **Nota de 09/12/2026 (F70C) — esta receita foi SUPERADA.** "Acrescentar um domínio é migration" valeu até a F70B. Desde a F70C o
 > domínio de uma empresa é acrescentado e retirado **pela tela**, na aba "Domínios" de Administração › Usuários, só pela conta do
 > suporte do sistema, com trilha (`dominio_acrescentado`, `dominio_retirado`), e o espelho do TS (`DOMINIOS_OPERADOR`) deixou de
-> ser lido por formulário, validator, action e query: é só o retrato da WAP para a ajuda até a F71. O passo a passo vigente é o do
+> ser lido por formulário, validator, action e query: era só o retrato da WAP para a ajuda até a F71. **Na F71 (decisão 09/12-6) o
+> espelho saiu do repositório** e a ajuda passou a mandar para a aba Domínios, sem lista de domínio no texto. O passo a passo vigente é o do
 > **Anexo F70C**, receita (b). Os itens 1 a 5 acima ficam como o registro do que valia na F69; a trava de seed da `0218`
 > (`dominios-sql.test.ts`) continua valendo para o seed da WAP.
 
@@ -3019,3 +3025,78 @@ contas cujo login no Auth difere do que os vínculos dizem (bloqueada com víncu
 - Que a conta tirada de TODAS as empresas apareça em alguma lista: ela não aparece em nenhuma (backlog).
 - Que a ajuda fale do "Tirar da empresa" e da aba Domínios: é da F71.
 - Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70C.md` (§2 e §7; o rollback exercido em produção, §0).
+
+---
+
+## Anexo F71 — as versões por empresa: a ordem de apply, o rollback e a posição dele na cadeia (09/12/2026)
+
+A F71 (os documentos alcançam o sistema) mexeu no banco numa só migration, **ADITIVA**: a `0248` (`versoes_visiveis_desde(p_empresa uuid)
+returns date`, `plpgsql`, `stable`, `security definer`, `search_path` vazio). Ela diz a partir de que dia a empresa informada vê as
+versões do sistema: **a empresa de origem** (a primeira criada: a menor `created_at`, empate pelo `id`; hoje a WAP) recebe **NULL**,
+que é "a lista inteira"; uma empresa criada depois recebe o **dia da criação no fuso de São Paulo**
+(`(created_at at time zone 'America/Sao_Paulo')::date`), inclusive; a plataforma (o suporte do sistema) vê tudo e o app nem chama a
+função para ela. A guarda vem ANTES de qualquer leitura: `papel_na_empresa(p_empresa) is null` recusa com `42501` (sem vínculo
+ativo naquela empresa, desativado, sem sessão, empresa nula ou inexistente). Retorna só a data, nunca nome, sigla ou id. `revoke` de
+`public`, `anon`, `authenticated` e `service_role`; `execute` só para `authenticated`. **Não há contração, coluna, policy ou linha
+nova.** O desenho está no `docs/PLAN-F71.md` §5 (decisão 1) e §6; a regra de quem vê cada versão, na decisão 09/12-5 do Johnny (ata
+de `docs/DECISOES.md`). Esperado depois do apply (PLAN §6): funções de `public` 145 → 146 (o 145 é o medido no Anexo F70C);
+`security definer` 91 → **92**; o advisor `authenticated_security_definer_function_executable` 58 → **59** (cresce pelo desenho: a
+função nova é definer para `authenticated`); `anon` = as 2 funções da porta, igual; `rls_enabled_no_policy` e as policies, iguais.
+Os números medidos nos dois bancos entram no relatório da fase, não aqui.
+
+### Receita (a) — a ordem de apply
+
+A `0248` é ADITIVA: o app velho não a conhece e continua funcionando; o app NOVO (a página Versões) a chama em todo carregamento. Por
+isso o apply vem **ANTES do deploy**, ensaio primeiro e produção depois. Ao contrário, o app novo sem a função cairia (a leitura
+falha fechada).
+
+1. **O "antes"** logo antes do apply (`docs/f71-evidencias/instrumentos.sql`, só leitura): o catálogo (funções, definer, policies,
+   `anon`), as 13 checagens, a contagem de `empresas`, `filiais`, `membros` e `profiles`, e os advisors.
+2. **O ensaio primeiro**, pelo `apply_migration` do MCP, com o `name` certo e o texto EXATO do arquivo (provar a exatidão por md5 do
+   corpo contra o arquivo, nos dois bancos). O ensaio às vezes está pausado ou recusa conexão (`28P01` transitório): teste antes de
+   presumir. Sem o ensaio limpo, nada vai para produção. As provas no ensaio:
+   - o catálogo da função (`security definer`, `stable`, `search_path` vazio, retorno `date`, `EXECUTE` só para `authenticated`) e o
+     md5 igual ao do CI; as policies e as funções que a fase não toca, byte a byte; o conjunto `anon` igual;
+   - **a prova viva, só leitura:** com as claims de um membro da WAP a função devolve NULL; com as de uma conta sem vínculo (se
+     houver), `42501`;
+   - **a fixture fictícia, numa transação que termina em `ROLLBACK`:** uma empresa de mentira e um membro de mentira; a função devolve
+     a data de hoje (fuso de São Paulo) para ele, `42501` quando ele pede a da WAP, e NULL para a WAP. Depois, as contagens de
+     `empresas`, `filiais`, `membros` e `profiles` iguais às do "antes";
+   - o `notify pgrst`, os advisors (58 → 59), as 13 checagens iguais e o conferidor de formas (`scripts/formas/conferir.mts`) com 0
+     recusadas.
+3. **Produção**, até 24 h depois do commit da migration, com as mesmas provas de catálogo. A prova viva usa as claims de cada
+   administrador da WAP e de cada conta da plataforma, numa transação com `ROLLBACK`, e a função devolve NULL para a WAP (só o
+   resultado agregado sai do banco). Nenhuma função de escrita roda em produção.
+4. **A VERIFICAÇÃO PÓS-APPLY do rodapé da `0248`** (só catálogo) é a conferência mínima, em qualquer banco: **+1 função em `public`,
+   `security definer`, `stable`, `search_path` vazio, devolve `date`, `EXECUTE` só para `authenticated`; `empresas`, `filiais`,
+   `membros` e `profiles` com as MESMAS contagens; nenhuma policy a mais.**
+5. **Depois do apply em produção:** as 13 checagens na linha travada; o conferidor com 0 recusadas; os advisors; a paridade
+   ensaio × produção do catálogo. Só então o merge e o deploy.
+6. **Deploy e conferência (só leitura):** `/api/saude` com `1.83.0`; o smoke com o marcador novo (a conta do smoke, membro da WAP, vê em
+   Versões uma entrada de julho de 2026, o que prova que a origem vê tudo); o tempo por rota (`scripts/perf/medir.mjs`). O smoke, o
+   conferidor e o `medir.mjs` rodam em SÉRIE (o `signOut()` global do conferidor derruba a sessão do smoke).
+7. **`npm run db:lock`** no commit da migration; os catálogos (`catalogo_secdef.sql`, `definer_sem_tenant.sql` com a função em
+   `k_escopo_ok`, `integridade_tenant.sql` L4, o `diff-tipos`) e `ESCALARES_ANULAVEIS` de `src/lib/supabase/rpc.ts` no mesmo PR.
+
+### O rollback da F71 — o app PRIMEIRO
+
+- **Quando:** o smoke reprovou; a página Versões mostrou uma lista errada para uma empresa; ou a função recusou quem devia ler.
+- **A ordem, com o app novo no ar:** (1) o **revert do PR de código e o deploy** — o app NOVO chama `versoes_visiveis_desde` ao abrir
+  Versões, e sem a função a página falharia fechada (lança, não mostra lista); (2) só então `supabase/rollback/F71-desfaz.sql`
+  INTEIRO, pelo `execute_sql`, com o conteúdo EXATO que o CI ensaiou (`supabase/tests/f71_rollback.sql`). **Só com o banco** (o app
+  novo nunca foi ao ar, ou já foi revertido): o arquivo direto.
+- **O que o arquivo faz** (idempotente, sem `cascade`, só catálogo): `drop function if exists public.versoes_visiveis_desde(uuid)` e
+  o `notify pgrst`. Nenhuma guarda de dado: a `0248` não criou coluna, policy nem linha, então não há o que copiar antes.
+- **O que o rollback não toca:** nenhum dado de negócio.
+- **A posição dele na cadeia:** o `F71-desfaz.sql` roda **IMEDIATAMENTE antes de cada `F70C-desfaz.sql`** nos 16 roteiros de rollback
+  `f62` … `f70c` (e é o primeiro rollback de cada um), e a trava de mesa é `src/lib/validators/rollback-f71.test.ts`. Os roteiros
+  `f68b`, `f69` e `f70` reaplicam a `0248` **depois da `0247`**, para que a cadeia inteira seja a de hoje. O ensaio do rollback é o
+  `supabase/tests/f71_rollback.sql` (a impressão do catálogo antes e depois, a idempotência e o ciclo de reaplicar a `0248`).
+- **Ordem entre fases:** o desfaz da F71 vem ANTES do da F70C, que vem antes do da F70B (Anexo F70C): um rollback que volte além da
+  F71 roda os arquivos nesta sequência.
+
+### O que este anexo NÃO promete
+
+- Que a lista de Versões de uma empresa nova esteja certa em produção: hoje só a WAP existe, e ela vê tudo (NULL). A primeira
+  empresa nova é da F73.
+- Os números de apply, de CI e de deploy da fase: estão no relatório da fase.

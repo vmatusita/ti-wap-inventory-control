@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { corpoVigente } from '../../../scripts/db/corpo-vigente.mjs'
-import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email'
 
 // OS DOMÍNIOS DE LOGIN: o TS × o BANCO (F69 · Frente B · decisão 3).
 //
@@ -11,8 +10,9 @@ import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email'
 // lá também". A F69 tira a lista do corpo da função e a põe na tabela `empresa_dominios`, semeada por migration com os
 // três de hoje para a empresa legada (a WAP). Esta trava, de MESA, prende as três pontas:
 //
-//   1. o array do TS = os domínios que a migration semeia para a legada (o espelho da WAP até a F70 — quando a tela e o
-//      formulário de convite passam a ler a lista da empresa da sessão e o TS deixa de ser fonte);
+//   1. os domínios que as migrations semeiam para a legada = a lista que o D1 de `supabase/tests/dominios_login.sql`
+//      exige no banco do CI. Até a F71 o meio desta ponte era o array `DOMINIOS_OPERADOR` (o espelho TS da WAP); a F71
+//      tirou o espelho do repositório (PLAN-F71 decisão 13) e a ponte passou a ser direta: seed × roteiro;
 //   2. a ÂNCORA certa: quem define o gatilho é `create or replace function public.handle_new_user`; a âncora ingênua
 //      `function public.handle_new_user` casa também com os `revoke all on function public.handle_new_user()` da 0038, da
 //      0041 e da 0057, que NÃO redefinem nada (a armadilha da ficha F69);
@@ -27,6 +27,18 @@ import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email'
 //
 // A metade de BANCO (no CI) é `supabase/tests/dominios_login.sql`: D0 (o `prosrc` vivo com a mesma lista fechada,
 // citando a tabela) e D1 (a tabela = os três da legada).
+
+/** A lista da legada que o D1 do roteiro do CI exige (`array[…]` depois do marcador `-- D1 —`). */
+function listaDoD1(): string[] {
+  const sql = lf(readFileSync(join(RAIZ, 'supabase', 'tests', 'dominios_login.sql'), 'utf8'))
+  const i = sql.indexOf('-- D1 —')
+  const m = i < 0 ? null : /array\[([^\]]*)\]/.exec(sql.slice(i))
+  if (!m) throw new Error('dominios_login.sql: o D1 não tem mais a lista literal da legada')
+  return [...m[1].matchAll(/'(@[^']+)'/g)].map((x) => x[1])
+}
+
+/** A soma do que as migrations semeiam para a legada (sem repetição, em ordem). */
+const seedDaLegada = () => [...new Set(semeadosParaALegada().flatMap((s) => s.dominios))].sort()
 
 const RAIZ = process.cwd()
 const PASTA = join(RAIZ, 'supabase', 'migrations')
@@ -65,13 +77,13 @@ function semeadosParaALegada(): { arquivo: string; dominios: string[] }[] {
   return achados
 }
 
-describe('os domínios de login: o TS espelha o seed da WAP', () => {
-  it('as migrations que semeiam empresa_dominios para a legada somam EXATAMENTE os domínios do TS', () => {
+describe('os domínios de login: o seed da WAP é a lista que o roteiro do CI exige', () => {
+  it('as migrations que semeiam empresa_dominios para a legada somam EXATAMENTE a lista do D1', () => {
     const seeds = semeadosParaALegada()
     expect(seeds.length, 'nenhuma migration semeia empresa_dominios para a legada').toBeGreaterThan(0)
     expect(seeds[0].arquivo).toBe('0218_empresa_dominios.sql')
-    const soma = [...new Set(seeds.flatMap((s) => s.dominios))].sort()
-    expect(soma).toEqual([...new Set(DOMINIOS_OPERADOR)].sort())
+    expect(listaDoD1().length, 'o D1 lista os domínios da legada').toBeGreaterThan(0)
+    expect(seedDaLegada()).toEqual([...new Set(listaDoD1())].sort())
   })
 
   it('nenhuma migration APAGA domínio da legada por fora (a soma acima só vale se ninguém tira)', () => {
@@ -102,8 +114,8 @@ describe('os domínios de login: o TS espelha o seed da WAP', () => {
     expect(excecoes).toBe(1)
   })
 
-  it('cada domínio do TS começa com @, é minúsculo e só tem [a-z0-9.-] depois dele (a forma do CHECK da tabela)', () => {
-    for (const d of DOMINIOS_OPERADOR) {
+  it('cada domínio semeado começa com @, é minúsculo e só tem [a-z0-9.-] depois dele (a forma do CHECK da tabela)', () => {
+    for (const d of seedDaLegada()) {
       expect(d).toMatch(/^@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/)
     }
   })
@@ -147,7 +159,7 @@ describe('o gatilho handle_new_user: a âncora e o corpo vigente', () => {
     const codigo = corpo()
     expect(codigo).toMatch(/\bpublic\.empresa_dominios\b/)
     expect(new Set(literais(codigo))).toEqual(new Set(LITERAIS_PERMITIDOS))
-    for (const d of DOMINIOS_OPERADOR) expect(codigo).not.toContain(d.slice(1))
+    for (const d of seedDaLegada()) expect(codigo).not.toContain(d.slice(1))
   })
 
   it('o corpo vigente não casa por padrão (like, ilike, similar to, ~) nem concatena texto (||)', () => {

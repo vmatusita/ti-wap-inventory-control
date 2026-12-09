@@ -260,7 +260,13 @@ declare
     --                                                            "Quem fez"; a régua do 3º ramo de perfis_de_colegas.
     -- A regra do login, login_bloqueio_desejado, é INVOKER e sem EXECUTE para ninguém (só as duas definer acima a chamam).
     'dominios_da_empresa', 'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa', 'tirar_da_empresa',
-    'login_bloqueado_desejado', 'dev_checagem_login_divergente', 'contas_da_plataforma', 'ids_do_suporte_do_sistema'
+    'login_bloqueado_desejado', 'dev_checagem_login_divergente', 'contas_da_plataforma', 'ids_do_suporte_do_sistema',
+    -- F71 (09/12/2026, 0248) — UMA, 92 no total: `versoes_visiveis_desde(p_empresa)`, a partir de que dia a empresa vê as
+    -- versões do sistema (decisão 09/12-5). Lê `public.empresas` (deny-all) para achar a origem e a data de criação; devolve
+    -- só a data (nunca nome, sigla ou id). search_path vazio, `stable`, SQL fixo, EXECUTE SÓ de authenticated; guarda
+    -- papel_na_empresa(p_empresa) não nulo ANTES de qualquer leitura (em definer_sem_tenant.sql; o roteiro é
+    -- versoes_por_empresa.sql).
+    'versoes_visiveis_desde'
   ];
 
   -- -----------------------------------------------------------------------

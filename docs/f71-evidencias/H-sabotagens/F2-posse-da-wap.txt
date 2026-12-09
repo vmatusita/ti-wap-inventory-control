@@ -1,0 +1,19 @@
+# F2-posse-da-wap — "posse da WAP" de volta
+# teste: src/lib/ajuda/sem-empresa.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica) 15ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/ajuda/sem-empresa.test.ts > a ajuda fala da empresa de quem lê, sem nomear empresa nenhuma (F71 · decisão 12) > nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica)
+AssertionError: páginas que nomeiam a WAP:
+usuarios-e-senhas: …a quem nao volta (o equipamento segue na posse da wap) tirar uma pessoa da empre…: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "usuarios-e-senhas: …a quem nao volta (o equipamento segue na posse da wap) tirar uma pessoa da empre…",
++ ]
+     49|       return `${p.slug}: …${t.slice(Math.max(0, i - 50), i + 30)}…`
+     51|     expect(fora, `páginas que nomeiam a WAP:\n${fora.join('\n')}`).toE…

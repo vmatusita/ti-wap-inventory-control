@@ -1,0 +1,23 @@
+# H-indice-velho — uma entrada fictícia no fim de DECISOES.md sem regerar o índice
+# teste: scripts/docs/indice-decisoes.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × o índice é o gerado da ata de hoje, byte a byte 43ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/indice-decisoes.test.ts > o índice de DECISOES.md (F71 · decisão 9) > o índice é o gerado da ata de hoje, byte a byte
+AssertionError: expected '# Índice de `DECISOES.md`\n\n> **Gera…' to be '# Índice de `DECISOES.md`\n\n> **Gera…' // Object.is equality
+- Expected
++ Received
+@@ -2,11 +2,11 @@
+  > **Gerado** por `node scripts/docs/indice-decisoes.mjs` — não edite à mão. A trava `scripts/docs/indice-decisoes.test.ts`
+- 588 entradas em 125 grupos, na ordem em que cada fase aparece na ata. Cada linha: a data, o título
++ 587 entradas em 124 grupos, na ordem em que cada fase aparece na ata. Cada linha: a data, o título
+  ## F0+F1
+  - [2026-07-10 · F0+F1 · Fases concluídas — reconciliação de documentação (sessão Cowork)](DECISOES.md#2026-07-10--f0f1--fases-concluídas--reconciliação-de-documentação-sessão-cowork) · linha 19
+@@ -963,10 +963,6 @@
+  - [2026-12-09 · F70C (v1.82.0) · a governança na tela (os domínios de cada empresa, "Tirar da empresa", a reconciliação do login e o suporte do sistema na tela)](DECISOES.md#2026-12-09--f70c-v1820--a-governança-na-tela-os-domínios-de-cada-empresa-tirar-da-empresa-a-reconciliação-do-login-e-o-suporte-do-sistema-na-tela) · linha 15741
+  - [2026-12-09 · F71 (v1.83.0) · os documentos alcançam o sistema (a spec, o `CLAUDE.md`, a ajuda e as versões por empresa)](DECISOES.md#2026-12-09--f71-v1830--os-documentos-alcançam-o-sistema-a-spec-o-claudemd-a-ajuda-e-as-versões-por-empresa) · linha 15994
+- ## F99
+- - [2099-01-01 · F99 (v9.9.9) · sabotagem H](DECISOES.md#2099-01-01--f99-v999--sabotagem-h) · linha 16132

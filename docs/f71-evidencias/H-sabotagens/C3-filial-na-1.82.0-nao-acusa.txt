@@ -1,0 +1,6 @@
+# C3-filial-na-1.82.0-nao-acusa — a mesma palavra ("Linhares") na 1.82.0: o histórico fica, a trava NÃO acusa (esperado verde)
+# teste: src/lib/versoes/registry.test.ts
+# esperado: verde · obtido: verde · OK
+
+ Test Files  1 passed (1)
+      Tests  26 passed (26)

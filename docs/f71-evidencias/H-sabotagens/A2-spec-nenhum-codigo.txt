@@ -1,0 +1,21 @@
+# A2-spec-nenhum-codigo — "nenhum código gerado ainda" reposto na spec
+# teste: scripts/docs/docs-vivos.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 343ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada
+AssertionError: 1 ocorrência(s) de frase revogada fora das citações contadas:
+  docs/ESPECIFICACAO.md — "nenhum codigo gerado" ×1: expected [ { …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "arquivo": "docs/ESPECIFICACAO.md",
++     "frase": "nenhum codigo gerado",
++     "n": 1,
++   },
++ ]

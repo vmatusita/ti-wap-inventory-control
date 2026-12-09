@@ -1,0 +1,5 @@
+# F71 · Frente E — as duas mutações da 0248 na mesa PGlite (PG 17.5 WASM, cadeia até a 0248), 09/12/2026 14:41
+$ node rodar.mjs mutar --carregar base-0248.tgz --ids f71-versoes-sem-guarda,f71-origem-recebe-a-data
+✓ f71-versoes-sem-guarda — DETECTADA (V4, V5, V6, V7 vermelho)
+✓ f71-origem-recebe-a-data — DETECTADA (V1, V8, V9, V10 vermelho)
+2 mutação(ões); 0 problema(s)

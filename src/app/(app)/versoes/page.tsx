@@ -1,8 +1,18 @@
 import { redirect } from 'next/navigation'
 
 import { getOperador } from '@/lib/auth/acesso'
+import { eDev } from '@/lib/auth/papeis'
 import { formatDate } from '@/lib/format'
 import { VERSOES, versaoAtual } from '@/lib/versoes/registry'
+import {
+  DESCRICAO_SEM_VERSAO_NOVA,
+  FRASE_LISTA_DESDE,
+  TITULO_SEM_VERSAO_NOVA,
+  preencher,
+  versoesVisiveis,
+} from '@/lib/versoes/visiveis'
+import { versoesVisiveisDesde } from '@/lib/queries/versoes'
+import { EstadoVazio } from '@/components/layout/estado-vazio'
 import { CreditoAutor } from '@/components/layout/credito-autor'
 import type { Metadata } from 'next'
 import { escolhidaDoRequest } from '@/lib/empresa/identidade'
@@ -10,10 +20,18 @@ import { identidadeDaEmpresa, identidadeDoSistema } from '@/lib/identidade/siste
 import { LinkAjuda } from '@/components/layout/link-ajuda'
 import { Badge } from '@/components/ui/badge'
 
-// Historico de versoes do sistema (F35). Server Component que le SO o registry
-// (`src/lib/versoes/registry.ts`) — nenhuma consulta ao banco, nenhum dado do
-// acervo. Leitura livre para qualquer perfil ativo, do Consulta ao dev: e o piso
-// de leitura do sistema, e nao ha nada aqui para escrever.
+// Historico de versoes do sistema (F35). Server Component que le o registry
+// (`src/lib/versoes/registry.ts`) — nenhum dado do acervo, nada para escrever. Todo
+// perfil ativo entra, do Consulta ao suporte do sistema.
+//
+// F71 (09/12/2026 · decisão 09/12-5 do Johnny; PLAN-F71 decisões 2 e 3) — QUEM VÊ CADA VERSÃO:
+// cada empresa vê as versões publicadas desde o dia em que começou a usar o sistema
+// (`versoes_visiveis_desde`, 0248, com a empresa ESCOLHIDA da sessão — `operador.empresaId`);
+// a empresa de origem (a primeira criada) recebe null e vê a lista inteira; o suporte do
+// sistema (`eDev(papel)`: só a plataforma é dev) vê tudo SEM consultar a data. O filtro é a
+// função pura `versoesVisiveis` (`src/lib/versoes/visiveis.ts`). Falha da leitura LANÇA (o
+// `error.tsx` de `(app)`): nunca "tudo" nem "nada" calado. O badge da sidebar e o rodapé
+// mostram a versão no ar para todos.
 //
 // O visualizador por senha NAO alcanca esta tela: o proxy so o deixa entrar em
 // `/relatorios/**`, e esta rota vive no grupo `(app)`.
@@ -32,9 +50,10 @@ export async function generateMetadata(): Promise<Metadata> {
 // ele a rota fica com os 300 s da Vercel, e 300 s só acontece quando a conexão com o Supabase
 // PENDURA (24/07/2026; o raciocínio inteiro está em relatorios/[filial]/page.tsx): 60 s troca
 // cinco minutos de spinner por um erro rápido.
-// Esta página não lê `lib/queries`, mas não é estática: chama `getOperador()` (Auth +
-// `profiles`) e roda debaixo de `(app)/layout.tsx`, que lê o banco a cada request (filiais
-// e os dois selos). O pendurado que o teto corta é o mesmo das outras rotas.
+// F71: a página lê `lib/queries` (`versoesVisiveisDesde`, uma RPC `stable`, só para quem não
+// é o suporte do sistema), chama `getOperador()` (Auth + `profiles`) e roda debaixo de
+// `(app)/layout.tsx`, que lê o banco a cada request (filiais e os dois selos). O pendurado
+// que o teto corta é o mesmo das outras rotas.
 // Esta página não hospeda Server Action própria.
 export const maxDuration = 60
 
@@ -48,6 +67,11 @@ export default async function VersoesPage() {
   // para o badge da sidebar. Ler o indice aqui abriria um segundo caminho, e o
   // badge e este texto poderiam divergir na mesma tela.
   const atual = versaoAtual()
+
+  // F71 — o suporte do sistema não consulta a data; o membro consulta com a empresa escolhida.
+  const ePlataforma = eDev(operador.papel)
+  const desdeLido = ePlataforma ? null : await versoesVisiveisDesde(operador.empresaId)
+  const { entradas, desde } = versoesVisiveis(VERSOES, desdeLido, ePlataforma)
 
   return (
     <div className="space-y-6">
@@ -64,11 +88,19 @@ export default async function VersoesPage() {
           na <span className="font-medium tabular-nums text-foreground">v{atual.versao}</span>, no ar
           desde {formatDate(atual.data)}. O código miúdo ao lado da data (F35, F20B…) é o nome
           interno da entrega, para cruzar com a documentação do projeto.
+          {desde ? <> {preencher(FRASE_LISTA_DESDE, { data: formatDate(desde) })}</> : null}
         </p>
       </div>
 
+      {entradas.length === 0 ? (
+        <EstadoVazio
+          titulo={TITULO_SEM_VERSAO_NOVA}
+          descricao={preencher(DESCRICAO_SEM_VERSAO_NOVA, { versao: atual.versao })}
+        />
+      ) : null}
+
       <ol className="space-y-4">
-        {VERSOES.map((v) => {
+        {entradas.map((v) => {
           const eAtual = v.versao === atual.versao
           return (
             <li

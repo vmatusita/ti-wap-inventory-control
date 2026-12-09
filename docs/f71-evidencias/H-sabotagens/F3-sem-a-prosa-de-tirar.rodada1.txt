@@ -1,0 +1,6 @@
+# F3-sem-a-prosa-de-tirar — a prosa de "Tirar da empresa" removida (a frase "sai da lista de usuários")
+# teste: src/lib/ajuda/conteudo/gestao.test.ts
+# esperado: vermelho · obtido: verde · FALHOU
+
+ Test Files  1 passed (1)
+      Tests  77 passed (77)

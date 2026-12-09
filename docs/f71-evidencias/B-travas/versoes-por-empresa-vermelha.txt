@@ -1,0 +1,4 @@
+# F71 · Frente B — versoes_por_empresa.sql na mesa PGlite (PG 17.5 WASM), cadeia até a 0247, ANTES da 0248 (09/12/2026, 14:23)
+$ node rodar.mjs roteiros --repo <raiz> --carregar base-0247.tgz supabase/tests/versoes_por_empresa.sql
+✗ versoes_por_empresa — erro: function "public.versoes_visiveis_desde(uuid)" does not exist ; sem linha FIM
+1 roteiro(s), 0 asserções; 1 com problema

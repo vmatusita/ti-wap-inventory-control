@@ -1,0 +1,126 @@
+# F71 · Frente B — sem-sigla.test.ts com a ajuda varrida (regra contada) e PERMANENTES 2, contra a árvore de hoje (09/12/2026, 14:27, HEAD 2a3c9bbc)
+$ npx vitest run src/lib/identidade/sem-sigla.test.ts
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/identidade/sem-sigla.test.ts (21 tests | 1 failed) 6100ms
+     × só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova 2853ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/identidade/sem-sigla.test.ts > sem-sigla: nenhuma frase de empresa com a sigla da WAP escrita em literal (F70B · decisão 9) > só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova
+AssertionError: 15 literal(is) com a sigla da WAP fora da lista permanente:
+  src/lib/ajuda/conteudo/acesso-e-sessoes.ts:146 — "O rodapé da tela de senha tem a saída para quem errou de porta: \"É operador da WAP? Entrar com sua conta\"."
+  src/lib/ajuda/conteudo/comece-aqui.ts:28 — "Este é o controle de estoque da TI da WAP. Ele guarda dois mundos: os EQUIPAMENTOS com patrimônio (notebooks, celulares, monitores, desktops, tablets), que têm ficha e histórico individuais, e os ITENS por quantidade (periféricos, acessórios e componentes), que têm apenas saldo."
+  src/lib/ajuda/conteudo/manutencao.ts:64 — "São dois chamados diferentes, e a tela pede os dois separados de propósito. \"Chamado (opcional)\" é o chamado INTERNO — o número do atendimento aberto aqui na WAP, por isso só aceita dígitos. \"Chamado do fornecedor\" é o número que a ASSISTÊNCIA abriu do lado dela: ordem de serviço, protocolo de garantia, número de RMA — o que o fornecedor mandar. Como cada fornecedor usa um formato, o campo é texto livre e não valida nada: transcreva exatamente o que veio. É esse número que você vai citar ao cobrar o conserto, e sem ele o envio não pode ser registrado (\"Informe o chamado do fornecedor\"). Fornecedor que não dá número? Escreva o que identifica o atendimento — por exemplo \"OS por e-mail em dd/MM/aaaa\" (com a data do e-mail) ou o nome de quem atendeu. O campo aceita até 200 caracteres (\"Chamado do fornecedor: no máximo 200 caracteres\")."
+  src/lib/ajuda/conteudo/manutencao.ts:144 — "\" vale — não se transfere de filial um equipamento que não está mais com a WAP."
+  src/lib/ajuda/conteudo/mapa-das-telas.ts:80 — "A marca \"WAP · Estoque TI\", à esquerda, é um link para o painel inicial. Para quem entra pela senha de acesso, ela leva ao relatório Consolidado."
+  src/lib/ajuda/conteudo/mapa-das-telas.ts:113 — " — os que a WAP mantém em posse, fora do uso corrente."
+  src/lib/ajuda/conteudo/relatorio-ao-vivo.ts:57 — "Os sete indicadores do topo: \"Total de ativos\", \"Em uso\", \"Em estoque\", \"Reservados\", \"Em triagem\", \"Em manutenção\" e \"Reserva técnica\" (os defasados, que continuam em posse da WAP)."
+  src/lib/ajuda/conteudo/status-do-ativo.ts:23 — "Obsoleto / fim de vida útil — não deve mais ser distribuído. Continua em posse da WAP e aparece no relatório como \"Reserva técnica\"; ainda pode ser descartado depois."
+  src/lib/ajuda/conteudo/tipos-de-movimentacao.ts:36 — ". Ele continua em posse da WAP e aparece no relatório como \"Reserva técnica\"."
+  src/lib/ajuda/conteudo/transferir-defasar-descartar.ts:27 — "\" quando o equipamento ainda está com a WAP mas não deve mais ser distribuído; use \""
+  src/lib/ajuda/conteudo/transferir-defasar-descartar.ts:71 — "A transferência é a única movimentação que aparece no relatório das DUAS filiais: a tabela \"Transferências\" da filial de origem e a da filial de destino mostram a mesma linha, com a coluna \"De → Para\" dizendo o sentido. No consolidado ela aparece uma vez só. É por isso que transferência não é contada como saída nem como entrada: o equipamento não saiu da WAP, só trocou de prateleira."
+  src/lib/ajuda/conteudo/transferir-defasar-descartar.ts:78 — "Use quando o equipamento chegou ao fim da vida útil mas continua com a WAP: velho demais para entregar a alguém, guardado como reserva. O ativo precisa estar \""
+  src/lib/ajuda/conteudo/transferir-defasar-descartar.ts:80 — "\" e continua no inventário — ele aparece no KPI \"Reserva técnica\" (\"defasados / posse WAP\"), tanto no painel inicial quanto no relatório."
+  src/lib/ajuda/conteudo/transferir-defasar-descartar.ts:81 — "Isso NÃO é baixa: o equipamento continua sendo patrimônio da WAP, continua contando no total de ativos e continua tendo ficha, linha do tempo e filial."
+  src/lib/auth/dominios-email.ts:30 — "@wap.ind.br": expected [ { …(3) }, { …(3) }, { …(3) }, …(12) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "arquivo": "src/lib/ajuda/conteudo/acesso-e-sessoes.ts",
++     "linha": 146,
++     "texto": "O rodapé da tela de senha tem a saída para quem errou de porta: \"É operador da WAP? Entrar com sua conta\".",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/comece-aqui.ts",
++     "linha": 28,
++     "texto": "Este é o controle de estoque da TI da WAP. Ele guarda dois mundos: os EQUIPAMENTOS com patrimônio (notebooks, celulares, monitores, desktops, tablets), que têm ficha e histórico individuais, e os ITENS por quantidade (periféricos, acessórios e componentes), que têm apenas saldo.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/manutencao.ts",
++     "linha": 64,
++     "texto": "São dois chamados diferentes, e a tela pede os dois separados de propósito. \"Chamado (opcional)\" é o chamado INTERNO — o número do atendimento aberto aqui na WAP, por isso só aceita dígitos. \"Chamado do fornecedor\" é o número que a ASSISTÊNCIA abriu do lado dela: ordem de serviço, protocolo de garantia, número de RMA — o que o fornecedor mandar. Como cada fornecedor usa um formato, o campo é texto livre e não valida nada: transcreva exatamente o que veio. É esse número que você vai citar ao cobrar o conserto, e sem ele o envio não pode ser registrado (\"Informe o chamado do fornecedor\"). Fornecedor que não dá número? Escreva o que identifica o atendimento — por exemplo \"OS por e-mail em dd/MM/aaaa\" (com a data do e-mail) ou o nome de quem atendeu. O campo aceita até 200 caracteres (\"Chamado do fornecedor: no máximo 200 caracteres\").",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/manutencao.ts",
++     "linha": 144,
++     "texto": "\" vale — não se transfere de filial um equipamento que não está mais com a WAP.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/mapa-das-telas.ts",
++     "linha": 80,
++     "texto": "A marca \"WAP · Estoque TI\", à esquerda, é um link para o painel inicial. Para quem entra pela senha de acesso, ela leva ao relatório Consolidado.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/mapa-das-telas.ts",
++     "linha": 113,
++     "texto": " — os que a WAP mantém em posse, fora do uso corrente.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/relatorio-ao-vivo.ts",
++     "linha": 57,
++     "texto": "Os sete indicadores do topo: \"Total de ativos\", \"Em uso\", \"Em estoque\", \"Reservados\", \"Em triagem\", \"Em manutenção\" e \"Reserva técnica\" (os defasados, que continuam em posse da WAP).",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/status-do-ativo.ts",
++     "linha": 23,
++     "texto": "Obsoleto / fim de vida útil — não deve mais ser distribuído. Continua em posse da WAP e aparece no relatório como \"Reserva técnica\"; ainda pode ser descartado depois.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/tipos-de-movimentacao.ts",
++     "linha": 36,
++     "texto": ". Ele continua em posse da WAP e aparece no relatório como \"Reserva técnica\".",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/transferir-defasar-descartar.ts",
++     "linha": 27,
++     "texto": "\" quando o equipamento ainda está com a WAP mas não deve mais ser distribuído; use \"",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/transferir-defasar-descartar.ts",
++     "linha": 71,
++     "texto": "A transferência é a única movimentação que aparece no relatório das DUAS filiais: a tabela \"Transferências\" da filial de origem e a da filial de destino mostram a mesma linha, com a coluna \"De → Para\" dizendo o sentido. No consolidado ela aparece uma vez só. É por isso que transferência não é contada como saída nem como entrada: o equipamento não saiu da WAP, só trocou de prateleira.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/transferir-defasar-descartar.ts",
++     "linha": 78,
++     "texto": "Use quando o equipamento chegou ao fim da vida útil mas continua com a WAP: velho demais para entregar a alguém, guardado como reserva. O ativo precisa estar \"",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/transferir-defasar-descartar.ts",
++     "linha": 80,
++     "texto": "\" e continua no inventário — ele aparece no KPI \"Reserva técnica\" (\"defasados / posse WAP\"), tanto no painel inicial quanto no relatório.",
++   },
++   {
++     "arquivo": "src/lib/ajuda/conteudo/transferir-defasar-descartar.ts",
++     "linha": 81,
++     "texto": "Isso NÃO é baixa: o equipamento continua sendo patrimônio da WAP, continua contando no total de ativos e continua tendo ficha, linha do tempo e filial.",
++   },
++   {
++     "arquivo": "src/lib/auth/dominios-email.ts",
++     "linha": 30,
++     "texto": "@wap.ind.br",
++   },
++ ]
+
+ ❯ src/lib/identidade/sem-sigla.test.ts:109:107
+    107|     const fora = censo().filter((a) => !(a.arquivo in PERMANENTES) && …
+    108|     const relatorio = fora.map((a) => `  ${a.arquivo}:${a.linha} — ${J…
+    109|     expect(fora, `${fora.length} literal(is) com a sigla da WAP fora d…
+       |                                                                                                           ^
+    110|   }, 60_000)
+    111|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+   Start at  14:27:17
+   Duration  7.23s (transform 169ms, setup 0ms, import 552ms, tests 6.10s, environment 0ms)
+

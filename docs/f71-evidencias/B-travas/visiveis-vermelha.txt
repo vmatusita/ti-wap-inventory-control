@@ -1,0 +1,27 @@
+# F71 · Frente B — visiveis.test.ts antes do filtro existir (09/12/2026, 14:21, HEAD 2a3c9bbc)
+$ npx vitest run src/lib/versoes/visiveis.test.ts
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/versoes/visiveis.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/versoes/visiveis.test.ts [ src/lib/versoes/visiveis.test.ts ]
+Error: Cannot find package '@/lib/versoes/visiveis' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/lib/versoes/visiveis.test.ts
+ ❯ src/lib/versoes/visiveis.test.ts:5:1
+      3| import { VERSOES } from '@/lib/versoes/registry'
+      4| import type { EntradaVersao } from '@/lib/versoes/tipos'
+      5| import { versoesVisiveis } from '@/lib/versoes/visiveis'
+       | ^
+      6|
+      7| // F71 (09/12/2026 · PLAN-F71 decisão 2; decisão 09/12-5 do Johnny) — …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  14:21:24
+   Duration  347ms (transform 101ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

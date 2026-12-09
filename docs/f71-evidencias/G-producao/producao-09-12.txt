@@ -1,0 +1,69 @@
+F71 — PRODUÇÃO (pbtj…). O smoke NOVO contra o app VELHO (v1.82.0 no ar), ANTES de qualquer apply (memória "smoke pré-deploy antes
+do apply": o marcador de premissa errada custou um rollback na F70C).
+
+== (0) O smoke da F71 contra o app de antes (09/12/2026, 15:40:55 -03) ==
+     node scripts/smoke/smoke-prod.mjs   (sem flag: a única mudança da F71 no smoke é a entrada /versoes, que vale antes e depois)
+       [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+       [OK   ] /versoes — HTTP 200 (710381 bytes)
+       [OK   ] /ajuda/versoes-do-sistema — HTTP 200 (99796 bytes)
+     RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+     O aviso é o mesmo da F70C (nenhum kit cadastrado: a RLS do anon em kits_modelos não se prova com 0 linhas).
+
+== (1) O "antes" de produção, refeito logo antes do apply (15:57:19–15:57:27; o ensaio já liberou às 15:56) ==
+(1) fn_n=145 · fn_secdef=91 · fn_md5=67819b61d53dd2a5f9327616e33f6871 · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+    (os QUATRO iguais aos do ensaio antes do apply — paridade de catálogo) · empresas=1 (criada em 2026-09-22, SP) ·
+    filiais=6 (6 ativas) · membros=15 · profiles=17 · auth.users=14 · empresa_dominios=3 · versoes_visiveis_desde: 0 ·
+    ledger=237 (a última: suporte_do_sistema) · anon_exec = relatorio_publico_abrir, relatorio_publico_dados ·
+    rotulo_de_ambiente() = NULL (produção) · PG 17.6
+(2) 13 checagens: backup_orfao=12 · arquivo_termo_orfao=3 · conflito_entre_filiais=54 · detentor_em_estado_sem_dono=1 ·
+    as outras 9 = 0 (= os números travados da ordem) · a 14ª (login divergente) = 0
+    advisors de segurança (18:57:27Z): authenticated_security_definer_function_executable 58 ·
+    anon_security_definer_function_executable 2 · rls_enabled_no_policy 8 (INFO) · auth_leaked_password_protection 1
+
+== (2) O apply em produção (apply_migration, name = versoes_por_empresa, o MESMO texto do arquivo) — 15:58:0x ==
+    {"success":true} · ledger 20261209155800 (hora local), n = 238, a última = versoes_por_empresa.
+
+(3) o catálogo da função (15:58:11): versoes_visiveis_desde(p_empresa uuid) · definer=true · volátil=s (stable) ·
+    proconfig={search_path=""} · retorno date · plpgsql · corpo md5 4fdf9fc4e9a95656571d3cf39ba908dd / 554 = o do ARQUIVO e o
+    do ensaio · comentário md5 08df08ad90c61d15ba743d9f6342bbfc / 447 = o do ARQUIVO e o do ensaio · ACL postgres:EXECUTE,
+    authenticated:EXECUTE (nada para anon, public ou service_role).
+(1) depois (15:58:16): fn 146 · secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (= o do ensaio depois: PARIDADE) · as
+    145 de antes, sem a nova: 67819b61d53dd2a5f9327616e33f6871 = o "antes" BYTE A BYTE · pol 62 ·
+    pol_md5 4b47960002a1d5c030801e850a5af8e8 = o "antes" · empresas 1 · filiais 6 · membros 15 · profiles 17 · auth.users 14 ·
+    empresa_dominios 3 (= as de antes) · anon_exec = relatorio_publico_abrir, relatorio_publico_dados (o mesmo conjunto).
+
+(4) a prova viva, só leitura (v_alvo = 'producao', rotulo_de_ambiente() NULL conferido dentro do bloco, transaction_read_only,
+    termina em raise — nenhuma escrita) — 15:58:38:
+    F71_PROVA_VIVA {"alvo": "producao", "admins_origem": 2, "admins_resultado": {"NULL": 2}, "plataforma": 2,
+    "plataforma_resultado": {"NULL": 2}, "outros_membros": 10, "outros_resultado": {"NULL": 10}, "sem_vinculo": 0,
+    "sem_vinculo_resultado": null, "sem_sessao": "R42501", "admin_empresa_nula": "R42501",
+    "admin_empresa_inexistente": "R42501"}
+    → CADA administrador ativo da WAP (2) e CADA conta da plataforma (2), com as próprias claims: NULL (a lista inteira).
+      Os 10 outros membros ativos: NULL. Nenhum perfil vivo fora da plataforma sem vínculo ativo na WAP (0). Sem sessão,
+      empresa nula e empresa inexistente: 42501. Só contagens e histogramas: nenhum id, e-mail ou nome.
+
+(5) as 13 checagens (15:58:45): backup_orfao=12 · arquivo_termo_orfao=3 · conflito_entre_filiais=54 ·
+    detentor_em_estado_sem_dono=1 · as outras 9 = 0 — IGUAIS ao "antes" e aos números travados · a 14ª = 0.
+
+(6) advisors de segurança (18:58:46Z): authenticated_security_definer_function_executable 58 → 59 — a única entrada nova é
+    public.versoes_visiveis_desde(p_empresa uuid), PELO DESENHO (decisão 1; PLAN §6) · anon 2 (as duas portas, iguais) ·
+    rls_enabled_no_policy 8 (INFO, iguais) · auth_leaked_password_protection 1 (igual). Nenhum advisor novo. Paridade com
+    o ensaio: as mesmas quatro classes, as mesmas contagens.
+
+(7) os tipos (generate_typescript_types de produção): só o bloco novo, comparado por md5 (memória "tipos pelo MCP sem
+    token"; o arquivo inteiro não bate com produção desde a v1.71.2) — versoes_visiveis_desde: { Args: { p_empresa: string };
+    Returns: string } · md5 7429b3ac5020d755958317ba6b2e6b07 = o de src/lib/types/database.ts. O gate inteiro é o
+    db:types:diff do CI (133 funções, VERDE).
+
+(8) o smoke da F71 contra produção com a 0248 aplicada e o app de ANTES no ar (15:59:03–15:59:45), em série:
+    RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha (o aviso: kits_modelos sem kit — o mesmo de antes do apply).
+
+(9) o conferidor (15:59:49–16:00:42), `--alvo=producao`, sha 05464215 (árvore limpa em src/ e scripts/), em série DEPOIS
+    do smoke (memória "smoke e conferidor não rodam juntos"):
+    277 pontos · 115.817 linhas · 0 RECUSADAS · 0 com erro · 0 reprovados → conferidor-producao.json
+    F70C (produção): 276 pontos · 115.757 linhas · 0 · 0 · 0. O ponto a mais é o NOVO: versoes.visiveis-desde · empresa
+    legada — lidas 1 · count 1 · aceitas 1 · recusadas 0 (a função lida pela API, logo após o notify pgrst da migration).
+
+VEREDITO DE PRODUÇÃO (pré-merge): o catálogo é o do arquivo e o do ensaio, nada fora da fase mudou, a prova viva por conta
+deu o esperado, as 13 checagens e as contagens são as de antes, os advisors cresceram só pelo desenho, os tipos do bloco
+novo batem, smoke 0 falha e conferidor 0 recusadas. Nenhuma função de escrita rodou. Sem rollback.

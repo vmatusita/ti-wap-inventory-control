@@ -1,0 +1,102 @@
+# F71 · Frente B — claude-md-mapa.test.ts contra o CLAUDE.md de hoje (09/12/2026, 14:18, HEAD af63a3f5)
+$ npx vitest run scripts/docs/claude-md-mapa.test.ts
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| scripts/docs/claude-md-mapa.test.ts (8 tests | 3 failed) 171ms
+     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 159ms
+     × todo diretório de topo de src/components aparece no mapa 3ms
+     × todo diretório de topo de src/app aparece no mapa 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz)
+AssertionError: expected [ 'scripts/db', …(13) ] to deeply equal [ 'scripts/db', …(14) ]
+
+- Expected
++ Received
+
+@@ -8,10 +8,9 @@
+    "src/lib/ajuda",
+    "src/lib/auth",
+    "src/lib/colaboradores",
+    "src/lib/itens",
+    "src/lib/pendencias",
+-   "src/lib/relatorios/montagem",
+    "src/lib/termos",
+    "src/lib/versoes",
+    "supabase",
+  ]
+
+ ❯ scripts/docs/claude-md-mapa.test.ts:80:24
+     78|     const disco = claudeAninhados().map((c) => c.replace(/\/CLAUDE\.md…
+     79|     expect(declarados.length, 'a lista de aninhados existe no CLAUDE.m…
+     80|     expect(declarados).toEqual(disco)
+       |                        ^
+     81|   })
+     82|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > todo diretório de topo de src/components aparece no mapa
+AssertionError: diretórios de src/components fora do mapa: expected [ 'admin', 'ajuda', 'ativos', …(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "admin",
++   "ajuda",
++   "ativos",
++   "dev",
++   "dialogos",
++   "filtros",
++   "itens",
++   "layout",
++   "movimentacoes",
++   "pendencias",
++   "relatorios",
++   "ui",
++ ]
+
+ ❯ scripts/docs/claude-md-mapa.test.ts:86:58
+     84|     const secao = secaoDaBase(blocoDoMapa(ler()), base)
+     85|     const faltam = topos(base).filter((t) => !citaDiretorio(secao, t))
+     86|     expect(faltam, `diretórios de ${base} fora do mapa`).toEqual([])
+       |                                                          ^
+     87|   })
+     88|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > todo diretório de topo de src/app aparece no mapa
+AssertionError: diretórios de src/app fora do mapa: expected [ 'api', 'auth', 'login', 'r' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "api",
++   "auth",
++   "login",
++   "r",
++ ]
+
+ ❯ scripts/docs/claude-md-mapa.test.ts:86:58
+     84|     const secao = secaoDaBase(blocoDoMapa(ler()), base)
+     85|     const faltam = topos(base).filter((t) => !citaDiretorio(secao, t))
+     86|     expect(faltam, `diretórios de ${base} fora do mapa`).toEqual([])
+       |                                                          ^
+     87|   })
+     88|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  14:18:41
+   Duration  493ms (transform 38ms, setup 0ms, import 59ms, tests 171ms, environment 0ms)
+

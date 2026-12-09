@@ -1,0 +1,386 @@
+[
+  {
+    "vitrine": "versoes",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 7638,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 7638
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 12904,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 12904
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 7638,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 7638
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 12904,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 12904
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 3345,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 3345
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 5272,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 5272
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 3345,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 3345
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 5272,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 5272
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2621,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2621
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 3633,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3633
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2621,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2621
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 3633,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3633
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2946,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2946
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 4135,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 4135
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2946,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2946
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 4135,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 4135
+      }
+    }
+  }
+]

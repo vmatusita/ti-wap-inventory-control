@@ -144,6 +144,7 @@ import {
   LEITURA_URL_TERMO,
 } from '@/lib/queries/formas/termos'
 import { LEITURA_VOCAB_CATEGORIAS, LEITURA_VOCAB_ESTADOS } from '@/lib/queries/formas/vocabulario-import'
+import { LEITURA_VERSOES_VISIVEIS_DESDE } from '@/lib/queries/formas/versoes'
 import {
   LEITURA_DETALHE_RELATORIO_GERADO,
   LEITURA_LISTA_RELATORIOS_GERADOS,
@@ -266,6 +267,8 @@ export const CATALOGO: readonly Descritor[] = [
   // lote 3 — auth.ts (F70: o contexto da sessão no lugar do cargo por papel_na_empresa; F70B: com a marca, a régua e o termo)
   LEITURA_CONTEXTO_COM_MARCA,
   LEITURA_PERFIL_OPERADOR,
+  // F71 — a partir de quando a empresa escolhida vê as versões (0248)
+  LEITURA_VERSOES_VISIVEIS_DESDE,
   // F62 — o cargo por empresa
   LEITURA_MEMBRO_OPERADOR,
   // lote 3 — dashboard (app/(app)/page.tsx)

@@ -49,6 +49,8 @@ begin;
 -- volta o preserva) não muda; os dois \ir antes de cada F69-desfaz abaixo ficam idempotentes.
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
@@ -136,6 +138,8 @@ savepoint s_rollback;
 -- F68 (19/11/2026): a cadeia inteira tem a F68 por cima — ela sai ANTES da F67C (rollback-f68.test.ts).
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
@@ -175,6 +179,8 @@ rollback to savepoint s_rollback;
 -- F68 (19/11/2026): o segundo caminho também roda sobre a cadeia inteira — a F68 sai primeiro.
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql

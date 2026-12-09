@@ -1,0 +1,29 @@
+# F1-dominios-da-wap — a lista de domínios da WAP de volta numa página da ajuda
+# teste: src/lib/ajuda/sem-empresa.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica) 19ms
+     × nenhuma página carrega um domínio de login real 10ms
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/ajuda/sem-empresa.test.ts > a ajuda fala da empresa de quem lê, sem nomear empresa nenhuma (F71 · decisão 12) > nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica)
+AssertionError: páginas que nomeiam a WAP:
+usuarios-e-senhas: …r que. tirar da empresa quem nao volta (aceitos: @wap.ind.br, @stefanini.com) ti…: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "usuarios-e-senhas: …r que. tirar da empresa quem nao volta (aceitos: @wap.ind.br, @stefanini.com) ti…",
++ ]
+     49|       return `${p.slug}: …${t.slice(Math.max(0, i - 50), i + 30)}…`
+     51|     expect(fora, `páginas que nomeiam a WAP:\n${fora.join('\n')}`).toE…
+ FAIL  |puro| src/lib/ajuda/sem-empresa.test.ts > a ajuda fala da empresa de quem lê, sem nomear empresa nenhuma (F71 · decisão 12) > nenhuma página carrega um domínio de login real
+AssertionError: expected [ 'usuarios-e-senhas' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "usuarios-e-senhas",
++ ]
+     54|   it('nenhuma página carrega um domínio de login real', () => {

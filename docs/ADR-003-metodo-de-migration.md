@@ -1,6 +1,7 @@
 # ADR-003 — Método de aplicação de migrations: o ledger não é o controle
 
 **Status:** aceito · 22/09/2026 — decisão do Johnny na reauditoria de dívida técnica (passo 5, item **A** / recomendação **R3**).
+**Estado em 09/12/2026:** em vigor, com quatro emendas (F63, F64, F65 e F66B, no rodapé) que acrescentam a classe da migration, a prova pela chave do catálogo, o passo pós-deploy e o `CHECK` aditivo.
 **Contexto do plano de dívida técnica:** item **A** de [`DIVIDA-TECNICA.md`](DIVIDA-TECNICA.md) ("ledger incompatível com o
 repositório por construção"), aberto desde 24/07/2026, e **R3** de [`SYSTEM-DESIGN-2026-08-30.md`](SYSTEM-DESIGN-2026-08-30.md).
 O item **AE** (deriva sem alarme) já foi fechado pela v1.66.3; este ADR decide o **método**, que continuava sendo folclore oral.

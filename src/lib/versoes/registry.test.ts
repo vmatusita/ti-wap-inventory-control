@@ -188,3 +188,60 @@ describe('registry de versoes', () => {
     }
   })
 })
+
+// F71 (09/12/2026 · PLAN-F71 decisão 4; decisão 09/12-5 do Johnny) — A LINGUAGEM NEUTRA DAS ENTRADAS NOVAS.
+//
+// A página Versões é lida por toda empresa; da 1.83.0 em diante nenhuma entrada nomeia cliente. A lista proibida sai do
+// CENSO das versões (docs/f71-evidencias/A-censo/versoes.md), não de memória: a sigla e o nome da empresa de hoje pelo
+// MESMO padrão de `src/lib/identidade/sem-sigla.test.ts` (ele casa também `WAP0001234`: uma entrada lida por toda empresa
+// não carrega a sigla de outra nem em exemplo); as filiais citadas nas entradas antigas (Matriz, Linhares); Stefanini e
+// Fresnomaq (o domínio e o termo); São José dos Pinhais (o foro do termo). O histórico até a 1.82.0 FICA como está — a
+// ordem da F71 proíbe reescrever entrada antiga: muda só quem vê.
+const PADRAO_SIGLA_REGISTRY = /\bWAP\b|WAP\d|WAP-|wap\.ind/
+// Mais estrito que o de `sem-sigla.test.ts` (achado da revisão adversarial): a sigla também sem caixa ("Wap", "wap"), como
+// palavra (o que vem colado a letra não é ela: "swap" passa), sobre o texto sem acento.
+const SIGLA_SEM_CAIXA = /(?<![\p{L}\p{N}])wap(?!\p{L})/u
+const NOMES_DE_CLIENTE = ['Matriz', 'Linhares', 'Stefanini', 'Fresnomaq', 'São José dos Pinhais'] as const
+const ULTIMA_COM_HISTORICO = '1.82.0'
+
+const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Os nomes de cliente que um texto cita: a sigla pelo padrão, e os nomes por palavra inteira, sem caixa e sem acento. */
+export function nomesDeClienteEm(texto: string): string[] {
+  const achados: string[] = []
+  const t = semAcento(texto)
+  if (PADRAO_SIGLA_REGISTRY.test(texto) || SIGLA_SEM_CAIXA.test(t)) achados.push('a sigla WAP')
+  for (const nome of NOMES_DE_CLIENTE) {
+    if (new RegExp(`(?<![\\p{L}\\p{N}])${semAcento(nome)}(?![\\p{L}\\p{N}])`, 'u').test(t)) achados.push(nome)
+  }
+  return achados
+}
+
+describe('a linguagem neutra das entradas novas (F71 · decisão 4)', () => {
+  const novas = VERSOES.filter((v) => compararSemver(v.versao, ULTIMA_COM_HISTORICO) > 0)
+
+  it('nenhuma entrada acima da 1.82.0 nomeia cliente (título e mudanças)', () => {
+    const fora = novas.flatMap((v) =>
+      [v.titulo, ...v.mudancas].flatMap((texto) => nomesDeClienteEm(texto).map((nome) => `${v.versao}: ${nome}`)),
+    )
+    expect(fora, `entrada nova nomeando cliente:\n${fora.join('\n')}`).toEqual([])
+  })
+
+  it('o histórico até a 1.82.0 fica como está (a trava não o alcança)', () => {
+    const antigas = VERSOES.filter((v) => compararSemver(v.versao, ULTIMA_COM_HISTORICO) <= 0)
+    expect(antigas.some((v) => nomesDeClienteEm([v.titulo, ...v.mudancas].join(' ')).length > 0)).toBe(true)
+  })
+
+  it.each([
+    ['a sigla', 'Para quem trabalha na WAP, nada muda.', ['a sigla WAP']],
+    ['o exemplo de patrimônio', 'Digite WAP0001234.', ['a sigla WAP']],
+    ['uma filial do censo', 'Os números de Linhares voltaram.', ['Linhares']],
+    ['sem acento e sem caixa', 'o foro de sao jose dos pinhais', ['São José dos Pinhais']],
+    ['o texto neutro', 'Em Versões, cada empresa vê o que mudou desde que começou a usar o sistema.', []],
+    ['palavra que só contém o nome', 'matrizes de permissão', []],
+    ['a sigla sem caixa', 'Para quem trabalha na Wap, nada muda.', ['a sigla WAP']],
+    ['palavra que só contém a sigla', 'o swap de memória', []],
+  ])('%s', (_nome, texto, esperado) => {
+    expect(nomesDeClienteEm(texto)).toEqual(esperado)
+  })
+})

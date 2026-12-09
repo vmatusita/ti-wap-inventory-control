@@ -1,8 +1,8 @@
 // Os domínios de e-mail aceitos POR EMPRESA, em texto de tela (F70C, 09/12/2026 — PLAN-F70C §2.2, D8).
 //
 // Módulo PURO e isomórfico (sem `server-only`, sem Supabase): lido pelo diálogo de convite e pelo da troca de e-mail
-// (`'use client'`), pelos schemas (`validators/admin.ts`), pelo `convite.ts` e pelo espelho da WAP para a ajuda
-// (`dominios-email.ts`). A LISTA nunca nasce aqui: vem do banco (`dominios_da_empresa`, migration 0244), lida para a
+// (`'use client'`), pelos schemas (`validators/admin.ts`), pelo `convite.ts` e pela ajuda (as frases com
+// reticências no lugar da lista; o retrato TS da WAP saiu na F71). A LISTA nunca nasce aqui: vem do banco (`dominios_da_empresa`, migration 0244), lida para a
 // empresa da sessão no Server Component (prop) e na Server Action (`aut.empresaId`). O banco continua a garantia
 // (`vincular_conta`, `conta_por_email.dominio_aceito_aqui`, `conferir_troca_de_email`, o gatilho de conta nova); daqui sai
 // só a frase em pt-BR e a conveniência de recusar antes de pedir.

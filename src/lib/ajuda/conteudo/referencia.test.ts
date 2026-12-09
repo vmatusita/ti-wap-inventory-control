@@ -30,7 +30,7 @@ import { GERADOS_PAGE_SIZE } from '@/lib/queries/gerados'
 import { PRESETS } from '@/lib/relatorios/periodo'
 import { MAX_LOTE_COMPRA } from '@/lib/patrimonio'
 import { CAP_EXPORT } from '@/lib/csv'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
+import { msgDominioNaoAceito } from '@/lib/auth/dominios-texto'
 import { TAMANHO_MAX_ROTULO } from '@/lib/import/limites'
 import type { Bloco, PaginaAjuda } from '@/lib/ajuda/tipos'
 
@@ -348,7 +348,11 @@ describe('limites-e-atalhos — tetos derivados e guardas reais', () => {
     expect(t).toContain(normalizarBusca(String(MAX_LOTE_COMPRA)))
     expect(t).toContain(normalizarBusca(String(MAX_LINHAS_LOTE_ITEM)))
     expect(t).toContain(normalizarBusca(CAP_EXPORT.toLocaleString('pt-BR')))
-    expect(t).toContain(normalizarBusca(DOMINIOS_TEXTO))
+    // F71 (decisão 12): a lista de domínios é da empresa — a linha da tabela aponta para a aba "Domínios" e não nomeia
+    // domínio nenhum (substitui a constante do espelho TS, que saiu)
+    expect(t).toContain(normalizarBusca('Domínios de e-mail aceitos no convite'))
+    expect(t).toContain(normalizarBusca('aba "Domínios"'))
+    expect(t).not.toMatch(/wap\.ind\.br|stefanini\.com/)
     expect(t).toContain(normalizarBusca(TAMANHO_MAX_ROTULO))
   })
 
@@ -527,7 +531,13 @@ describe('mensagens-de-erro — catálogo com o texto exato da tela', () => {
     expect(c).toContain(`O lançamento aceita no máximo ${MAX_LINHAS_LOTE_ITEM} itens`)
     expect(c).toContain(`o máximo por lote é ${MAX_LOTE_COMPRA}`)
     expect(c).toContain(`o limite é ${TAMANHO_MAX_ROTULO}`)
-    expect(c).toContain(DOMINIOS_TEXTO)
+    // F71 (decisão 12): a mensagem do convite recusado é a REAL (`msgDominioNaoAceito`), com o lugar da lista da empresa
+    // apontado para a aba "Domínios" — as duas metades fixas vêm da própria função, nunca digitadas
+    const [antes, depois] = msgDominioNaoAceito('\u0000').split('\u0000')
+    expect(c).toContain(antes)
+    expect(c).toContain(depois)
+    expect(c).toContain('aba \\"Domínios\\"')
+    expect(c).not.toMatch(/wap\.ind\.br|stefanini\.com/)
   })
 
   // A lista acima é escrita à mão de propósito (é o TEXTO EXATO da tela), então

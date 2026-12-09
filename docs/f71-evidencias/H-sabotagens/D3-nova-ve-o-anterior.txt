@@ -1,0 +1,64 @@
+# D3-nova-ve-o-anterior — a empresa nova vendo entrada anterior à data dela
+# teste: src/lib/versoes/visiveis.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × a data CRUA de criação da origem (22/09/2026) esconderia julho — por isso a origem recebe null, não a data 13ms
+     × a empresa criada depois vê a partir da data dela, inclusive, e não vê o que veio antes 1ms
+     × a empresa criada depois da última versão vê a lista vazia (o estado vazio da página) 1ms
+     × a ordem do registry fica (a mais nova primeiro) 1ms
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed (10)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/versoes/visiveis.test.ts > versoesVisiveis — quem vê cada versão (F71 · decisão 2) > a data CRUA de criação da origem (22/09/2026) esconderia julho — por isso a origem recebe null, não a data
+AssertionError: expected [ { versao: '1.29.0', …(4) }, …(43) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "data": "2026-07-30",
++     "fase": "F24",
++     "mudancas": [
++       "Linha cujo equipamento já existe em OUTRA filial deixou de bloquear a importação inteira: ela entra.",
++       "O par duplicado vira a pendência \"conflito entre filiais\", com uma mesa própria dentro de Pendências.",
++       "Na mesa, os dois cadastros aparecem lado a lado, com os campos diferentes realçados e o histórico de cada um.",
++       "De lá o nível Administrador apaga o cadastro errado — um, vários ou ambos —, com justificativa obrigatória.",
++       "A importação continua sem transferir equipamento de uma filial para outra.",
++     ],
++     "titulo": "Importação não trava mais por duplicidade entre filiais",
++     "versao": "1.29.0",
++   },
++   {
++     "data": "2026-07-30",
++     "fase": "F23",
++     "mudancas": [
++       "Só o cargo Desenvolvedor vê a nova Zona destrutiva, separada do resto para não ser clicada por engano.",
++       "Apagar ativo, movimentação ou item exige confirmação digitada e justificativa, e gera cópia de segurança.",
++       "O registro de auditoria é gravado junto com a exclusão: nunca fica uma exclusão sem rastro.",
++       "Corrigido um risco real: apagar \"a última movimentação\" podia escolher a errada quando duas eram do mesmo instante.",
++     ],
++     "titulo": "Zona destrutiva do cargo Desenvolvedor: apagar, resetar e forçar",
++     "versao": "1.28.0",
++   },
++   {
++     "data": "2026-07-30",
++     "fase": "F22",
++     "mudancas": [
++       "Nasceu um quarto cargo, acima de Administrador: o Desenvolvedor. Ninguém abaixo dele mexe em quem é Desenvolvedor.",
++       "Trocar o e-mail de login, encerrar as sessões de alguém e apagar uma conta deixaram de exigir o painel do provedor.",
++       "Apagar uma conta arquiva o perfil e preserva a história: movimentações, termos e eventos seguem mostrando quem fez.",
++       "Nova área Desenvolvedor, com diagnóstico do que está no ar, checagens de integridade e auditoria completa com exportação.",
++     ],
++     "titulo": "Novo cargo Desenvolvedor, gestão de conta e área própria",
++     "versao": "1.27.0",
++   },
++   {
++     "data": "2026-07-29",
++     "fase": "F21",
++     "mudancas": [
++       "Todo mundo que entrava podia tudo. Agora há três cargos: Consulta só lê, Operador registra, Administrador administra.",
++       "O Operador escreve apenas nas filiais vinculadas a ele; a leitura continua ampla para todos.",
++       "Dá para desativar um usuário em Administração, e o acesso cai no carregamento de tela seguinte.",
++       "Toda ação administrativa passou a ficar registrada numa trilha de auditoria.",
++     ],
++     "titulo": "Cargos, vínculo de filiais e controle de usuários",

@@ -21,9 +21,10 @@ Carrega quando você lê/edita algo aqui. O vocabulário de acessório/item é *
   vindo de um módulo `'use client'`, porque isso vira `undefined` na Server Action **com o
   build passando verde** (`components/movimentacoes/nova/itens-do-lote.ts` reexporta daqui, não
   o contrário).
-- **Nas rotas de relatório, o mapa sai do client RESOLVIDO** (`resolverAcessoRelatorio()`, em
-  `src/lib/auth/acesso.ts`), nunca do client de sessão comum — com o client comum, o
-  visualizador por senha (que não tem sessão Supabase) veria o slug cru em vez do rótulo.
+- **Nas rotas de relatório, o mapa vem de quem lê o relatório.** Do operador: `listarTiposItem(client)`
+  com o client de `resolverAcessoRelatorio()` (`src/lib/auth/acesso.ts` — desde a F68B, só o operador, com a
+  sessão dele). Da porta pública (`src/app/r/**`): os tipos vêm da própria leitura da porta (`lerAoVivo`, a do
+  gerado) e passam por `mapaRotulosTipo` — a porta nunca chama `queries/**` (`src/lib/relatorios/montagem/CLAUDE.md`).
 - Os **sete slugs históricos** (`carregador`, `mochila`, `mouse`, `teclado`, `mousepad`,
   `fone`, `cabo`) seguem no seed da migration `0114`, e quem os protege é
   `src/lib/validators/tipos-item-sql.test.ts` (guarda TS↔SQL invertida — falha se o SQL do

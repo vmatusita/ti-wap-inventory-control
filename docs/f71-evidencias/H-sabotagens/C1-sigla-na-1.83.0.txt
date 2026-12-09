@@ -1,0 +1,17 @@
+# C1-sigla-na-1.83.0 — a entrada 1.83.0 com "WAP"
+# teste: src/lib/versoes/registry.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × nenhuma entrada acima da 1.82.0 nomeia cliente (título e mudanças) 20ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 passed (26)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/versoes/registry.test.ts > a linguagem neutra das entradas novas (F71 · decisão 4) > nenhuma entrada acima da 1.82.0 nomeia cliente (título e mudanças)
+AssertionError: entrada nova nomeando cliente:
+1.83.0: a sigla WAP: expected [ '1.83.0: a sigla WAP' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "1.83.0: a sigla WAP",
++ ]

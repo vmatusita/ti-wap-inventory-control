@@ -23,6 +23,18 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.83.0',
+    data: '2026-12-09',
+    fase: 'F71',
+    titulo: 'Versões por empresa e a ajuda de tirar da empresa e dos domínios',
+    mudancas: [
+      'Em Versões, cada empresa vê o que mudou desde que começou a usar o sistema; quem já usava o sistema antes continua vendo a lista inteira.',
+      'A Ajuda explica o botão "Tirar da empresa", a diferença para "Desativar", e a aba "Domínios" de Administração › Usuários.',
+      'Nas páginas da Ajuda sobre convite e login, os finais de e-mail aceitos aparecem na aba "Domínios" da sua empresa, em vez de uma lista fixa.',
+      'Os textos da Ajuda falam da sua empresa sem citar o nome de nenhuma empresa; os exemplos de número de patrimônio continuam os mesmos.',
+    ],
+  },
+  {
     versao: '1.82.0',
     data: '2026-12-09',
     fase: 'F70C',

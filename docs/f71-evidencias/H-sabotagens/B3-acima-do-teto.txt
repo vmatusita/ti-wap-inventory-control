@@ -1,0 +1,10 @@
+# B3-acima-do-teto — o CLAUDE.md da raiz 200 bytes acima do teto
+# teste: scripts/docs/claude-md-mapa.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × o CLAUDE.md cabe no teto de 14220 bytes 5ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/claude-md-mapa.test.ts > o mapa do CLAUDE.md da raiz bate com o disco (F71 · decisão 10) > o CLAUDE.md cabe no teto de 14220 bytes
+AssertionError: expected 14422 to be less than or equal to 14220

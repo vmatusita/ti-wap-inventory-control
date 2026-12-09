@@ -415,7 +415,12 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // guarda (D2) e a escrita de domínio aceitando o administrador da empresa (D5), em dominios_por_tela.sql; a lista da plataforma
     // sem a guarda (S2), o conjunto do rótulo para quem não é membro (S4) e a 14ª sempre zero (K1), em suporte_do_sistema.sql. Cada
     // uma medida morta na mesa PGlite (docs/f70c-evidencias/E-injetor/). 234 + 9 = 243, sem folga. Quarentena: 2 de 245.
-    expect(MUTACOES.length).toBeLessThanOrEqual(243)
+    // ⚠ E DE 243 PARA 245 NA F71 (09/12/2026), no número EXATO: duas mutações (PLAN-F71 decisão 1), uma por classe de trava SQL
+    // das versões por empresa (0248): a leitura sem a guarda (V4–V7) e a origem recebendo a própria data — o filtro pela data
+    // crua (V1, V8–V10), em versoes_por_empresa.sql. Cada uma medida morta na mesa PGlite (docs/f71-evidencias/E-injetor/).
+    // 243 + 2 = 245, sem folga. Quarentena: 2 de 247.
+    expect(MUTACOES.length).toBeLessThanOrEqual(245)
+    expect(MUTACOES.length).toBe(245)
   })
 
   it('os `id` são únicos', () => {

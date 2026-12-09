@@ -1,4 +1,3 @@
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import type { PaginaAjuda } from '@/lib/ajuda/tipos'
 
@@ -39,7 +38,7 @@ export const administracao: PaginaAjuda = {
     {
       tipo: 'lista',
       itens: [
-        `Usuários — as contas do sistema: convidar, definir o cargo e as filiais de escrita, desativar e reativar, e a trilha das ações administrativas. Só e-mails ${DOMINIOS_TEXTO} podem ser convidados. Trocar o e-mail de uma conta, apagar uma conta e encerrar as sessões de alguém são ações do cargo ${PAPEL_ROTULO.dev}, e só aparecem para ele.`,
+        `Usuários — as contas do sistema: convidar, definir o cargo e as filiais de escrita, desativar e reativar, e a trilha das ações administrativas. Só podem ser convidados e-mails com um dos finais aceitos pela sua empresa — a aba "Domínios" mostra a lista. Trocar o e-mail de uma conta, apagar uma conta e encerrar as sessões de alguém são ações do cargo ${PAPEL_ROTULO.dev}, e só aparecem para ele.`,
         'Senhas de acesso — senhas que dão ao visualizador acesso só aos relatórios. Revogar pede confirmação e tem efeito imediato, no carregamento de tela seguinte; a senha revogada pode ser reativada na mesma lista.',
         'Filiais — cadastro das filiais.',
         'Colaboradores — as pessoas a quem os equipamentos são entregues, e a fila dos nomes que já foram digitados à mão e ainda não viraram cadastro.',

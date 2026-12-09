@@ -1,10 +1,9 @@
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import { verbetesCargo } from '@/lib/ajuda/derivacao'
 import type { PaginaAjuda } from '@/lib/ajuda/tipos'
 
-// Os dominios aceitos vem da lista real (`DOMINIOS_OPERADOR`): entrar um dominio
-// novo la muda esta pagina no mesmo build. Os nomes dos CARGOS vem de
+// F71 (decisao 12): os dominios aceitos sao os DA EMPRESA (a aba "Dominios" de Administracao › Usuarios) — esta pagina
+// aponta para a aba e nao repete lista nenhuma. Os rotulos da porta por senha sao os de `acesso-form.tsx`. Os nomes dos CARGOS vem de
 // `PAPEL_ROTULO`/`PAPEL_DESCRICAO` (via `verbetesCargo`) pelo mesmo motivo — sao
 // os mesmos rotulos que a tela de usuarios mostra.
 export const acessoESessoes: PaginaAjuda = {
@@ -42,7 +41,7 @@ export const acessoESessoes: PaginaAjuda = {
     {
       tipo: 'lista',
       itens: [
-        `Login — e-mail ${DOMINIOS_TEXTO} e senha própria. Quem entra por aqui LÊ o sistema inteiro, nas cinco filiais; o que varia de pessoa para pessoa é o que ela pode REGISTRAR, e isso vem do cargo (${PAPEL_ROTULO.admin}, ${PAPEL_ROTULO.operador} ou ${PAPEL_ROTULO.consulta}).`,
+        `Login — e-mail com um dos finais aceitos pela sua empresa e senha própria. Quem entra por aqui LÊ tudo da sua empresa, em todas as filiais dela; o que varia de pessoa para pessoa é o que ela pode REGISTRAR, e isso vem do cargo (${PAPEL_ROTULO.admin}, ${PAPEL_ROTULO.operador} ou ${PAPEL_ROTULO.consulta}).`,
         'Visualizador — entra por uma senha de acesso e só enxerga os relatórios (/relatorios). Não vê ativos, pendências, esta documentação nem a operação.',
       ],
     },
@@ -54,7 +53,7 @@ export const acessoESessoes: PaginaAjuda = {
     { tipo: 'titulo', id: 'acesso-cargos', texto: 'Os cargos' },
     {
       tipo: 'paragrafo',
-      texto: `O cargo é escolhido no convite e pode ser mudado depois, sem refazer nada: um ${PAPEL_ROTULO.admin} cuida disso na tela de usuários. O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema e não se concede a usuários da empresa. O cargo não muda o que a pessoa VÊ — as cinco filiais, todas as telas fora da Administração, os relatórios e esta documentação estão abertos aos cargos da empresa. Ele muda o que a pessoa REGISTRA.`,
+      texto: `O cargo é escolhido no convite e pode ser mudado depois, sem refazer nada: um ${PAPEL_ROTULO.admin} cuida disso na tela de usuários. O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema e não se concede a usuários da empresa. O cargo não muda o que a pessoa VÊ — todas as filiais da empresa, todas as telas fora da Administração, os relatórios e esta documentação estão abertos aos cargos da empresa. Ele muda o que a pessoa REGISTRA.`,
     },
     { tipo: 'glossario', badge: 'neutro', itens: verbetesCargo() },
     {
@@ -124,7 +123,7 @@ export const acessoESessoes: PaginaAjuda = {
       tipo: 'lista',
       itens: [
         'A entrada é a tela de login, com "E-mail" e "Senha". Não existe auto-cadastro: a conta nasce de um convite gerado na Administração, e quem aceita o convite define o próprio nome, sobrenome e senha.',
-        `Só os domínios corporativos entram: ${DOMINIOS_TEXTO}. Um endereço fora dessa lista é recusado no convite e no login.`,
+        'Só os finais de e-mail aceitos pela sua empresa entram (a lista está na aba "Domínios" de Administração › Usuários). Um endereço fora da lista é recusado no convite: a conta não chega a nascer.',
         'O domínio decide SE a pessoa entra; o cargo decide O QUE ela faz depois. Ninguém escolhe o próprio cargo, nem no primeiro acesso, e ninguém muda o próprio cargo depois.',
         'Esqueceu a senha: o rodapé do login diz "Esqueceu a senha? Peça a um administrador para reenviar o convite." — o link novo devolve o acesso, e o cargo e as filiais continuam os mesmos.',
       ],
@@ -143,7 +142,7 @@ export const acessoESessoes: PaginaAjuda = {
         'O relatório dele se atualiza sozinho a cada 60 segundos e traz um botão "Atualizar" para forçar antes disso.',
         'Ele vê os mesmos números, com três cortes: a seção de pendências não aparece; o patrimônio é texto puro em todo o relatório — nas tabelas e nos cartões de manutenção —, sem link para a ficha do ativo; e, no relatório AO VIVO, os indicadores do topo não são clicáveis para ele, enquanto para quem tem login cada um abre a lista de Ativos já filtrada (num relatório congelado eles não são clicáveis para ninguém).',
         'Ele não tem controle de tema. O seletor "Tema" mora no menu do usuário, que o cabeçalho reduzido não tem — o visualizador vê o tema padrão daquele navegador, que é o claro.',
-        'O rodapé da tela de senha tem a saída para quem errou de porta: "É operador da WAP? Entrar com sua conta".',
+        'O rodapé da tela de senha tem a saída para quem errou de porta: "Tem conta no sistema? Entrar com sua conta" leva ao login. Logo abaixo, "Não tem a senha?" diz a quem pedir — a TI da empresa. O campo da tela se chama "Senha de acesso".',
       ],
     },
     { tipo: 'titulo', id: 'acesso-sessao', texto: 'Quando a sessão acaba' },

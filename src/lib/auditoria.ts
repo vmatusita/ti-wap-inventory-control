@@ -3,7 +3,7 @@
 //
 // Módulo ISOMÓRFICO (sem `server-only`): o escritor é server-only
 // (`src/lib/auditoria-registro.ts`), mas a aba "Auditoria" de /admin/usuarios é UI e
-// precisa dos rótulos e do filtro. Mesmo desenho de `papeis.ts` e `dominios-email.ts`.
+// precisa dos rótulos e do filtro. Mesmo desenho de `papeis.ts` e `auth/dominios-texto.ts`.
 //
 // `eventos_admin.acao` é TEXT no banco de propósito (ação nova não deve exigir migration).
 // O preço disso é que o vocabulário fechado tem de morar em ALGUM lugar — é aqui, com

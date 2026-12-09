@@ -12,7 +12,7 @@ acrescentar uma entrada: `versao`, `data` (a do cabeçalho no `CHANGELOG.md`, n�
 **linguagem de operador** — rótulo real da tela, efeito antes da causa, zero vocabulário de
 desenvolvedor. Não é estilo: é regra que falha build/teste.
 
-## Os dois testes que travam
+## Os testes que travam
 
 - `registry.test.ts` — recusa se `VERSOES[0].versao` divergir do `version` do `package.json`,
   ou se alguma `mudanca` tiver cheiro de vocabulário de dev (a lista de termos proibidos está
@@ -20,6 +20,21 @@ desenvolvedor. Não é estilo: é regra que falha build/teste.
 - `cobertura-changelog.test.ts` — lê o `CHANGELOG.md` de verdade e derruba `npm run test` se
   uma entrada nova do changelog ficar sem versão correspondente na MESMA data. É o que torna a
   regra 8 independente de alguém lembrar dela.
+- `registry.test.ts` também trava a **linguagem neutra** (F71 · decisão 4): nenhuma entrada ACIMA da `1.82.0` nomeia
+  cliente — a sigla da empresa (o padrão de `sem-sigla.test.ts`, que casa até `WAP0001234`), Matriz, Linhares,
+  Stefanini, Fresnomaq, São José dos Pinhais. Cada empresa lê a mesma lista: a entrada não carrega o nome de outra. O
+  histórico até a `1.82.0` fica como está.
+
+## Quem vê cada versão (F71, decisão 09/12-5 do Johnny)
+
+- A plataforma (o suporte do sistema) vê a lista inteira, sem perguntar ao banco (`eDev(papel)` na página).
+- Os demais perguntam `versoes_visiveis_desde(p_empresa)` (migration `0248`, `security definer`, guarda
+  `papel_na_empresa` → 42501): a empresa de ORIGEM (a mais antiga) recebe `NULL` e vê tudo; as outras, o dia em que
+  foram criadas (fuso de São Paulo), e veem as entradas com `data` maior ou igual a ele.
+- `visiveis.ts` (puro, testado) é o filtro e o dono das frases da tela — a do topo ("A lista começa em…") e as do
+  estado vazio; a ajuda (`versoes-do-sistema.ts`) as importa daqui. `src/lib/queries/versoes.ts` lê a data e FALHA
+  FECHADO (lança: nunca "tudo" nem "nada" calado). Nunca filtrar pelo `created_at` cru no app: a regra da origem
+  mora no banco.
 
 ## `tipos.ts`
 

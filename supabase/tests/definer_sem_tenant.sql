@@ -159,7 +159,10 @@ declare
     -- primitiva por empresa antes de qualquer efeito — dominios_da_empresa e login_bloqueado_desejado por e_admin_na(p_empresa);
     -- tirar_da_empresa pela guarda comum exigir_gestao_de (que chama e_admin_na/e_dev_na). As duas ESCRITAS de domínio são da
     -- plataforma e moram em k_escopo_excecao (a guarda não é por empresa).
-    'dominios_da_empresa', 'login_bloqueado_desejado', 'tirar_da_empresa'
+    'dominios_da_empresa', 'login_bloqueado_desejado', 'tirar_da_empresa',
+    -- F71 (09/12/2026, 0248): versoes_visiveis_desde guarda a empresa INFORMADA por papel_na_empresa(p_empresa) não nulo ANTES
+    -- de ler empresas (membro ativo dela, ou a plataforma numa empresa que existe); 42501 para o resto, nunca a data.
+    'versoes_visiveis_desde'
   ];
 
   -- -----------------------------------------------------------------------

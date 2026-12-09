@@ -7,17 +7,16 @@ importa para quem mexe NESTE código: implementação, não a política.
 
 ## O que cada arquivo é
 
-- `dominios-email.ts` — o RETRATO da lista de domínios da WAP, **só para a ajuda** (até a F71). **Desde a F70C nenhum formulário,
-  validator, action ou query o lê**: a lista que vale é a da EMPRESA (tabela `empresa_dominios`, migration `0218`; o trigger
-  `handle_new_user` a lê desde a `0222`, sem domínio literal no corpo), lida do banco por `dominiosDaEmpresa(aut.empresaId)`
+- **Os domínios de login são da EMPRESA, e só do banco.** A tabela `empresa_dominios` (migration `0218`; o trigger
+  `handle_new_user` a lê desde a `0222`, sem domínio literal no corpo) é lida por `dominiosDaEmpresa(aut.empresaId)`
   (`src/lib/queries/admin.ts`) na Server Action — para a empresa da GUARDA, nunca do formulário — e pelo Server Component, que a
-  passa por prop ao `'use client'`. A trava é `espelho-dominios.test.ts` (nenhum arquivo de `src/` fora de `src/lib/ajuda/**` e dos
-  testes importa `@/lib/auth/dominios-email`; comentário não conta). `src/lib/validators/dominios-sql.test.ts` continua conferindo o
-  array contra o seed da `0218` e o corpo vigente do gatilho, e no CI `supabase/tests/dominios_login.sql` (D0–D5). Domínio de
-  OUTRA empresa não entra neste arquivo; acrescentar ou retirar domínio é pela aba "Domínios", só pela plataforma (RUNBOOK, Anexo
-  F70C) — não é mais migration.
-- `dominios-texto.ts` (F70C) — módulo **PURO**: `textoDosDominios(lista)` (o "@a, @b ou @c" da frase; é a MESMA função que gera
-  `DOMINIOS_TEXTO` do retrato), `emailCasaDominios`, `msgDominioNaoAceito(texto)`, `msgEmailForaDosDominios(texto)`,
+  passa por prop ao `'use client'`. O retrato TS dos domínios da WAP saiu do repositório na F71 (PLAN-F71 decisão 13): a ajuda
+  aponta para a aba "Domínios" de Administração › Usuários. A trava é `espelho-dominios.test.ts` (o arquivo não existe, ninguém o
+  importa, e literal com domínio real em `src/` fora de teste só na lista CONTADA). `src/lib/validators/dominios-sql.test.ts`
+  confere o seed das migrations contra o D1 de `supabase/tests/dominios_login.sql` (D0–D5, no CI) e o corpo vigente do gatilho.
+  Acrescentar ou retirar domínio é pela aba "Domínios", só pela plataforma (RUNBOOK, Anexo F70C) — não é migration.
+- `dominios-texto.ts` (F70C) — módulo **PURO**: `textoDosDominios(lista)` (o "@a, @b ou @c" da frase, a partir da lista
+  da empresa), `emailCasaDominios`, `msgDominioNaoAceito(texto)`, `msgEmailForaDosDominios(texto)`,
   `placeholderDoEmail(lista)` e `MSG_EMPRESA_SEM_DOMINIO` (lista vazia recusa todo e-mail). Os schemas do convite, do convite com
   vínculo e da troca de e-mail são FÁBRICAS em `src/lib/validators/admin.ts` (`criarConviteSchema(dominios)` e as irmãs), chamadas
   pela action com a lista lida; sem a lista, a action recusa. O banco continua a garantia (22023).
@@ -164,7 +163,7 @@ admin) · `0073` (`profiles_guarda_dev`, arquivamento) · `0074` (as cinco RPCs 
 `encerrar_sessoes_usuario`) · `0152`–`0158` (F62: `empresas`/`empresa_legada()`, `membros` e
 `membros_guarda_dev`, o vínculo por membership, e a troca de todo leitor do cargo) · `0185`–`0193` (F67: o cargo
 POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`pode_escrever_unidade` —, o piso pelo cargo
-mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0242`–`0247` (F70C: a governança na tela — o vínculo encerrado `membros.encerrado_em`, a recusa do encerrado em `exigir_gestao_de`, a lista e a escrita de domínios por tela com trilha, `tirar_da_empresa` e o reconvite que reabre, o login desejado e a 14ª checagem, a lista das contas da plataforma e o conjunto do rótulo) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
+mais forte, as cinco RPCs de gestão com `p_empresa`, e a função `e_dev` removida) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0242`–`0247` (F70C: a governança na tela — o vínculo encerrado `membros.encerrado_em`, a recusa do encerrado em `exigir_gestao_de`, a lista e a escrita de domínios por tela com trilha, `tirar_da_empresa` e o reconvite que reabre, o login desejado e a 14ª checagem, a lista das contas da plataforma e o conjunto do rótulo) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
 `registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
 por função do banco). Porquê e
