@@ -6,6 +6,23 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 09/12/2026 — F71 · Os documentos alcançam o sistema ✅
+
+Fase **F71** (**v1.83.0**) · **com a migration `0248` (a função `versoes_visiveis_desde`: a partir de quando cada empresa vê
+as versões; a empresa de origem recebe "todas")** — **ADITIVA: nenhuma coluna, nenhuma linha, nenhuma policy; EXECUTE só de
+`authenticated`** · sem contração · sem dependência nova. A tela Versões passa a ser por empresa: a plataforma e a empresa de
+origem (a WAP) veem a lista inteira; uma empresa criada depois vê as versões a partir do dia em que entrou, com a frase "A
+lista começa em …" e um aviso quando ainda não há versão nova; as entradas da `1.83.0` em diante não nomeiam cliente, com
+trava. A Ajuda explica "Tirar da empresa" e a aba "Domínios", aponta para a aba em vez de listar domínios fixos e deixa de
+chamar a empresa pelo nome; a lista fixa de domínios sai do código. Os documentos alcançam o sistema: a especificação vira
+v2.0 com a camada de empresa (§3), a `PLANEJAMENTO.md` e a `ARQUITETURA.md` descrevem o de hoje, o `CLAUDE.md` da raiz fica
+enxuto e verdadeiro (com trava de mapa e de tamanho), o `docs/README.md` separa vivos, planos, registros e histórico, a ata
+ganha um índice gerado e uma trava reprova frase revogada em documento vivo. Para a WAP, a tela Versões continua igual. Plano
+em [`docs/PLAN-F71.md`](docs/PLAN-F71.md), ata em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-09 · F71), relatório em
+[`docs/RELATORIO-F71.md`](docs/RELATORIO-F71.md), evidências em [`docs/f71-evidencias/`](docs/f71-evidencias/).
+
+---
+
 ## 09/12/2026 — F70C · A governança na tela ✅
 
 Fase **F70C** (**v1.82.0**) · **com migrations `0242` (a coluna `membros.encerrado_em` e o CHECK do vínculo encerrado),
