@@ -7,15 +7,26 @@ importa para quem mexe NESTE código: implementação, não a política.
 
 ## O que cada arquivo é
 
-- `dominios-email.ts` — o ESPELHO da lista de domínios da empresa legada (a WAP). **Desde a F69 a fonte é a tabela
-  `empresa_dominios`** (migration `0218`, por empresa; o trigger `handle_new_user` a lê desde a `0222` e não tem domínio
-  literal no corpo). O TS é o espelho da WAP até a F70 (quando o formulário de convite e a tela de domínios leem a lista
-  da empresa da sessão); **a trava é `src/lib/validators/dominios-sql.test.ts`** (o array = o seed da `0218`; a âncora
-  `create or replace function public.handle_new_user`; o corpo vigente sem domínio literal nem `ilike`), e no CI
-  `supabase/tests/dominios_login.sql` (D0–D5). Domínio de OUTRA empresa não entra neste arquivo.
+- `dominios-email.ts` — o RETRATO da lista de domínios da WAP, **só para a ajuda** (até a F71). **Desde a F70C nenhum formulário,
+  validator, action ou query o lê**: a lista que vale é a da EMPRESA (tabela `empresa_dominios`, migration `0218`; o trigger
+  `handle_new_user` a lê desde a `0222`, sem domínio literal no corpo), lida do banco por `dominiosDaEmpresa(aut.empresaId)`
+  (`src/lib/queries/admin.ts`) na Server Action — para a empresa da GUARDA, nunca do formulário — e pelo Server Component, que a
+  passa por prop ao `'use client'`. A trava é `espelho-dominios.test.ts` (nenhum arquivo de `src/` fora de `src/lib/ajuda/**` e dos
+  testes importa `@/lib/auth/dominios-email`; comentário não conta). `src/lib/validators/dominios-sql.test.ts` continua conferindo o
+  array contra o seed da `0218` e o corpo vigente do gatilho, e no CI `supabase/tests/dominios_login.sql` (D0–D5). Domínio de
+  OUTRA empresa não entra neste arquivo; acrescentar ou retirar domínio é pela aba "Domínios", só pela plataforma (RUNBOOK, Anexo
+  F70C) — não é mais migration.
+- `dominios-texto.ts` (F70C) — módulo **PURO**: `textoDosDominios(lista)` (o "@a, @b ou @c" da frase; é a MESMA função que gera
+  `DOMINIOS_TEXTO` do retrato), `emailCasaDominios`, `msgDominioNaoAceito(texto)`, `msgEmailForaDosDominios(texto)`,
+  `placeholderDoEmail(lista)` e `MSG_EMPRESA_SEM_DOMINIO` (lista vazia recusa todo e-mail). Os schemas do convite, do convite com
+  vínculo e da troca de e-mail são FÁBRICAS em `src/lib/validators/admin.ts` (`criarConviteSchema(dominios)` e as irmãs), chamadas
+  pela action com a lista lida; sem a lista, a action recusa. O banco continua a garantia (22023).
 - `convite.ts` (F69) — módulo **PURO** (sem `server-only`, sem Supabase): dada a resposta do banco sobre o e-mail
   (`conta_por_email`, `RespostaConta`), decide o caminho do convite (`decidirConvite`: recusar, convidar, vincular sem
-  link, vincular e gerar link) e do "Gerar novo link de acesso" (`decidirLinkDeAcesso`), com as frases em pt-BR. **Decide pela
+  link, vincular e gerar link) e do "Gerar novo link de acesso" (`decidirLinkDeAcesso`), com as frases em pt-BR. **Desde a F70C** `decidirConvite(resposta, papel, textoDominios)` recebe o texto dos
+  domínios DA EMPRESA (lido pela action) e o vínculo **encerrado** ("Tirar da empresa") chega como NÃO-MEMBRO (`conta_por_email`): o
+  reconvite cai em `vincular-sem-link`/`vincular-e-link` e `vincular_conta` REABRE a mesma linha com o cargo e as filiais do convite;
+  `decidirLinkDeAcesso` de um encerrado responde "não é usuária desta empresa". **Decide pela
   resposta do banco e FALHA FECHADO**: resposta ausente (`null`) → recusa; nunca supõe "é um desconhecido". Só uma
   `DecisaoComLink` chega a `gerarLinkDeRecuperacao` (o ÚNICO `generateLink('recovery')` de `src/`). A tabela-verdade é o
   PLAN-F69 §4; `convite.test.ts` a cobre e lê a fonte das actions. Também mora aqui `respostaDeConta(linha)`, o mapeamento
@@ -25,7 +36,8 @@ importa para quem mexe NESTE código: implementação, não a política.
   faz nada, a partir do par `tinha`/`tem` vínculo ativo que o banco devolve (`definir_situacao_na_empresa`, `vincular_conta`).
   Banir só quando a conta ficou SEM vínculo ativo em empresa nenhuma; desbanir só quando NÃO tinha nenhum; **sem resposta →
   nada** (e a action registra a falha). `ban_duration` só existe dentro de `aplicarLoginNoAuth` (`actions/admin.ts`), que só
-  recebe uma decisão deste módulo. `respostaDeVinculos(linha)` é o mapeamento ESTRITO da linha de `vincular_conta` /
+  recebe uma decisão deste módulo — e no ban de emergência de `apagarUsuario` (`actions/dev.ts`), a exceção nomeada (ver
+  `login-desejado.ts` abaixo). `respostaDeVinculos(linha)` é o mapeamento ESTRITO da linha de `vincular_conta` /
   `definir_situacao_na_empresa` (booleano que não é booleano → `null` → nada no Auth; nunca um `undefined` lido como "sem
   vínculo", que baniria). `conta-compartilhada.test.ts` lê a fonte.
 - **REGRA DO AUTH ADMINISTRATIVO: a chamada ao Auth só vem DEPOIS da resposta do banco**, e só com a decisão destes dois
@@ -34,6 +46,26 @@ importa para quem mexe NESTE código: implementação, não a política.
   literal do ban só neste módulo), `convite.test.ts` (os dois únicos chamadores de `gerarLinkDeRecuperacao`, nenhum
   `generateLink` além de invite/recovery, o 1º argumento das decisões tirado de `await contaPorEmail(`) e
   `queries/fronteira-admin.test.ts` (`auth.admin` só nos arquivos e métodos nomeados; `queries/admin.ts` com imports em allow-list).
+- `login-desejado.ts` (F70C) — módulo **PURO**: a regra do login desejado e o protocolo de reconciliação com o Auth.
+  `loginBloqueadoDesejado(conta)` (**bloqueada ⇔ perfil não arquivado, fora da plataforma, com ≥ 1 vínculo e nenhum ativo**;
+  nulo = não se mexe; o encerrado conta como inativo) espelha `login_bloqueio_desejado` (`0246`) e a 14ª checagem — mudar a regra é
+  mudar os três. `reconciliarLogin(deps, decisao)` escreve a decisão do commit, RELÊ do banco (`login_bloqueado_desejado`, a
+  releitura) e, se o lido difere do escrito ou a escrita falhou, escreve o lido e relê, **até `MAX_ESCRITAS_LOGIN` = 3**; os
+  desfechos `sem-resposta`, `sem-releitura` (escreveu e a releitura não respondeu), `falhou` (nada foi escrito) e `nao-convergiu`
+  REGISTRAM a falha (escopos `ESCOPO_LOGIN_*`) e a action avisa o administrador — nunca supõe. **`aplicarLoginNoAuth`
+  (`actions/admin.ts`) continua o ÚNICO caminho DA GESTÃO POR EMPRESA que escreve o ban no Auth**, só com uma `DecisaoLogin`
+  tipada, e agora o faz PELA reconciliação (a escrita é a closure dele; os chamadores são o convite, desativar/reativar e tirar).
+  **A exceção nomeada** é o ban de emergência de `apagarUsuario` (`actions/dev.ts`, só a plataforma): quando o Auth recusa
+  apagar a conta, o perfil já está arquivado (fora da regra: o desejado é `null`) e o ban é o que impede o login — ele não passa
+  pela reconciliação e uma escrita atrasada de outra ação em voo pode desfazê-lo (corrida estreita, registrada na revisão
+  adversarial da F70C; `conta-compartilhada.test.ts` o admite por nome). `login-desejado.test.ts` roda a tabela do login, as
+  corridas E1–E9 (e o E8b) com um Auth falso e a busca exaustiva com a propriedade ESTRITA; `conta-compartilhada.test.ts` trava a
+  fonte.
+- **"Tirar da empresa" (F70C)** — a action `tirarDaEmpresa` (`actions/admin.ts`) chama `tirar_da_empresa` e SÓ DEPOIS do commit
+  decide o Auth (ordem banco-antes-do-Auth, travada por `actions/governanca-f70c.test.ts`): a linha de `membros` fica encerrada
+  (`encerrado_em`, CHECK `membros_encerrado_inativo`), nunca apagada; as filiais desta empresa saem; o login da conta segue a regra do
+  desativar. As recusas (a si mesmo, a plataforma, outra empresa, o último administrador ativo, o já encerrado) vêm do banco; a
+  guarda do app dá a frase. A volta é só por convite.
 - `papeis.ts` — módulo **isomórfico** (sem `server-only`, sem `node:crypto`, sem Supabase):
   importado por Server Actions, Server Components, componentes `'use client'` e páginas de
   ajuda. `PAPEIS` (o array de cargos) **não é conferido pelo compilador** — esquecer um cargo
@@ -132,12 +164,12 @@ admin) · `0073` (`profiles_guarda_dev`, arquivamento) · `0074` (as cinco RPCs 
 `encerrar_sessoes_usuario`) · `0152`–`0158` (F62: `empresas`/`empresa_legada()`, `membros` e
 `membros_guarda_dev`, o vínculo por membership, e a troca de todo leitor do cargo) · `0185`–`0193` (F67: o cargo
 POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`pode_escrever_unidade` —, o piso pelo cargo
-mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
+mais forte, as cinco RPCs de gestão com `p_empresa`, e `e_dev()` fora) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0242`–`0247` (F70C: a governança na tela — o vínculo encerrado `membros.encerrado_em`, a recusa do encerrado em `exigir_gestao_de`, a lista e a escrita de domínios por tela com trilha, `tirar_da_empresa` e o reconvite que reabre, o login desejado e a 14ª checagem, a lista das contas da plataforma e o conjunto do rótulo) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
 `registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
 por função do banco). Porquê e
 como funciona por baixo: ADR-002 §13 (cargo dev), §14 (zona destrutiva), §15 (o cargo por
-empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) §23 (a plataforma fora de `membros`, F69B) e §24 (a empresa da sessão, F70) — não repita aqui, edite lá se o comportamento mudar.
+empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) §23 (a plataforma fora de `membros`, F69B) §24 (a empresa da sessão, F70), §25 (a cara da empresa, F70B) e §26 (a governança na tela, F70C) — não repita aqui, edite lá se o comportamento mudar.
 
 ## Página fora daqui que este modelo também rege
 

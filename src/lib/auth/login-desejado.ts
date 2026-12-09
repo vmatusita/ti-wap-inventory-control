@@ -76,7 +76,9 @@ export async function reconciliarLogin(
     const lido = await deps.reler()
     if (!lido.ok) {
       deps.registrarFalha(ESCOPO_LOGIN_SEM_RELEITURA)
-      return 'sem-releitura'
+      // a escrita desta passada também falhou: nada foi escrito — o desfecho é "falhou", não "escrito e não conferido"
+      // (revisão adversarial da F70C: a trilha e o aviso diziam "foi escrito" quando nada foi)
+      return escreveu ? 'sem-releitura' : 'falhou'
     }
     // a conta saiu da regra (arquivada, plataforma, sem vínculo): para aqui
     if (lido.desejado === null) return escreveu ? 'ok' : 'falhou'

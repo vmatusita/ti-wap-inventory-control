@@ -182,6 +182,15 @@ function convergiuOuAvisou(m: Mundo) {
   return d === null || m.authBloqueada === d
 }
 
+/**
+ * A propriedade ESTRITA da busca exaustiva (que não injeta falha): o Auth = o desejado depois do último commit, sem a saída
+ * "alguém avisou" — uma falha registrada por qualquer ação não pode esconder a divergência (revisão adversarial da F70C).
+ */
+function convergiu(m: Mundo) {
+  const d = desejado(m)
+  return m.falhas.length === 0 && (d === null || m.authBloqueada === d)
+}
+
 const DESATIVA_A: Mudanca = { empresa: 'A', ativo: false, evento: 'desativou' }
 const REATIVA_B: Mudanca = { empresa: 'B', ativo: true, evento: 'reativou' }
 
@@ -330,6 +339,17 @@ describe('reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fix
     expect(t1.registros).toContain(ESCOPO_LOGIN_SEM_RELEITURA)
   })
 
+  it('E8b: a escrita falha E a releitura não responde — "falhou" (nada foi escrito), as duas falhas registradas', async () => {
+    const m = mundo({ A: true }, false)
+    const ag = new Agenda()
+    const t1 = iniciarAcao('T1', m, ag, DESATIVA_A, { relerSemResposta: true, falharEscrita: () => 'perdida' })
+    const [r] = await drenar(ag, [t1])
+    expect(r).toBe('falhou')
+    expect(t1.escritas()).toBe(1)
+    expect(t1.registros).toContain(ESCOPO_LOGIN_SEM_RELEITURA)
+    expect(m.authBloqueada).toBe(false)
+  })
+
   it('E9: o commit sem resposta do banco — nada no Auth, nem releitura (fail closed, intocado)', async () => {
     const m = mundo({ A: true }, false)
     const ag = new Agenda()
@@ -428,7 +448,7 @@ async function explorar(cfg: Config, reconciliar: Reconciliador) {
     const r = await rodarOrdem(cfg, prefixo, reconciliar)
     ordens++
     if (r.parada) problemas.push(`ação parada sem passo pendente: ${r.escolhas.join(',')}`)
-    if (!convergiuOuAvisou(r.m)) divergentes.push(r.escolhas.join(','))
+    if (reconciliar === reconciliarLogin ? !convergiu(r.m) : !convergiuOuAvisou(r.m)) divergentes.push(r.escolhas.join(','))
     if (r.resultados.some((x) => x !== 'ok' && x !== 'mantido')) problemas.push(`resultado ${r.resultados.join('/')}`)
     if (r.escritas.some((n) => n > 2)) problemas.push(`mais de 2 escritas numa ação: ${r.escolhas.join(',')}`)
     for (let i = prefixo.length; i < r.ramos.length; i++) {

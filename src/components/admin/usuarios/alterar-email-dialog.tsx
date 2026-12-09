@@ -112,7 +112,7 @@ export function AlterarEmailDialog({
               <strong>{MSG_EMPRESA_SEM_DOMINIO}</strong>
             ) : (
               <>
-                O e-mail precisa ser de um domínio desta empresa — só <strong>{textoDominios}</strong> são aceitos.
+                O e-mail precisa ser de domínio corporativo — só <strong>{textoDominios}</strong> são aceitos.
               </>
             )}
           </DialogDescription>

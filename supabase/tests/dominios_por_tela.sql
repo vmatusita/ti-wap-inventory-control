@@ -15,6 +15,9 @@
 --   D10     o último domínio da empresa não sai (22023)
 --   D11     o admin da empresa NÃO retira (42501)
 --   D12     empresa_dominios continua deny-all (nenhuma policy) e a ordem nova vem acrescentada por último
+--   D13     a ordem da lista é a REGRA do D7 do PLAN (created_at, depois o mais curto, depois o alfabético) — não só o tamanho:
+--           numa empresa fictícia com instantes distintos, o domínio mais LONGO acrescentado primeiro vem antes do mais curto
+--           acrescentado depois; no mesmo instante, o mais curto, e no empate de tamanho, o alfabético (revisão adversarial)
 -- Tudo numa transação que termina em ROLLBACK. Fixtures 100% fictícias.
 -- =====================================================================================================================
 
@@ -31,6 +34,7 @@ declare
   k_plat      constant uuid := '00000000-f70c-4000-8000-0000000001d1';
   v_emp_a  uuid := public.empresa_legada();
   v_emp_b  uuid;
+  v_emp_c  uuid;
   v_err    text;
   v_msg    text;
   v_lista  text;
@@ -202,6 +206,23 @@ begin
     v_ok := v_ok + 1; raise notice '✓ D12 empresa_dominios continua sem policy, e o domínio acrescentado depois vem depois na lista';
   else
     v_falhas := v_falhas + 1; raise warning '✗ D12 policy em empresa_dominios ou ordem errada (lista %)', v_lista;
+  end if;
+
+  -- ---------------------------------------------------------------- D13 a ordem é created_at, tamanho, alfabético
+  insert into public.empresas (slug, nome, sigla) values ('f70c-alfa-ordem', 'Empresa Alfa (F70C, ordem)', 'ALFAO') returning id into v_emp_c;
+  insert into public.empresa_dominios (empresa_id, dominio, created_at) values
+    (v_emp_c, '@longo-primeiro.alfa.example', now() - interval '2 days'),
+    (v_emp_c, '@zz.example',                  now() - interval '1 day'),
+    (v_emp_c, '@c.example',                   now()),
+    (v_emp_c, '@bb.example',                  now()),
+    (v_emp_c, '@b.example',                   now());
+  perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
+  select string_agg(d.dominio, ', ' order by d.n) into v_lista
+    from public.dominios_da_empresa(v_emp_c) with ordinality as d(dominio, n);
+  if v_lista = '@longo-primeiro.alfa.example, @zz.example, @b.example, @c.example, @bb.example' then
+    v_ok := v_ok + 1; raise notice '✓ D13 a ordem da lista é a do D7: quem foi acrescentado antes, depois o mais curto, depois o alfabético';
+  else
+    v_falhas := v_falhas + 1; raise warning '✗ D13 a ordem da lista não segue o D7 (lista %)', v_lista;
   end if;
 
   raise notice 'FIM dominios_por_tela: % asserções, % falhas', v_ok + v_falhas, v_falhas;

@@ -159,7 +159,7 @@ export function DominiosDaEmpresa({
           <DialogHeader>
             <DialogTitle>Retirar {aRetirar} da lista?</DialogTitle>
             <DialogDescription>
-              Quem já tem acesso continua entrando; só os próximos convites deixam de aceitar esse domínio.
+              Quem já tem acesso continua entrando. Os próximos convites, e os links de acesso gerados por esta empresa, deixam de aceitar esse domínio.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
