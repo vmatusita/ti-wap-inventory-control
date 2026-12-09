@@ -409,7 +409,13 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // em toda linha (C9a/C9b) e o termo sempre ligado (C10a) em contexto_com_marca.sql, a porta respondendo com a WAP ao slug que não é
     // empresa (M3 de porta_marca.sql) e as views de colaboradores sem a partição (K1 de colaboradores_por_empresa.sql). Cada uma medida
     // morta na mesa PGlite (docs/f70b-evidencias/E-injetor/). 229 + 5 = 234, sem folga. Quarentena: 2 de 236.
-    expect(MUTACOES.length).toBeLessThanOrEqual(234)
+    // ⚠ E DE 234 PARA 243 NA F70C (09/12/2026), no número EXATO: nove mutações (decisão 18 do PLAN-F70C), uma por classe de trava SQL
+    // da governança na tela: o "Tirar da empresa" apagando a linha (T1) e sem a trava do último administrador (T5), o reconvite
+    // recusando o encerrado e reabrindo sem o cargo do convite (R3, as duas), em tirar_e_reconvite.sql; a leitura de domínios sem a
+    // guarda (D2) e a escrita de domínio aceitando o administrador da empresa (D5), em dominios_por_tela.sql; a lista da plataforma
+    // sem a guarda (S2), o conjunto do rótulo para quem não é membro (S4) e a 14ª sempre zero (K1), em suporte_do_sistema.sql. Cada
+    // uma medida morta na mesa PGlite (docs/f70c-evidencias/E-injetor/). 234 + 9 = 243, sem folga. Quarentena: 2 de 245.
+    expect(MUTACOES.length).toBeLessThanOrEqual(243)
   })
 
   it('os `id` são únicos', () => {

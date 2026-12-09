@@ -23,6 +23,7 @@ import { EditarUsuarioDialog } from '@/components/admin/usuarios/editar-usuario-
 import { StatusUsuarioAcoes } from '@/components/admin/usuarios/status-usuario-acoes'
 import { AcoesDev } from '@/components/admin/usuarios/acoes-dev'
 import { GerarLinkAcesso } from '@/components/admin/usuarios/gerar-link-acesso'
+import { TirarDaEmpresa } from '@/components/admin/usuarios/tirar-da-empresa'
 
 // Tabela de usuários de /admin/usuarios (F21; cargo `dev` na F22): nome, e-mail, CARGO,
 // FILIAIS DE ESCRITA e SITUAÇÃO, com editar e desativar/reativar por linha.
@@ -101,6 +102,7 @@ export function UsuariosTabela({
   euPapel,
   empresaId,
   empresaNome,
+  dominios,
   authIndisponivel = false,
 }: {
   usuarios: readonly UsuarioAdmin[]
@@ -121,6 +123,8 @@ export function UsuariosTabela({
   empresaId: string
   /** F70 — o nome da empresa, para a confirmação destrutiva de apagar a conta. */
   empresaNome: string
+  /** F70C — os domínios aceitos DESTA empresa (do banco), para a troca de e-mail; `null` = a leitura falhou. */
+  dominios: readonly string[] | null
   /** F29 — o Supabase Auth não respondeu: `ultimoAcesso` é indeterminado, não "nunca". */
   authIndisponivel?: boolean
 }) {
@@ -278,6 +282,10 @@ export function UsuariosTabela({
                           eVoceMesmo={eVoceMesmo}
                           bloqueio={bloqueio}
                         />
+                        {/* F70C (D11) — ao lado de Desativar/Reativar, nunca na própria linha nem na linha bloqueada. */}
+                        {!eVoceMesmo && !bloqueio && (
+                          <TirarDaEmpresa usuarioId={u.id} empresaId={empresaId} nome={nome} />
+                        )}
                         {/* F29/ADM-02b — reobter o acesso exigia deduzir que se devia
                             reabrir "Convidar usuário" e REDIGITAR o e-mail que está na
                             coluna ao lado. Some quando a linha não tem e-mail legível (o
@@ -299,6 +307,7 @@ export function UsuariosTabela({
                             nome={nome}
                             email={u.email}
                             eVoceMesmo={eVoceMesmo}
+                            dominios={dominios}
                           />
                         )}
                       </div>

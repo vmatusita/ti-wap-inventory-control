@@ -180,6 +180,21 @@ export const COLUNAS_DE_RETORNO_ANULAVEIS = {
       evidencia: 's.ultimo_uso',
     },
   },
+  // F70C (0247) — as contas do suporte do sistema (o card do /dev). Mesmas razões de `contas_da_empresa`, mais o nome.
+  contas_da_plataforma: {
+    nome: {
+      motivo: '`profiles.nome` é anulável: o perfil nasce sem nome e só o ganha quando a pessoa define a senha',
+      evidencia: 'pa.profile_id, p.nome, u.email::text',
+    },
+    email: {
+      motivo: 'a conta cujo perfil não tem linha em auth.users sai sem e-mail pelo left join',
+      evidencia: 'left join auth.users u on u.id = pa.profile_id',
+    },
+    ultimo_acesso: {
+      motivo: 'quem nunca entrou tem last_sign_in_at NULL',
+      evidencia: 'u.last_sign_in_at',
+    },
+  },
   // F70B (0238) — o contexto com a marca. `empresas.cor_acento` é anulável (0152): a empresa sem cor usa o padrão do produto
   // (a derivação de `identidade/cor.ts` cai no `#eda100`). As outras oito colunas saem de colunas NOT NULL ou de expressões
   // que nunca dão NULL (o `= any (…)` do termo com o id não nulo).
@@ -205,6 +220,13 @@ export const ESCALARES_ANULAVEIS = {
   ultima_migracao_aplicada: {
     motivo: 'banco sem a tabela de histórico de migrations (ou vazia) devolve NULL',
     evidencia: 'when undefined_table then return null',
+  },
+  // F70C (0246) — a releitura do login desejado: NULO = "a regra não se mexe nesta conta" (perfil arquivado ou sem perfil;
+  // o alvo tem linha aqui, então nunca é "sem membership", e a plataforma não está em membros)
+  login_bloqueado_desejado: {
+    motivo:
+      'a regra (login_bloqueio_desejado) devolve NULL para a conta sem perfil ou com o perfil arquivado — a reconciliação para sem escrever',
+    evidencia: 'return public.login_bloqueio_desejado(p_alvo);',
   },
   rotulo_de_ambiente: {
     motivo: 'produção não tem linha em public.ambiente — o select sql devolve NULL',

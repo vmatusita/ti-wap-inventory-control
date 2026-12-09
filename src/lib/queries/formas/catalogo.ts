@@ -53,7 +53,13 @@ import {
   LEITURA_SUGESTAO_SETOR_MOV,
   LEITURA_ULTIMA_MOV_DO_USUARIO,
 } from '@/lib/queries/formas/movimentacoes'
-import { LEITURA_CONTAS_DA_EMPRESA, LEITURA_MOTIVOS_ADMIN, LEITURA_SENHAS_ACESSO } from '@/lib/queries/formas/admin'
+import {
+  LEITURA_CONTAS_DA_EMPRESA,
+  LEITURA_DOMINIOS_DA_EMPRESA,
+  LEITURA_IDS_DO_SUPORTE_DO_SISTEMA,
+  LEITURA_MOTIVOS_ADMIN,
+  LEITURA_SENHAS_ACESSO,
+} from '@/lib/queries/formas/admin'
 import {
   LEITURA_ANOTACOES_ATIVO,
   LEITURA_EXPORT_ATIVOS,
@@ -75,7 +81,11 @@ import {
   LEITURA_USO_COLABORADORES,
 } from '@/lib/queries/formas/colaboradores'
 import { LEITURA_ULTIMA_COMPRA_DO_OPERADOR } from '@/lib/queries/formas/compras'
-import { LEITURA_CHECAGENS_INTEGRIDADE } from '@/lib/queries/formas/dev'
+import {
+  LEITURA_CHECAGEM_LOGIN_DIVERGENTE,
+  LEITURA_CHECAGENS_INTEGRIDADE,
+  LEITURA_CONTAS_DA_PLATAFORMA,
+} from '@/lib/queries/formas/dev'
 import {
   LEITURA_APAGAR_ATIVO,
   LEITURA_APAGAR_ITEM,
@@ -168,6 +178,9 @@ export const CATALOGO: readonly Descritor[] = [
   LEITURA_MOTIVOS_ADMIN,
   LEITURA_SENHAS_ACESSO,
   LEITURA_CONTAS_DA_EMPRESA,
+  // F70C — os domínios da empresa (0244) e o conjunto do suporte do sistema para o "Quem fez" (0247)
+  LEITURA_DOMINIOS_DA_EMPRESA,
+  LEITURA_IDS_DO_SUPORTE_DO_SISTEMA,
   // lote 2 — ativos.ts
   LEITURA_LISTA_ATIVOS,
   LEITURA_FICHA_ATIVO,
@@ -189,6 +202,9 @@ export const CATALOGO: readonly Descritor[] = [
   LEITURA_ULTIMA_COMPRA_DO_OPERADOR,
   // lote 2 — dev.ts (recibo — RPC só-dev, provada contra o corpo vivo)
   LEITURA_CHECAGENS_INTEGRIDADE,
+  // F70C — recibos só da plataforma (0246/0247): o card do suporte do sistema e a 14ª checagem (fora do alarme)
+  LEITURA_CONTAS_DA_PLATAFORMA,
+  LEITURA_CHECAGEM_LOGIN_DIVERGENTE,
   // lote 2 — dev-destrutivo.ts
   LEITURA_CANDIDATOS_DESTRUTIVO,
   LEITURA_MOVS_DESTRUTIVO,

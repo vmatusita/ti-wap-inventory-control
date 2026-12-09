@@ -58,6 +58,12 @@ export const ACOES_ADMIN = [
   // F67B — a ferramenta nomeada de órfão da Zona destrutiva (`registrar_limpeza_termos_sem_linha`, 0196): gravada
   // DENTRO da RPC, antes da cópia dos `.docx` sem registro — a 12ª checagem reconhece a cópia por ela.
   'termos_sem_linha_limpos',
+  // F70C — a governança na tela. `usuario_tirado` é gravado pela Server Action "Tirar da empresa" (o vínculo encerrado,
+  // 0245); `dominio_acrescentado`/`dominio_retirado` são gravados DENTRO das RPCs de domínio (0244), na mesma transação,
+  // só pela plataforma (o suporte do sistema).
+  'usuario_tirado',
+  'dominio_acrescentado',
+  'dominio_retirado',
 ] as const
 
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number]
@@ -90,6 +96,9 @@ export const ACAO_ROTULO: Record<AcaoAdmin, string> = {
   apelido_removido: 'Apelido de filial removido',
   usuario_criado: 'Conta criada por script (sem convite)',
   termos_sem_linha_limpos: 'Arquivos de termo sem registro limpos',
+  usuario_tirado: 'Usuário tirado da empresa',
+  dominio_acrescentado: 'Domínio acrescentado',
+  dominio_retirado: 'Domínio retirado',
 }
 
 // As que APAGAM ou FORÇAM de forma irreversível: as sete da Zona destrutiva (F23) mais a

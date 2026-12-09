@@ -71,10 +71,17 @@ cabeçalho da porta), e só depois de passar por `derivarCoresDaMarca`, que gara
 crédito são do produto; as telas sem sessão ficam com a WAP até a F73, e a porta `/r/<empresa>` mostra a marca do endereço pelo
 pedido `marca` (`0239`). O botão "Gerar termo" some para a empresa sem modelo. Mudar a sigla, a cor ou a régua é migration.)*
 
+*(Emenda F70C, 09/12/2026 — a governança na tela, ADR-002 §26: o vínculo de uma pessoa com a empresa ganha um terceiro estado,
+**encerrado** (`membros.encerrado_em`, `0242`; subseção 4.6), alcançado por "Tirar da empresa" e desfeito só por um convite novo.
+Os domínios que a empresa aceita passam a ser lidos pelo administrador dela e escritos só pela plataforma, na aba "Domínios" de
+Administração › Usuários; o convite e a troca de e-mail validam pela lista da empresa. O Auth é reconciliado com o banco depois de
+cada escrita (`login-desejado.ts`), e o `/dev` ganha a lista das contas do suporte do sistema e a 14ª checagem, fora do alarme.)*
+
 ### 4.1 Login — quatro cargos em hierarquia estrita
 
 Conta Supabase restrita aos domínios corporativos — `@wap.ind.br`, `@stefanini.com`,
-`@latam.stefanini.com` (lista única em `src/lib/auth/dominios-email.ts`; trava no trigger
+`@latam.stefanini.com` (a lista é DA EMPRESA, tabela `empresa_dominios`, lida por `dominios_da_empresa`
+e mudada só pela plataforma — F70C; `src/lib/auth/dominios-email.ts` é só o retrato da WAP para a ajuda; trava no trigger
 `handle_new_user`, migration `0041`). **`dev ⊃ admin ⊃ operador ⊃ consulta`**
 (enum `papel_usuario`, migrations `0061`/`0071`) — `dev` é o 4º cargo, acrescentado na F22
 sobre o modelo de 3 cargos da F21. **Desde a F62 (22/09/2026) o cargo mora em `membros`**
@@ -234,6 +241,29 @@ Peças em `src/lib/`:
   `auth/senha-sessao.ts`, `auth/view-cookie.ts` — vocabulário, guardas e a sessão de
   visualização. Detalhe de implementação de cada peça: `src/lib/auth/CLAUDE.md`.
 
+### 4.6 Os estados do vínculo com a empresa (F70C)
+
+Uma linha de `membros` (empresa, pessoa) está em UM de três estados. A linha nunca é apagada pela gestão de usuários: o nome da
+pessoa segue legível para os colegas no "Quem fez" de tudo o que ela fez (`perfis_de_colegas`).
+
+| Estado | Como se reconhece | Lê e escreve na empresa? | Na lista de usuários | Como se chega aqui |
+|---|---|---|---|---|
+| **ativo** | `ativo = true` | sim, pelo cargo e pelas filiais | aparece | "Convidar usuário" (cria ou reabre) ou "Reativar" |
+| **inativo** (desativado) | `ativo = false`, `encerrado_em` nulo | não (vale no request seguinte) | aparece como "Desativado" | "Desativar" |
+| **encerrado** (tirado) | `ativo = false` e `encerrado_em` preenchido (CHECK `membros_encerrado_inativo`) | não; sem filial de escrita nesta empresa | **some** | "Tirar da empresa" |
+
+- **Quem leva de um ao outro:** Desativar e Reativar alternam ativo e inativo; "Tirar da empresa" leva ativo OU inativo a
+  encerrado (e tira os vínculos de filial desta empresa); **de encerrado só se volta por "Convidar usuário"**, que REABRE a mesma
+  linha com o cargo e as filiais do convite. "Reativar", editar cargo e filiais, encerrar sessões e trocar e-mail de um encerrado
+  são recusados pelo banco (22023, a frase manda convidar de novo).
+- **O encerrado é inativo para tudo que dá acesso** (`papel_na_empresa`, os conjuntos de empresas e de unidades, a trava do último
+  administrador, o seletor de empresa): nenhuma função de acesso lê `encerrado_em`. Só leem a coluna `tirar_da_empresa`,
+  `vincular_conta` (a reabertura), `conta_por_email` (o encerrado responde como não-membro), `contas_da_empresa` (o esconde), `exigir_gestao_de` (a recusa) e, no app, `listarUsuarios`
+  (`src/lib/queries/admin.ts`, que o filtra).
+- **O login é da CONTA, não da linha:** a conta só fica bloqueada no Auth quando não tem vínculo ativo em empresa nenhuma
+  (encerrado conta como inativo), e a decisão é reconciliada com o banco depois de cada escrita (`src/lib/auth/login-desejado.ts`).
+- Mesa de verdade: `docs/PLAN-F70C.md` §3.1 (a tabela estado × leitor) e `supabase/tests/tirar_e_reconvite.sql`.
+
 ## 5. Camadas do código (App Router)
 
 ```
@@ -308,6 +338,12 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 | **liberar ou bloquear o termo de uma empresa, ou o texto do aviso** | a LISTA é do banco: `empresas_com_modelo_de_termo()` (`0192`) — liberar uma empresa é migration com os modelos dela (RUNBOOK, Anexo F70B); a tela acompanha sozinha pelo `emite_termo` do contexto (prop `emiteTermo` em `painel-sucesso.tsx`, `termos-da-ficha.tsx`, `fila-pendencias-tabela.tsx`). A frase do aviso é uma só, `MSG_TERMO_INDISPONIVEL` (`src/lib/termos/disponibilidade.ts`), igual ao literal do gatilho — `disponibilidade.test.ts` confere contra a migration. Nenhuma lista de empresas em TypeScript |
 | **o nome do sistema, o crédito, ou a sigla das telas sem sessão** | `src/lib/identidade/sistema.ts` (`identidadeDaEmpresa({ sigla })`, `identidadeDoSistema()` = o padrão da instância, `SIGLA_PADRAO`): "Estoque TI" e o crédito são do PRODUTO, iguais em toda empresa (08/12-3); a sigla padrão é a das telas sem sessão (login, definir senha, `not-found`, erros) até a F73 (08/12-4). `sem-sessao-sem-contexto.test.ts` proíbe essas telas de chamar o contexto; `sem-sigla.test.ts` e `sem-literais.test.ts` proíbem a sigla literal fora da lista permanente |
 | **a marca (título, cor, chip) da porta pública** | o pedido `marca` de `relatorio_publico_dados` (`0239`, lista branca `k_lista -> 'marca'` espelhada em `src/lib/relatorios/lista-branca-porta.ts`), lido UMA vez por request por `marcaDaPorta` (`src/lib/relatorios/porta-sessao.ts`) e escrito pelo layout `src/app/r/[empresa]/layout.tsx`. Slug inexistente = a recusa `empresa`, sem dado; o layout não chama `notFound()` |
+| **os domínios de e-mail que uma empresa aceita** | são DADO (`empresa_dominios`), mudados pela **aba "Domínios"** de Administração › Usuários, **como a plataforma** (`acrescentarDominio`/`retirarDominio` em `src/lib/actions/admin.ts` → `acrescentar_dominio_da_empresa`/`retirar_dominio_da_empresa`, `0244`; a trilha vai na mesma transação; o último não sai) — **nunca migration** (a receita do Anexo F69 foi superada; RUNBOOK, Anexo F70C). Quem lê é o administrador da empresa (`dominios_da_empresa`; `dominiosDaEmpresa` em `src/lib/queries/admin.ts`; a ordem é derivada: `created_at`, o mais curto, o alfabético), e o formulário recebe a lista por prop do Server Component. O gatilho `handle_new_user` continua lendo a tabela. Travas: `dominios_por_tela.sql`, `dominios_login.sql`, `governanca-f70c.test.ts`, `dominios-da-empresa.test.ts` |
+| **o texto da lista de domínios ("Só e-mails … podem ser convidados", o placeholder)** | `src/lib/auth/dominios-texto.ts` (`textoDosDominios`, `emailCasaDominios`, `msgDominioNaoAceito`, módulo puro), com a lista lida do banco para a empresa da guarda; os schemas são fábricas em `src/lib/validators/admin.ts`. **`src/lib/auth/dominios-email.ts` é só o retrato da WAP para a ajuda até a F71:** nenhum formulário, validator, action ou query o lê. Travas: `espelho-dominios.test.ts`, `dominios-email.test.ts`, `dominios-sql.test.ts` |
+| **quem decide se o login de uma conta fica bloqueado (a regra do login desejado)** | a regra é UMA, com dois espelhos: `login_bloqueio_desejado` (`0246`, interna) e `loginBloqueadoDesejado` em `src/lib/auth/login-desejado.ts` (bloqueada ⇔ tem vínculo e nenhum ativo; o resto é nulo). O protocolo (`reconciliarLogin`: escreve, relê `login_bloqueado_desejado`, corrige até 3 vezes) vive no mesmo módulo; `aplicarLoginNoAuth` (`src/lib/actions/admin.ts`) continua o ÚNICO `updateUserById`. Mudar a regra é mudar os dois lados e a 14ª checagem juntos. Travas: `login-desejado.test.ts`, `conta-compartilhada.test.ts`, `tirar_e_reconvite.sql` |
+| **o rótulo "(suporte do sistema)" num "Quem fez"** | `rotularAutor` e `ROTULO_SUPORTE_DO_SISTEMA` em `src/lib/autoria.ts` (puro) e o conjunto `suporteDoSistema()` em `src/lib/queries/suporte-do-sistema.ts` (`ids_do_suporte_do_sistema()`, `0247`, uma leitura por request). Nunca por heurística de leitura; leitor novo de autor traz o id do autor e rotula na query. Travas: `autoria.test.ts`, `suporte_do_sistema.sql` |
+| **uma checagem de diagnóstico do `/dev` que não deve alarmar (a 14ª, `login_divergente_do_vinculo`)** | `CHECAGENS_DE_DIAGNOSTICO` em `src/lib/queries/dev.ts` (`dev_checagem_login_divergente`, `0246`, só `chave, total`, sem amostra), mostrada no card "Integridade (do sistema)" com a marca "fora do alarme". Ela NÃO entra em `CHECAGENS`, no núcleo nem na linha de base; entrar no alarme é decisão do Johnny, com o molde F64 inteiro num commit só. Trava: `scripts/smoke/cobertura.test.mts` |
+| **a lista das contas do suporte do sistema** | só leitura, no `/dev`: `contas_da_plataforma()` (`0247`) → `contasDaPlataforma` em `src/lib/queries/dev.ts` → `src/components/dev/contas-da-plataforma.tsx`. Conceder ou tirar esse acesso segue por migration (RUNBOOK, Anexo F69B), nunca por tela. Travas: `suporte_do_sistema.sql`, `fronteira-admin.test.ts` |
 | **uma leitura direta (sem `efetivar`) de tabela com `empresa_id`** | `daEmpresa(consulta, empresaId)` de `src/lib/empresa/igualdade.ts` — o ÚNICO trecho com o literal da coluna nas leituras. `src/lib/empresa/leitor-direto.test.ts` (trava 8) varre cada `.from()` de tabela com `empresa_id` e de view do acervo: sem a igualdade nem `recortarPorUnidade`, só como exceção NOMEADA e contada (por id de registro já validado, por filial, gestão pela empresa) |
 | **uma escrita SEM filial (destino S)** | a empresa é `aut.empresaId` da guarda, e a action recebe a empresa do RENDER (campo oculto ou prop `empresaId`, preenchido com `await empresaDaSessao()`) e chama `conferirEmpresaDoRender(aut, empresaDoRender)` ANTES de qualquer efeito (`src/lib/auth/acesso.ts`). `src/lib/actions/empresa-do-render.test.ts` (trava 9) conta as que conferem e as isentas nominais. Escrita COM filial: a empresa da filial (`empresaDaFilial`, `src/lib/escopo/empresa-da-filial.ts`, ou `aut.empresaId` de `exigirEscrita*`) |
 | **uma rota que abre um registro por id** | a consulta de detalhe COM `daEmpresa(…, escolhida)`; vazia → `empresaDoRegistro` + `decidirRegistro` (`src/lib/empresa/registro.ts`): outra empresa alcançável → `<RegistroDeOutraEmpresa>` (`src/components/layout/registro-de-outra-empresa.tsx`, nenhum campo do registro), inalcançável → `notFound()`. Lote de ids: `src/lib/ativos/registro-fora-da-escolhida.ts` |

@@ -91,7 +91,8 @@ describe('a fonte das actions: o ban só sai com a decisão do módulo', () => {
   })
 
   it('todo aplicarLoginNoAuth recebe uma decisão tirada da resposta do banco, na mesma função', () => {
-    const chamadores = ['definirStatusUsuario', 'convidarUsuario']
+    // F70C: o "Tirar da empresa" é o 3º chamador (o login segue a regra do desativar — PLAN-F70C D11)
+    const chamadores = ['definirStatusUsuario', 'convidarUsuario', 'tirarDaEmpresa']
     for (const acao of chamadores) {
       const corpo = funcao(acao)
       const decide = corpo.indexOf('decidirLoginNoAuth(')
@@ -109,7 +110,10 @@ describe('a fonte das actions: o ban só sai com a decisão do módulo', () => {
   })
 
   it('aplicarLoginNoAuth mapeia a decisão assim: banir → BAN_INDEFINIDO, qualquer outra → none (o ternário não se inverte)', () => {
-    expect(funcao('aplicarLoginNoAuth')).toMatch(/ban_duration:\s*decisao\.acao\s*===\s*'banir'\s*\?\s*BAN_INDEFINIDO\s*:\s*'none'/)
+    // F70C (ajuste declarado): a escrita mora no `escrever(bloquear)` da reconciliação — `bloquear` é `decisao.acao === 'banir'`
+    // na 1ª escrita (`reconciliarLogin`, login-desejado.ts) e o desejado RELIDO do banco nas seguintes
+    expect(funcao('aplicarLoginNoAuth')).toMatch(/ban_duration:\s*bloquear\s*\?\s*BAN_INDEFINIDO\s*:\s*'none'/)
+    expect(funcao('aplicarLoginNoAuth')).toMatch(/reconciliarLogin\(/)
   })
 
   it('todo decidirLoginNoAuth(evento, X) recebe como X um identificador tirado de respostaDeVinculos — nunca um literal', () => {
@@ -117,9 +121,14 @@ describe('a fonte das actions: o ban só sai com a decisão do módulo', () => {
     expect(chamadas.length).toBeGreaterThanOrEqual(2)
     for (const c of chamadas) {
       const arg = c[2]!.trim()
+      const dona = ['convidarUsuario', 'definirStatusUsuario', 'tirarDaEmpresa'].map(funcao).find((f) => f.includes(c[0]))
+      expect(dona, `a chamada ${c[0]} está fora das três actions conhecidas`).toBeTruthy()
+      // F70C (ajuste declarado): o "Tirar da empresa" passa a resposta INLINE — `respostaDeVinculos(<a linha da RPC>)`
+      if (arg.startsWith('respostaDeVinculos(')) {
+        expect(dona).toMatch(/'tirar_da_empresa'/)
+        continue
+      }
       expect(arg, `2º argumento de decidirLoginNoAuth: ${arg}`).toMatch(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$/)
-      const dona = ['convidarUsuario', 'definirStatusUsuario'].map(funcao).find((f) => f.includes(c[0]))
-      expect(dona, `a chamada ${c[0]} está fora das duas actions conhecidas`).toBeTruthy()
       if (arg.includes('.')) {
         // v.resposta: o v vem de vincularNaEmpresa, que monta a resposta por respostaDeVinculos
         expect(arg).toBe('v.resposta')

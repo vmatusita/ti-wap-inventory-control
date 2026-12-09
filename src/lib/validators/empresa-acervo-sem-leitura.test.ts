@@ -412,7 +412,8 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
   },
   'src/lib/queries/admin.ts': {
     trechos: [
-      ".from('membros').select('profile_id, papel, ativo').eq('empresa_id",
+      // F70C: a lista de usuários pede encerrado_em e corta o vínculo encerrado no banco (`.is('encerrado_em', null)`)
+      ".from('membros').select('profile_id, papel, ativo, encerrado_em').eq('empresa_id",
       ".from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id",
       ".from('membros') .select('profile_id') .eq('empresa_id",
       ".from('membros').select('papel, ativo').eq('profile_id', id).eq('empresa_id",
@@ -528,7 +529,8 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
   'src/lib/queries/eventos-admin.ts': {
     trechos: [
       ".from('membros').select('profile_id, empresa_id",
-      ".from('profiles').select('id, nome').order('nome', { ascending: true }), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() const comEmpresa = new Set<string>() for (const m of membros ?? []) { comEmpresa.add(m.profile_id) if (m.empresa_id",
+      // F70C: o conjunto do suporte do sistema entra no mesmo Promise.all e a heurística (`comEmpresa`) saiu (PLAN-F70C D15)
+      ".from('profiles').select('id, nome').order('nome', { ascending: true }), suporteDoSistema(), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() for (const m of membros ?? []) { if (m.empresa_id",
     ],
     motivo: 'F70 (§2.4): os autores da auditoria são os membros da escolhida + a plataforma (membros e profiles ficam fora das dezenove)',
   },
@@ -800,6 +802,9 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
   it('as exceções de k_leitura_tenant (as três da F65, as duas rel_* da F66, o uso efetivo da v1.71.2) são função vigente, LEEM, e provam a origem no comando', () => {
     // F67 (13/11/2026): + as doze do recorte da `security definer` (PLAN-F67, decisão 5) — catalogo_policies.sql.
     expect([...LEITURA_TENANT.keys()].sort()).toEqual([
+      // F70C (09/12/2026): + DUAS da classe da F69 (o recorte da security definer pela empresa INFORMADA) — a escrita de
+      // domínio da plataforma (0244) lê empresa_dominios pela empresa informada (catalogo_policies.sql, k_leitura_tenant)
+      'acrescentar_dominio_da_empresa',
       'apagar_ativo',
       'apagar_ativos_conflito_filiais',
       'apagar_item',
@@ -824,6 +829,7 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       'relatorio_publico_ler_movimentacoes',
       'resetar_acervo',
       'resetar_itens',
+      'retirar_dominio_da_empresa',
       'rotulo_alcance_reset',
       'senha_acesso_conferir',
       'senha_acesso_criar',
@@ -840,6 +846,21 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       const defs = [...vigentes.entries()].filter(([k]) => nomeDaChave(k) === nome)
       expect(defs.length, `${nome}: não há função vigente com esse nome nas migrations`).toBe(1)
       const leituras = comandosQueLeem(defs[0][1].texto, gatilhosNoLote(nome))
+      // F70C (09/12/2026): a exceção de INFRAESTRUTURA — todas as tabelas da entrada fora dos lotes (a escrita de domínio da
+      // plataforma, 0244: empresa_dominios). O 15h do CI é grosso: acusa quem cita `empresa_id` e cita uma tabela do lote em
+      // qualquer lugar — aqui, a trilha que só ESCREVE em eventos_admin. A régua de cá é a fina: a função NÃO lê empresa_id de
+      // tabela nenhuma dos lotes (o caso oposto ao de toda outra exceção) e LÊ a coluna da tabela que a entrada declara, com a
+      // origem provada no comando (`from public.<tabela> <alias> … <alias>.empresa_id`). Sem isso, seria fantasma.
+      const loteDaMesa = new Set(lotes())
+      if (tabelas.every((t) => !loteDaMesa.has(t))) {
+        expect(leituras.map((c) => c.trecho), `${nome}: exceção de infraestrutura lendo empresa_id do lote`).toEqual([])
+        const codigo = defs[0][1].texto.toLowerCase()
+        for (const t of tabelas) {
+          const alias = [...codigo.matchAll(new RegExp(String.raw`\bfrom\s+public\.${t}\s+(?:as\s+)?([a-z_][a-z0-9_]*)`, 'g'))].map((m) => m[1]!)
+          expect(alias.some((a) => new RegExp(String.raw`\b${a}\.empresa_id\b`).test(codigo)), `${nome}: não lê ${t}.empresa_id — exceção fantasma`).toBe(true)
+        }
+        continue
+      }
       expect(leituras.length, `${nome}: a exceção não lê empresa_id de tabela nenhuma dos lotes — exceção sem uso é fantasma`).toBeGreaterThan(0)
       expect(leituras.filter((c) => !ehExcecao(nome, c.tabelas)).map((c) => c.trecho), nome).toEqual([])
       expect(origensNaoProvadas(nome, defs[0][1].texto), nome).toEqual([])

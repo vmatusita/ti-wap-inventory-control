@@ -23,6 +23,19 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.82.0',
+    data: '2026-12-09',
+    fase: 'F70C',
+    titulo: 'Tirar alguém da empresa e os domínios de e-mail de cada empresa',
+    mudancas: [
+      'Em Administração › Usuários, o botão "Tirar da empresa" tira a pessoa da lista sem apagar o nome dela do histórico; para trazê-la de volta, use "Convidar usuário" de novo.',
+      'A nova aba "Domínios", em Administração › Usuários, mostra os finais de e-mail aceitos no convite desta empresa.',
+      'O convite e a troca de e-mail aceitam os domínios da empresa em que você está. Para quem trabalha na WAP, a lista e os textos continuam os mesmos.',
+      'Em "Quem fez", no histórico, na auditoria e nas listas, as ações do suporte do sistema aparecem marcadas como "(suporte do sistema)".',
+      'O bloqueio de login de quem trabalha em mais de uma empresa fica certo mesmo quando duas empresas mexem na mesma conta ao mesmo tempo.',
+    ],
+  },
+  {
     versao: '1.81.0',
     data: '2026-12-08',
     fase: 'F70B',

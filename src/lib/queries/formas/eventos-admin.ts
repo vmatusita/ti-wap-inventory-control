@@ -12,14 +12,14 @@ import { leituraDeRelacao } from '@/lib/supabase/leitura'
 export const LEITURA_EVENTOS_ADMIN = leituraDeRelacao({
   rotulo: 'eventos-admin.listar',
   origem: 'eventos_admin',
-  select: 'id, quando, acao, alvo, detalhe, autor:profiles!eventos_admin_autor_fkey(nome)',
+  select: 'id, quando, acao, alvo, detalhe, autor:profiles!eventos_admin_autor_fkey(id, nome)',
   forma: z.strictObject({
     id: z.string(),
     quando: z.string(),
     acao: z.string(),
     alvo: z.string().nullable(),
     detalhe: z.json(),
-    autor: z.strictObject({ nome: z.string().nullable() }).nullable(),
+    autor: z.strictObject({ id: z.string(), nome: z.string().nullable() }).nullable(),
   }),
   ordem: ['id'],
 })

@@ -16,7 +16,8 @@ import { coletarLiterais, literaisDoCodigo } from '@/lib/varredura/literais'
 // configuração da INSTÂNCIA, e não frase de uma empresa:
 //   · `src/lib/identidade/sistema.ts` — o PADRÃO da instância (`SIGLA_PADRAO`): o que as telas sem sessão mostram (08/12-4);
 //   · `src/app/login/page.tsx`        — o placeholder `voce@wap.ind.br` (sem sessão; o domínio de login é da F70C);
-//   · `src/lib/auth/dominios-email.ts` — o domínio corporativo `@wap.ind.br` (nome interno do login; F70C).
+//   · `src/lib/auth/dominios-email.ts` — o domínio corporativo `@wap.ind.br` (o retrato da WAP que só a ajuda lê; destino
+//     F71 — a F70C tirou todo formulário, validator, action e query deste espelho: PLAN-F70C D9, ajuste declarado).
 // Qualquer literal NOVO da sigla fora dessas três linhas reprova; uma entrada da lista que deixe de casar também reprova
 // (lista que só encolhe, sem entrada morta).
 //

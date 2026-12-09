@@ -32,7 +32,7 @@ export const LEITURA_LINHA_DO_TEMPO = leituraDeRelacao({
   rotulo: 'movimentacoes.linha-do-tempo',
   origem: 'movimentacoes',
   select:
-    'id, tipo, motivo, data, colaborador, setor, chamado, chamado_fornecedor, status_anterior, status_resultante, itens_faltantes, observacao, estorno_de, snapshot_anterior, created_at, forcado, autor:profiles!movimentacoes_criado_por_fkey(nome), origem:filiais!movimentacoes_filial_id_fkey(nome), destino:filiais!movimentacoes_filial_destino_id_fkey(nome)',
+    'id, tipo, motivo, data, colaborador, setor, chamado, chamado_fornecedor, status_anterior, status_resultante, itens_faltantes, observacao, estorno_de, snapshot_anterior, created_at, forcado, autor:profiles!movimentacoes_criado_por_fkey(id, nome), origem:filiais!movimentacoes_filial_id_fkey(nome), destino:filiais!movimentacoes_filial_destino_id_fkey(nome)',
   forma: z.strictObject({
     id: s,
     tipo: ENUM.tipoMovimentacao,
@@ -50,7 +50,7 @@ export const LEITURA_LINHA_DO_TEMPO = leituraDeRelacao({
     snapshot_anterior: FORMA_SNAPSHOT_ANTERIOR.nullable(),
     created_at: s,
     forcado: z.boolean(),
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
     origem: z.strictObject({ nome: s }),
     destino: z.strictObject({ nome: s }).nullable(),
   }),
@@ -176,7 +176,7 @@ export const LEITURA_CANDIDATAS_DUPLICATA = leituraDeRelacao({
 
 const LISTA_COLS = 'id, tipo, data, created_at, colaborador, setor, observacao, ativo_id'
 const LISTA_ATIVO_EMBED_COLS = 'patrimonio, service_tag, categoria, marca, modelo'
-const LISTA_AUTOR_EMBED = 'autor:profiles!movimentacoes_criado_por_fkey(nome)'
+const LISTA_AUTOR_EMBED = 'autor:profiles!movimentacoes_criado_por_fkey(id, nome)'
 const LISTA_FILIAL_EMBED = 'filial:filiais!movimentacoes_filial_id_fkey(nome)'
 
 const FORMA_LISTA_MOVIMENTACAO = z.strictObject({
@@ -195,7 +195,7 @@ const FORMA_LISTA_MOVIMENTACAO = z.strictObject({
     marca: sn,
     modelo: sn,
   }),
-  autor: z.strictObject({ nome: sn }),
+  autor: z.strictObject({ id: s, nome: sn }),
   filial: z.strictObject({ nome: s }),
 })
 

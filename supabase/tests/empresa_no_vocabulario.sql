@@ -148,7 +148,10 @@ declare
     'relatorio_publico_ler_itens:itens,lancamentos_item,filiais',
     -- F69 (01/12/2026): o recorte da security definer pela empresa informada (0219)
     'senhas_acesso_da_empresa:senhas_acesso',
-    'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores'
+    'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores',
+    -- F70C (09/12/2026): a escrita de domínio da plataforma lê empresa_dominios pela empresa informada (0244)
+    'acrescentar_dominio_da_empresa:empresa_dominios',
+    'retirar_dominio_da_empresa:empresa_dominios'
   ];
   -- Os escritores das onze (fato 8) e o contador da senha: o md5 do `prosrc` VIGENTE, calculado do
   -- arquivo da migration que o define por último (todas ANTES da 0162 até a F67) — o texto que o CI aplica.

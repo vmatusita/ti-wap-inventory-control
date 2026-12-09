@@ -145,6 +145,7 @@ select set_config('f70rb.antes', pg_temp.f70_impressao(), true),
 
 -- o rollback
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
@@ -155,6 +156,7 @@ select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
 
 -- de novo (idempotente)
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
 select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
@@ -170,6 +172,13 @@ select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
 \ir ../migrations/0238_contexto_com_marca.sql
 \ir ../migrations/0239_porta_marca.sql
 \ir ../migrations/0240_colaboradores_por_empresa.sql
+-- F70C (09/12/2026): a governança na tela (0242–0247) por cima — a cadeia inteira, como a do "antes".
+\ir ../migrations/0242_membros_vinculo_encerrado.sql
+\ir ../migrations/0243_gestao_recusa_encerrado.sql
+\ir ../migrations/0244_dominios_por_tela.sql
+\ir ../migrations/0245_tirar_e_reconvite.sql
+\ir ../migrations/0246_login_desejado.sql
+\ir ../migrations/0247_suporte_do_sistema.sql
 select set_config('f70rb.reaplicado', pg_temp.f70_impressao(), true),
        set_config('f70rb.n_reaplicado', pg_temp.f70_objetos()::text, true),
        set_config('f70rb.formas_reaplicado', pg_temp.f70_formas(), true),

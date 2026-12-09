@@ -29,11 +29,14 @@ async function convidarComoConsulta(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Gerar link' }))
 }
 
+// F70C (ajuste declarado): a lista chega por PROP do Server Component (antes vinha do espelho TS da WAP)
+const WAP = ['@wap.ind.br', '@stefanini.com', '@latam.stefanini.com']
+
 describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
   it('conta nova: mostra o link de convite para copiar', async () => {
     convidarUsuario.mockResolvedValue({ ok: true, reenvio: false, link: 'https://exemplo.test/auth/confirm?token_hash=ficticio&type=invite' })
     const user = userEvent.setup()
-    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" />)
+    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" dominios={WAP} />)
     await convidarComoConsulta(user)
     expect(await screen.findByText('Convite gerado — copie o link')).toBeTruthy()
     expect(screen.getByText(/token_hash=ficticio/)).toBeTruthy()
@@ -48,7 +51,7 @@ describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
         'Esta pessoa já tem conta no sistema: o acesso a esta empresa foi liberado com o cargo escolhido. Ela entra com a senha que já usa — nenhum link foi gerado.',
     })
     const user = userEvent.setup()
-    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" />)
+    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" dominios={WAP} />)
     await convidarComoConsulta(user)
     expect(await screen.findByText('Acesso liberado — nenhum link')).toBeTruthy()
     expect(screen.getByText(/Ela entra com a senha que já usa/)).toBeTruthy()
@@ -64,7 +67,7 @@ describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
       link: 'https://exemplo.test/auth/confirm?token_hash=ficticio&type=recovery',
     })
     const user = userEvent.setup()
-    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" />)
+    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" dominios={WAP} />)
     await convidarComoConsulta(user)
     expect(await screen.findByText(/vinculada a esta empresa agora/)).toBeTruthy()
     expect(screen.queryByText(/não foram alterados/)).toBeNull()
@@ -74,7 +77,7 @@ describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
   it('reenvio de conta desta empresa: o cargo e as filiais NÃO foram alterados', async () => {
     convidarUsuario.mockResolvedValue({ ok: true, reenvio: true, link: 'https://exemplo.test/auth/confirm?token_hash=ficticio&type=recovery' })
     const user = userEvent.setup()
-    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" />)
+    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" dominios={WAP} />)
     await convidarComoConsulta(user)
     expect(await screen.findByText(/não foram alterados/)).toBeTruthy()
   })
@@ -87,7 +90,7 @@ describe('ConvidarUsuarioDialog — os dois desfechos do convite', () => {
       mensagem: 'O acesso a esta empresa foi liberado com o cargo e as filiais escolhidos, mas não foi possível gerar o link agora.',
     })
     const user = userEvent.setup()
-    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" />)
+    render(<ConvidarUsuarioDialog filiais={[]} empresaId="11111111-1111-4111-8111-111111111111" dominios={WAP} />)
     await convidarComoConsulta(user)
     expect(await screen.findByText(/já foram gravados/)).toBeTruthy()
     expect(screen.queryByText(/plataforma/)).toBeNull()

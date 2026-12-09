@@ -1,0 +1,170 @@
+# SABOTAGEM L — o rollback (09/12/2026): F70C-desfaz.sql na mesa, e os roteiros de rollback F62 a F70C
+# (a) a impressão do catálogo (a MESMA função pg_temp.f70c_impressao de supabase/tests/f70c_rollback.sql: funções com corpo,
+#     definer, search_path, EXECUTE e comentário; tabelas; colunas; views; restrições; índices; gatilhos; policies) na cadeia até
+#     a 0241 × na cadeia até a 0247 depois do F70C-desfaz.sql: IGUAIS (md5 total 06a24740… nos dois); rodar de novo, igual.
+# (b)(c) com uma linha de membros ENCERRADA, com um domínio FORA DO SEED da WAP, e com os dois (fixtures fictícias na mesa): o
+#     arquivo RECUSA com as duas contagens e não desfaz nada (os 16 objetos da F70C continuam; a impressão é a de antes).
+# (d) os 16 roteiros de rollback: 14 verdes; f67_rollback e f67b_rollback vermelhos NA MESA pela diferença de ambiente conhecida
+#     (o hash de policies medido no CI ≠ o do PG 17.5/WASM): os mesmos dois, com os MESMOS hashes, falham na cadeia até a 0241, SEM
+#     a F70C — não é da fase; a autoridade é o banco-sem-docker do CI.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== (a) node sabotar.mjs passos --carregar base-0241n.tgz (a cadeia até a 0241, montada agora) --passo imp-def.sql --passo imp.sql ==
+--- passo: imp-def.sql
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:4d2aa9fb1977ba318f3f7c3444ebf6f6:378
+  funcoes:28c230c5424fc26d0069459677cdcbd4:136
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:037455833cd9afe2e99a3d64d8b5fc98:223
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 0 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total 06a247407dfdcf5c6a73af30c4a20f31
+
+== (a) node sabotar.mjs passos --carregar base-0247.tgz --passo imp-def.sql --passo imp.sql --passo F70C-desfaz.sql --passo imp.sql --passo F70C-desfaz.sql --passo imp.sql ==
+--- passo: imp-def.sql
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:9dccd4c9dcd0587f4ef1aa90d85a85e2:379
+  funcoes:b86409b6cd5a558e8831b4f8d8ebdd36:145
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:0f276bff17afffc2d5c57d6f252ae876:224
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 16 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total bae9b42374f85fcfc68055c8e07b1cd0
+--- passo: F70C-desfaz.sql
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:4d2aa9fb1977ba318f3f7c3444ebf6f6:378
+  funcoes:28c230c5424fc26d0069459677cdcbd4:136
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:037455833cd9afe2e99a3d64d8b5fc98:223
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 0 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total 06a247407dfdcf5c6a73af30c4a20f31
+--- passo: F70C-desfaz.sql
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:4d2aa9fb1977ba318f3f7c3444ebf6f6:378
+  funcoes:28c230c5424fc26d0069459677cdcbd4:136
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:037455833cd9afe2e99a3d64d8b5fc98:223
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 0 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total 06a247407dfdcf5c6a73af30c4a20f31
+
+== (b)(c) as recusas: _asserts.sql, imp-def.sql, a fixture, as contagens, F70C-desfaz.sql, as contagens, a impressão ==
+-- as fixtures (fictícias, na mesa descartável):
+-- fixture FICTÍCIA da mesa (banco descartável): uma conta consulta da WAP com a linha de membros ENCERRADA
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values ('00000000-f70c-4000-8000-0000000005a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'f70c.sab.encerrada@wap.ind.br', '', now(), now(), now());
+select pg_temp.plantar_cargo('00000000-f70c-4000-8000-0000000005a1', 'consulta', false, public.empresa_legada());
+select set_config('estoque.gestao_usuarios', 'on', false);
+update public.membros m set encerrado_em = now() where m.profile_id = '00000000-f70c-4000-8000-0000000005a1';
+select set_config('estoque.gestao_usuarios', 'off', false);
+-- fixture FICTÍCIA da mesa (banco descartável): um domínio fora do seed da WAP, como se acrescentado pela aba Domínios
+insert into public.empresa_dominios (empresa_id, dominio) values (public.empresa_legada(), '@sab.alfa.example');
+
+### (L) a recusa — fixture: encerrada
+--- passo: imp-def.sql
+--- passo: l-fix-encerrada.sql
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 1 · domínios fora do seed da WAP 0 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: F70C-desfaz.sql
+ERRO: F70C-desfaz: 1 vínculo(s) encerrado(s) ("Tirar da empresa") em membros e 0 domínio(s) fora do seed da WAP em empresa_dominios — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 1 · domínios fora do seed da WAP 0 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:9dccd4c9dcd0587f4ef1aa90d85a85e2:379
+  funcoes:b86409b6cd5a558e8831b4f8d8ebdd36:145
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:0f276bff17afffc2d5c57d6f252ae876:224
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 16 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total bae9b42374f85fcfc68055c8e07b1cd0
+
+### (L) a recusa — fixture: dominio
+--- passo: imp-def.sql
+--- passo: l-fix-dominio.sql
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 0 · domínios fora do seed da WAP 1 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: F70C-desfaz.sql
+ERRO: F70C-desfaz: 0 vínculo(s) encerrado(s) ("Tirar da empresa") em membros e 1 domínio(s) fora do seed da WAP em empresa_dominios — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 0 · domínios fora do seed da WAP 1 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:9dccd4c9dcd0587f4ef1aa90d85a85e2:379
+  funcoes:b86409b6cd5a558e8831b4f8d8ebdd36:145
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:0f276bff17afffc2d5c57d6f252ae876:224
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 16 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total bae9b42374f85fcfc68055c8e07b1cd0
+
+### (L) a recusa — fixture: as-duas
+--- passo: imp-def.sql
+--- passo: l-fix-encerrada.sql
+--- passo: l-fix-dominio.sql
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 1 · domínios fora do seed da WAP 1 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: F70C-desfaz.sql
+ERRO: F70C-desfaz: 1 vínculo(s) encerrado(s) ("Tirar da empresa") em membros e 1 domínio(s) fora do seed da WAP em empresa_dominios — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.
+--- passo: l-contagens.sql
+NOTICE:  CONTAGENS: membros encerrados 1 · domínios fora do seed da WAP 1 · objetos da F70C 16 (16 = nada foi desfeito)
+--- passo: imp.sql
+NOTICE:  IMPRESSÃO colunas:9dccd4c9dcd0587f4ef1aa90d85a85e2:379
+  funcoes:b86409b6cd5a558e8831b4f8d8ebdd36:145
+  gatilhos:2ca75bff1e485626807fca168ebe6dc6:54
+  indices:65ae5424d7286fbc5b065fe4546a95ea:116
+  policies:487457227243f3d996b9afeb1509de43:62
+  restricoes:0f276bff17afffc2d5c57d6f252ae876:224
+  tabelas:6d82e9d393770e4803760b5cf1800394:41
+  visoes:f39e65cf692728738d31dc5af3eed6fe:10
+NOTICE:  OBJETOS DA F70C: 16 (16 = aplicada, 0 = o estado de antes da 0242)
+NOTICE:  IMPRESSÃO md5 total bae9b42374f85fcfc68055c8e07b1cd0
+
+
+== (d) node rodar.mjs roteiros --carregar base-0247.tgz supabase/tests/f6*_rollback.sql supabase/tests/f7*_rollback.sql ==
+✓ f62_rollback — 4 asserções
+✓ f63_rollback — 5 asserções
+✓ f64_rollback — 5 asserções
+✓ f65_rollback — 5 asserções
+✓ f66_rollback — 6 asserções
+✓ f66b_rollback — 5 asserções
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df23857 | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|ga
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies: | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+✓ f67c_rollback — 11 asserções
+✓ f68_rollback — 7 asserções
+✓ f68b_rollback — 9 asserções
+✓ f69_rollback — 10 asserções
+✓ f69b_rollback — 15 asserções
+✓ f70_rollback — 8 asserções
+✓ f70b_rollback — 8 asserções
+✓ f70c_rollback — 9 asserções
+16 roteiro(s), 123 asserções; 2 com problema
+
+== (d) o controle do ambiente: f67_rollback e f67b_rollback na cadeia até a 0241 (SEM a F70C), com a saída larga ==
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df2385787c2c4137c144786d21a7ca86:62: 1 de 1 fora da regra | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|gatilhos:faabdedeccadc5ee111e827b75da9976:52|policies:48cba67f59b48cfd39c1c88f614b1bfc:62|views:eb6a8509379eb9b77bfb59d4e7e5eb2f:9: 1 de 1 fora da regra
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies:23f75895fe22ee72d63cbdc5966036d4:62: 1 de 1 fora da regra | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+2 roteiro(s), 16 asserções; 2 com problema
+
+== (d) os mesmos dois na cadeia até a 0247 (COM a F70C), com a saída larga ==
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df2385787c2c4137c144786d21a7ca86:62: 1 de 1 fora da regra | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|gatilhos:faabdedeccadc5ee111e827b75da9976:52|policies:48cba67f59b48cfd39c1c88f614b1bfc:62|views:eb6a8509379eb9b77bfb59d4e7e5eb2f:9: 1 de 1 fora da regra
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies:23f75895fe22ee72d63cbdc5966036d4:62: 1 de 1 fora da regra | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+2 roteiro(s), 16 asserções; 2 com problema

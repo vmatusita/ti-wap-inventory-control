@@ -243,6 +243,12 @@
     "0238_contexto_com_marca.sql": "9489065f1761d1bd5b795ec99731f436f3da78f53ec1a7e586668eecb09029cb",
     "0239_porta_marca.sql": "9439155077176d7a0398f05f51a32d317ac1d71f12cfb119cf9df8405443d65e",
     "0240_colaboradores_por_empresa.sql": "6bdd7aeb62e88056f625fbfbc692bc97a1684b61441d8904ae4f7cfad3bfd232",
-    "0241_contracao_contexto_da_sessao.sql": "180ec8d21b9b4726bc836e9f1d865fcf96b217b119497a477ca6c41189b9c3a6"
+    "0241_contracao_contexto_da_sessao.sql": "180ec8d21b9b4726bc836e9f1d865fcf96b217b119497a477ca6c41189b9c3a6",
+    "0242_membros_vinculo_encerrado.sql": "4c760ad99de784971703e2cc3e283f4c1e645951691f19abedf2a4cf84f7081b",
+    "0243_gestao_recusa_encerrado.sql": "ed451e4323ebd74ab7ac2e6d8e79f4726b5094985a23de179e0f6bbf842e1cb5",
+    "0244_dominios_por_tela.sql": "b617e8ca7a4a586f91080a45b4c5ccd19550da7dee323a5e2a76ba564ea467b1",
+    "0245_tirar_e_reconvite.sql": "e16cb8e8471df5b35bed65c10de16338d23c990b521365c288041db0111fdc8c",
+    "0246_login_desejado.sql": "d898d99d25e4516fff6c62c5234d7c776753a2cd902ed0d04c71c0b54c920562",
+    "0247_suporte_do_sistema.sql": "9c87d55b3c5168a7d031377de56296b4c780b69c124139b2e360142f7d9df7c9"
   }
 }

@@ -73,3 +73,32 @@ export const FORMA_CONTA_POR_EMAIL = z.strictObject({
   sou_dev_aqui: z.boolean(),
   sou_plataforma: z.boolean(),
 })
+
+// F70C (0244) — os domínios de e-mail aceitos pela empresa (`dominios_da_empresa`), com a sessão de quem pede: o
+// administrador DA EMPRESA (ou a plataforma); os outros recebem 42501. A ORDEM é a do banco — a ordem em que a plataforma
+// os acrescentou (o texto da tela sai dela: "@wap.ind.br, @stefanini.com ou @latam.stefanini.com"); o call-site NÃO
+// reordena. A `ordem` abaixo é só a chave total do conferidor (o domínio é único na empresa).
+export const LEITURA_DOMINIOS_DA_EMPRESA = leituraDeRpc({
+  rotulo: 'admin.dominios-da-empresa',
+  rpc: 'dominios_da_empresa',
+  forma: z.strictObject({ dominio: z.string() }),
+  retorno: 'linhas',
+  matriz: { tipo: 'empresa-legada', empresa: 'p_empresa' },
+  ordem: ['dominio'],
+})
+
+// F70C (0247) — os ids das contas do SUPORTE DO SISTEMA (`ids_do_suporte_do_sistema`), para o rótulo do "Quem fez". Quem
+// é membro ativo de alguma empresa (ou a plataforma) recebe o conjunto; o resto recebe VAZIO, sem erro. Só ids.
+export const LEITURA_IDS_DO_SUPORTE_DO_SISTEMA = leituraDeRpc({
+  rotulo: 'admin.ids-do-suporte-do-sistema',
+  rpc: 'ids_do_suporte_do_sistema',
+  forma: z.strictObject({ id: z.string() }),
+  retorno: 'linhas',
+  matriz: { tipo: 'sem-argumentos' },
+  ordem: ['id'],
+})
+
+// F70C (0246) — a RELEITURA do login desejado (`login_bloqueado_desejado`, um booleano ou NULL), que a reconciliação com o
+// Auth faz depois de cada escrita. Não é leitura de tela (o conferidor não a chama: ela pede um alvo), é a resposta que
+// `reconciliarLogin` (`src/lib/auth/login-desejado.ts`) compara com o que escreveu.
+export const FORMA_LOGIN_BLOQUEADO_DESEJADO = z.boolean().nullable()

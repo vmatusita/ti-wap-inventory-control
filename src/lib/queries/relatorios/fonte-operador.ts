@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import type { TipoMovimentacao } from '@/lib/dominio'
 import { OBS_CARGA_GOLIVE, OBS_IMPORT_STARTUP, OBS_SALDO_INICIAL } from '@/lib/dominio'
 import { fimDoDiaSP } from '@/lib/format'
@@ -337,16 +339,18 @@ async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], 
     ativo_id: string
     texto: string
     created_at: string
-    autor: { nome: string | null } | null
+    autor: { id: string; nome: string | null } | null
   }
-  return paginarPorIds<AnotRow>(
+  // F70C (D15): o relatório é gerado COM o rótulo — o snapshot congela o texto; o conjunto vem da sessão de quem gera.
+  const suporte = await suporteDoSistema()
+  const brutas = await paginarPorIds<AnotRow>(
     'Falha ao ler anotações da manutenção',
     ids,
     (lote, from, to) =>
       daEmpresa(
         client
           .from('anotacoes')
-          .select('ativo_id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(nome)')
+          .select('ativo_id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(id, nome)')
           .in('ativo_id', lote)
           // Fim do dia `ate` no fuso de São Paulo (UTC-3 fixo), não em UTC — senão as
           // anotações das últimas 3h do dia (21:00–23:59 BRT) cairiam para fora.
@@ -358,6 +362,12 @@ async function lerAnotacoesManutencao(client: DbClient, ids: readonly string[], 
         .range(from, to),
     CAP_LOTE,
   )
+  return brutas.map((a) => ({
+    ativo_id: a.ativo_id,
+    texto: a.texto,
+    created_at: a.created_at,
+    autor: a.autor ? { nome: rotularAutor(a.autor.nome, a.autor.id, suporte) } : null,
+  }))
 }
 
 // ===========================================================================

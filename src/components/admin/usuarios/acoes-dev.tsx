@@ -36,6 +36,7 @@ export function AcoesDev({
   nome,
   email,
   eVoceMesmo,
+  dominios,
 }: {
   usuarioId: string
   /** F70 (decisão 5) — a empresa com que a tela foi DESENHADA (campo oculto do Server Component); a action a confere. */
@@ -46,6 +47,8 @@ export function AcoesDev({
   email: string | null
   /** A própria conta de quem está logado: apagar a si mesmo é recusado pelo servidor. */
   eVoceMesmo: boolean
+  /** F70C — os domínios aceitos DESTA empresa (do banco), para a troca de e-mail; `null` = a leitura falhou. */
+  dominios: readonly string[] | null
 }) {
   const [menuAberto, setMenuAberto] = useState(false)
   const [acao, setAcao] = useState<AcaoDev | null>(null)
@@ -111,6 +114,7 @@ export function AcoesDev({
         empresaId={empresaId}
         nome={nome}
         emailAtual={email}
+        dominios={dominios}
         open={acao === 'email'}
         onOpenChange={(o) => setAcao(o ? 'email' : null)}
       />

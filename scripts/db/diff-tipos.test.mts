@@ -341,8 +341,13 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     //
     // F70B, contração (0241, 08/12/2026): funções 124 -> 123 (a 0241 derruba contexto_da_sessao; contexto_com_marca a substitui). HAND-FIX
     // datado no `database.ts` (o bloco saiu); a geração do MCP depois do apply o substitui.
+    //
+    // F70C (09/12/2026): relações 41 -> 41, funções 123 -> 132 (+9: as RPCs da governança na tela — dominios_da_empresa,
+    // acrescentar_/retirar_dominio_da_empresa (0244), tirar_da_empresa (0245), login_bloqueio_desejado,
+    // login_bloqueado_desejado, dev_checagem_login_divergente (0246), contas_da_plataforma, ids_do_suporte_do_sistema (0247)),
+    // colunas +1 (membros.encerrado_em, 0242). HAND-FIX datado no `database.ts`; a geração do MCP depois do apply o substitui.
     expect(real.relacoes.size).toBe(41)
-    expect(real.funcoes.size).toBe(123)
+    expect(real.funcoes.size).toBe(132)
     expect(real.funcoes.has('contexto_da_sessao')).toBe(false)
     expect(real.funcoes.has('contexto_com_marca')).toBe(true)
     expect(real.funcoes.has('textos_de_colaboradores_por_empresa')).toBe(true)

@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import type { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { ehTermoTipo, type TermoTipo } from '@/lib/termos/tipos'
@@ -25,7 +27,7 @@ export type TermoGerado = {
 // texto com CHECK dos 7 valores, migration 0021) e é estreitado aqui por `ehTermoTipo`, o guard puro
 // que já existia: fora do domínio só acontece se `TERMO_TIPOS` e o CHECK divergirem — falha de
 // integridade, e lança, como `vocabulario-import.ts` faz para o mesmo caso.
-function mapRow(r: z.infer<typeof LEITURA_TERMOS_DO_ATIVO.forma>): TermoGerado {
+function mapRow(r: z.infer<typeof LEITURA_TERMOS_DO_ATIVO.forma>, suporte: ReadonlySet<string>): TermoGerado {
   if (!ehTermoTipo(r.tipo)) {
     throw new Error(`Termo com tipo fora do domínio esperado: "${r.tipo}" (id ${r.id}).`)
   }
@@ -39,7 +41,7 @@ function mapRow(r: z.infer<typeof LEITURA_TERMOS_DO_ATIVO.forma>): TermoGerado {
     ativo_ids: r.ativo_ids,
     created_at: r.created_at,
     atualizado_em: r.atualizado_em,
-    gerado_por_nome: r.autor.nome,
+    gerado_por_nome: rotularAutor(r.autor.nome, r.autor.id, suporte),
   }
 }
 
@@ -53,5 +55,6 @@ export async function listarTermosDoAtivo(ativoId: string): Promise<TermoGerado[
     .contains('ativo_ids', [ativoId])
     .order('created_at', { ascending: false })
   if (error) throw new Error(`Falha ao carregar termos: ${error.message}`)
-  return linhasDe(data, LEITURA_TERMOS_DO_ATIVO.forma, LEITURA_TERMOS_DO_ATIVO.rotulo).map(mapRow)
+  const suporte = await suporteDoSistema()
+  return linhasDe(data, LEITURA_TERMOS_DO_ATIVO.forma, LEITURA_TERMOS_DO_ATIVO.rotulo).map((r) => mapRow(r, suporte))
 }

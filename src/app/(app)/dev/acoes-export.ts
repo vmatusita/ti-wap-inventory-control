@@ -1,5 +1,7 @@
 'use server'
 
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import { createClient } from '@/lib/supabase/server'
 import { exigirDev, type DbClient } from '@/lib/auth/acesso'
 import { diaSeguinteISO, formatDateTime, hojeISO, inicioDoDiaSP } from '@/lib/format'
@@ -92,6 +94,8 @@ async function lerTrilha(
   const linhas: LinhaAuditoria[] = []
   let total = 0
   let offset = 0
+  // F70C: o conjunto do suporte do sistema, UMA vez por arquivo (numa Server Action o `cache()` não memoiza entre blocos)
+  const suporte = await suporteDoSistema()
 
   for (let volta = 0; volta < MAX_BLOCOS_EXPORT && offset < CAP_EXPORT; volta += 1) {
     const ate = Math.min(offset + BLOCO_EXPORT, CAP_EXPORT) - 1
@@ -132,7 +136,7 @@ async function lerTrilha(
         acao: l.acao,
         alvo: l.alvo,
         detalhe: l.detalhe,
-        autorNome: l.autor?.nome ?? null,
+        autorNome: rotularAutor(l.autor?.nome, l.autor?.id, suporte),
       })
     }
 

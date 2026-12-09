@@ -1,0 +1,23 @@
+# SABOTAGEM B — o "Tirar da empresa" sem a trava do último administrador (09/12/2026)
+# A quebra: a mutação f70c-tirar-sem-ultimo-admin do injetor — o "if v_papel = 'admin' and v_ativo and not
+# existe_outro_admin_ativo(…)" de tirar_da_empresa vira "if false". Trava que devia acusar: tirar_e_reconvite.sql, T5 (o último
+# administrador de B não sai; 42501). RESULTADO: ACUSOU — T5 vermelho (sqlstate nenhum: saiu), e o roteiro chegou ao FIM (o T5
+# desfaz o próprio efeito pela sentinela; o injetor exige o FIM — ata F70C (l)).
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro tirar_e_reconvite.sql
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== node rodar.mjs mutar --ids f70c-tirar-sem-ultimo-admin (o veredito do motor do injetor) ==
+✓ f70c-tirar-sem-ultimo-admin — DETECTADA (T5 vermelho)
+
+== node sabotar.mjs sabotar --mutacao f70c-tirar-sem-ultimo-admin (a saída do roteiro) ==
+=== f70c-tirar-sem-ultimo-admin
+quebra: mutação f70c-tirar-sem-ultimo-admin (ultimo-admin-perdido) · roteiro tirar_e_reconvite.sql · deve derrubar: T5
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ T5 o último administrador de B saiu (sqlstate nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 1 falhas
+o roteiro chegou ao FIM

@@ -1,7 +1,12 @@
 import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
 import { Constants } from '@/lib/types/database'
-import { DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/dominios-email'
+import {
+  MSG_EMPRESA_SEM_DOMINIO,
+  emailCasaDominios,
+  msgEmailForaDosDominios,
+  textoDosDominios,
+} from '@/lib/auth/dominios-texto'
 import { CARGOS_CONCEDIVEIS, eDev, validarVinculosDoPapel } from '@/lib/auth/papeis'
 import type { PapelUsuario } from '@/lib/auth/papeis'
 import { SLUGS_RESERVADOS } from '@/lib/unidades/slugs'
@@ -10,17 +15,28 @@ import { SLUGS_RESERVADOS } from '@/lib/unidades/slugs'
 // em actions/admin.ts. Espelham as regras de negócio da spec §3/§6.
 
 // ---- Convite de operador (domínios da spec §3 — validação client E server) ----
-export const conviteSchema = z.object({
-  email: z
+// F70C (09/12/2026, PLAN-F70C §2.2, D8): os schemas que conferem o domínio do e-mail são FÁBRICAS da lista DA EMPRESA —
+// não há mais schema fixo com a lista da WAP. A action lê a lista para `aut.empresaId` (`dominiosDaEmpresa`) e monta o
+// schema com ela; o formulário recebe a mesma lista por prop. O banco continua a garantia (`vincular_conta`,
+// `conta_por_email`, `conferir_troca_de_email`). Lista vazia (empresa sem domínio): todo e-mail recusado com a frase que
+// manda pedir ao suporte do sistema.
+export { MSG_EMPRESA_SEM_DOMINIO }
+
+function emailDaEmpresaSchema(dominios: readonly string[]) {
+  const lista = [...dominios]
+  const mensagem = lista.length === 0 ? MSG_EMPRESA_SEM_DOMINIO : msgEmailForaDosDominios(textoDosDominios(lista))
+  return z
     .string()
     .trim()
     .toLowerCase()
     .email('E-mail inválido')
-    .refine(
-      (e) => emailDeOperador(e),
-      `O e-mail precisa terminar com ${DOMINIOS_TEXTO}`,
-    ),
-})
+    .refine((e) => lista.length > 0 && emailCasaDominios(e, lista), mensagem)
+}
+
+/** O "Gerar novo link de acesso" — só o e-mail, pela lista da empresa. */
+export function criarConviteSchema(dominios: readonly string[]) {
+  return z.object({ email: emailDaEmpresaSchema(dominios) })
+}
 
 // ---- F21: cargo + filiais de escrita (convite e edição de usuário) ----
 // A REGRA (mínimo 1 filial para Operador; nenhuma para Admin/Consulta) não é
@@ -49,9 +65,12 @@ function checarVinculos(
   if (erro) ctx.addIssue({ code: 'custom', path: ['filiais'], message: erro })
 }
 
-export const convidarUsuarioSchema = conviteSchema
-  .extend({ papel: papelSchema, filiais: filiaisEscritaSchema })
-  .superRefine(checarVinculos)
+/** O convite (Administração › Usuários › Convidar usuário): e-mail pela lista da empresa + cargo + filiais. */
+export function criarConvidarUsuarioSchema(dominios: readonly string[]) {
+  return criarConviteSchema(dominios)
+    .extend({ papel: papelSchema, filiais: filiaisEscritaSchema })
+    .superRefine(checarVinculos)
+}
 
 export const editarUsuarioSchema = z
   .object({
@@ -65,6 +84,21 @@ export const definirStatusUsuarioSchema = z.object({
   usuarioId: z.string().uuid('Usuário inválido'),
   ativo: z.boolean(),
 })
+
+// F70C — "Tirar da empresa": só o alvo. As recusas (o próprio acesso, o suporte do sistema, o último administrador ativo, o
+// já encerrado) são do banco (`tirar_da_empresa`, 0245), com a frase traduzida em `actions/erros.ts`.
+export const tirarDaEmpresaSchema = z.object({
+  usuarioId: z.string().uuid('Usuário inválido'),
+})
+
+// F70C — o domínio digitado pela plataforma (Administração › Usuários › Domínios). Só a FORMA mínima: a régua de verdade é o
+// CHECK de `empresa_dominios` (0218), que a RPC traduz para a frase; o banco normaliza (minúsculas, o '@' na frente).
+export const dominioSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, 'Informe o domínio, como @empresa.com.br.')
+  .max(100, 'Domínio longo demais (até 100 caracteres).')
 
 // F29/ADM-02a — "aguardando primeiro acesso": convidado que nunca terminou de entrar.
 //
@@ -86,18 +120,14 @@ export function aguardandoPrimeiroAcesso(
 }
 
 // ---- F22: gestão avançada (privativa do cargo dev) ----
-// O e-mail novo passa pela MESMA lista de `dominios-email.ts` que o convite. O trigger
-// `handle_new_user` (0041) só cobre INSERT em auth.users — uma TROCA de e-mail não passa
-// por ele, então aqui é a única barreira de domínio desse caminho.
-export const alterarEmailUsuarioSchema = z.object({
-  usuarioId: z.string().uuid('Usuário inválido'),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('E-mail inválido')
-    .refine((e) => emailDeOperador(e), `O e-mail precisa terminar com ${DOMINIOS_TEXTO}`),
-})
+// O e-mail novo passa pela MESMA lista que o convite — a DA EMPRESA ESCOLHIDA (F70C). O trigger `handle_new_user` só cobre
+// INSERT em auth.users — uma TROCA de e-mail não passa por ele; no banco a barreira é `conferir_troca_de_email` (F69).
+export function criarAlterarEmailUsuarioSchema(dominios: readonly string[]) {
+  return z.object({
+    usuarioId: z.string().uuid('Usuário inválido'),
+    email: emailDaEmpresaSchema(dominios),
+  })
+}
 
 export const apagarUsuarioSchema = z.object({
   usuarioId: z.string().uuid('Usuário inválido'),

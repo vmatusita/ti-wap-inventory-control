@@ -1,0 +1,23 @@
+# SABOTAGEM I — a 14ª chave muda (sempre 0) (09/12/2026)
+# A quebra: a mutação f70c-14a-sempre-zero — o "where login_bloqueio_desejado(u.id) <> coalesce(u.banned_until > now(),
+# false)" de dev_checagem_login_divergente vira "where false". Trava: suporte_do_sistema.sql, K1 (com a fixture: a base, a conta
+# com o login trocado conta 1, depois de liberar volta). RESULTADO: ACUSOU — K1 vermelho ("com a troca 0"); o roteiro chegou ao
+# FIM.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro suporte_do_sistema.sql
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== node rodar.mjs mutar --ids f70c-14a-sempre-zero (o veredito do motor do injetor) ==
+✓ f70c-14a-sempre-zero — DETECTADA (K1 vermelho)
+
+== node sabotar.mjs sabotar --mutacao f70c-14a-sempre-zero (a saída do roteiro) ==
+=== f70c-14a-sempre-zero
+quebra: mutação f70c-14a-sempre-zero (checagem-cega) · roteiro suporte_do_sistema.sql · deve derrubar: K1
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ K1 a 14ª contou errado (base 0, com a troca 0, depois de liberar 0; erro nenhum)
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 1 falhas
+o roteiro chegou ao FIM

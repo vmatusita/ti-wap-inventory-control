@@ -68,8 +68,12 @@ describe('actions de /admin — toda escrita administrativa exige NÍVEL ADMINIS
     // Antes da F21 a guarda local era `exigirOperador()`, que só perguntava "existe
     // sessão?" — qualquer logado convidava usuário, criava filial e mexia nos motivos.
     // F22: `exigirAdmin` passou a ser HIERÁRQUICO (admin ou dev) — a chamada é a mesma.
+    // F70C (ajuste declarado): as duas escritas de domínio são SÓ do suporte do sistema (decisão 09/12-2) — a guarda é
+    // `exigirDev` (o cargo de navegação dev é só da plataforma desde a F69B), mais restrita que `exigirAdmin`.
+    const DA_PLATAFORMA = new Set(['acrescentarDominio', 'retirarDominio'])
     for (const a of actionsExportadas()) {
-      expect(a.corpo, `${a.nome} não chama exigirAdmin`).toContain('exigirAdmin(')
+      const guarda = DA_PLATAFORMA.has(a.nome) ? 'exigirDev(' : 'exigirAdmin('
+      expect(a.corpo, `${a.nome} não chama ${guarda}`).toContain(guarda)
     }
   })
 
@@ -158,7 +162,8 @@ describe('F22 — cargo, status e vínculo só se gravam pelas RPCs, nunca pelo 
     // `eDev(papel) && !eDev(aut.papel)` da action virou código morto e saiu.
     const convite = actionsExportadas().find((a) => a.nome === 'convidarUsuario')
     expect(convite, 'convidarUsuario sumiu do módulo').toBeDefined()
-    expect(convite!.corpo).toContain('convidarUsuarioSchema.safeParse(')
+    // F70C (ajuste declarado): o schema é montado com a lista DA EMPRESA (`criarConvidarUsuarioSchema(dominios)`)
+    expect(convite!.corpo).toContain('criarConvidarUsuarioSchema(dominios).safeParse(')
     expect(convite!.corpo).toContain('decidirConvite(')
     expect(convite!.corpo).not.toContain('eDev(')
   })

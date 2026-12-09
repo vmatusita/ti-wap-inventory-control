@@ -8,9 +8,12 @@ import { chamarRpc } from '@/lib/supabase/rpc'
 import { linhaOuFalha, linhasOuFalha } from '@/lib/supabase/linhas'
 import { ErroDeBuscaDeConta, respostaDeConta, type RespostaConta } from '@/lib/auth/convite'
 import { montarListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
+import type { Releitura } from '@/lib/auth/login-desejado'
 import {
   FORMA_CONTA_POR_EMAIL,
+  FORMA_LOGIN_BLOQUEADO_DESEJADO,
   LEITURA_CONTAS_DA_EMPRESA,
+  LEITURA_DOMINIOS_DA_EMPRESA,
   LEITURA_MOTIVOS_ADMIN,
   LEITURA_SENHAS_ACESSO,
 } from '@/lib/queries/formas/admin'
@@ -38,14 +41,16 @@ import {
 export type { UsuarioAdmin, ListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
 import type { ListaUsuarios } from '@/lib/queries/montar-lista-usuarios'
 
-// Os membros DA EMPRESA (qualquer situação; conta não arquivada), com o cargo, os vínculos e a conta.
+// Os membros DA EMPRESA (ativos e desativados; conta não arquivada), com o cargo, os vínculos e a conta. F70C: o vínculo
+// ENCERRADO ("Tirar da empresa") NÃO entra — a linha de `membros` fica (o nome segue no "Quem fez"), mas some da lista; o
+// filtro é no banco (`.is('encerrado_em', null)`) e a montagem corta de novo (`montarListaUsuarios`).
 //
 // A lista segue sem paginação, de propósito: a tela é de gestão de uma equipe de dezenas de pessoas e o admin quer ver
 // todo mundo de uma vez. Se um dia passar do teto de linhas do PostgREST (1000), aqui é o lugar de paginar.
 export async function listarUsuarios(empresaId: string): Promise<ListaUsuarios> {
   const client = await createClient()
   const [membrosRes, vinculosRes, contasRes] = await Promise.all([
-    client.from('membros').select('profile_id, papel, ativo').eq('empresa_id', empresaId),
+    client.from('membros').select('profile_id, papel, ativo, encerrado_em').eq('empresa_id', empresaId).is('encerrado_em', null),
     client.from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id', empresaId),
     chamarRpc(client, 'contas_da_empresa', { p_empresa: empresaId }),
   ])
@@ -80,6 +85,36 @@ export async function listarUsuarios(empresaId: string): Promise<ListaUsuarios> 
     vinculos: vinculosRes.data ?? [],
     contas,
   })
+}
+
+// F70C (0244) — os domínios de e-mail aceitos pela EMPRESA (`dominios_da_empresa`), na ordem do banco (a ordem em que a
+// plataforma os acrescentou — o texto da tela sai dela). Com a SESSÃO de quem pede: o administrador da empresa ou a
+// plataforma; o resto recebe 42501. É a lista que o convite, o "Gerar novo link de acesso" e a troca de e-mail usam
+// (a action a lê para `aut.empresaId`; o formulário a recebe por prop do Server Component) — nunca a do formulário.
+// FALHA FECHADA (throw): sem a lista, a action recusa e a página mostra o erro, em vez de supor "lista vazia" ou a da WAP.
+export async function dominiosDaEmpresa(empresaId: string): Promise<string[]> {
+  const client = await createClient()
+  const { data, error } = await chamarRpc(client, 'dominios_da_empresa', { p_empresa: empresaId })
+  if (error) throw new Error(`Falha ao ler os domínios da empresa: ${error.message}`)
+  const r = linhasOuFalha(data, LEITURA_DOMINIOS_DA_EMPRESA.forma, LEITURA_DOMINIOS_DA_EMPRESA.rotulo)
+  if (!r.ok) throw new Error('Falha ao conferir a resposta dos domínios da empresa.')
+  return r.linhas.map((l) => l.dominio)
+}
+
+// F70C (0246) — a RELEITURA do login desejado de um membro DESTA empresa (qualquer situação, o encerrado incluído), que a
+// reconciliação com o Auth faz depois de cada escrita (`reconciliarLogin`, `src/lib/auth/login-desejado.ts`). Com a SESSÃO
+// de quem agiu (o banco confere o administrador da empresa e o alvo daqui). Lê o COMMITADO: depois de todo commit anterior
+// a esta chamada. Nunca lança: a falha volta `{ ok: false }` e a reconciliação para sem escrever no escuro.
+export async function loginBloqueadoDesejadoNoBanco(empresaId: string, alvo: string): Promise<Releitura> {
+  try {
+    const client = await createClient()
+    const { data, error } = await chamarRpc(client, 'login_bloqueado_desejado', { p_empresa: empresaId, p_alvo: alvo })
+    if (error) return { ok: false }
+    const r = FORMA_LOGIN_BLOQUEADO_DESEJADO.safeParse(data)
+    return r.success ? { ok: true, desejado: r.data } : { ok: false }
+  } catch {
+    return { ok: false }
+  }
 }
 
 // Ids das contas com o cargo ADMINISTRADOR ativas NA EMPRESA — insumo das travas de autoproteção (validators/admin.ts).

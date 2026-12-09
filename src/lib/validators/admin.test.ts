@@ -9,7 +9,7 @@ import {
   MSG_ULTIMO_ADMIN,
   aguardandoPrimeiroAcesso,
   apelidoFilialSchema,
-  convidarUsuarioSchema,
+  criarConvidarUsuarioSchema,
   definirStatusUsuarioSchema,
   editarUsuarioSchema,
   removerApelidoUnidadeSchema,
@@ -555,6 +555,8 @@ describe('validarExclusaoDeUsuario — apagar é a única ação irreversível (
 })
 
 describe('convidarUsuarioSchema — cargo + filiais no convite', () => {
+  // F70C: o schema é montado com a lista da empresa (aqui a da WAP, configuração)
+  const convidarUsuarioSchema = criarConvidarUsuarioSchema(['@wap.ind.br', '@stefanini.com', '@latam.stefanini.com'])
   const email = 'fulano@wap.ind.br'
 
   it('operador exige ao menos uma filial, e a mensagem aponta o campo `filiais`', () => {

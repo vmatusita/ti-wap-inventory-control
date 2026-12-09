@@ -75,9 +75,31 @@ describe('os domínios de login: o TS espelha o seed da WAP', () => {
   })
 
   it('nenhuma migration APAGA domínio da legada por fora (a soma acima só vale se ninguém tira)', () => {
+    // F70C (09/12/2026; decisão 09/12-2 do Johnny): a ÚNICA exceção é o CORPO de `retirar_dominio_da_empresa` (0244) — a
+    // ferramenta nomeada do suporte do sistema, que só apaga o domínio pedido, sob a guarda `e_plataforma()`, com a trilha na
+    // mesma transação. Comando de migration que apaga domínio continua reprovado; a exceção é por nome, com a guarda provada
+    // ANTES do delete. A soma acima é a do SEED (o que as migrations semeiam); o que a plataforma muda pela tela é
+    // configuração viva, lida pelo formulário a partir do banco (o espelho TS não decide mais o convite).
+    const ini = 'create function public.retirar_dominio_da_empresa('
+    let excecoes = 0
     for (const { arquivo, sql } of MIGRATIONS) {
-      expect(semComentario(sql), `${arquivo} apaga/altera empresa_dominios`).not.toMatch(/(delete\s+from|update)\s+public\.empresa_dominios\b/i)
+      let texto = semComentario(sql)
+      if (arquivo === '0244_dominios_por_tela.sql') {
+        const i = texto.indexOf(ini)
+        const f = texto.indexOf('end $$;', i)
+        expect(i, 'a 0244 cria retirar_dominio_da_empresa').toBeGreaterThan(-1)
+        const corpo = texto.slice(i, f)
+        const guarda = corpo.indexOf('if not public.e_plataforma() then')
+        const apaga = corpo.search(/delete\s+from\s+public\.empresa_dominios\b/i)
+        expect(guarda, 'a guarda da plataforma no corpo').toBeGreaterThan(-1)
+        expect(apaga, 'o delete do domínio pedido no corpo').toBeGreaterThan(guarda)
+        expect(corpo.match(/delete\s+from/gi), 'um delete só').toHaveLength(1)
+        texto = texto.slice(0, i) + texto.slice(f)
+        excecoes++
+      }
+      expect(texto, `${arquivo} apaga/altera empresa_dominios`).not.toMatch(/(delete\s+from|update)\s+public\.empresa_dominios\b/i)
     }
+    expect(excecoes).toBe(1)
   })
 
   it('cada domínio do TS começa com @, é minúsculo e só tem [a-z0-9.-] depois dele (a forma do CHECK da tabela)', () => {

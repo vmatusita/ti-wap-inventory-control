@@ -1,0 +1,59 @@
+# SABOTAGEM A — o "Tirar da empresa" que APAGA a linha de membros (09/12/2026)
+# A quebra: o corpo vivo de tirar_da_empresa com o UPDATE do encerramento (ativo = false, encerrado_em = now()) trocado por
+# um DELETE da mesma linha (create or replace com o pg_get_functiondef da mesa). Trava que devia acusar: tirar_e_reconvite.sql
+# — T1 (a linha fica, encerrada) e T3 (o colega de B continua lendo o nome de quem foi tirado). RESULTADO: ACUSOU — T1 e T3
+# vermelhos (o nome some para o colega: 0 linhas), e mais T10, T11, R1–R4; o roteiro chegou ao FIM.
+# A forma do injetor (a mutação f70c-tirar-sem-encerrar, que só não encerra — o catálogo recusa mutação que planta DELETE)
+# está no fim, também vermelha.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle (o roteiro sem quebra) ==
+CONTROLE: nenhuma quebra · roteiro tirar_e_reconvite.sql
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== A quebra (scratchpad/sab/a-delete.sql) ==
+-- SABOTAGEM A (só na mesa PGlite): o "Tirar da empresa" APAGA a linha de membros em vez de encerrá-la.
+-- O corpo VIVO de tirar_da_empresa (pg_get_functiondef da mesa, cadeia até a 0247) com o UPDATE do encerramento trocado
+-- por um DELETE da mesma linha; a troca recusa se o trecho não estiver lá (nada de no-op silencioso).
+do $sab$
+declare
+  v_def text := pg_get_functiondef('public.tirar_da_empresa(uuid, uuid)'::regprocedure);
+  v_de  text := 'update public.membros m set ativo = false, encerrado_em = now()';
+  v_para text := 'delete from public.membros m /* SABOTAGEM-A */';
+begin
+  if position(v_de in v_def) = 0 then raise exception 'SABOTAGEM-A: o trecho do encerramento não está no corpo vivo'; end if;
+  execute replace(v_def, v_de, v_para);
+end $sab$;
+
+== node sabotar.mjs sabotar --carregar base-0247.tgz --arquivo a-delete.sql --prova <o corpo tem SABOTAGEM-A e não tem o encerramento> --roteiro tirar_e_reconvite.sql ==
+quebra: a-delete.sql · roteiro tirar_e_reconvite.sql
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ T1 tirar não deixou a linha encerrada (erro nenhum; tinha t tem t)
+WARNING:  ✗ T3 o colega de B perdeu o nome de quem foi tirado (0 linhas)
+WARNING:  ✗ T10 tirar de novo não recusou com a frase do convite (sqlstate P0002)
+WARNING:  ✗ T11 tirar o desativado falhou (erro nenhum)
+WARNING:  ✗ R1 o encerrado voltou por "Reativar" (sqlstate 42501)
+WARNING:  ✗ R2 o encerrado ganhou filial por "Editar" (sqlstate 42501)
+WARNING:  ✗ R3 o reconvite não reabriu a linha com o cargo do convite (erro nenhum)
+WARNING:  ✗ R4 o reconvite de quem só tinha A veio errado (erro nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 8 falhas
+o roteiro chegou ao FIM
+
+== A forma do injetor: f70c-tirar-sem-encerrar (rodar.mjs mutar --ids …) ==
+✓ f70c-tirar-sem-encerrar — DETECTADA (T1 vermelho)
+=== f70c-tirar-sem-encerrar
+quebra: mutação f70c-tirar-sem-encerrar (encerramento-perdido) · roteiro tirar_e_reconvite.sql · deve derrubar: T1
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ T1 tirar não deixou a linha encerrada (erro nenhum; tinha t tem t)
+WARNING:  ✗ T4 o encerrado ainda aparece (lista 4 linhas, 1 do alvo; membro_aqui t, papel_aqui operador)
+WARNING:  ✗ T10 tirar de novo não recusou com a frase do convite (sqlstate nenhum)
+WARNING:  ✗ T11 tirar o desativado falhou (erro nenhum)
+WARNING:  ✗ R1 o encerrado voltou por "Reativar" (sqlstate nenhum)
+WARNING:  ✗ R2 o encerrado ganhou filial por "Editar" (sqlstate nenhum)
+WARNING:  ✗ R3 o reconvite não reabriu a linha com o cargo do convite (erro 23505 Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais, use "Editar" na lista de usuários.)
+WARNING:  ✗ R4 o reconvite de quem só tinha A veio errado (erro 23505 Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais, use "Editar" na lista de usuários.)
+WARNING:  ✗ R5 a busca depois do reconvite: membro_aqui t papel_aqui operador (sqlstate nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 9 falhas
+o roteiro chegou ao FIM

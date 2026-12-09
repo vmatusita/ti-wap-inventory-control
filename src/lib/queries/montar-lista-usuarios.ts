@@ -44,7 +44,8 @@ export type ListaUsuarios = {
 
 /** A montagem da lista, PURA — a mesma que a régua da lista de usuários (F69) refaz por fora para conferir. */
 export function montarListaUsuarios(entrada: {
-  membros: readonly { profile_id: string; papel: PapelUsuario; ativo: boolean }[]
+  /** F70C: `encerrado_em` não nulo = tirado da empresa — não aparece na lista (a linha fica para o "Quem fez"). */
+  membros: readonly { profile_id: string; papel: PapelUsuario; ativo: boolean; encerrado_em: string | null }[]
   perfis: readonly { id: string; nome: string | null; created_at: string }[]
   vinculos: readonly { usuario_id: string; filial_id: number }[]
   contas:
@@ -57,7 +58,7 @@ export function montarListaUsuarios(entrada: {
       }[]
     | null
 }): ListaUsuarios {
-  const membroPorPerfil = new Map(entrada.membros.map((m) => [m.profile_id, m]))
+  const membroPorPerfil = new Map(entrada.membros.filter((m) => !m.encerrado_em).map((m) => [m.profile_id, m]))
   const contaPorId = new Map((entrada.contas ?? []).map((c) => [c.id, c]))
   const vinculosPorUsuario = new Map<string, number[]>()
   for (const v of entrada.vinculos) {

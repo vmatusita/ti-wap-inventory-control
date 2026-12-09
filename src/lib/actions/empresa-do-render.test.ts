@@ -34,6 +34,10 @@ const COM_CONFERENCIA = [
   ['admin.ts', 'criarFilial'],
   ['admin.ts', 'criarMotivo'],
   ['admin.ts', 'atualizarMotivo'],
+  // F70C — tirar da empresa e os domínios pela tela
+  ['admin.ts', 'tirarDaEmpresa'],
+  ['admin.ts', 'acrescentarDominio'],
+  ['admin.ts', 'retirarDominio'],
   // as senhas de acesso
   ['senhas.ts', 'criarSenhaAcesso'],
   ['senhas.ts', 'testarSenhaAcesso'],
@@ -215,6 +219,9 @@ const CHAMADAS: Record<string, (m: Record<string, (...a: unknown[]) => Promise<u
   'admin.ts::criarFilial': (m, r) => m.criarFilial({ nome: 'Filial Teste', slug: 'filial-teste', cidade: 'Cidade', empresaDoRender: r }),
   'admin.ts::criarMotivo': (m, r) => m.criarMotivo({ codigo: 'motivo-teste', rotulo: 'Motivo', aplica_a: ['entrada'], empresaDoRender: r }),
   'admin.ts::atualizarMotivo': (m, r) => m.atualizarMotivo({ codigo: 'motivo-teste', rotulo: 'Motivo', aplica_a: ['entrada'], ativo: true, empresaDoRender: r }),
+  'admin.ts::tirarDaEmpresa': (m, r) => m.tirarDaEmpresa({ usuarioId: '00000000-0000-4000-8000-000000000001', empresaDoRender: r }),
+  'admin.ts::acrescentarDominio': (m, r) => m.acrescentarDominio({ dominio: '@alfa.example', empresaDoRender: r }),
+  'admin.ts::retirarDominio': (m, r) => m.retirarDominio({ dominio: '@alfa.example', empresaDoRender: r }),
   'senhas.ts::criarSenhaAcesso': (m, r) => m.criarSenhaAcesso({ rotulo: 'Senha de teste', senha: 'senha-de-teste-123', empresaDoRender: r }),
   'senhas.ts::testarSenhaAcesso': (m, r) => m.testarSenhaAcesso({ id: '00000000-0000-4000-8000-000000000001', senha: 'x', empresaDoRender: r }),
   'senhas.ts::definirStatusSenha': (m, r) => m.definirStatusSenha('00000000-0000-4000-8000-000000000001', false, r),

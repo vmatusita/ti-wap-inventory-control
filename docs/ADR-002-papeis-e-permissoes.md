@@ -1145,3 +1145,112 @@ destrutivo, gráficos); e nenhuma segunda empresa em banco vivo (a prova é de f
 - **A cor fora da moldura**, a marca neutra do produto nas telas sem sessão, a configuração do crédito por empresa.
 - **"Unidade" no rótulo.** **A governança na tela** (F70C). **A segunda empresa real e as telas sem sessão com o cliente real**
   (F73). **A spec e o `CLAUDE.md` da raiz** (F71).
+
+## 26. Emenda — A governança na tela: o vínculo se encerra, o domínio é da plataforma, o login se reconcilia (F70C — 09/12/2026)
+
+Status: **Aceita** (execução: `docs/prompts/F70C-governanca-na-tela-ultracode.md`; plano `docs/PLAN-F70C.md`; regras R-ACC-207 a
+R-ACC-215 da `docs/MATRIZ-REGRAS.md`; decisões 09/12-1 a 09/12-4). Emenda ao §22, ao §23 e ao §25: a F69 deu à empresa a identidade
+por conta, a F69B tirou a plataforma de `membros` e a F70B pôs a cara da empresa na tela, mas a administração dela continuava
+incompleta. Não havia como TIRAR uma pessoa (só desativar: a linha ficava na lista para sempre), os domínios que a empresa aceita só
+mudavam por migration, a conta compartilhada entre duas empresas podia terminar bloqueada por uma corrida, e as contas do suporte do
+sistema não tinham lista nem rótulo confiável.
+
+### 26.1 Contexto
+
+Com a segunda empresa, quem administra a empresa A precisa poder dizer "esta pessoa não é mais daqui" sem mexer na conta (que pode ser
+de B), sem apagar o nome dela do que ela fez em A e sem trancá-la fora de B. A empresa nova também chega com os domínios dela, e quem
+os configura não é o administrador dela. Duas condições não se negociam: nada muda para quem opera a WAP (a lista de usuários é a mesma
+conta a conta, o texto do convite é o mesmo byte a byte), e nada é escrito em banco vivo além do que a fase põe (seis migrations
+aditivas; nenhuma forma de retorno muda, então não há contração).
+
+### 26.2 Decisão
+
+1. **Tirar encerra o vínculo; não o apaga** (R-ACC-207, 09/12-1). `membros.encerrado_em` com o CHECK `membros_encerrado_inativo`;
+   `tirar_da_empresa` tira as filiais de escrita, recusa o último administrador e encerra a linha, tudo no banco, na janela da gestão.
+   O encerrado já era "inativo" para todo conjunto que dá acesso, então nenhuma função de acesso mudou.
+2. **O convite reabre a MESMA linha** (R-ACC-208). `vincular_conta` reabre a encerrada com o cargo e as filiais do convite; para o app o
+   encerrado responde como não-membro (`conta_por_email`). "Reativar" um encerrado é recusado com a frase que manda convidar de novo.
+3. **O domínio é lido pelo administrador da empresa e escrito só pela plataforma** (R-ACC-209, 09/12-2). A aba "Domínios" e as três
+   funções (`dominios_da_empresa`, `acrescentar_` e `retirar_dominio_da_empresa`); a trilha vai na mesma transação; o último domínio
+   não sai. O formulário do convite e o da troca de e-mail validam pela lista da empresa da guarda, e o banco continua a garantia
+   (R-ACC-210); o espelho TS da WAP fica só para a ajuda até a F71.
+4. **O login se reconcilia com o banco** (R-ACC-211, 09/12-3). A regra do desejado é uma só (bloqueada ⇔ tem vínculo e nenhum ativo),
+   escrita no banco (`login_bloqueio_desejado`, `login_bloqueado_desejado`) e no app (`login-desejado.ts`); depois de escrever no
+   Auth, a action relê o desejado do banco e corrige, até três escritas.
+5. **A 14ª checagem, `login_divergente_do_vinculo`, fica no diagnóstico do `/dev`, fora do alarme** (R-ACC-212).
+6. **A lista da plataforma é só da plataforma, e o rótulo "(suporte do sistema)" sai de um conjunto** (R-ACC-213 e R-ACC-214, 09/12-4):
+   `contas_da_plataforma()` e `ids_do_suporte_do_sistema()`; a heurística saiu.
+7. **O rollback é o app primeiro, e o arquivo recusa se perderia estado** (R-ACC-215).
+
+### 26.3 Por que assim — as alternativas descartadas
+
+- **Por que o vínculo é encerrado e não apagado.** O nome da pessoa no "Quem fez" depende de a linha de `membros` existir:
+  `perfis_de_colegas` mostra o nome de quem é membro de uma das empresas do leitor, em qualquer situação. Apagar a linha faria o nome
+  de quem agiu em A sumir do histórico de A, e toda leitura de autor teria de aprender a procurar o ex-membro em outro lugar.
+  Encerrar é uma coluna nula e um CHECK: o encerrado é um inativo com data, e nenhuma função de conjunto, nenhum cargo e nenhuma
+  policy mudaram. Também permite o reconvite sem recriar nada: a mesma linha reabre. Descartados: apagar a linha (perde o nome e a
+  data); um novo valor de situação (toda função que testa `ativo` teria de aprender o terceiro estado); uma tabela à parte de
+  ex-membros (duas fontes para o mesmo nome).
+- **Por que o encerrado ainda conta como "tem outra empresa".** O link de recuperação define a senha da CONTA INTEIRA (01/12-1): quem
+  é, ou já foi, de outra empresa só o recebe pela plataforma. O custo é raro (quem foi tirado de A sem nunca ter entrado e é
+  convidado por B não recebe link de B, e B ouve o aviso que manda procurar a plataforma) e mudar isso seria mudar a regra 01/12-1,
+  que esta fase não muda.
+- **Por que só a plataforma escreve domínio.** O domínio decide quem pode entrar em uma empresa: o administrador dela, que convida,
+  poderia abrir a porta para qualquer e-mail, e o que o convite aceita é configuração de acesso, não rotina de operação. A leitura é
+  do administrador porque é ele quem convida e precisa saber o que o formulário aceita. Descartadas: a escrita pelo administrador da
+  empresa (ele definiria o próprio perímetro); uma policy de leitura em `empresa_dominios` (nasceria com o piso e seria mais uma para
+  a F72; a tabela segue deny-all e a leitura é função com guarda). O último domínio não sai porque sem domínio ninguém novo entra pelo
+  convite: fechar a porta de uma empresa é decisão maior que um clique, e a plataforma que quiser faz por migration.
+- **Por que a trilha de domínio vai na mesma transação.** A escrita é rara, da plataforma, e configuração de acesso: uma trilha que
+  pode faltar se o app cair entre a RPC e o registro não serve. Os verbos vão em `ACOES_ADMIN`; a ajuda de usuários monta a lista de ações
+  auditadas desse mesmo vocabulário (`ACOES_AUDITADAS`), então os três verbos aparecem nela sem exceção nenhuma no teste da ajuda (o
+  PLAN previa uma exceção nominal, `SEM_PROSA_ATE_A_F71`, que a medição mostrou desnecessária — ata F70C (b)); a prosa de "Tirar da
+  empresa" e da aba "Domínios" é da F71.
+- **O protocolo da reconciliação.** A trava por conta do F69 ordena as LEITURAS do banco, mas a chamada ao Auth acontece depois do
+  commit, e duas ações concorrentes na mesma conta podiam terminar com o Auth igual ao de quem escreveu por último, não ao do último
+  commit (A desativa, B reativa: a pessoa trancada fora de B com o vínculo ativo lá). O protocolo não tenta ordenar o Auth: compara
+  VALOR, sem versão por conta. Quem escreveu relê o desejado do banco (o commitado) e, se difere do escrito ou a escrita falhou,
+  escreve o lido e relê, até três escritas; releitura sem resposta e "não convergiu" param e registram. O argumento é pela última
+  escrita bem-sucedida: a ação dela releu depois e leu o próprio valor, senão teria escrito de novo; um commit depois da releitura
+  que mudasse o desejado escreveria depois dela, e portanto não é a última. Logo, ou o Auth é o desejado depois do último commit, ou
+  alguma ação registrou a falha e avisou. `login-desejado.test.ts` roda as nove corridas (E1–E9 do plano) com um Auth e um banco
+  falsos em ordem controlada.
+- **O resíduo que sobra, declarado.** (a) Uma escrita que o cliente deu por falha (timeout) mas o Auth aplicou depois da última
+  releitura. (b) A janela entre a escrita no Auth e a releitura, em que o Auth está, por instantes, num valor que o banco já não
+  deseja; a pessoa pode ver uma recusa de login ou uma entrada tardia por esse intervalo. (c) O desfecho "não convergiu" e o "sem
+  releitura": ficam registrados na trilha de erros e o administrador é avisado, mas ninguém corrige sozinho. A rede dos três é a 14ª
+  checagem, que conta as contas cujo Auth difere do desejado; ela não corrige, a decisão é conta a conta pelo histórico do vínculo.
+  Descartadas: uma versão por conta (o argumento só precisa da última escrita, e a versão pediria coluna e trava novas); escrever no
+  Auth dentro da transação do banco (o Auth não participa dela); um trabalho agendado que corrige sozinho (escrita de identidade sem
+  decisão de ninguém).
+- **Por que a 14ª checagem fica fora do alarme.** O "antes" mediu 1 no ensaio (uma conta desativada e não bloqueada no Auth:
+  liberada sem vínculo ativo; não identificada nem corrigida — escrita de identidade em banco vivo está fora) e 0 em produção. O alarme trata chave sem linha de base como achado, e pôr a base em 1 seria aceitar o achado sem o
+  Johnny; por isso a chave só conta, no card de integridade do `/dev`, marcada "fora do alarme". Entrar no alarme é o molde F64
+  inteiro num commit só, e a decisão é dele.
+- **Por que a lista da plataforma fica no `/dev`.** É a zona da plataforma (a rota já só abre para ela, e o cargo dev não existe em
+  `membros`); a lista é só leitura e carrega e-mail e último acesso de contas que não pertencem a empresa nenhuma, o que a empresa não
+  deve ver. Em Administração › Usuários a empresa ficaria vendo, ou sendo tentada a gerir, a conta que não é dela (R-ACC-184).
+  Conceder ou tirar o acesso da plataforma segue por migration (Anexo F69B): a tela não ganha botão.
+- **Por que o rótulo sai de um conjunto e não de uma regra de leitura.** A heurística anterior ("sem membership em empresa nenhuma")
+  rotulava também o perfil de auto-cadastro que nunca entrou numa empresa. O conjunto `ids_do_suporte_do_sistema()` é a mesma régua do
+  3º ramo de `perfis_de_colegas` e é lido uma vez por request; se a leitura falha, o rótulo some (cosmético) e o acesso não muda.
+
+### 26.4 Consequências
+
+- **Positivas:** a administração tira a pessoa da lista sem perder o nome dela no histórico e a traz de volta com um convite; os
+  domínios de cada empresa são conferidos na tela, e a plataforma os muda sem migration, com trilha; a conta compartilhada fecha no
+  estado certo ou avisa; o "(suporte do sistema)" deixa de errar em perfil de auto-cadastro; a WAP não vê mudança.
+- **Negativas / custo:** (a) uma RPC a mais por ação que escreveu no Auth (a releitura), e uma chamada a mais ao Auth só quando a
+  primeira escrita não bate; (b) mais oito funções `security definer` para `authenticated` (o advisor correspondente sobe 8, pelo
+  desenho, declarado antes do apply); (c) a conta tirada de todas as empresas não aparece em lista nenhuma (backlog); (d) a ajuda
+  continua retrato da WAP e não fala do tirar nem da aba Domínios (F71); (e) o desfazer recusa enquanto houver linha encerrada ou
+  domínio fora do seed.
+
+### 26.5 O que **não** foi criado, de propósito
+
+- **Apagar a linha do vínculo, ou um terceiro valor de situação.** **Policy de leitura em `empresa_dominios`.**
+- **Escrita de domínio pelo administrador da empresa**, e o console de SQL para a plataforma (proibido, §14).
+- **Versão por conta no Auth, escrita do Auth dentro da transação, ou correção automática da divergência.**
+- **A 14ª chave no alarme.** **Botão de conceder ou tirar a plataforma na tela.**
+- **A criação de empresa pela tela, o primeiro administrador dela e o cadastro público** (F73). **A prosa da ajuda e o `CLAUDE.md` da
+  raiz** (F71). **As funções novas no piso de policies** (F72).

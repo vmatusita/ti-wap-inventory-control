@@ -4343,7 +4343,8 @@ const F69_IDENTIDADE = [
     derruba: ['I6'],
     porque:
       'A busca por e-mail deixa de exigir o administrador DA EMPRESA informada: o admin de B pergunta pela empresa A e descobre quem é membro de A, com o cargo e a situação de lá.',
-    sql: mutarFuncaoSemReplace(
+    // F70C (0245): recriada por `create or replace` — a mutação passa a `mutarFuncao`.
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `  if not public.e_admin_na(p_empresa) then
     raise exception 'Esta ação é restrita a administradores da empresa.' using errcode = '42501';
@@ -4364,7 +4365,7 @@ const F69_IDENTIDADE = [
     derruba: ['I4'],
     porque:
       'A busca por e-mail de B lê a membership da conta em QUALQUER empresa (sabotagem I): para quem é só de A, ela devolve o cargo e a situação de A ao admin de B — mais do que o booleano "tem vínculo em outra empresa".',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `   where m.empresa_id = p_empresa and m.profile_id = v_id;`,
       `   where m.profile_id = v_id;  ${MARCA}`,
@@ -4411,7 +4412,8 @@ const F69_IDENTIDADE = [
     derruba: ['I2'],
     porque:
       'A lista de contas da empresa perde o filtro de empresa: o admin de B passa a ver e-mail, último acesso e bloqueio de login de todo mundo de todas as empresas — a enumeração do Auth de volta, por dentro do banco.',
-    sql: mutarFuncaoSemReplace(
+    // F70C (0245): recriada por `create or replace` — a mutação passa a `mutarFuncao`.
+    sql: mutarFuncao(
       'public.contas_da_empresa(uuid)',
       `     where m.empresa_id = p_empresa
        and p.excluido_em is null;`,
@@ -4453,7 +4455,7 @@ const F69_IDENTIDADE = [
     derruba: ['I4'],
     porque:
       'A busca por e-mail esconde que a conta é também de outra empresa (o lado de banco da sabotagem E): o convite em B de uma conta de A deixa de vincular sem link, e o link de recuperação de uma conta compartilhada passa a ser gerado.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `           exists (select 1 from public.membros o where o.profile_id = v_id and o.empresa_id <> p_empresa),`,
       `           false,  ${MARCA}`,
@@ -4858,6 +4860,150 @@ const F70B_MARCA = [
   },
 ]
 
+// =============================================================================
+// F70C (09/12/2026) — a governança na tela (0242–0247). PLAN-F70C decisão 18: NOVE mutações, uma por classe de trava SQL desta
+// fase, cada uma derrubada por rótulo literal de tirar_e_reconvite.sql, dominios_por_tela.sql ou suporte_do_sistema.sql. Cada uma
+// medida MORTA na mesa PGlite (cadeia até a 0247) e o original verde nos três roteiros (docs/f70c-evidencias/E-injetor/).
+// =============================================================================
+/** @type {Mutacao[]} */
+const F70C_GOVERNANCA = [
+  {
+    id: 'f70c-tirar-sem-encerrar',
+    roteiro: 'tirar_e_reconvite.sql',
+    classe: 'encerramento-perdido',
+    derruba: ['T1'],
+    porque:
+      '"Tirar da empresa" desativa a linha sem marcar o encerramento: a pessoa continua na lista como "Desativado", o "Reativar" a traz de volta sem convite e o convite novo cai no "use Editar" — o "tirar" vira o "desativar" de antes e a decisão 09/12-1 do Johnny (sai da lista, volta só por convite) se desfaz. M1 do PLAN-F70C na forma que o injetor admite: a mutação que APAGA a linha acrescentaria um comando destrutivo ao corpo, e o catálogo recusa mutação que planta perda de dado (mutacoes.test.mts, regra 2); o T1, que exige a MESMA linha encerrada, acusa as duas.',
+    sql: mutarFuncaoSemReplace(
+      'public.tirar_da_empresa(uuid, uuid)',
+      'update public.membros m set ativo = false, encerrado_em = now()',
+      `update public.membros m set ativo = false  ${MARCA}`,
+      'f70c-tirar-sem-encerrar',
+    ),
+    prova: provaMarca('public.tirar_da_empresa(uuid, uuid)'),
+  },
+  {
+    id: 'f70c-tirar-sem-ultimo-admin',
+    roteiro: 'tirar_e_reconvite.sql',
+    classe: 'ultimo-admin-perdido',
+    derruba: ['T5'],
+    porque:
+      'O "Tirar da empresa" perde a trava do último administrador ativo: a empresa pode ficar sem ninguém que a administre (a plataforma não conta, decisão 01/12-5) — o mesmo buraco que a trava fecha no desativar e na troca de cargo. M2 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.tirar_da_empresa(uuid, uuid)',
+      "  if v_papel = 'admin' and v_ativo and not public.existe_outro_admin_ativo(p_alvo, p_empresa) then",
+      `  if false then  ${MARCA}`,
+      'f70c-tirar-sem-ultimo-admin',
+    ),
+    prova: provaMarca('public.tirar_da_empresa(uuid, uuid)'),
+  },
+  {
+    id: 'f70c-reconvite-recusa-o-encerrado',
+    roteiro: 'tirar_e_reconvite.sql',
+    classe: 'reabertura-perdida',
+    derruba: ['R3'],
+    porque:
+      'O convite deixa de reabrir a linha ENCERRADA e cai no 23505 ("use Editar") da linha viva: quem foi tirado não volta por convite nem por "Editar" (a guarda recusa o encerrado) — a pessoa fica sem caminho de volta. M3 do PLAN-F70C.',
+    sql: mutarFuncao(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      '  if v_membro is not null and v_encerrado is not null then',
+      `  if false then  ${MARCA}`,
+      'f70c-reconvite-recusa-o-encerrado',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f70c-reconvite-sem-o-cargo-do-convite',
+    roteiro: 'tirar_e_reconvite.sql',
+    classe: 'cargo-do-convite-perdido',
+    derruba: ['R3'],
+    porque:
+      'O convite reabre a linha encerrada com o cargo de ANTES, não com o do convite: quem saiu administrador volta administrador mesmo convidado como consulta — o convite deixa de decidir o acesso de quem volta. M4 do PLAN-F70C.',
+    sql: mutarFuncao(
+      'public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])',
+      '    update public.membros m set papel = p_papel, ativo = true, encerrado_em = null where m.id = v_membro;',
+      `    update public.membros m set ativo = true, encerrado_em = null where m.id = v_membro;  ${MARCA}`,
+      'f70c-reconvite-sem-o-cargo-do-convite',
+    ),
+    prova: provaMarca('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'),
+  },
+  {
+    id: 'f70c-dominios-sem-guarda',
+    roteiro: 'dominios_por_tela.sql',
+    classe: 'guarda-de-empresa-perdida',
+    derruba: ['D2'],
+    porque:
+      'A leitura dos domínios perde a guarda de administrador da empresa: o operador, o administrador de OUTRA empresa e até quem não tem sessão passam a ler os domínios aceitos de qualquer empresa (a lista é configuração de acesso: diz a quem perguntar por um convite). M5 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.dominios_da_empresa(uuid)',
+      '  if not public.e_admin_na(p_empresa) then',
+      `  if false then  ${MARCA}`,
+      'f70c-dominios-sem-guarda',
+    ),
+    prova: provaMarca('public.dominios_da_empresa(uuid)'),
+  },
+  {
+    id: 'f70c-escrita-de-dominio-aceita-o-admin',
+    roteiro: 'dominios_por_tela.sql',
+    classe: 'escrita-da-plataforma-aberta',
+    derruba: ['D5'],
+    porque:
+      'O acréscimo de domínio passa a aceitar o administrador da EMPRESA além da plataforma: o administrador abre a porta do convite para qualquer domínio (o dele, o de um concorrente) sem o suporte do sistema — a decisão 09/12-2 do Johnny (só a plataforma escreve) desfeita. M6 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.acrescentar_dominio_da_empresa(uuid, text)',
+      '  if not public.e_plataforma() then',
+      `  if not (public.e_plataforma() or public.e_admin_na(p_empresa)) then  ${MARCA}`,
+      'f70c-escrita-de-dominio-aceita-o-admin',
+    ),
+    prova: provaMarca('public.acrescentar_dominio_da_empresa(uuid, text)'),
+  },
+  {
+    id: 'f70c-lista-da-plataforma-sem-guarda',
+    roteiro: 'suporte_do_sistema.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['S2'],
+    porque:
+      'A lista das contas do suporte do sistema perde a guarda da plataforma: o administrador de qualquer empresa (e quem não tem sessão) passa a ler o nome, o e-mail e o último acesso das contas da plataforma. M7 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.contas_da_plataforma()',
+      '  if not public.e_plataforma() then',
+      `  if false then  ${MARCA}`,
+      'f70c-lista-da-plataforma-sem-guarda',
+    ),
+    prova: provaMarca('public.contas_da_plataforma()'),
+  },
+  {
+    id: 'f70c-rotulo-para-quem-nao-e-membro',
+    roteiro: 'suporte_do_sistema.sql',
+    classe: 'conjunto-sem-regua',
+    derruba: ['S4'],
+    porque:
+      'O conjunto do rótulo "(suporte do sistema)" passa a sair para qualquer um — sem sessão, sem membership, só com vínculo inativo: a lista de quem é a plataforma vira pública dentro do projeto, fora da régua do 3º ramo de perfis_de_colegas. M8 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.ids_do_suporte_do_sistema()',
+      '   where exists (select 1 from public.empresas_do_membro())',
+      `   where true  ${MARCA}`,
+      'f70c-rotulo-para-quem-nao-e-membro',
+    ),
+    prova: provaMarca('public.ids_do_suporte_do_sistema()'),
+  },
+  {
+    id: 'f70c-14a-sempre-zero',
+    roteiro: 'suporte_do_sistema.sql',
+    classe: 'checagem-cega',
+    derruba: ['K1'],
+    porque:
+      'A 14ª checagem (o login divergente do vínculo) passa a contar sempre zero: a conta bloqueada com vínculo ativo — ou liberada sem vínculo nenhum — deixa de aparecer no diagnóstico do /dev, que é a rede do resíduo da reconciliação com o Auth. M9 do PLAN-F70C.',
+    sql: mutarFuncaoSemReplace(
+      'public.dev_checagem_login_divergente()',
+      '     where public.login_bloqueio_desejado(u.id) <> coalesce(u.banned_until > now(), false);',
+      `     where false;  ${MARCA}`,
+      'f70c-14a-sempre-zero',
+    ),
+    prova: provaMarca('public.dev_checagem_login_divergente()'),
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -4891,6 +5037,7 @@ export const MUTACOES = [
   ...F69B_PLATAFORMA,
   ...F70_SESSAO,
   ...F70B_MARCA,
+  ...F70C_GOVERNANCA,
 ]
 
 /**

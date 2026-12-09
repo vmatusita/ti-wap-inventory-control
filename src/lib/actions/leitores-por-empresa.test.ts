@@ -228,8 +228,8 @@ describe('consultarVersaoDoPeriodo / lerUltimaVersao — a versão é a da empre
     const { consultarVersaoDoPeriodo } = await import('@/lib/actions/relatorios')
     const f = clienteFalso({
       relatorios_gerados: [
-        { __empresa: EMP_B, versao: 7, gerado_em: '2026-11-01T00:00:00Z', autor: { nome: 'B' }, _f_filial_id: null, _f_periodo_de: '2026-11-02', _f_periodo_ate: '2026-11-06' },
-        { __empresa: EMP_A, versao: 2, gerado_em: '2026-11-01T00:00:00Z', autor: { nome: 'A' }, _f_filial_id: null, _f_periodo_de: '2026-11-02', _f_periodo_ate: '2026-11-06' },
+        { __empresa: EMP_B, versao: 7, gerado_em: '2026-11-01T00:00:00Z', autor: { id: '00000000-0000-4000-8000-0000000000b1', nome: 'B' }, _f_filial_id: null, _f_periodo_de: '2026-11-02', _f_periodo_ate: '2026-11-06' },
+        { __empresa: EMP_A, versao: 2, gerado_em: '2026-11-01T00:00:00Z', autor: { id: '00000000-0000-4000-8000-0000000000a1', nome: 'A' }, _f_filial_id: null, _f_periodo_de: '2026-11-02', _f_periodo_ate: '2026-11-06' },
       ],
     })
     const r = await consultarVersaoDoPeriodo({ filialSlug: 'geral', de: '2026-11-02', ate: '2026-11-06' })

@@ -1,0 +1,25 @@
+# SABOTAGEM E — o administrador da empresa que escreve domínio (09/12/2026)
+# A quebra: a mutação f70c-escrita-de-dominio-aceita-o-admin — o "if not e_plataforma()" de acrescentar_dominio_da_empresa
+# vira "if not (e_plataforma() or e_admin_na(p_empresa))". Trava: dominios_por_tela.sql, D5 (o administrador da empresa recebe
+# 42501). RESULTADO: ACUSOU — D5 vermelho (sqlstate nenhum: acrescentou), e de carona D10 e D12 (os domínios fictícios que o
+# administrador acrescentou mudaram a lista); o roteiro chegou ao FIM.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro dominios_por_tela.sql
+NOTICE:  FIM dominios_por_tela: 13 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== node rodar.mjs mutar --ids f70c-escrita-de-dominio-aceita-o-admin (o veredito do motor do injetor) ==
+✓ f70c-escrita-de-dominio-aceita-o-admin — DETECTADA (D5 vermelho)
+
+== node sabotar.mjs sabotar --mutacao f70c-escrita-de-dominio-aceita-o-admin (a saída do roteiro) ==
+=== f70c-escrita-de-dominio-aceita-o-admin
+quebra: mutação f70c-escrita-de-dominio-aceita-o-admin (escrita-da-plataforma-aberta) · roteiro dominios_por_tela.sql · deve derrubar: D5
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ D5 o admin da empresa acrescentou domínio (sqlstate nenhum)
+WARNING:  ✗ D10 a empresa ficou sem domínio (sqlstate nenhum)
+WARNING:  ✗ D12 policy em empresa_dominios ou ordem errada (lista @alfa3.example, @alfa4.example)
+NOTICE:  FIM dominios_por_tela: 13 asserções, 3 falhas
+o roteiro chegou ao FIM

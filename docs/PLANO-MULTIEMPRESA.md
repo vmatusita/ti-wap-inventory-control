@@ -2209,7 +2209,99 @@ linha da empresa, nunca de parâmetro); a UI da trava de termo; a decisão filia
 
 **Dependências.** F70.
 
-### F70C — A governança na tela
+### F70C — A governança na tela (v1.82.0, em fechamento)
+
+*(Reescrita em 09/12/2026: a ficha de origem fica no fim desta seção, como registro. Plano: `docs/PLAN-F70C.md`; ordem:
+`docs/prompts/F70C-governanca-na-tela-ultracode.md`; ata: `docs/DECISOES.md`, 2026-12-09 · F70C.)*
+
+**Objetivo.** A terceira das três em que a decisão 07/12-1 dividiu a F70: o que a F69/F69B deixaram para a tela de gestão
+chega à tela, com o banco como garantia de cada regra, e **nada muda para quem opera a WAP** além do que a fase põe (o botão
+"Tirar da empresa", a aba "Domínios" e o rótulo do suporte).
+
+**Entra** (as decisões do Johnny 09/12-1 a 09/12-4; as vinte do PLAN §2):
+
+- **O vínculo encerrado** (`0242`, decisão 09/12-1): `membros.encerrado_em timestamptz` nula, com o CHECK
+  `membros_encerrado_inativo` (encerrado só inativo). Aditiva, sem update. A guarda comum `exigir_gestao_de` recusa o encerrado
+  (`0243`, o corpo da `0228` byte a byte com a recusa no fim): Editar, Reativar, Desativar, encerrar sessões e trocar e-mail de quem
+  foi tirado são recusados pelo banco.
+- **"Tirar da empresa"** (`0245`): `tirar_da_empresa(p_empresa, p_alvo)` encerra a linha (fica, inativa, com o nome no histórico),
+  tira os vínculos de filial DESTA empresa, protege o último administrador e devolve `tinha_vinculo_ativo`/`tem_outra_empresa`
+  (booleanos; nunca qual). O reconvite (`vincular_conta` recriada) REABRE a mesma linha com o cargo e as filiais do convite; a
+  lista (`contas_da_empresa`) e a busca (`conta_por_email`) tratam o encerrado como não-membro. Na tela: o botão ao lado de
+  Desativar/Reativar, com a confirmação do PLAN (D11), e o verbo `usuario_tirado` na Auditoria.
+- **Os domínios da empresa** (`0244`, decisão 09/12-2): `dominios_da_empresa` (leitura, administrador DA empresa; 42501 para o
+  resto) e `acrescentar_/retirar_dominio_da_empresa` (só a plataforma; trava por empresa; duplicado 23505; forma 23514; o último
+  domínio não sai, 22023; a trilha `dominio_acrescentado`/`dominio_retirado` na mesma transação). `empresa_dominios` continua
+  deny-all. O convite e a troca de e-mail validam pela lista da empresa da sessão, lida do banco na action
+  (`dominiosDaEmpresa(aut.empresaId)`), com o texto montado de UMA lista (`src/lib/auth/dominios-texto.ts`); o espelho
+  `dominios-email.ts` passa a servir só a ajuda. A aba "Domínios" em Administração › Usuários: o administrador vê; a plataforma
+  acrescenta e retira.
+- **A reconciliação do login** (`0246`, decisão 09/12-3): a regra em SQL (`login_bloqueio_desejado`, interna, sem EXECUTE) e a
+  releitura (`login_bloqueado_desejado`, administrador da empresa); no app, `src/lib/auth/login-desejado.ts` escreve o ban no
+  Auth, relê o desejado do banco e corrige até 3 vezes; sem resposta, sem releitura ou sem convergir, registra e avisa, nunca
+  supõe. É o único caminho que escreve o ban.
+- **A 14ª checagem** `login_divergente_do_vinculo` (`dev_checagem_login_divergente`, só a plataforma): mediu **1 no ensaio e 0
+  em produção** no "antes" → pela regra de bloqueio da ordem, fica **fora do alarme** (no diagnóstico do `/dev`, marcada "fora do
+  alarme", sem amostra); a decisão de entrar no alarme é do Johnny (o topo do `RELATORIO-F70C.md`).
+- **O suporte do sistema na tela** (`0247`, decisão 09/12-4): o card "Contas do suporte do sistema" no `/dev` (só leitura,
+  `contas_da_plataforma`, só a plataforma) e o conjunto `ids_do_suporte_do_sistema` (para quem é membro de alguma empresa ou é a
+  plataforma), que rotula "(suporte do sistema)" em todo "Quem fez" (`src/lib/autoria.ts`); a heurística "sem membership =
+  suporte" saiu. A porta pública segue sem nome.
+
+**Os números medidos** (o "antes" em `docs/f70c-evidencias/antes/`):
+- os dois bancos antes: 136 funções em `public`, 83 `security definer`, md5 igual; `anon` 2; policies 62 (md5 igual); advisor
+  `authenticated_security_definer_function_executable` 50; depois ⟨G: a medir⟩ (esperado 145 / 91 / 58 pelo desenho; `anon` 2;
+  policies 62, md5 igual);
+- a 14ª pelo SQL de contagem: ensaio 1, produção 0 (antes); depois ⟨G: a medir⟩ (o mesmo número);
+- a mesa PGlite com a cadeia até a 0247: os 16 roteiros de rollback, 123 asserções (os 2 vermelhos são as constantes de policy
+  F67/F67B que só o CI mede); o recorte de identidade e acesso do injetor, 59 mutações, 0 problema; teto 234 → 243;
+- a mesa de testes: 316 arquivos e 10.335 casos no projeto `puro`, 13 e 56 no `dom`, `tsc` e lint limpos (09/12, antes da
+  revisão adversarial);
+- a régua de tempo escrita antes de medir (`docs/f70c-evidencias/antes/regua-de-tempo.md`); depois ⟨G: a medir⟩.
+
+**Não entra.** A ajuda, a spec e o `CLAUDE.md` da raiz (F71); o piso de leitura (F72); a segunda empresa real, o cadastro público
+e o primeiro administrador de uma empresa nova (F73); apagar linha de `membros`, de `profiles` ou de `empresa_dominios` (o
+tirar encerra; o retirar de domínio é a única escrita que remove, e só pela plataforma); policy nova em `empresa_dominios` ou em
+`plataforma_admins`; botão ou RPC para conceder a plataforma (continua migration, Anexo F69B); mudar as funções de conjunto,
+`papel_na_empresa`, `e_plataforma` ou as regras de vínculo e de ban; a 14ª no alarme; o #84; os domínios da WAP (ficam como
+estão).
+
+**Entregas.** As migrations `0242`–`0247` (sem contração: nenhuma forma de retorno mudou, D17); `supabase/rollback/F70C-desfaz.sql`
+(recusa com as duas contagens: vínculo encerrado e domínio fora do seed da WAP); os roteiros `tirar_e_reconvite.sql`,
+`dominios_por_tela.sql`, `suporte_do_sistema.sql` e `f70c_rollback.sql`; `src/lib/auth/{login-desejado,dominios-texto}.ts`,
+`src/lib/autoria.ts`, `src/lib/queries/suporte-do-sistema.ts`, as actions `tirarDaEmpresa`, `acrescentarDominio` e
+`retirarDominio`; `src/components/admin/usuarios/{dominios-da-empresa,tirar-da-empresa}.tsx`,
+`src/components/dev/contas-da-plataforma.tsx`; as nove mutações do injetor; a prévia `scripts/design/previa-f70c.tsx` e as fotos de
+antes e depois em `docs/f70c-evidencias/`; a ata, a emenda F70C da `MATRIZ-REGRAS.md` (a partir do R-ACC-207), o ADR-002 §26, o §4
+e o §10 da `ARQUITETURA.md` e o Anexo F70C do RUNBOOK.
+
+**Pronto quando.** Para a WAP, a lista de usuários, os cargos, os textos do convite e da troca de e-mail e o login são os de antes,
+conta a conta; tirar alguém deixa o nome no histórico e o reconvite o traz de volta com o cargo e as filiais do convite; só a
+plataforma escreve domínio, e o administrador lê só os da própria empresa; o login de quem tem duas empresas converge em toda
+ordem de duas ações; o "(suporte do sistema)" sai do conjunto em todo "Quem fez"; a 14ª mede o número do "antes", fora do alarme.
+
+**Trava.** Os quatro roteiros SQL e as nove mutações (243); `login-desejado.test.ts` (toda ordem de duas ações, Auth falso);
+`governanca-f70c.test.ts` (a lista lida na action, depois da guarda); `espelho-dominios.test.ts` (o espelho fora do convite);
+`autoria.test.ts` (o literal só em `autoria.ts`); `cobertura.test.mts` (a 14ª ausente dos três lugares do alarme);
+`rollback-f70c.test.ts`; `detalhe-evento.test.ts` (os verbos novos na célula Detalhe).
+
+**Reversão.** O app PRIMEIRO (revert do PR e deploy), depois `supabase/rollback/F70C-desfaz.sql` pelo `execute_sql`, que roda ANTES
+do `F70B-desfaz.sql` (RUNBOOK, Anexo F70C). Ele recusa, com as contagens, se alguém já foi tirado ou se há domínio fora do seed da
+WAP: o backup dessas linhas vem antes.
+
+**Notas.**
+- **F71** (só listadas): no `CLAUDE.md` da raiz, "Login = domínios corporativos (`src/lib/auth/dominios-email.ts`)" e "Só o dev:
+  trocar e-mail, apagar conta…" ficaram velhos (o login segue a lista da empresa; trocar e-mail é da plataforma); a ajuda dos
+  domínios virou retrato da WAP (`dominios-email.ts` é o espelho só dela); "Tirar da empresa" e a aba "Domínios" faltam na ajuda de
+  usuários (os três verbos novos já aparecem na lista de ações auditadas da ajuda, que é montada de `ACOES_ADMIN`; falta a prosa).
+- **F72:** as nove funções novas não leem pelo piso: as guardas são `e_admin_na`, `e_plataforma()` e o membro ativo; a F72 confere
+  que nenhuma passou a depender dele.
+- **F73:** os domínios da empresa nova entram pela aba "Domínios" como plataforma (a empresa escolhida no campo Empresa); o
+  primeiro administrador dela continua pelo convite da plataforma; o cadastro público é dela.
+
+**Pronto quando — o estado.** ⟨G: a medir⟩ (o fecho, com o SHA congelado, o CI, os applies, o merge, o deploy, o smoke e o tempo).
+
+#### A ficha de origem da F70C (até 09/12/2026)
 
 **Objetivo.** O que a F69/F69B deixaram para a tela de gestão.
 
@@ -2673,7 +2765,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`, o cargo dev fora da gestão por empresa) | virada | 6 migrations de expansão (`0224`–`0229`) + 1 de contração (`0230`, destrutiva, com backup) + rollback em dois arquivos |
 | F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
 | F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) — **em fechamento** | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
-| F70C | A governança na tela (domínios, "Tirar da empresa", contas da plataforma) | virada | código |
+| F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) — **em fechamento** | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |
 | F73 | O piloto | virada | segundo cliente |

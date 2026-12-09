@@ -26,7 +26,7 @@ import { estornoLancamentoSchema, itemCatalogoSchema, itemInlineSchema, lancamen
 import { estornoActionSchema, movimentacaoSchema } from './movimentacao'
 import { reabrirPendenciaItemSchema, resolverPendenciaItemSchema } from './pendencia-item'
 import { camposTermoSchema } from './termo'
-import { apelidoFilialSchema, atualizarFilialSchema, atualizarMotivoSchema, conviteSchema, filialSchema, motivoSchema } from './admin'
+import { apelidoFilialSchema, atualizarFilialSchema, atualizarMotivoSchema, criarConviteSchema, filialSchema, motivoSchema } from './admin'
 import { tipoItemSchema } from './tipo-item'
 import { kitCatalogoSchema } from './kit'
 import { criarSenhaSchema } from './senha'
@@ -161,8 +161,8 @@ const CAMINHOS_SEM_TETO: readonly Caminho[] = [
   },
   { coluna: 'filiais.slug', onde: 'validators/admin.ts:287 · slug da filial (regex, sem .max)', teto: null, sonda: (s) => ok(filialSchema.shape.slug.safeParse(s)) },
   {
-    coluna: 'eventos_admin.alvo', onde: 'validators/admin.ts:12 · e-mail do convite (vai no alvo da trilha)', teto: null,
-    sonda: (s) => ok(conviteSchema.shape.email.safeParse(s)), amostra: (n) => `${'a'.repeat(Math.max(1, n - 12))}@wap.ind.br`,
+    coluna: 'eventos_admin.alvo', onde: 'validators/admin.ts · e-mail do convite (vai no alvo da trilha; F70C: lista da empresa)', teto: null,
+    sonda: (s) => ok(criarConviteSchema(['@wap.ind.br', '@stefanini.com', '@latam.stefanini.com']).shape.email.safeParse(s)), amostra: (n) => `${'a'.repeat(Math.max(1, n - 12))}@wap.ind.br`,
   },
 ]
 

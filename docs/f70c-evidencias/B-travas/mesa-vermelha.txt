@@ -1,0 +1,696 @@
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| src/lib/actions/governanca-f70c.test.ts (10 tests | 10 failed) 60ms
+     × convidarUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda 27ms
+     × gerarLinkDeAcesso: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda 7ms
+     × alterarEmailUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda 3ms
+     × nenhuma action usa mais os schemas fixos da WAP 4ms
+     × existe, com a guarda de administrador e a empresa do render conferida antes de tocar o banco 5ms
+     × o login segue a regra do desativar, pela resposta do banco, e reconciliado 1ms
+     × a trilha usuario_tirado, na empresa da sessão 2ms
+     × acrescentarDominio: guarda da plataforma, RPC com a empresa da sessão, sem trilha duplicada no app 1ms
+     × retirarDominio: guarda da plataforma, RPC com a empresa da sessão, sem trilha duplicada no app 1ms
+     × aplicarLoginNoAuth chama reconciliarLogin, com a releitura pela função do banco 5ms
+ ❯ |puro| src/lib/autoria.test.ts (0 test)
+ ❯ |puro| src/lib/auth/login-desejado.test.ts (0 test)
+ ❯ |puro| src/lib/auth/espelho-dominios.test.ts (0 test)
+ ❯ |puro| scripts/smoke/cobertura.test.mts (20 tests | 2 failed) 104ms
+     × fora do catálogo CHECAGENS — e DENTRO de CHECAGENS_DE_DIAGNOSTICO, com nome e descrição 6ms
+     × a função do diagnóstico existe na cadeia e não é a das treze 65ms
+ ❯ |puro| src/lib/validators/dominios-da-empresa.test.ts (6 tests | 6 failed) 8ms
+     × Alfa: aceita @alfa.example e recusa o domínio da WAP, citando a lista da Alfa 4ms
+     × WAP: a mensagem de hoje, byte a byte; recusa o domínio da Alfa 1ms
+     × empresa sem domínio nenhum: recusa todo e-mail com a frase que manda pedir ao suporte 0ms
+     × o resto do schema não muda: cargo dev recusado, operador exige filial 0ms
+     × o link de acesso confere o e-mail pela lista da empresa 0ms
+     × a troca de e-mail confere pela lista da empresa escolhida 0ms
+ ❯ |puro| src/lib/queries/montar-lista-usuarios.test.ts (2 tests | 2 failed) 13ms
+     × ativo e desativado aparecem; o encerrado (tirado da empresa) não 10ms
+     × o select de membros pede encerrado_em e filtra .is("encerrado_em", null) 2ms
+(node:25336) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx (4 tests | 3 failed) 1221ms
+     × Alfa: o texto, o placeholder e a recusa citam @alfa.example; o domínio da WAP não passa 66ms
+     × Alfa: o e-mail da Alfa libera o botão (com o cargo Consulta) 577ms
+     × empresa sem domínio: o diálogo diz isso e não libera o botão 75ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/autoria.test.ts [ src/lib/autoria.test.ts ]
+Error: Cannot find package '@/lib/autoria' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/lib/autoria.test.ts
+ ❯ src/lib/autoria.test.ts:4:1
+      2| import { join, relative, sep } from 'node:path'
+      3| import { describe, expect, it } from 'vitest'
+      4| import { ROTULO_SUPORTE_DO_SISTEMA, rotularAutor } from '@/lib/autoria'
+       | ^
+      5|
+      6| // F70C (09/12/2026) — O "(suporte do sistema)" em todo "Quem fez" (PL…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/26]⎯
+
+ FAIL  |puro| src/lib/auth/espelho-dominios.test.ts [ src/lib/auth/espelho-dominios.test.ts ]
+Error: Cannot find package '@/lib/auth/dominios-texto' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/lib/auth/espelho-dominios.test.ts
+ ❯ src/lib/auth/espelho-dominios.test.ts:5:1
+      3| import { describe, expect, it } from 'vitest'
+      4| import { DOMINIOS_OPERADOR, DOMINIOS_TEXTO } from '@/lib/auth/dominios…
+      5| import { emailCasaDominios, msgDominioNaoAceito, textoDosDominios } fr…
+       | ^
+      6|
+      7| // F70C (09/12/2026) — O ESPELHO TS DOS DOMÍNIOS SAI DO CAMINHO DO CON…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/26]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts [ src/lib/auth/login-desejado.test.ts ]
+Error: Cannot find package '@/lib/auth/login-desejado' imported from C:/Users/victor.matusita/ti-wap-inventory-control/src/lib/auth/login-desejado.test.ts
+ ❯ src/lib/auth/login-desejado.test.ts:3:1
+      1| import { describe, expect, it } from 'vitest'
+      2| import { decidirLoginNoAuth, type DecisaoLogin, type EventoDeConta } f…
+      3| import {
+       | ^
+      4|   ESCOPO_LOGIN_NAO_CONVERGIU,
+      5|   ESCOPO_LOGIN_SEM_RELEITURA,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/26]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 23 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx > ConvidarUsuarioDialog — os domínios são os da empresa > Alfa: o texto, o placeholder e a recusa citam @alfa.example; o domínio da WAP não passa
+TestingLibraryElementError: Unable to find an element with the text: @alfa.example. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mdata-scroll-locked[39m=[32m"1"[39m
+  [33mstyle[39m=[32m"pointer-events: none;"[39m
+[36m>[39m
+  [36m<span[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-radix-focus-guard[39m=[32m""[39m
+    [33mstyle[39m=[32m"opacity: 0; position: fixed; pointer-events: none; outline-color: none; outline-style: none; outline-width: initial;"[39m
+    [33mtabindex[39m=[32m"0"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-controls[39m=[32m"radix-_r_8_"[39m
+      [33maria-expanded[39m=[32m"true"[39m
+      [33maria-haspopup[39m=[32m"dialog"[39m
+      [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 gap-2"[39m
+      [33mdata-size[39m=[32m"default"[39m
+      [33mdata-slot[39m=[32m"dialog-trigger"[39m
+      [33mdata-state[39m=[32m"open"[39m
+      [33mdata-variant[39m=[32m"default"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [36m<svg[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"lucide lucide-user-plus size-4"[39m
+        [33mfill[39m=[32m"none"[39m
+        [33mheight[39m=[32m"24"[39m
+        [33mstroke[39m=[32m"currentColor"[39m
+        [33mstroke-linecap[39m=[32m"round"[39m
+        [33mstroke-linejoin[39m=[32m"round"[39m
+        [33mstroke-width[39m=[32m"2"[39m
+        [33mviewBox[39m=[32m"0 0 24 24"[39m
+        [33mwidth[39m=[32m"24"[39m
+        [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+      [36m>[39m
+        [36m<path[39m
+          [33md[39m=[32m"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"[39m
+        [36m/>[39m
+        [36m<circle[39m
+          [33mcx[39m=[32m"9"[39m
+          [33mcy[39m=[32m"7"[39m
+          [33mr[39m=[32m"4"[39m
+        [36m/>[39m
+        [36m<line[39m
+          [33mx1[39m=[32m"19"[39m
+          [33mx2[39m=[32m"19"[39m
+          [33my1[39m=[32m"8"[39m
+          [33my2[39m=[32m"14"[39m
+        [36m/>[39m
+        [36m<line[39m
+          [33mx1[39m=[32m"22"[39m
+          [33mx2[39m=[32m"16"[39m
+          [33my1[39m=[32m"11"[39m
+          [33my2[39m=[32m"11"[39m
+        [36m/>[39m
+      [36m</svg>[39m
+      [0mConvidar usuário[0m
+    [36m</button>[39m
+  [36m</div>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mclass[39m=[32m"fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/50"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-slot[39m=[32m"dialog-overlay"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"radix-_r_a_"[39m
+    [33maria-labelledby[39m=[32m"radix-_r_9_"[39m
+    [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-h-[90svh] overflow-y-auto sm:max-w-md"[39m
+    [33mdata-slot[39m=[32m"dialog-content"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mid[39m=[32m"radix-_r_8_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-2"[39m
+      [33mdata-slot[39m=[32m"dialog-header"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"font-heading text-base leading-none font-medium"[39m
+        [33mdata-slot[39m=[32m"dialog-title"[39m
+        [33mid[39m=[32m"radix-_r_9_"[39m
+      [36m>[39m
+        [0mConvidar operador[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"[39m
+        [33mdata-slot[39m=[32m"dialog-description"[39m
+        [33mid[39m=[32m"radix-_r_a_"[39m
+      [36m>[39m
+        [0mGera um [0m
+        [36m<strong>[39m
+          [0mlink de convite[0m
+        [36m</strong>[39m
+        [0m para você enviar à pessoa (sem e-mail automático). Só e-mails [0m
+        [36m<strong>[39m
+          [0m@wap.ind.br, @stefanini.com ou @latam.stefanini.com[0m
+        [36m</strong>[39m
+        [0m [0m
+        [0msão aceitos. O [0m
+        [36m<strong>[39m
+          [0mcargo[0m
+        [36m</strong>[39m
+        [0m escolhido aqui vale a partir do primeiro acesso.[0m
+      [36m</p>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<label[39m
+        [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+        [33mdata-slot[39m=[32m"label"[39m
+        [33mfor[39m=[32m"convite-email"[39m
+      [36m>[39m
+        [0mE-mail[0m
+      [36m</label>[39m
+      [36m<input[39m
+        [33maria-invalid[39m=[32m"false"[39m
+        [33mautocomplete[39m=[32m"off"[39m
+        [33mclass[39m=[32m"h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 d...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/admin/convidar-usuario-dominios.dom.test.tsx:40:19
+     38|     render(<ConvidarUsuarioDialog filiais={[]} empresaId={EMPRESA} dom…
+     39|     await user.click(screen.getByRole('button', { name: /Convidar usuá…
+     40|     expect(screen.getByText('@alfa.example')).toBeTruthy()
+       |                   ^
+     41|     expect(screen.getByLabelText('E-mail').getAttribute('placeholder')…
+     42|     await user.type(screen.getByLabelText('E-mail'), 'fulano@wap.ind.b…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/26]⎯
+
+ FAIL  |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx > ConvidarUsuarioDialog — os domínios são os da empresa > Alfa: o e-mail da Alfa libera o botão (com o cargo Consulta)
+AssertionError: expected <p id="convite-email-erro" …(1)></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="text-xs text-destructive"
+  id="convite-email-erro"
+>
+  O e-mail precisa terminar com 
+  @wap.ind.br, @stefanini.com ou @latam.stefanini.com
+  .
+</p>
+
+ ❯ src/components/admin/convidar-usuario-dominios.dom.test.tsx:55:61
+     53|     await user.click(screen.getByRole('combobox', { name: 'Cargo' }))
+     54|     await user.click(await screen.findByRole('option', { name: /Consul…
+     55|     expect(screen.queryByText(/O e-mail precisa terminar/)).toBeNull()
+       |                                                             ^
+     56|     expect((screen.getByRole('button', { name: 'Gerar link' }) as HTML…
+     57|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/26]⎯
+
+ FAIL  |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx > ConvidarUsuarioDialog — os domínios são os da empresa > empresa sem domínio: o diálogo diz isso e não libera o botão
+TestingLibraryElementError: Unable to find an element with the text: /Esta empresa ainda não tem domínio de e-mail aceito/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mdata-scroll-locked[39m=[32m"1"[39m
+  [33mstyle[39m=[32m"pointer-events: none;"[39m
+[36m>[39m
+  [36m<span[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-radix-focus-guard[39m=[32m""[39m
+    [33mstyle[39m=[32m"opacity: 0; position: fixed; pointer-events: none; outline-color: none; outline-style: none; outline-width: initial;"[39m
+    [33mtabindex[39m=[32m"0"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-controls[39m=[32m"radix-_r_u_"[39m
+      [33maria-expanded[39m=[32m"true"[39m
+      [33maria-haspopup[39m=[32m"dialog"[39m
+      [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 gap-2"[39m
+      [33mdata-size[39m=[32m"default"[39m
+      [33mdata-slot[39m=[32m"dialog-trigger"[39m
+      [33mdata-state[39m=[32m"open"[39m
+      [33mdata-variant[39m=[32m"default"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [36m<svg[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"lucide lucide-user-plus size-4"[39m
+        [33mfill[39m=[32m"none"[39m
+        [33mheight[39m=[32m"24"[39m
+        [33mstroke[39m=[32m"currentColor"[39m
+        [33mstroke-linecap[39m=[32m"round"[39m
+        [33mstroke-linejoin[39m=[32m"round"[39m
+        [33mstroke-width[39m=[32m"2"[39m
+        [33mviewBox[39m=[32m"0 0 24 24"[39m
+        [33mwidth[39m=[32m"24"[39m
+        [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+      [36m>[39m
+        [36m<path[39m
+          [33md[39m=[32m"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"[39m
+        [36m/>[39m
+        [36m<circle[39m
+          [33mcx[39m=[32m"9"[39m
+          [33mcy[39m=[32m"7"[39m
+          [33mr[39m=[32m"4"[39m
+        [36m/>[39m
+        [36m<line[39m
+          [33mx1[39m=[32m"19"[39m
+          [33mx2[39m=[32m"19"[39m
+          [33my1[39m=[32m"8"[39m
+          [33my2[39m=[32m"14"[39m
+        [36m/>[39m
+        [36m<line[39m
+          [33mx1[39m=[32m"22"[39m
+          [33mx2[39m=[32m"16"[39m
+          [33my1[39m=[32m"11"[39m
+          [33my2[39m=[32m"11"[39m
+        [36m/>[39m
+      [36m</svg>[39m
+      [0mConvidar usuário[0m
+    [36m</button>[39m
+  [36m</div>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mclass[39m=[32m"fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/50"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-slot[39m=[32m"dialog-overlay"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"radix-_r_10_"[39m
+    [33maria-labelledby[39m=[32m"radix-_r_v_"[39m
+    [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-h-[90svh] overflow-y-auto sm:max-w-md"[39m
+    [33mdata-slot[39m=[32m"dialog-content"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mid[39m=[32m"radix-_r_u_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-2"[39m
+      [33mdata-slot[39m=[32m"dialog-header"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"font-heading text-base leading-none font-medium"[39m
+        [33mdata-slot[39m=[32m"dialog-title"[39m
+        [33mid[39m=[32m"radix-_r_v_"[39m
+      [36m>[39m
+        [0mConvidar operador[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"[39m
+        [33mdata-slot[39m=[32m"dialog-description"[39m
+        [33mid[39m=[32m"radix-_r_10_"[39m
+      [36m>[39m
+        [0mGera um [0m
+        [36m<strong>[39m
+          [0mlink de convite[0m
+        [36m</strong>[39m
+        [0m para você enviar à pessoa (sem e-mail automático). Só e-mails [0m
+        [36m<strong>[39m
+          [0m@wap.ind.br, @stefanini.com ou @latam.stefanini.com[0m
+        [36m</strong>[39m
+        [0m [0m
+        [0msão aceitos. O [0m
+        [36m<strong>[39m
+          [0mcargo[0m
+        [36m</strong>[39m
+        [0m escolhido aqui vale a partir do primeiro acesso.[0m
+      [36m</p>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<label[39m
+        [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+        [33mdata-slot[39m=[32m"label"[39m
+        [33mfor[39m=[32m"convite-email"[39m
+      [36m>[39m
+        [0mE-mail[0m
+      [36m</label>[39m
+      [36m<input[39m
+        [33maria-invalid[39m=[32m"false"[39m
+        [33mautocomplete[39m=[32m"off"[39m
+        [33mclass[39m=[32m"h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/admin/convidar-usuario-dominios.dom.test.tsx:63:19
+     61|     render(<ConvidarUsuarioDialog filiais={[]} empresaId={EMPRESA} dom…
+     62|     await user.click(screen.getByRole('button', { name: /Convidar usuá…
+     63|     expect(screen.getByText(/Esta empresa ainda não tem domínio de e-m…
+       |                   ^
+     64|     await user.type(screen.getByLabelText('E-mail'), 'fulano@alfa.exam…
+     65|     expect((screen.getByRole('button', { name: 'Gerar link' }) as HTML…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/26]⎯
+
+ FAIL  |puro| scripts/smoke/cobertura.test.mts > a 14ª chave (login_divergente_do_vinculo) está FORA dos três lugares do alarme > fora do catálogo CHECAGENS — e DENTRO de CHECAGENS_DE_DIAGNOSTICO, com nome e descrição
+AssertionError: não achei `export const CHECAGENS_DE_DIAGNOSTICO` em src/lib/queries/dev.ts: expected null not to be null
+ ❯ scripts/smoke/cobertura.test.mts:234:102
+    232|     expect(chavesDoCatalogo(fonteDev)).not.toContain(CHAVE_F70C)
+    233|     const bloco = /export const CHECAGENS_DE_DIAGNOSTICO[\s\S]*?\n\]/.…
+    234|     expect(bloco, 'não achei `export const CHECAGENS_DE_DIAGNOSTICO` e…
+       |                                                                                                      ^
+    235|     expect(bloco![0]).toContain(`chave: '${CHAVE_F70C}'`)
+    236|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/26]⎯
+
+ FAIL  |puro| scripts/smoke/cobertura.test.mts > a 14ª chave (login_divergente_do_vinculo) está FORA dos três lugares do alarme > a função do diagnóstico existe na cadeia e não é a das treze
+Error: corpoVigente: nenhuma migration define public.dev_checagem_login_divergente()
+ ❯ corpoVigente scripts/db/corpo-vigente.mjs:381:9
+    379|   }
+    380|
+    381|   throw new Error(
+       |         ^
+    382|     `corpoVigente: nenhuma migration define ${alvo.esquema}.${alvo.nom…
+    383|       (alvo.tipos ? `(${alvo.tipos.join(', ')})` : ''),
+ ❯ scripts/smoke/cobertura.test.mts:241:30
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a lista de domínios vem do banco, para a empresa da sessão > convidarUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda
+AssertionError: expected 'exportasyncfunctionconvidarUsuario(in…' to contain 'dominiosDaEmpresa(aut.empresaId)'
+
+Expected: "dominiosDaEmpresa(aut.empresaId)"
+Received: "exportasyncfunctionconvidarUsuario(input:{email:stringpapel:PapelUsuariofiliais:number[]empresaDoRender:string}):Promise<ConviteResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=convidarUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{email,papel,filiais}=parsed.dataconstempresa=aut.empresaIdletresposta:RespostaConta|nulltry{resposta=awaitcontaPorEmail(empresa,email)}catch(err){if(errinstanceofErroDeBuscaDeConta)return{ok:false,erro:err.message}registrarFalha({escopo:'admin.usuarios-email-convite',erro:err,operador:aut.uid})resposta=null}constdecisao=decidirConvite(resposta,papel)if(decisao.caminho==='recusar')return{ok:false,erro:decisao.mensagem}constorigem=origemDaRequisicao(awaitheaders())if(!origem&&decisao.caminho!=='vincular-sem-link'){return{ok:false,erro:'Nãofoipossívelmontarolink(endereçodositeausente).'}}constadmin=createAdminClient()if(decisao.caminho==='vincular-sem-link'||decisao.caminho==='vincular-e-link'){constv=awaitvincularNaEmpresa(supabase,empresa,decisao.contaId,papel,filiais)if(!v.ok)return{ok:false,erro:v.erro}constdecisaoLogin=decidirLoginNoAuth('vinculou',v.resposta)constlogin=awaitaplicarLoginNoAuth(admin,decisao.contaId,decisaoLogin,aut.uid)constavisoLogin=login==='falhou'||login==='sem-resposta'?MSG_DESBLOQUEIO_PENDENTE:undefinedconstsemLinkPorOutraEmpresa=decisao.caminho==='vincular-e-link'&&v.resposta?.temOutraEmpresa!==falseif(decisao.caminho==='vincular-sem-link'||semLinkPorOutraEmpresa){awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,sem_link:true,conta_existente:true,login_no_auth:login,link_gerado:false},})revalidatePath('/admin/usuarios')return{ok:true,semLink:true,mensagem:decisao.nuncaEntrou?MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU:MSG_VINCULADO_SEM_LINK,...(avisoLogin?{aviso:avisoLogin}:{}),}}constr=awaitgerarLinkDeRecuperacao(admin,origem!,email,aut,decisao)awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,conta_existente:true,vinculada_agora:true,login_no_auth:login,link_gerado:r!==null},})revalidatePath('/admin/usuarios')if(r){return{...r,vinculado:true,...(avisoLogin||r.aviso?{aviso:[r.aviso,avisoLogin].filter(Boolean).join('')}:{})}}return{ok:true,semLink:true,linkPendente:true,mensagem:'Oacessoaestaempresafoiliberadocomocargoeasfiliaisescolhidos,masnãofoipossívelgerarolinkagora.Use"Gerarnovolinkdeacesso"nalistadeusuários.',...(avisoLogin?{aviso:avisoLogin}:{}),}}if(decisao.caminho==='link'){constr=awaitgerarLinkDeRecuperacao(admin,origem!,email,aut,decisao)if(r)returnrreturn{ok:false,erro:'Nãofoipossívelgerarolinkdeacessoagora.Tentedenovoeminstantes.'}}constconvite=awaitadmin.auth.admin.generateLink({type:'invite',email,options:{redirectTo:`${origem}/auth/confirm`},})if(convite.error||!convite.data.properties){constmsg=(convite.error?.message??'').toLowerCase()if(casa(msg,MSG_SQL.dominioRestrito))return{ok:false,erro:msgDominioNaoAceito()}if(casa(msg,FRASES_DO_AUTH.contaJaExiste)){return{ok:false,erro:'Estacontaacaboudesercriadanosistema.Convidedenovoparaliberaroacesso.'}}return{ok:false,erro:'Nãofoipossívelgerarolinkdeconvite.Tentedenovo.'}}constv=awaitvincularNaEmpresa(supabase,empresa,convite.data.user.id,papel,filiais)awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,cargo_gravado:v.ok,vinculos_gravados:v.ok},})revalidatePath('/admin/usuarios')return{ok:true,reenvio:false,link:linkConfirmacao(origem!,convite.data.properties.hashed_token,'invite'),...(v.ok?{}:{aviso:`Acontafoicriadaeolinkabaixovale,masocargoeasfiliaispedidosNÃOforamgravados:${v.erro}Abra"Editar"nalistadeusuáriosparadefinir(seapessoaaparecerlá)ouconvidedenovoomesmoe-mail.Atéláelapodetersóoacessopadrãoounenhum.`,}),}}constMSG_DESBLOQUEIO_PENDENTE='Oacessofoiliberado,masobloqueiodelogindacontapodenãotersidoremovido.Seapessoanãoconseguirentrar,desativeereativeoacessodelanalistadeusuáriospararefazerodesbloqueio.'asyncfunctionvincularNaEmpresa(supabase:DbClient,empresa:string,contaId:string,papel:PapelUsuario,filiais:readonlynumber[],):Promise<{ok:true;resposta:RespostaVinculos|null}|{ok:false;erro:string}>{const{data,error}=awaitchamarRpc(supabase,'vincular_conta',{p_empresa:empresa,p_alvo:contaId,p_papel:papel,p_filiais:[...filiais],})if(error){if(error.code==='22023'&&casa(error.message,['domínio','dominio']))return{ok:false,erro:msgDominioNaoAceito()}if(error.code==='23505')return{ok:false,erro:error.message}return{ok:false,erro:traduzErroDeGestao(error.message,error.code)}}return{ok:true,resposta:respostaDeVinculos(Array.isArray(data)?data[0]:null)}}typeResultadoLogin='ok'|'falhou'|'mantido'|'sem-resposta'asyncfunctionaplicarLoginNoAuth(admin:ReturnType<typeofcreateAdminClient>,usuarioId:string,decisao:DecisaoLogin,autorUid:string,):Promise<ResultadoLogin>{if(decisao.falha){registrarFalha({escopo:'admin.usuarios-vinculos-sem-resposta',erro:newError('obanconãorespondeuseacontaaindatemvínculoativo—obloqueiodeloginnãofoialterado'),operador:autorUid,})return'sem-resposta'}if(decisao.acao==='nada')return'mantido'constr=awaitadmin.auth.admin.updateUserById(usuarioId,{ban_duration:decisao.acao==='banir'?BAN_INDEFINIDO:'none',})if(r.error){registrarFalha({escopo:'admin.usuarios-ban',erro:r.error,operador:autorUid})return'falhou'}return'ok'}asyncfunctiongerarLinkDeRecuperacao(admin:ReturnType<typeofcreateAdminClient>,origem:string,email:string,aut:Extract<Autorizacao,{ok:true}>,decisao:DecisaoComLink,):Promise<{ok:true;link:string;reenvio:true;aviso?:string}|null>{constrecovery=awaitadmin.auth.admin.generateLink({type:'recovery',email,options:{redirectTo:`${origem}/auth/confirm`},})if(recovery.error||!recovery.data.properties)returnnullconstaviso=decisao.caminho==='link'?decisao.aviso:undefinedawaitregistrarEventoAdmin({empresa:aut.empresaId,acao:'convite_reenviado',autor:aut.uid,alvo:email,detalhe:aviso?{conta_desativada:true}:decisao.caminho==='vincular-e-link'?{vinculada_agora:true}:null,})revalidatePath('/admin/usuarios')return{ok:true,reenvio:true,link:linkConfirmacao(origem,recovery.data.properties.hashed_token,'recovery'),...(aviso?{aviso}:{}),}}"
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:34:17
+     32|       const c = corpo(fonte, nome)
+     33|       expect(c, `${nome} não encontrada`).not.toBe('')
+     34|       expect(c).toContain('dominiosDaEmpresa(aut.empresaId)')
+       |                 ^
+     35|       expect(c).toContain(fabrica)
+     36|       expect(antes(c, 'conferirEmpresaDoRender(', 'dominiosDaEmpresa('…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a lista de domínios vem do banco, para a empresa da sessão > gerarLinkDeAcesso: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda
+AssertionError: expected 'exportasyncfunctiongerarLinkDeAcesso(…' to contain 'dominiosDaEmpresa(aut.empresaId)'
+
+Expected: "dominiosDaEmpresa(aut.empresaId)"
+Received: "exportasyncfunctiongerarLinkDeAcesso(input:{email:string;empresaDoRender:string}):Promise<LinkResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=conviteSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'E-mailinválido.'}}const{email}=parsed.dataletresposta:RespostaConta|nulltry{resposta=awaitcontaPorEmail(aut.empresaId,email)}catch(err){if(errinstanceofErroDeBuscaDeConta)return{ok:false,erro:err.message}registrarFalha({escopo:'admin.usuarios-email-acesso',erro:err,operador:aut.uid})resposta=null}constdecisao=decidirLinkDeAcesso(resposta)if(decisao.caminho==='recusar')return{ok:false,erro:decisao.mensagem}constorigem=origemDaRequisicao(awaitheaders())if(!origem){return{ok:false,erro:'Nãofoipossívelmontarolink(endereçodositeausente).'}}constr=awaitgerarLinkDeRecuperacao(createAdminClient(),origem,email,aut,decisao)if(!r){return{ok:false,erro:'Nãofoipossívelgerarolinkdeacessoagora.Tentedenovoeminstantes.',}}returnr}typeGravacaoCargo={erro:string|nullpapelGravado:booleanvinculosGravados:boolean}functiontraduzErroDeGestao(mensagem:string,codigo?:string):string{if(casa(mensagem,MSG_SQL.naoEncontrado)){return'Esteusuárioaindanãotemperfilnosistema(eleaparecedepoisdoprimeiroacesso).'}returntraduzErroBanco(mensagem,codigo)}asyncfunctionaplicarCargoEVinculos(supabase:DbClient,empresa:string,usuarioId:string,papel:PapelUsuario,filiais:readonlynumber[],):Promise<GravacaoCargo>{const{error:erroPapel}=awaitchamarRpc(supabase,'definir_papel_usuario',{p_empresa:empresa,p_alvo:usuarioId,p_papel:papel,})if(erroPapel){return{erro:traduzErroDeGestao(erroPapel.message,erroPapel.code),papelGravado:false,vinculosGravados:false,}}const{error:erroVinculos}=awaitchamarRpc(supabase,'definir_vinculos_usuario',{p_empresa:empresa,p_alvo:usuarioId,p_filiais:[...filiais],})if(erroVinculos){return{erro:traduzErroDeGestao(erroVinculos.message,erroVinculos.code),papelGravado:true,vinculosGravados:false,}}return{erro:null,papelGravado:true,vinculosGravados:true}}asyncfunctioncarregarAlvo(empresa:string,usuarioId:string,):Promise<{estado:EstadoUsuario;adminsAtivosIds:string[]}|{erro:string}>{try{const[estado,adminsAtivosIds]=awaitPromise.all([getEstadoUsuario(empresa,usuarioId),idsDeAdminsAtivos(empresa),])if(!estado)return{erro:'Usuárionãoencontrado.Atualizeapáginaetentedenovo.'}return{estado,adminsAtivosIds}}catch(err){registrarFalha({escopo:'admin.usuarios-carregar-estado',erro:err})return{erro:'Nãofoipossívelconferirasituaçãoatualdesteusuário.Tentedenovoeminstantes.',}}}asyncfunctionalvoLegivel(empresa:string,estado:EstadoUsuario):Promise<string>{constemail=awaitemailDoUsuario(empresa,estado.id).catch(()=>null)returnemail??estado.nome?.trim()??estado.id}functionmesmasFiliais(a:readonlynumber[],b:readonlynumber[]):boolean{returna.length===b.length&&a.every((id,i)=>id===b[i])}typeUsuarioResult={ok:true;aviso?:string}|{ok:false;erro:string}"
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:34:17
+     32|       const c = corpo(fonte, nome)
+     33|       expect(c, `${nome} não encontrada`).not.toBe('')
+     34|       expect(c).toContain('dominiosDaEmpresa(aut.empresaId)')
+       |                 ^
+     35|       expect(c).toContain(fabrica)
+     36|       expect(antes(c, 'conferirEmpresaDoRender(', 'dominiosDaEmpresa('…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a lista de domínios vem do banco, para a empresa da sessão > alterarEmailUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda
+AssertionError: expected 'exportasyncfunctionalterarEmailUsuari…' to contain 'dominiosDaEmpresa(aut.empresaId)'
+
+Expected: "dominiosDaEmpresa(aut.empresaId)"
+Received: "exportasyncfunctionalterarEmailUsuario(input:{usuarioId:stringemail:stringempresaDoRender:string}):Promise<DevResult>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=alterarEmailUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId,email}=parsed.dataconstantes=awaitemailDoUsuario(empresa,usuarioId)if(antes&&antes.toLowerCase()===email){return{ok:true}}const{error:recusa}=awaitchamarRpc(supabase,'conferir_troca_de_email',{p_empresa:empresa,p_alvo:usuarioId,p_email:email,})if(recusa){if(['42501','22023','23505','P0002'].includes(recusa.code??''))return{ok:false,erro:recusa.message}registrarFalha({escopo:'dev.alterar-email-conferir',erro:recusa,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelconferiratrocadee-mailagora.Tentedenovoeminstantes.'}}constadmin=createAdminClient()constr=awaitadmin.auth.admin.updateUserById(usuarioId,{email,email_confirm:true})if(r.error){constmsg=r.error.message.toLowerCase()if(casa(msg,FRASES_DO_AUTH.contaJaExisteOuDuplicada)){return{ok:false,erro:'Jáexisteumacontacomessee-mail.'}}registrarFalha({escopo:'dev.alterar-email',erro:r.error,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelalteraroe-mail.Tentedenovoeminstantes.'}}awaitregistrarEventoAdmin({empresa,acao:'email_alterado',autor:aut.uid,alvo:email,detalhe:{de:antes,para:email},})revalidatePath('/admin/usuarios')return{ok:true}}"
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:34:17
+     32|       const c = corpo(fonte, nome)
+     33|       expect(c, `${nome} não encontrada`).not.toBe('')
+     34|       expect(c).toContain('dominiosDaEmpresa(aut.empresaId)')
+       |                 ^
+     35|       expect(c).toContain(fabrica)
+     36|       expect(antes(c, 'conferirEmpresaDoRender(', 'dominiosDaEmpresa('…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a lista de domínios vem do banco, para a empresa da sessão > nenhuma action usa mais os schemas fixos da WAP
+AssertionError: expected '\'useserver\'import{headers}from\'nex…' not to match /(?<![A-Za-z])(conviteSchema|convidarU…/
+
+- Expected:
+/(?<![A-Za-z])(conviteSchema|convidarUsuarioSchema|alterarEmailUsuarioSchema)\.safeParse\(/
+
++ Received:
+"'useserver'import{headers}from'next/headers'import{revalidatePath}from'next/cache'import{createClient}from'@/lib/supabase/server'import{createAdminClient}from'@/lib/supabase/admin'import{conferirEmpresaDoRender,exigirAdmin}from'@/lib/auth/acesso'import{empresaDaFilial}from'@/lib/escopo/empresa-da-filial'importtype{Autorizacao,DbClient}from'@/lib/auth/acesso'import{PAPEL_ROTULO}from'@/lib/auth/papeis'importtype{PapelUsuario}from'@/lib/auth/papeis'import{registrarEventoAdmin}from'@/lib/auditoria-registro'import{registrarFalha}from'@/lib/observabilidade'import{traduzErroBanco,typeActionResult}from'@/lib/actions/erros'import{casa,casaConstraint,FRASES_DO_AUTH,FRASES_DO_MOTOR,MSG_SQL}from'@/lib/supabase/erros-do-banco'import{chamarRpc}from'@/lib/supabase/rpc'import{getSaldosItens}from'@/lib/queries/itens'import{contaPorEmail,emailDoUsuario,getEstadoUsuario,idsDeAdminsAtivos,listarVocabularioDeUnidades,}from'@/lib/queries/admin'importtype{EstadoUsuario}from'@/lib/queries/admin'import{decidirConvite,decidirLinkDeAcesso,msgDominioNaoAceito,MSG_VINCULADO_SEM_LINK,MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU,ErroDeBuscaDeConta,typeDecisaoComLink,typeRespostaConta,}from'@/lib/auth/convite'import{BAN_INDEFINIDO,decidirLoginNoAuth,respostaDeVinculos,typeDecisaoLogin,typeRespostaVinculos,}from'@/lib/auth/conta-compartilhada'import{encontrarDonoDoTermo,mensagemColisaoNomeFilial}from'@/lib/unidades/dono-do-termo'import{conviteSchema,convidarUsuarioSchema,definirStatusUsuarioSchema,editarUsuarioSchema,filialSchema,atualizarFilialSchema,motivoSchema,atualizarMotivoSchema,validarStatusDeUsuario,validarTrocaDePapel,}from'@/lib/validators/admin'functionorigemDaRequisicao(h:Headers):string|null{constorigin=h.get('origin')if(origin)returnoriginconsthost=h.get('host')if(!host)returnnullconstproto=host.startsWith('localhost')||host.startsWith('127.')?'http':'https'return`${proto}:}functionlinkConfirmacao(origem:string,hashedToken:string,tipo:'invite'|'recovery',):string{consturl=newURL('/auth/confirm',origem)url.searchParams.set('token_hash',hashedToken)url.searchParams.set('type',tipo)returnurl.toString()}typeConviteResult=|{ok:true;link:string;reenvio:boolean;aviso?:string;vinculado?:boolean}|{ok:true;semLink:true;mensagem:string;aviso?:string;linkPendente?:boolean}|{ok:false;erro:string}typeLinkResult={ok:true;link:string;reenvio:boolean;aviso?:string}|{ok:false;erro:string}exportasyncfunctionconvidarUsuario(input:{email:stringpapel:PapelUsuariofiliais:number[]empresaDoRender:string}):Promise<ConviteResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=convidarUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{email,papel,filiais}=parsed.dataconstempresa=aut.empresaIdletresposta:RespostaConta|nulltry{resposta=awaitcontaPorEmail(empresa,email)}catch(err){if(errinstanceofErroDeBuscaDeConta)return{ok:false,erro:err.message}registrarFalha({escopo:'admin.usuarios-email-convite',erro:err,operador:aut.uid})resposta=null}constdecisao=decidirConvite(resposta,papel)if(decisao.caminho==='recusar')return{ok:false,erro:decisao.mensagem}constorigem=origemDaRequisicao(awaitheaders())if(!origem&&decisao.caminho!=='vincular-sem-link'){return{ok:false,erro:'Nãofoipossívelmontarolink(endereçodositeausente).'}}constadmin=createAdminClient()if(decisao.caminho==='vincular-sem-link'||decisao.caminho==='vincular-e-link'){constv=awaitvincularNaEmpresa(supabase,empresa,decisao.contaId,papel,filiais)if(!v.ok)return{ok:false,erro:v.erro}constdecisaoLogin=decidirLoginNoAuth('vinculou',v.resposta)constlogin=awaitaplicarLoginNoAuth(admin,decisao.contaId,decisaoLogin,aut.uid)constavisoLogin=login==='falhou'||login==='sem-resposta'?MSG_DESBLOQUEIO_PENDENTE:undefinedconstsemLinkPorOutraEmpresa=decisao.caminho==='vincular-e-link'&&v.resposta?.temOutraEmpresa!==falseif(decisao.caminho==='vincular-sem-link'||semLinkPorOutraEmpresa){awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,sem_link:true,conta_existente:true,login_no_auth:login,link_gerado:false},})revalidatePath('/admin/usuarios')return{ok:true,semLink:true,mensagem:decisao.nuncaEntrou?MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU:MSG_VINCULADO_SEM_LINK,...(avisoLogin?{aviso:avisoLogin}:{}),}}constr=awaitgerarLinkDeRecuperacao(admin,origem!,email,aut,decisao)awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,conta_existente:true,vinculada_agora:true,login_no_auth:login,link_gerado:r!==null},})revalidatePath('/admin/usuarios')if(r){return{...r,vinculado:true,...(avisoLogin||r.aviso?{aviso:[r.aviso,avisoLogin].filter(Boolean).join('')}:{})}}return{ok:true,semLink:true,linkPendente:true,mensagem:'Oacessoaestaempresafoiliberadocomocargoeasfiliaisescolhidos,masnãofoipossívelgerarolinkagora.Use\"Gerarnovolinkdeacesso\"nalistadeusuários.',...(avisoLogin?{aviso:avisoLogin}:{}),}}if(decisao.caminho==='link'){constr=awaitgerarLinkDeRecuperacao(admin,origem!,email,aut,decisao)if(r)returnrreturn{ok:false,erro:'Nãofoipossívelgerarolinkdeacessoagora.Tentedenovoeminstantes.'}}constconvite=awaitadmin.auth.admin.generateLink({type:'invite',email,options:{redirectTo:`${origem}/auth/confirm`},})if(convite.error||!convite.data.properties){constmsg=(convite.error?.message??'').toLowerCase()if(casa(msg,MSG_SQL.dominioRestrito))return{ok:false,erro:msgDominioNaoAceito()}if(casa(msg,FRASES_DO_AUTH.contaJaExiste)){return{ok:false,erro:'Estacontaacaboudesercriadanosistema.Convidedenovoparaliberaroacesso.'}}return{ok:false,erro:'Nãofoipossívelgerarolinkdeconvite.Tentedenovo.'}}constv=awaitvincularNaEmpresa(supabase,empresa,convite.data.user.id,papel,filiais)awaitregistrarEventoAdmin({empresa,acao:'convite_gerado',autor:aut.uid,alvo:email,detalhe:{papel,filiais,cargo_gravado:v.ok,vinculos_gravados:v.ok},})revalidatePath('/admin/usuarios')return{ok:true,reenvio:false,link:linkConfirmacao(origem!,convite.data.properties.hashed_token,'invite'),...(v.ok?{}:{aviso:`Acontafoicriadaeolinkabaixovale,masocargoeasfiliaispedidosNÃOforamgravados:${v.erro}Abra\"Editar\"nalistadeusuáriosparadefinir(seapessoaaparecerlá)ouconvidedenovoomesmoe-mail.Atéláelapodetersóoacessopadrãoounenhum.`,}),}}constMSG_DESBLOQUEIO_PENDENTE='Oacessofoiliberado,masobloqueiodelogindacontapodenãotersidoremovido.Seapessoanãoconseguirentrar,desativeereativeoacessodelanalistadeusuáriospararefazerodesbloqueio.'asyncfunctionvincularNaEmpresa(supabase:DbClient,empresa:string,contaId:string,papel:PapelUsuario,filiais:readonlynumber[],):Promise<{ok:true;resposta:RespostaVinculos|null}|{ok:false;erro:string}>{const{data,error}=awaitchamarRpc(supabase,'vincular_conta',{p_empresa:empresa,p_alvo:contaId,p_papel:papel,p_filiais:[...filiais],})if(error){if(error.code==='22023'&&casa(error.message,['domínio','dominio']))return{ok:false,erro:msgDominioNaoAceito()}if(error.code==='23505')return{ok:false,erro:error.message}return{ok:false,erro:traduzErroDeGestao(error.message,error.code)}}return{ok:true,resposta:respostaDeVinculos(Array.isArray(data)?data[0]:null)}}typeResultadoLogin='ok'|'falhou'|'mantido'|'sem-resposta'asyncfunctionaplicarLoginNoAuth(admin:ReturnType<typeofcreateAdminClient>,usuarioId:string,decisao:DecisaoLogin,autorUid:string,):Promise<ResultadoLogin>{if(decisao.falha){registrarFalha({escopo:'admin.usuarios-vinculos-sem-resposta',erro:newError('obanconãorespondeuseacontaaindatemvínculoativo—obloqueiodeloginnãofoialterado'),operador:autorUid,})return'sem-resposta'}if(decisao.acao==='nada')return'mantido'constr=awaitadmin.auth.admin.updateUserById(usuarioId,{ban_duration:decisao.acao==='banir'?BAN_INDEFINIDO:'none',})if(r.error){registrarFalha({escopo:'admin.usuarios-ban',erro:r.error,operador:autorUid})return'falhou'}return'ok'}asyncfunctiongerarLinkDeRecuperacao(admin:ReturnType<typeofcreateAdminClient>,origem:string,email:string,aut:Extract<Autorizacao,{ok:true}>,decisao:DecisaoComLink,):Promise<{ok:true;link:string;reenvio:true;aviso?:string}|null>{constrecovery=awaitadmin.auth.admin.generateLink({type:'recovery',email,options:{redirectTo:`${origem}/auth/confirm`},})if(recovery.error||!recovery.data.properties)returnnullconstaviso=decisao.caminho==='link'?decisao.aviso:undefinedawaitregistrarEventoAdmin({empresa:aut.empresaId,acao:'convite_reenviado',autor:aut.uid,alvo:email,detalhe:aviso?{conta_desativada:true}:decisao.caminho==='vincular-e-link'?{vinculada_agora:true}:null,})revalidatePath('/admin/usuarios')return{ok:true,reenvio:true,link:linkConfirmacao(origem,recovery.data.properties.hashed_token,'recovery'),...(aviso?{aviso}:{}),}}exportasyncfunctiongerarLinkDeAcesso(input:{email:string;empresaDoRender:string}):Promise<LinkResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=conviteSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'E-mailinválido.'}}const{email}=parsed.dataletresposta:RespostaConta|nulltry{resposta=awaitcontaPorEmail(aut.empresaId,email)}catch(err){if(errinstanceofErroDeBuscaDeConta)return{ok:false,erro:err.message}registrarFalha({escopo:'admin.usuarios-email-acesso',erro:err,operador:aut.uid})resposta=null}constdecisao=decidirLinkDeAcesso(resposta)if(decisao.caminho==='recusar')return{ok:false,erro:decisao.mensagem}constorigem=origemDaRequisicao(awaitheaders())if(!origem){return{ok:false,erro:'Nãofoipossívelmontarolink(endereçodositeausente).'}}constr=awaitgerarLinkDeRecuperacao(createAdminClient(),origem,email,aut,decisao)if(!r){return{ok:false,erro:'Nãofoipossívelgerarolinkdeacessoagora.Tentedenovoeminstantes.',}}returnr}typeGravacaoCargo={erro:string|nullpapelGravado:booleanvinculosGravados:boolean}functiontraduzErroDeGestao(mensagem:string,codigo?:string):string{if(casa(mensagem,MSG_SQL.naoEncontrado)){return'Esteusuárioaindanãotemperfilnosistema(eleaparecedepoisdoprimeiroacesso).'}returntraduzErroBanco(mensagem,codigo)}asyncfunctionaplicarCargoEVinculos(supabase:DbClient,empresa:string,usuarioId:string,papel:PapelUsuario,filiais:readonlynumber[],):Promise<GravacaoCargo>{const{error:erroPapel}=awaitchamarRpc(supabase,'definir_papel_usuario',{p_empresa:empresa,p_alvo:usuarioId,p_papel:papel,})if(erroPapel){return{erro:traduzErroDeGestao(erroPapel.message,erroPapel.code),papelGravado:false,vinculosGravados:false,}}const{error:erroVinculos}=awaitchamarRpc(supabase,'definir_vinculos_usuario',{p_empresa:empresa,p_alvo:usuarioId,p_filiais:[...filiais],})if(erroVinculos){return{erro:traduzErroDeGestao(erroVinculos.message,erroVinculos.code),papelGravado:true,vinculosGravados:false,}}return{erro:null,papelGravado:true,vinculosGravados:true}}asyncfunctioncarregarAlvo(empresa:string,usuarioId:string,):Promise<{estado:EstadoUsuario;adminsAtivosIds:string[]}|{erro:string}>{try{const[estado,adminsAtivosIds]=awaitPromise.all([getEstadoUsuario(empresa,usuarioId),idsDeAdminsAtivos(empresa),])if(!estado)return{erro:'Usuárionãoencontrado.Atualizeapáginaetentedenovo.'}return{estado,adminsAtivosIds}}catch(err){registrarFalha({escopo:'admin.usuarios-carregar-estado',erro:err})return{erro:'Nãofoipossívelconferirasituaçãoatualdesteusuário.Tentedenovoeminstantes.',}}}asyncfunctionalvoLegivel(empresa:string,estado:EstadoUsuario):Promise<string>{constemail=awaitemailDoUsuario(empresa,estado.id).catch(()=>null)returnemail??estado.nome?.trim()??estado.id}functionmesmasFiliais(a:readonlynumber[],b:readonlynumber[]):boolean{returna.length===b.length&&a.every((id,i)=>id===b[i])}typeUsuarioResult={ok:true;aviso?:string}|{ok:false;erro:string}exportasyncfunctioneditarUsuario(input:{usuarioId:stringpapel:PapelUsuariofiliais:number[]empresaDoRender:string}):Promise<UsuarioResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=editarUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId,papel,filiais}=parsed.dataconstctx=awaitcarregarAlvo(empresa,usuarioId)if('erro'inctx)return{ok:false,erro:ctx.erro}const{estado,adminsAtivosIds}=ctxconstrecusa=validarTrocaDePapel({autorId:aut.uid,autorPapel:aut.papel,alvo:{id:estado.id,papel:estado.papel,ativo:estado.ativo},novoPapel:papel,adminsAtivosIds,})if(recusa)return{ok:false,erro:recusa}consttrocouPapel=papel!==estado.papelconsttrocouVinculos=!mesmasFiliais(filiais,estado.vinculos)if(!trocouPapel&&!trocouVinculos)return{ok:true}constr=awaitaplicarCargoEVinculos(supabase,empresa,usuarioId,papel,filiais)constalvo=awaitalvoLegivel(empresa,estado)if(trocouPapel&&r.papelGravado){awaitregistrarEventoAdmin({empresa,acao:'papel_alterado',autor:aut.uid,alvo,detalhe:{de:estado.papel,para:papel},})}if(r.vinculosGravados&&trocouVinculos){awaitregistrarEventoAdmin({empresa,acao:'vinculos_alterados',autor:aut.uid,alvo,detalhe:{filiais,de:estado.vinculos},})}revalidatePath('/admin/usuarios')if(r.erro){returnr.papelGravado?{ok:true,aviso:`Ocargofoialteradopara${PAPEL_ROTULO[papel]},masasfiliaisdeescritanão:${r.erro}`,}:{ok:false,erro:r.erro}}return{ok:true}}exportasyncfunctiondefinirStatusUsuario(input:{usuarioId:stringativo:booleanempresaDoRender:string}):Promise<UsuarioResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=definirStatusUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId,ativo}=parsed.dataconstctx=awaitcarregarAlvo(empresa,usuarioId)if('erro'inctx)return{ok:false,erro:ctx.erro}const{estado,adminsAtivosIds}=ctxconstrecusa=validarStatusDeUsuario({autorId:aut.uid,autorPapel:aut.papel,alvo:{id:estado.id,papel:estado.papel,ativo:estado.ativo},novoAtivo:ativo,adminsAtivosIds,})if(recusa)return{ok:false,erro:recusa}if(ativo===estado.ativo)return{ok:true}const{data:situacao,error:erroStatus}=awaitchamarRpc(supabase,'definir_situacao_na_empresa',{p_empresa:empresa,p_alvo:usuarioId,p_ativo:ativo,})if(erroStatus){return{ok:false,erro:traduzErroDeGestao(erroStatus.message,erroStatus.code)}}constresposta:RespostaVinculos|null=respostaDeVinculos(Array.isArray(situacao)?situacao[0]:null)constdecisaoLogin=decidirLoginNoAuth(ativo?'reativou':'desativou',resposta)constlogin=awaitaplicarLoginNoAuth(createAdminClient(),usuarioId,decisaoLogin,aut.uid)awaitregistrarEventoAdmin({empresa,acao:ativo?'usuario_reativado':'usuario_desativado',autor:aut.uid,alvo:awaitalvoLegivel(empresa,estado),detalhe:{papel:estado.papel,login_no_auth:login},})revalidatePath('/admin/usuarios')if(login==='falhou'){return{ok:true,aviso:ativo?'Oacessofoireativadonestaempresa,masobloqueiodelogindacontapodenãotersidoremovido—seapessoanãoconseguirentrar,desativeereativedenovopararefazerodesbloqueio.':'Oacessofoidesativadonestaempresa(efeitoimediato:estapessoanãolênemescrevemaisnadaaqui),masnãofoipossívelbloquearologindaconta.Reativeedesativedenovoparareaplicarobloqueio.',}}if(login==='sem-resposta'){return{ok:true,aviso:ativo?'Oacessofoireativadonestaempresa,masnãofoipossívelconfirmarobloqueiodelogindaconta.Seapessoanãoconseguirentrar,desativeereativedenovopararefazerodesbloqueio.':'Oacessofoidesativadonestaempresa(efeitoimediato),masnãofoipossívelconfirmarseacontaaindaentraemoutraempresa:ologindelanãofoibloqueado.Reativeedesativedenovoparareaplicarobloqueio.',}}if(!ativo&&login==='mantido'){return{ok:true,aviso:'Oacessoaestaempresafoidesativado:aquiestapessoanãolênemescrevemaisnada.Elaaindatemacessoaoutraempresadosistema,entãoologindacontacontinualiberado.',}}return{ok:true}}exportasyncfunctioncriarFilial(input:{nome:stringslug:stringcidade?:stringempresaDoRender:string}):Promise<ActionResult>{constclient=awaitcreateClient()constaut=awaitexigirAdmin(client)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=filialSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}constvocabularioUnidades=awaitlistarVocabularioDeUnidades(aut.empresaId)constdonoDoNome=encontrarDonoDoTermo(parsed.data.nome,vocabularioUnidades.filiais,vocabularioUnidades.apelidos,)constcolisaoDeNome=mensagemColisaoNomeFilial(parsed.data.nome,null,donoDoNome)if(colisaoDeNome)return{ok:false,erro:colisaoDeNome}const{error}=awaitclient.from('filiais').insert({...parsed.data,empresa_id:aut.empresaId})if(error){if(casaConstraint(error.message,'filiais_slug_key')){return{ok:false,erro:'Jáexisteumafilialcomesseslug.'}}return{ok:false,erro:traduzErroBanco(error.message,error.code)}}revalidatePath('/admin/filiais')return{ok:true}}exportasyncfunctionatualizarFilial(input:{id:numbernome:stringslug:stringativo:booleancidade?:string}):Promise<ActionResult>{constclient=awaitcreateClient()constaut=awaitexigirAdmin(client)if(!aut.ok)return{ok:false,erro:aut.erro}constparsed=atualizarFilialSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{id,nome,slug,ativo,cidade}=parsed.dataconstempresaDaFilialEditada=awaitempresaDaFilial(client,id)if(empresaDaFilialEditada===null)return{ok:false,erro:'Filialnãoencontrada.'}constvocabularioUnidades=awaitlistarVocabularioDeUnidades(empresaDaFilialEditada)constdonoDoNome=encontrarDonoDoTermo(nome,vocabularioUnidades.filiais,vocabularioUnidades.apelidos)constcolisaoDeNome=mensagemColisaoNomeFilial(nome,id,donoDoNome)if(colisaoDeNome)return{ok:false,erro:colisaoDeNome}if(!ativo){const[{count,error:eContagem},saldos]=awaitPromise.all([client.from('ativos').select('*',{count:'exact',head:true}).eq('filial_id',id),getSaldosItens([id],empresaDaFilialEditada),])if(eContagem){return{ok:false,erro:traduzErroBanco(eContagem.message,eContagem.code),}}if((count??0)>0){return{ok:false,erro:`Nãoépossíveldesativar:há${count}ativo(s)nestafilial.Transfira-osantes.`,}}constcomSaldo=saldos.filter((s)=>s.estoque>0)if(comSaldo.length>0){constunidades=comSaldo.reduce((acc,s)=>acc+s.estoque,0)return{ok:false,erro:`Nãoépossíveldesativar:há${comSaldo.length}item(ns)comsaldonestafilial(${unidades}unidade(s)emestoque).Zereoestoqueantes,emItensporquantidade.`,}}}constpatch:{nome:string;slug:string;ativo:boolean;cidade?:string}={nome,slug,ativo,}if(cidade!==undefined)patch.cidade=cidadeconst{error}=awaitclient.from('filiais').update(patch).eq('id',id)if(error){if(casaConstraint(error.message,'filiais_slug_key')){return{ok:false,erro:'Jáexisteumafilialcomesseslug.'}}return{ok:false,erro:traduzErroBanco(error.message,error.code)}}revalidatePath('/admin/filiais')revalidatePath('/itens')return{ok:true}}exportasyncfunctioncriarMotivo(input:{codigo:stringrotulo:stringaplica_a:string[]empresaDoRender:string}):Promise<ActionResult>{constclient=awaitcreateClient()constaut=awaitexigirAdmin(client)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=motivoSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{error}=awaitclient.from('motivos').insert({...parsed.data,empresa_id:aut.empresaId})if(error){if(casa(error.message,FRASES_DO_MOTOR.duplicata)){return{ok:false,erro:'Jáexisteummotivocomessecódigo.'}}return{ok:false,erro:traduzErroBanco(error.message,error.code)}}revalidatePath('/admin/motivos')return{ok:true}}exportasyncfunctionatualizarMotivo(input:{codigo:stringrotulo:stringaplica_a:string[]ativo:booleanempresaDoRender:string}):Promise<ActionResult>{constclient=awaitcreateClient()constaut=awaitexigirAdmin(client)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constparsed=atualizarMotivoSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{codigo,rotulo,aplica_a,ativo}=parsed.dataconst{data:alterados,error}=awaitclient.from('motivos').update({rotulo,aplica_a,ativo}).eq('empresa_id',aut.empresaId).eq('codigo',codigo).select('id')if(error)return{ok:false,erro:traduzErroBanco(error.message,error.code)}if(!alterados||alterados.length===0)return{ok:false,erro:'Motivonãoencontrado.'}revalidatePath('/admin/motivos')return{ok:true}}'useserver'import{revalidatePath}from'next/cache'import{createClient}from'@/lib/supabase/server'import{createAdminClient}from'@/lib/supabase/admin'import{conferirEmpresaDoRender,exigirDev}from'@/lib/auth/acesso'import{registrarEventoAdmin}from'@/lib/auditoria-registro'import{registrarFalha}from'@/lib/observabilidade'import{traduzErroBanco}from'@/lib/actions/erros'import{casa,FRASES_DO_AUTH}from'@/lib/supabase/erros-do-banco'import{emailDoUsuario,getEstadoUsuario,idsDeAdminsAtivos}from'@/lib/queries/admin'import{rodarChecagens,typeChecagem}from'@/lib/queries/dev'import{chamarRpc}from'@/lib/supabase/rpc'import{BAN_INDEFINIDO}from'@/lib/auth/conta-compartilhada'import{alterarEmailUsuarioSchema,apagarUsuarioSchema,encerrarSessoesSchema,validarExclusaoDeUsuario,}from'@/lib/validators/admin'typeDevResult={ok:true;aviso?:string}|{ok:false;erro:string}exportasyncfunctionalterarEmailUsuario(input:{usuarioId:stringemail:stringempresaDoRender:string}):Promise<DevResult>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=alterarEmailUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId,email}=parsed.dataconstantes=awaitemailDoUsuario(empresa,usuarioId)if(antes&&antes.toLowerCase()===email){return{ok:true}}const{error:recusa}=awaitchamarRpc(supabase,'conferir_troca_de_email',{p_empresa:empresa,p_alvo:usuarioId,p_email:email,})if(recusa){if(['42501','22023','23505','P0002'].includes(recusa.code??''))return{ok:false,erro:recusa.message}registrarFalha({escopo:'dev.alterar-email-conferir',erro:recusa,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelconferiratrocadee-mailagora.Tentedenovoeminstantes.'}}constadmin=createAdminClient()constr=awaitadmin.auth.admin.updateUserById(usuarioId,{email,email_confirm:true})if(r.error){constmsg=r.error.message.toLowerCase()if(casa(msg,FRASES_DO_AUTH.contaJaExisteOuDuplicada)){return{ok:false,erro:'Jáexisteumacontacomessee-mail.'}}registrarFalha({escopo:'dev.alterar-email',erro:r.error,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelalteraroe-mail.Tentedenovoeminstantes.'}}awaitregistrarEventoAdmin({empresa,acao:'email_alterado',autor:aut.uid,alvo:email,detalhe:{de:antes,para:email},})revalidatePath('/admin/usuarios')return{ok:true}}exportasyncfunctionapagarUsuario(input:{usuarioId:stringconfirmacao:stringempresaDoRender:string}):Promise<DevResult>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=apagarUsuarioSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId,confirmacao}=parsed.dataletestado,adminsAtivosIds,emailtry{;[estado,adminsAtivosIds,email]=awaitPromise.all([getEstadoUsuario(empresa,usuarioId),idsDeAdminsAtivos(empresa),emailDoUsuario(empresa,usuarioId),])}catch(err){registrarFalha({escopo:'dev.apagar-usuario-alvo',erro:err,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelconferirasituaçãodestaconta.Tentedenovoeminstantes.',}}if(!estado){return{ok:false,erro:'Usuárionãoencontrado.Atualizeapáginaetentedenovo.'}}constrecusa=validarExclusaoDeUsuario({autorId:aut.uid,autorPapel:aut.papel,alvo:{id:estado.id,papel:estado.papel,ativo:estado.ativo},alvoEmail:email,confirmacao,adminsAtivosIds,})if(recusa)return{ok:false,erro:recusa}const{error:erroRpc}=awaitchamarRpc(supabase,'apagar_usuario',{p_empresa:empresa,p_alvo:usuarioId,})if(erroRpc)return{ok:false,erro:traduzErroBanco(erroRpc.message,erroRpc.code)}constadmin=createAdminClient()constdel=awaitadmin.auth.admin.deleteUser(usuarioId)constcontaRemovida=!del.errorawaitregistrarEventoAdmin({empresa,acao:'usuario_apagado',autor:aut.uid,alvo:email??estado.nome??estado.id,detalhe:{papel:estado.papel,conta_removida_no_auth:contaRemovida?'ok':'falhou',},})revalidatePath('/admin/usuarios')revalidatePath('/dev')if(!contaRemovida){registrarFalha({escopo:'dev.apagar-usuario-auth-nao-removida',erro:del.error,operador:aut.uid,})constban=awaitadmin.auth.admin.updateUserById(usuarioId,{ban_duration:BAN_INDEFINIDO})if(ban.error){registrarFalha({escopo:'dev.apagar-usuario-ban-emergencia',erro:ban.error,operador:aut.uid,})}return{ok:true,aviso:ban.error?'Oacessodestapessoafoicortadonosistema,masNÃOfoipossívelremovernembloquearacontadelogin.BloqueieacontapelopaineldoSupabase(Authentication›Users)antesdesairdestatela.':'OacessofoicortadoeacontadeloginestáBLOQUEADA,maselanãopôdeserremovida—oe-mailcontinuapresoenãopodeserconvidadodenovo.RemovaacontapelopaineldoSupabase(Authentication›Users)paraliberaroendereço.',}}return{ok:true}}exportasyncfunctionencerrarSessoes(input:{usuarioId:string;empresaDoRender:string}):Promise<DevResult>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(aut,input.empresaDoRender)if(recusaEmpresa)return{ok:false,erro:recusaEmpresa}constempresa=aut.empresaIdconstparsed=encerrarSessoesSchema.safeParse(input)if(!parsed.success){return{ok:false,erro:parsed.error.issues[0]?.message??'Dadosinválidos.'}}const{usuarioId}=parsed.dataconst{data,error}=awaitchamarRpc(supabase,'encerrar_sessoes_usuario',{p_empresa:empresa,p_alvo:usuarioId,})if(error)return{ok:false,erro:traduzErroBanco(error.message,error.code)}constquantas=typeofdata==='number'?data:0awaitregistrarEventoAdmin({empresa,acao:'sessoes_encerradas',autor:aut.uid,alvo:(awaitemailDoUsuario(empresa,usuarioId))??usuarioId,detalhe:{sessoes:quantas},})revalidatePath('/admin/usuarios')return{ok:true,aviso:quantas===0?'Nenhumasessãoabertafoiencontrada—estapessoajánãoestavaconectada.':`${quantas}sessão(ões)encerrada(s).Oacessoquejáestáabertononavegadordelapodecontinuarfuncionandoporatécercade1hora;paracortarnahora,desativeoacesso.`,}}exportasyncfunctionrodarChecagensIntegridade():Promise<{ok:true;checagens:Checagem[]}|{ok:false;erro:string}>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}try{return{ok:true,checagens:awaitrodarChecagens()}}catch(err){registrarFalha({escopo:'dev.checagens-integridade',erro:err,operador:aut.uid})return{ok:false,erro:'Nãofoipossívelrodaraschecagensagora.'}}}constGRUPOS_REVALIDACAO:Record<string,string[]>=Object.assign(Object.create(null),{acervo:['/','/ativos','/movimentacoes','/pendencias'],itens:['/itens'],relatorios:['/relatorios/geral','/relatorios/gerados'],admin:['/admin/usuarios','/admin/filiais','/admin/motivos','/admin/itens','/admin/kits'],})exportasyncfunctionrevalidarGrupo(input:{grupo:string}):Promise<DevResult>{constsupabase=awaitcreateClient()constaut=awaitexigirDev(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrotas=GRUPOS_REVALIDACAO[input.grupo]if(!Array.isArray(rotas))return{ok:false,erro:'Grupodesconhecido.'}for(constrotaofrotas)revalidatePath(rota)return{ok:true,aviso:`${rotas.length}rota(s)dogrupo\"${input.grupo}\"revalidada(s).`}}"
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:43:29
+     41|   }
+     42|   it('nenhuma action usa mais os schemas fixos da WAP', () => {
+     43|     expect(ADMIN + DEV).not.toMatch(/(?<![A-Za-z])(conviteSchema|convi…
+       |                             ^
+     44|   })
+     45| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > tirarDaEmpresa — o banco decide, depois o Auth, depois a trilha > existe, com a guarda de administrador e a empresa do render conferida antes de tocar o banco
+AssertionError: expected '' not to be '' // Object.is equality
+ ❯ src/lib/actions/governanca-f70c.test.ts:50:19
+     48|   const c = corpo(ADMIN, 'tirarDaEmpresa')
+     49|   it('existe, com a guarda de administrador e a empresa do render conf…
+     50|     expect(c).not.toBe('')
+       |                   ^
+     51|     expect(antes(c, 'exigirAdmin(', 'conferirEmpresaDoRender(')).toBe(…
+     52|     expect(antes(c, 'conferirEmpresaDoRender(', "'tirar_da_empresa'"))…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > tirarDaEmpresa — o banco decide, depois o Auth, depois a trilha > o login segue a regra do desativar, pela resposta do banco, e reconciliado
+AssertionError: expected '' to match /decidirLoginNoAuth\('desativou',respo…/
+
+- Expected:
+/decidirLoginNoAuth\('desativou',respostaDeVinculos\(/
+
++ Received:
+""
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:56:15
+     54|   })
+     55|   it('o login segue a regra do desativar, pela resposta do banco, e re…
+     56|     expect(c).toMatch(/decidirLoginNoAuth\('desativou',respostaDeVincu…
+       |               ^
+     57|     expect(antes(c, "'tirar_da_empresa'", 'aplicarLoginNoAuth(')).toBe…
+     58|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > tirarDaEmpresa — o banco decide, depois o Auth, depois a trilha > a trilha usuario_tirado, na empresa da sessão
+AssertionError: expected '' to contain 'acao:\'usuario_tirado\''
+
+- Expected
++ Received
+
+- acao:'usuario_tirado'
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:60:15
+     58|   })
+     59|   it('a trilha usuario_tirado, na empresa da sessão', () => {
+     60|     expect(c).toContain("acao:'usuario_tirado'")
+       |               ^
+     61|     expect(c).toContain('empresa:aut.empresaId')
+     62|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > as escritas de domínio — a plataforma, com a trilha no banco > acrescentarDominio: guarda da plataforma, RPC com a empresa da sessão, sem trilha duplicada no app
+AssertionError: acrescentarDominio não encontrada: expected '' not to be '' // Object.is equality
+ ❯ src/lib/actions/governanca-f70c.test.ts:72:47
+     70|     it(`${nome}: guarda da plataforma, RPC com a empresa da sessão, se…
+     71|       const c = corpo(ADMIN, nome)
+     72|       expect(c, `${nome} não encontrada`).not.toBe('')
+       |                                               ^
+     73|       expect(antes(c, 'exigirDev(', `'${rpc}'`)).toBe(true)
+     74|       expect(c).toMatch(new RegExp(`chamarRpc\\(supabase,'${rpc}',\\{p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > as escritas de domínio — a plataforma, com a trilha no banco > retirarDominio: guarda da plataforma, RPC com a empresa da sessão, sem trilha duplicada no app
+AssertionError: retirarDominio não encontrada: expected '' not to be '' // Object.is equality
+ ❯ src/lib/actions/governanca-f70c.test.ts:72:47
+     70|     it(`${nome}: guarda da plataforma, RPC com a empresa da sessão, se…
+     71|       const c = corpo(ADMIN, nome)
+     72|       expect(c, `${nome} não encontrada`).not.toBe('')
+       |                                               ^
+     73|       expect(antes(c, 'exigirDev(', `'${rpc}'`)).toBe(true)
+     74|       expect(c).toMatch(new RegExp(`chamarRpc\\(supabase,'${rpc}',\\{p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/26]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a reconciliação do login mora em aplicarLoginNoAuth > aplicarLoginNoAuth chama reconciliarLogin, com a releitura pela função do banco
+AssertionError: expected 'asyncfunctionaplicarLoginNoAuth(admin…' to contain 'reconciliarLogin('
+
+Expected: "reconciliarLogin("
+Received: "asyncfunctionaplicarLoginNoAuth(admin:ReturnType<typeofcreateAdminClient>,usuarioId:string,decisao:DecisaoLogin,autorUid:string,):Promise<ResultadoLogin>{if(decisao.falha){registrarFalha({escopo:'admin.usuarios-vinculos-sem-resposta',erro:newError('obanconãorespondeuseacontaaindatemvínculoativo—obloqueiodeloginnãofoialterado'),operador:autorUid,})return'sem-resposta'}if(decisao.acao==='nada')return'mantido'constr=awaitadmin.auth.admin.updateUserById(usuarioId,{ban_duration:decisao.acao==='banir'?BAN_INDEFINIDO:'none',})if(r.error){registrarFalha({escopo:'admin.usuarios-ban',erro:r.error,operador:autorUid})return'falhou'}return'ok'}"
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:85:15
+     83|     expect(i).toBeGreaterThanOrEqual(0)
+     84|     const c = ADMIN.slice(i, ADMIN.indexOf('asyncfunction', i + 20))
+     85|     expect(c).toContain('reconciliarLogin(')
+       |               ^
+     86|     expect(c).toContain('loginBloqueadoDesejadoNoBanco(')
+     87|     expect(c.match(/updateUserById\(/g) ?? []).toHaveLength(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/26]⎯
+
+ FAIL  |puro| src/lib/queries/montar-lista-usuarios.test.ts > montarListaUsuarios — o encerrado não aparece > ativo e desativado aparecem; o encerrado (tirado da empresa) não
+AssertionError: expected [ 'Cicrano Lima', …(2) ] to deeply equal [ 'Beltrana Souza', 'Fulano de Tal' ]
+
+- Expected
++ Received
+
+  [
++   "Cicrano Lima",
+    "Beltrana Souza",
+    "Fulano de Tal",
+  ]
+
+ ❯ src/lib/queries/montar-lista-usuarios.test.ts:29:43
+     27|       contas: [],
+     28|     })
+     29|     expect(r.usuarios.map((u) => u.nome)).toEqual(['Beltrana Souza', '…
+       |                                           ^
+     30|   })
+     31| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/26]⎯
+
+ FAIL  |puro| src/lib/queries/montar-lista-usuarios.test.ts > listarUsuarios — a leitura de membros já corta o encerrado no banco > o select de membros pede encerrado_em e filtra .is("encerrado_em", null)
+AssertionError: expected 'exportasyncfunctionlistarUsuarios(emp…' to match /\.from\('membros'\)\.select\('profile…/
+
+- Expected:
+/\.from\('membros'\)\.select\('profile_id,papel,ativo,encerrado_em'\)\.eq\('empresa_id',empresaId\)\.is\('encerrado_em',null\)/
+
++ Received:
+"exportasyncfunctionlistarUsuarios(empresaId:string):Promise<ListaUsuarios>{constclient=awaitcreateClient()const[membrosRes,vinculosRes,contasRes]=awaitPromise.all([client.from('membros').select('profile_id,papel,ativo').eq('empresa_id',empresaId),client.from('operador_filiais').select('usuario_id,filial_id').eq('empresa_id',empresaId),chamarRpc(client,'contas_da_empresa',{p_empresa:empresaId}),])//EsteserrosNÃOpodemdegradaremsilêncio:semcargosatelamostrariacargonenhum;semvínculos,umoperador//apareceriacomosenãoescrevesseemfilialnenhumaeoadmin\"corrigiria\"gravandoporcima.if(membrosRes.error)thrownewError(`Falhaaolistaroscargos:${membrosRes.error.message}`)if(vinculosRes.error)thrownewError(`Falhaaolistarasfiliaisdeescrita:${vinculosRes.error.message}`)constids=(membrosRes.data??[]).map((m)=>m.profile_id)//F22:contasAPAGADASsomemdatela(operfilcontinuanatabela—édeleaautoriadetodamovimentaçãoantiga).constperfisRes=ids.length?awaitclient.from('profiles').select('id,nome,created_at').in('id',ids).is('excluido_em',null):{data:[],error:null}if(perfisRes.error)thrownewError(`Falhaaolistarusuários:${perfisRes.error.message}`)letcontas:{id:stringemail:string|nullultimo_acesso:string|nullbanido:booleanativo_em_outra_empresa:boolean}[]|null=nullif(contasRes.error){registrarFalha({escopo:'admin.usuarios-contas',erro:contasRes.error})}else{constr=linhasOuFalha(contasRes.data,LEITURA_CONTAS_DA_EMPRESA.forma,LEITURA_CONTAS_DA_EMPRESA.rotulo)if(r.ok)contas=r.linhas}returnmontarListaUsuarios({membros:membrosRes.data??[],perfis:perfisRes.data??[],vinculos:vinculosRes.data??[],contas,})}//IdsdascontascomocargoADMINISTRADORativasNAEMPRESA—insumodastravasdeautoproteção(validators/admin.ts).//LidopeloSERVICEROLEdepropósito:acontagemquedecide\"istodeixariaaempresasemadministrador?\"nãopode//dependerdepolicynenhuma.EFALHAFECHADA(throw):sealeituranãovier,aactionrecusaagravação.//Éoconjuntode`existe_outro_admin_ativo(p_excluindo,p_escopo)`(0227)comaMESMAempresa:SÓocargo'admin'.Acontada//plataformanãoémembro(F69B)enãoconta;astrêscamadas(esta,atravapuraeobanco)contamomesmo{admin}."
+
+ ❯ src/lib/queries/montar-lista-usuarios.test.ts:38:15
+     36|     const i = fonte.indexOf('exportasyncfunctionlistarUsuarios(')
+     37|     const c = fonte.slice(i, fonte.indexOf('exportasyncfunction', i + …
+     38|     expect(c).toMatch(/\.from\('membros'\)\.select\('profile_id,papel,…
+       |               ^
+     39|   })
+     40| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConvidarUsuarioSchema — a lista da empresa decide > Alfa: aceita @alfa.example e recusa o domínio da WAP, citando a lista da Alfa
+TypeError: criarConvidarUsuarioSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:23:15
+     21| describe('criarConvidarUsuarioSchema — a lista da empresa decide', () …
+     22|   it('Alfa: aceita @alfa.example e recusa o domínio da WAP, citando a …
+     23|     const s = criarConvidarUsuarioSchema(ALFA)
+       |               ^
+     24|     expect(s.safeParse({ email: 'fulano@alfa.example', papel: 'consult…
+     25|     const r = s.safeParse({ email: 'fulano@wap.ind.br', papel: 'consul…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConvidarUsuarioSchema — a lista da empresa decide > WAP: a mensagem de hoje, byte a byte; recusa o domínio da Alfa
+TypeError: criarConvidarUsuarioSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:29:15
+     27|   })
+     28|   it('WAP: a mensagem de hoje, byte a byte; recusa o domínio da Alfa',…
+     29|     const s = criarConvidarUsuarioSchema(WAP)
+       |               ^
+     30|     expect(s.safeParse({ email: 'fulano@stefanini.com', papel: 'consul…
+     31|     expect(mensagem(s.safeParse({ email: 'fulano@alfa.example', papel:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConvidarUsuarioSchema — a lista da empresa decide > empresa sem domínio nenhum: recusa todo e-mail com a frase que manda pedir ao suporte
+TypeError: criarConvidarUsuarioSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:34:15
+     32|   })
+     33|   it('empresa sem domínio nenhum: recusa todo e-mail com a frase que m…
+     34|     const r = criarConvidarUsuarioSchema([]).safeParse({ email: 'fulan…
+       |               ^
+     35|     expect(mensagem(r)).toEqual([MSG_EMPRESA_SEM_DOMINIO])
+     36|     expect(MSG_EMPRESA_SEM_DOMINIO).toBe(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConvidarUsuarioSchema — a lista da empresa decide > o resto do schema não muda: cargo dev recusado, operador exige filial
+TypeError: criarConvidarUsuarioSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:41:15
+     39|   })
+     40|   it('o resto do schema não muda: cargo dev recusado, operador exige f…
+     41|     const s = criarConvidarUsuarioSchema(ALFA)
+       |               ^
+     42|     expect(s.safeParse({ email: 'fulano@alfa.example', papel: 'dev', f…
+     43|     expect(s.safeParse({ email: 'fulano@alfa.example', papel: 'operado…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConviteSchema (o "Gerar novo link") e criarAlterarEmailUsuarioSchema (a troca de e-mail) > o link de acesso confere o e-mail pela lista da empresa
+TypeError: criarConviteSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:50:12
+     48| describe('criarConviteSchema (o "Gerar novo link") e criarAlterarEmail…
+     49|   it('o link de acesso confere o e-mail pela lista da empresa', () => {
+     50|     expect(criarConviteSchema(ALFA).safeParse({ email: 'fulano@alfa.ex…
+       |            ^
+     51|     expect(mensagem(criarConviteSchema(WAP).safeParse({ email: 'fulano…
+     52|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/26]⎯
+
+ FAIL  |puro| src/lib/validators/dominios-da-empresa.test.ts > criarConviteSchema (o "Gerar novo link") e criarAlterarEmailUsuarioSchema (a troca de e-mail) > a troca de e-mail confere pela lista da empresa escolhida
+TypeError: criarAlterarEmailUsuarioSchema is not a function
+ ❯ src/lib/validators/dominios-da-empresa.test.ts:55:12
+     53|   it('a troca de e-mail confere pela lista da empresa escolhida', () =…
+     54|     const id = '00000000-0000-4000-8000-0000000000a1'
+     55|     expect(criarAlterarEmailUsuarioSchema(ALFA).safeParse({ usuarioId:…
+       |            ^
+     56|     expect(mensagem(criarAlterarEmailUsuarioSchema(ALFA).safeParse({ u…
+     57|       'O e-mail precisa terminar com @alfa.example',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/26]⎯
+
+
+ Test Files  8 failed (8)
+      Tests  23 failed | 19 passed (42)
+   Start at  10:01:29
+   Duration  4.50s (transform 1.54s, setup 18ms, import 2.67s, tests 1.41s, environment 1.26s)
+

@@ -28,6 +28,10 @@
 
 begin;
 
+-- F70C (09/12/2026): este roteiro mede o seu universo SEM a F70C (a governança na tela, 0242–0247): o F70C-desfaz.sql roda
+-- ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f70c_rollback.sql).
+\ir ../rollback/F70C-desfaz.sql
+
 create function pg_temp.f70b_impressao() returns text
 language sql as $f$
   with
@@ -154,6 +158,7 @@ select set_config('f70brb.antes', pg_temp.f70b_impressao(), true),
        set_config('f70brb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback, a partir do estado CONTRAÍDO (o real: a 0241 aplicada; o BLOCO 1 recria a contexto_da_sessao)
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 select set_config('f70brb.depois1', pg_temp.f70b_impressao(), true),
        set_config('f70brb.n_depois1', pg_temp.f70b_objetos()::text, true),
@@ -164,6 +169,7 @@ select set_config('f70brb.depois1', pg_temp.f70b_impressao(), true),
        set_config('f70brb.emp_depois1', pg_temp.f70b_empresas_sem_sigla(), true);
 
 -- de novo (idempotente)
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 select set_config('f70brb.depois2', pg_temp.f70b_impressao(), true),
        set_config('f70brb.linhas_depois2', pg_temp.f70b_linhas(), true);
@@ -185,6 +191,7 @@ select set_config('f70brb.ctx_da_0231', pg_temp.f70b_ctx(), true);
 \ir ../migrations/0240_colaboradores_por_empresa.sql
 select set_config('f70brb.n_nc_antes', pg_temp.f70b_objetos()::text, true),
        set_config('f70brb.ctx_nc_antes', pg_temp.f70b_ctx(), true);
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 select set_config('f70brb.ctx_nc_depois', pg_temp.f70b_ctx(), true),
        set_config('f70brb.depois_nc', pg_temp.f70b_impressao(), true),

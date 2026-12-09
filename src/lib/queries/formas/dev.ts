@@ -21,3 +21,31 @@ export const LEITURA_CHECAGENS_INTEGRIDADE = reciboDeRpc({
     amostra: z.array(z.string()),
   }),
 })
+
+// F70C (0247) — as contas do SUPORTE DO SISTEMA (`contas_da_plataforma`), o card só-leitura do /dev. RECIBO, pelo mesmo
+// motivo da forma acima: a função recusa quem não é a plataforma (42501) e a conta do conferidor é `admin`. Provada contra
+// o corpo vivo: `nome` (profiles.nome, anulável), `email` e `ultimo_acesso` (left join em auth.users) saem NULL em casos
+// normais (`COLUNAS_DE_RETORNO_ANULAVEIS`); `banido` é `coalesce(…, false)`; `desde` é `plataforma_admins.created_at`.
+export const LEITURA_CONTAS_DA_PLATAFORMA = reciboDeRpc({
+  rotulo: 'dev.contas-da-plataforma',
+  rpc: 'contas_da_plataforma',
+  forma: z.strictObject({
+    id: z.string(),
+    nome: z.string().nullable(),
+    email: z.string().nullable(),
+    ultimo_acesso: z.string().nullable(),
+    banido: z.boolean(),
+    desde: z.string(),
+  }),
+})
+
+// F70C (0246) — a 14ª checagem, `login_divergente_do_vinculo` (`dev_checagem_login_divergente`): uma linha (chave, total),
+// NUNCA amostra. RECIBO (só a plataforma a chama). FORA DO ALARME por decisão da ordem F70C: mora no diagnóstico do /dev.
+export const LEITURA_CHECAGEM_LOGIN_DIVERGENTE = reciboDeRpc({
+  rotulo: 'dev.checagem-login-divergente',
+  rpc: 'dev_checagem_login_divergente',
+  forma: z.strictObject({
+    chave: z.string(),
+    total: z.number(),
+  }),
+})

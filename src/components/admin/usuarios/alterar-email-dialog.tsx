@@ -15,7 +15,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { alterarEmailUsuario } from '@/lib/actions/dev'
-import { DOMINIOS_OPERADOR, DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/dominios-email'
+import {
+  MSG_EMPRESA_SEM_DOMINIO,
+  emailCasaDominios,
+  msgEmailForaDosDominios,
+  placeholderDoEmail,
+  textoDosDominios,
+} from '@/lib/auth/dominios-texto'
 
 // F22 — troca o E-MAIL DE LOGIN de uma conta que já existe. É uma das três ações da
 // GESTÃO AVANÇADA, privativas do cargo Desenvolvedor: a lista de usuários só monta este
@@ -23,11 +29,15 @@ import { DOMINIOS_OPERADOR, DOMINIOS_TEXTO, emailDeOperador } from '@/lib/auth/d
 // na action, mais o domínio no schema Zod) — aqui é ergonomia.
 //
 // Diálogo CONTROLADO, sem gatilho próprio: quem abre é o menu "⋯" da linha.
+//
+// F70C (PLAN-F70C D8): os domínios são os DA EMPRESA ESCOLHIDA, lidos do banco pelo Server Component e recebidos por prop
+// (`null` = a leitura falhou: o botão não libera). A action relê a lista; esta validação é conveniência.
 export function AlterarEmailDialog({
   usuarioId,
   empresaId,
   nome,
   emailAtual,
+  dominios,
   open,
   onOpenChange,
 }: {
@@ -37,6 +47,8 @@ export function AlterarEmailDialog({
   nome: string
   /** Só contexto: mostra de qual endereço se está saindo. */
   emailAtual: string | null
+  /** F70C — os domínios aceitos desta empresa; `null` = a leitura falhou. */
+  dominios: readonly string[] | null
   open: boolean
   onOpenChange: (o: boolean) => void
 }) {
@@ -45,10 +57,13 @@ export function AlterarEmailDialog({
   const [salvando, start] = useTransition()
 
   const valor = email.trim()
-  const emailValido = emailDeOperador(valor)
+  const lista = dominios ?? []
+  const textoDominios = textoDosDominios(lista)
+  const semDominio = lista.length === 0
+  const emailValido = emailCasaDominios(valor, lista)
   // Só reclama depois de a pessoa ter digitado algo: abrir o diálogo já vermelho acusa
   // antes de alguém agir (mesmo critério do convite).
-  const erroDominio = valor.length > 0 && !emailValido
+  const erroDominio = valor.length > 0 && !emailValido && !semDominio
 
   function mudarAberto(o: boolean) {
     // Fechar limpa o campo: reabrir volta ao estado do servidor, nunca ao rascunho
@@ -90,8 +105,16 @@ export function AlterarEmailDialog({
           <DialogDescription>
             A troca vale <strong>na hora</strong>: a partir do próximo login esta pessoa
             entra com o endereço novo, e o antigo deixa de servir. Ela não precisa
-            confirmar nada por e-mail e a senha dela continua a mesma. O e-mail precisa ser
-            de domínio corporativo — só <strong>{DOMINIOS_TEXTO}</strong> são aceitos.
+            confirmar nada por e-mail e a senha dela continua a mesma.{' '}
+            {dominios === null ? (
+              <strong>Não foi possível ler os domínios de e-mail aceitos por esta empresa agora. Recarregue a página.</strong>
+            ) : semDominio ? (
+              <strong>{MSG_EMPRESA_SEM_DOMINIO}</strong>
+            ) : (
+              <>
+                O e-mail precisa ser de domínio corporativo — só <strong>{textoDominios}</strong> são aceitos.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -112,7 +135,7 @@ export function AlterarEmailDialog({
             <Input
               id="dev-email-novo"
               type="email"
-              placeholder={`nome${DOMINIOS_OPERADOR[0]}`}
+              placeholder={placeholderDoEmail(lista)}
               value={email}
               autoComplete="off"
               autoFocus
@@ -124,7 +147,7 @@ export function AlterarEmailDialog({
             />
             {erroDominio && (
               <p id="dev-email-novo-erro" className="text-xs text-destructive">
-                O e-mail precisa terminar com {DOMINIOS_TEXTO}.
+                {msgEmailForaDosDominios(textoDominios)}.
               </p>
             )}
           </div>

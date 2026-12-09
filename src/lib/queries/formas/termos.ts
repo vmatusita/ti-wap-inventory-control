@@ -48,7 +48,7 @@ const sn = z.string().nullable()
 
 const TERMOS_COLS =
   'id, tipo, colaborador, arquivo_path, dados, movimentacao_ids, ativo_ids, created_at, atualizado_em'
-const TERMOS_AUTOR_EMBED = 'autor:profiles!termos_gerados_gerado_por_fkey(nome)'
+const TERMOS_AUTOR_EMBED = 'autor:profiles!termos_gerados_gerado_por_fkey(id, nome)'
 
 export const LEITURA_TERMOS_DO_ATIVO = leituraDeRelacao({
   rotulo: 'termos.do-ativo',
@@ -66,7 +66,7 @@ export const LEITURA_TERMOS_DO_ATIVO = leituraDeRelacao({
     atualizado_em: s,
     // `termos_gerados.gerado_por` é not null (tipo gerado: `string`, não `string | null`) →
     // embed NÃO-nulo.
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
   }),
   ordem: ['id'],
 })

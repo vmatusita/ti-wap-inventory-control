@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import { createClient } from '@/lib/supabase/server'
 import { registrarFalha } from '@/lib/observabilidade'
 import { hojeISO } from '@/lib/format'
@@ -519,7 +521,7 @@ type RawLancRow = {
   created_at: string
   item: { nome: string; grupo: GrupoItem }
   filial: { nome: string }
-  autor: { nome: string | null }
+  autor: { id: string; nome: string | null }
 }
 
 // Filtros do histórico (F9 · I3), sem paginação — compartilhados pela tabela da
@@ -595,7 +597,7 @@ function queryHistorico(
 // reporta só `ehEstorno` (derivado de `estorna_id`, que vem na própria linha).
 export type LinhaExportHistorico = Omit<LancamentoHistorico, 'estornado'>
 
-function mapearLancamento(r: RawLancRow): LinhaExportHistorico {
+function mapearLancamento(r: RawLancRow, suporte: ReadonlySet<string>): LinhaExportHistorico {
   return {
     id: r.id,
     data: r.data,
@@ -609,7 +611,7 @@ function mapearLancamento(r: RawLancRow): LinhaExportHistorico {
     observacao: r.observacao,
     ehEstorno: r.estorna_id != null,
     created_at: r.created_at,
-    autor_nome: r.autor?.nome ?? null,
+    autor_nome: rotularAutor(r.autor?.nome, r.autor?.id, suporte),
   }
 }
 
@@ -655,9 +657,10 @@ export async function getHistoricoLancamentos(
     for (const e of est ?? []) if (e.estorna_id) estornadas.add(e.estorna_id)
   }
 
+  const suporte = await suporteDoSistema()
   return {
     rows: rows.map((r) => ({
-      ...mapearLancamento(r),
+      ...mapearLancamento(r, suporte),
       estornado: estornadas.has(r.id),
     })),
     total: count ?? 0,
@@ -680,6 +683,7 @@ export async function listarHistoricoParaExport(
 ): Promise<{ linhas: LinhaExportHistorico[]; total: number }> {
   const supabase = await createClient()
   const linhas: LinhaExportHistorico[] = []
+  const suporte = await suporteDoSistema()
   let total = 0
 
   for (let volta = 0; volta < MAX_BLOCOS_EXPORT && linhas.length < cap; volta++) {
@@ -691,7 +695,7 @@ export async function listarHistoricoParaExport(
     if (error) throw new Error(`Falha ao exportar lançamentos: ${error.message}`)
     total = count ?? total
     const recebidas = linhasDe(data, LEITURA_HISTORICO_PARA_EXPORT.forma, LEITURA_HISTORICO_PARA_EXPORT.rotulo)
-    for (const r of recebidas) linhas.push(mapearLancamento(r))
+    for (const r of recebidas) linhas.push(mapearLancamento(r, suporte))
     if (recebidas.length === 0 || linhas.length >= total) break
   }
 

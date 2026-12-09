@@ -1,0 +1,289 @@
+# SABOTAGEM F — o espelho da WAP de volta no convite (09/12/2026)
+# A quebra: o diálogo de convite valida e escreve o texto por DOMINIOS_OPERADOR (o espelho TS da WAP) no lugar da lista da empresa
+# (a prop); a action convidarUsuario usa [...DOMINIOS_OPERADOR] no lugar de dominiosDaEmpresa(aut.empresaId). Travas: o teste de
+# componente (convidar-usuario-dominios.dom.test.tsx, a Alfa fictícia), o da action (governanca-f70c.test.ts) e a trava do espelho
+# (espelho-dominios.test.ts). RESULTADO: ACUSOU nas três — 4 testes vermelhos (2 do componente: a Alfa cita a WAP e o e-mail da
+# Alfa não libera o botão; 1 da action; 1 do espelho, que lista os dois arquivos que voltaram a importá-lo).
+Onde: um git worktree DESCARTÁVEL no scratchpad, no SHA congelado 80cdd2dd (node_modules por junção), removido no fim;
+a árvore principal não foi tocada. A quebra é o diff abaixo; o arquivo foi restaurado (git checkout no worktree) depois.
+
+== A quebra (git diff no worktree) ==
+diff --git a/src/components/admin/convidar-usuario-dialog.tsx b/src/components/admin/convidar-usuario-dialog.tsx
+index 62a105b5..769f8e9e 100644
+--- a/src/components/admin/convidar-usuario-dialog.tsx
++++ b/src/components/admin/convidar-usuario-dialog.tsx
+@@ -25,6 +25,7 @@ import {
+   textoDosDominios,
+ } from '@/lib/auth/dominios-texto'
+ import { validarVinculosDoPapel } from '@/lib/auth/papeis'
++import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email' // SABOTAGEM F
+ import type { PapelUsuario } from '@/lib/auth/papeis'
+ import { CargoEFiliais, type FilialOpcao } from '@/components/admin/usuarios/cargo-e-filiais'
+ 
+@@ -75,9 +76,9 @@ export function ConvidarUsuarioDialog({
+   const [enviando, start] = useTransition()
+ 
+   const erroCargo = validarVinculosDoPapel(papel, filiaisEscolhidas)
+-  const textoDominios = textoDosDominios(dominios)
++  const textoDominios = textoDosDominios(DOMINIOS_OPERADOR) // SABOTAGEM F
+   const semDominio = dominios.length === 0
+-  const emailValido = emailCasaDominios(email, dominios)
++  const emailValido = emailCasaDominios(email, DOMINIOS_OPERADOR) // SABOTAGEM F
+   const valido = emailValido && !erroCargo
+   // sem domínio nenhum, a frase da empresa (na descrição) já diz o porquê — a do campo citaria uma lista vazia
+   const erroDominio = email.length > 0 && !emailValido && !semDominio
+diff --git a/src/lib/actions/admin.ts b/src/lib/actions/admin.ts
+index 460f923d..881a2948 100644
+--- a/src/lib/actions/admin.ts
++++ b/src/lib/actions/admin.ts
+@@ -43,6 +43,7 @@ import {
+ } from '@/lib/auth/conta-compartilhada'
+ import { reconciliarLogin, type ResultadoReconciliacao } from '@/lib/auth/login-desejado'
+ import { msgDominioNaoAceito, textoDosDominios } from '@/lib/auth/dominios-texto'
++import { DOMINIOS_OPERADOR } from '@/lib/auth/dominios-email' // SABOTAGEM F
+ import { encontrarDonoDoTermo, mensagemColisaoNomeFilial } from '@/lib/unidades/dono-do-termo'
+ import {
+   criarConviteSchema,
+@@ -142,7 +143,7 @@ export async function convidarUsuario(input: {
+   // F70C: a lista de domínios DA EMPRESA DA SESSÃO, lida do banco — nunca a do formulário (D8). Falha fechada.
+   let dominios: string[]
+   try {
+-    dominios = await dominiosDaEmpresa(aut.empresaId)
++    dominios = [...DOMINIOS_OPERADOR] // SABOTAGEM F
+   } catch (err) {
+     return falhaAoLerDominios(aut, err)
+   }
+
+== npx vitest run convidar-usuario-dialog.dom.test.tsx convidar-usuario-dominios.dom.test.tsx governanca-f70c.test.ts espelho-dominios.test.ts ==
+RUN  v4.1.11 <scratchpad>/wt-sab
+
+ ❯ |puro| src/lib/actions/governanca-f70c.test.ts (10 tests | 1 failed) 43ms
+     × convidarUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda 26ms
+(node:5588) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25364) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ |puro| src/lib/auth/espelho-dominios.test.ts (6 tests | 1 failed) 1472ms
+     × nenhum arquivo de src/ fora da ajuda e dos testes importa @/lib/auth/dominios-email 1466ms
+ ❯ |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx (4 tests | 2 failed) 1616ms
+     × Alfa: o texto, o placeholder e a recusa citam @alfa.example; o domínio da WAP não passa 65ms
+     × Alfa: o e-mail da Alfa libera o botão (com o cargo Consulta) 562ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx > ConvidarUsuarioDialog — os domínios são os da empresa > Alfa: o texto, o placeholder e a recusa citam @alfa.example; o domínio da WAP não passa
+TestingLibraryElementError: Unable to find an element with the text: @alfa.example. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+  style="pointer-events: none;"
+>
+  <span
+    aria-hidden="true"
+    data-aria-hidden="true"
+    data-radix-focus-guard=""
+    style="opacity: 0; position: fixed; pointer-events: none; outline-color: none; outline-style: none; outline-width: initial;"
+    tabindex="0"
+  />
+  <div
+    aria-hidden="true"
+    data-aria-hidden="true"
+  >
+    <button
+      aria-controls="radix-_r_8_"
+      aria-expanded="true"
+      aria-haspopup="dialog"
+      class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[has …[linha cortada: 754 caracteres — o texto-fonte normalizado do arquivo sob teste]
+      data-size="default"
+      data-slot="dialog-trigger"
+      data-state="open"
+      data-variant="default"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-user-plus size-4"
+        fill="none"
+        height="24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+        />
+        <circle
+          cx="9"
+          cy="7"
+          r="4"
+        />
+        <line
+          x1="19"
+          x2="19"
+          y1="8"
+          y2="14"
+        />
+        <line
+          x1="22"
+          x2="16"
+          y1="11"
+          y2="11"
+        />
+      </svg>
+      Convidar usuário
+    </button>
+  </div>
+  <div
+    aria-hidden="true"
+    class="fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/50"
+    data-aria-hidden="true"
+    data-slot="dialog-overlay"
+    data-state="open"
+    style="pointer-events: auto;"
+  />
+  <div
+    aria-describedby="radix-_r_a_"
+    aria-labelledby="radix-_r_9_"
+    class="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:a …[linha cortada: 400 caracteres — o texto-fonte normalizado do arquivo sob teste]
+    data-slot="dialog-content"
+    data-state="open"
+    id="radix-_r_8_"
+    role="dialog"
+    style="pointer-events: auto;"
+    tabindex="-1"
+  >
+    <div
+      class="flex flex-col gap-2"
+      data-slot="dialog-header"
+    >
+      <h2
+        class="font-heading text-base leading-none font-medium"
+        data-slot="dialog-title"
+        id="radix-_r_9_"
+      >
+        Convidar operador
+      </h2>
+      <p
+        class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+        data-slot="dialog-description"
+        id="radix-_r_a_"
+      >
+        Gera um 
+        <strong>
+          link de convite
+        </strong>
+         para você enviar à pessoa (sem e-mail automático).
+         
+        Só e-mails 
+        <strong>
+          @wap.ind.br, @stefanini.com ou @latam.stefanini.com
+        </strong>
+         são aceitos.
+         
+        O 
+        <strong>
+          cargo
+        </strong>
+         escolhido aqui vale a partir do primeiro acesso.
+      </p>
+    </div>
+    <div
+      class="space-y-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="convite-email"
+      >
+        E-mail
+      </label>
+      <input
+        aria-invalid="false"
+        autocomplete="off"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-r …[linha cortada: 582 caracteres — o texto-fonte normalizado do arquivo sob teste]
+ ❯ Object.getElementError ../../../../../../../../ti-wap-inventory-control/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../../../../../../ti-wap-inventory-control/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../../../../../../ti-wap-inventory-control/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../../../../../../ti-wap-inventory-control/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/admin/convidar-usuario-dominios.dom.test.tsx:40:19
+     38|     render(<ConvidarUsuarioDialog filiais={[]} empresaId={EMPRESA} dom…
+     39|     await user.click(screen.getByRole('button', { name: /Convidar usuá…
+     40|     expect(screen.getByText('@alfa.example')).toBeTruthy()
+       |                   ^
+     41|     expect(screen.getByLabelText('E-mail').getAttribute('placeholder')…
+     42|     await user.type(screen.getByLabelText('E-mail'), 'fulano@wap.ind.b…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |dom| src/components/admin/convidar-usuario-dominios.dom.test.tsx > ConvidarUsuarioDialog — os domínios são os da empresa > Alfa: o e-mail da Alfa libera o botão (com o cargo Consulta)
+AssertionError: expected <p id="convite-email-erro" …(1)></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="text-xs text-destructive"
+  id="convite-email-erro"
+>
+  O e-mail precisa terminar com @wap.ind.br, @stefanini.com ou @latam.stefanini.com
+  .
+</p>
+
+ ❯ src/components/admin/convidar-usuario-dominios.dom.test.tsx:55:61
+     53|     await user.click(screen.getByRole('combobox', { name: 'Cargo' }))
+     54|     await user.click(await screen.findByRole('option', { name: /Consul…
+     55|     expect(screen.queryByText(/O e-mail precisa terminar/)).toBeNull()
+       |                                                             ^
+     56|     expect((screen.getByRole('button', { name: 'Gerar link' }) as HTML…
+     57|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |puro| src/lib/actions/governanca-f70c.test.ts > a lista de domínios vem do banco, para a empresa da sessão > convidarUsuario: lê dominiosDaEmpresa(aut.empresaId) e monta o schema com ela, depois da guarda
+AssertionError: expected 'exportasyncfunctionconvidarUsuario(in…' to contain 'dominiosDaEmpresa(aut.empresaId)'
+
+Expected: "dominiosDaEmpresa(aut.empresaId)"
+Received: "exportasyncfunctionconvidarUsuario(input:{email:stringpapel:PapelUsuariofiliais:number[]empresaDoRender:string}):Promise<ConviteResult>{constsupabase=awaitcreateClient()constaut=awaitexigirAdmin(supabase)if(!aut.ok)return{ok:false,erro:aut.erro}constrecusaEmpresa=conferirEmpresaDoRender(a …[linha cortada: 7559 caracteres — o texto-fonte normalizado do arquivo sob teste]
+
+ ❯ src/lib/actions/governanca-f70c.test.ts:34:17
+     32|       const c = corpo(fonte, nome)
+     33|       expect(c, `${nome} não encontrada`).not.toBe('')
+     34|       expect(c).toContain('dominiosDaEmpresa(aut.empresaId)')
+       |                 ^
+     35|       expect(c).toContain(fabrica)
+     36|       expect(antes(c, 'conferirEmpresaDoRender(', 'dominiosDaEmpresa('…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |puro| src/lib/auth/espelho-dominios.test.ts > o espelho TS só serve a ajuda > nenhum arquivo de src/ fora da ajuda e dos testes importa @/lib/auth/dominios-email
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/components/admin/convidar-usuario-dialog.tsx",
++   "src/lib/actions/admin.ts",
++ ]
+
+ ❯ src/lib/auth/espelho-dominios.test.ts:28:18
+     26|       .filter((rel) => !rel.startsWith('src/lib/ajuda/') && !/\.test\.…
+     27|       .filter((rel) => IMPORTA_ESPELHO.test(readFileSync(join(RAIZ, re…
+     28|     expect(fora).toEqual([])
+       |                  ^
+     29|   })
+     30| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  4 failed | 21 passed (25)
+   Start at  11:52:19
+   Duration  6.92s (transform 770ms, setup 77ms, import 3.12s, tests 6.79s, environment 2.84s)

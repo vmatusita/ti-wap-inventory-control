@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { conferirEmpresaDoRender, exigirAdmin } from '@/lib/auth/acesso'
+import { conferirEmpresaDoRender, exigirAdmin, exigirDev } from '@/lib/auth/acesso'
 import { empresaDaFilial } from '@/lib/escopo/empresa-da-filial'
 import type { Autorizacao, DbClient } from '@/lib/auth/acesso'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
@@ -17,16 +17,17 @@ import { chamarRpc } from '@/lib/supabase/rpc'
 import { getSaldosItens } from '@/lib/queries/itens'
 import {
   contaPorEmail,
+  dominiosDaEmpresa,
   emailDoUsuario,
   getEstadoUsuario,
   idsDeAdminsAtivos,
   listarVocabularioDeUnidades,
+  loginBloqueadoDesejadoNoBanco,
 } from '@/lib/queries/admin'
 import type { EstadoUsuario } from '@/lib/queries/admin'
 import {
   decidirConvite,
   decidirLinkDeAcesso,
-  msgDominioNaoAceito,
   MSG_VINCULADO_SEM_LINK,
   MSG_VINCULADO_SEM_LINK_NUNCA_ENTROU,
   ErroDeBuscaDeConta,
@@ -40,11 +41,15 @@ import {
   type DecisaoLogin,
   type RespostaVinculos,
 } from '@/lib/auth/conta-compartilhada'
+import { reconciliarLogin, type ResultadoReconciliacao } from '@/lib/auth/login-desejado'
+import { msgDominioNaoAceito, textoDosDominios } from '@/lib/auth/dominios-texto'
 import { encontrarDonoDoTermo, mensagemColisaoNomeFilial } from '@/lib/unidades/dono-do-termo'
 import {
-  conviteSchema,
-  convidarUsuarioSchema,
+  criarConviteSchema,
+  criarConvidarUsuarioSchema,
   definirStatusUsuarioSchema,
+  dominioSchema,
+  tirarDaEmpresaSchema,
   editarUsuarioSchema,
   filialSchema,
   atualizarFilialSchema,
@@ -134,9 +139,18 @@ export async function convidarUsuario(input: {
   const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
   if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
-  // Mesmo schema do formulário (mínimo 1 filial para Operador vem de `validarVinculosDoPapel`): a validação do
-  // cliente é conveniência, esta é a que vale.
-  const parsed = convidarUsuarioSchema.safeParse(input)
+  // F70C: a lista de domínios DA EMPRESA DA SESSÃO, lida do banco — nunca a do formulário (D8). Falha fechada.
+  let dominios: string[]
+  try {
+    dominios = await dominiosDaEmpresa(aut.empresaId)
+  } catch (err) {
+    return falhaAoLerDominios(aut, err)
+  }
+  const textoDominios = textoDosDominios(dominios)
+
+  // Mesmo schema do formulário (mínimo 1 filial para Operador vem de `validarVinculosDoPapel`), montado com a lista da
+  // empresa: a validação do cliente é conveniência, esta é a que vale.
+  const parsed = criarConvidarUsuarioSchema(dominios).safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
   }
@@ -157,7 +171,7 @@ export async function convidarUsuario(input: {
     registrarFalha({ escopo: 'admin.usuarios-email-convite', erro: err, operador: aut.uid })
     resposta = null
   }
-  const decisao = decidirConvite(resposta, papel)
+  const decisao = decidirConvite(resposta, papel, textoDominios)
   if (decisao.caminho === 'recusar') return { ok: false, erro: decisao.mensagem }
 
   // A origem do link ANTES de qualquer efeito (vínculo, Auth): sem ela nada seria entregável, e o vínculo não deve
@@ -172,11 +186,11 @@ export async function convidarUsuario(input: {
   // Conta que já existe e ainda não é DESTA empresa: o vínculo primeiro (cargo + filiais pedidos) e, se a conta não
   // tinha vínculo ativo em empresa nenhuma, o bloqueio de login sai (decisão 01/12-2).
   if (decisao.caminho === 'vincular-sem-link' || decisao.caminho === 'vincular-e-link') {
-    const v = await vincularNaEmpresa(supabase, empresa, decisao.contaId, papel, filiais)
+    const v = await vincularNaEmpresa(supabase, empresa, decisao.contaId, papel, filiais, textoDominios)
     if (!v.ok) return { ok: false, erro: v.erro }
     const decisaoLogin = decidirLoginNoAuth('vinculou', v.resposta)
-    const login = await aplicarLoginNoAuth(admin, decisao.contaId, decisaoLogin, aut.uid)
-    const avisoLogin = login === 'falhou' || login === 'sem-resposta' ? MSG_DESBLOQUEIO_PENDENTE : undefined
+    const login = await aplicarLoginNoAuth(admin, empresa, decisao.contaId, decisaoLogin, aut.uid)
+    const avisoLogin = loginPendente(login) ? MSG_DESBLOQUEIO_PENDENTE : undefined
 
     // O link de recuperação define a senha da conta INTEIRA: só sai se o banco, SOB A TRAVA da conta, disse que ela NÃO
     // tem vínculo ativo em outra empresa (a leitura da busca pode ter envelhecido). Sem a resposta, não sai.
@@ -237,7 +251,7 @@ export async function convidarUsuario(input: {
   })
   if (convite.error || !convite.data.properties) {
     const msg = (convite.error?.message ?? '').toLowerCase()
-    if (casa(msg, MSG_SQL.dominioRestrito)) return { ok: false, erro: msgDominioNaoAceito() }
+    if (casa(msg, MSG_SQL.dominioRestrito)) return { ok: false, erro: msgDominioNaoAceito(textoDominios) }
     // a conta nasceu entre a busca e o convite (outra aba, outro admin): de novo, a busca cai no caminho certo
     if (casa(msg, FRASES_DO_AUTH.contaJaExiste)) {
       return { ok: false, erro: 'Esta conta acabou de ser criada no sistema. Convide de novo para liberar o acesso.' }
@@ -247,7 +261,7 @@ export async function convidarUsuario(input: {
 
   // O cargo NUNCA vem de `raw_user_meta_data` (o próprio usuário edita o metadata dele — ADR-002 §5): o vínculo grava
   // o cargo e as filiais pela RPC, com a sessão de quem convida.
-  const v = await vincularNaEmpresa(supabase, empresa, convite.data.user.id, papel, filiais)
+  const v = await vincularNaEmpresa(supabase, empresa, convite.data.user.id, papel, filiais, textoDominios)
   await registrarEventoAdmin({
     empresa, // F67C/F70: a empresa ALVO (a escolhida, lida pela guarda)
     acao: 'convite_gerado',
@@ -272,6 +286,13 @@ export async function convidarUsuario(input: {
   }
 }
 
+// F70C — a lista de domínios da empresa da sessão não veio (convite, link de acesso). FALHA FECHADA: recusa — supor
+// "vazia" recusaria todo e-mail com a frase errada; supor a da WAP seria o espelho que a F70C tirou do caminho.
+function falhaAoLerDominios(aut: Extract<Autorizacao, { ok: true }>, err: unknown): { ok: false; erro: string } {
+  registrarFalha({ escopo: 'admin.usuarios-dominios', erro: err, operador: aut.uid })
+  return { ok: false, erro: 'Não foi possível ler os domínios de e-mail aceitos por esta empresa agora. Recarregue a página.' }
+}
+
 const MSG_DESBLOQUEIO_PENDENTE =
   'O acesso foi liberado, mas o bloqueio de login da conta pode não ter sido removido. Se a pessoa não conseguir entrar, desative e reative o acesso dela na lista de usuários para refazer o desbloqueio.'
 
@@ -284,6 +305,7 @@ async function vincularNaEmpresa(
   contaId: string,
   papel: PapelUsuario,
   filiais: readonly number[],
+  textoDominios: string,
 ): Promise<{ ok: true; resposta: RespostaVinculos | null } | { ok: false; erro: string }> {
   const { data, error } = await chamarRpc(supabase, 'vincular_conta', {
     p_empresa: empresa,
@@ -293,7 +315,7 @@ async function vincularNaEmpresa(
   })
   if (error) {
     // 22023 (domínio que esta empresa não aceita) e 23505 (já é membro) trazem a frase pt-BR do banco
-    if (error.code === '22023' && casa(error.message, ['domínio', 'dominio'])) return { ok: false, erro: msgDominioNaoAceito() }
+    if (error.code === '22023' && casa(error.message, ['domínio', 'dominio'])) return { ok: false, erro: msgDominioNaoAceito(textoDominios) }
     if (error.code === '23505') return { ok: false, erro: error.message }
     return { ok: false, erro: traduzErroDeGestao(error.message, error.code) }
   }
@@ -304,31 +326,56 @@ async function vincularNaEmpresa(
 // O BLOQUEIO DE LOGIN no Supabase Auth — o ÚNICO lugar deste arquivo que o altera, e só com a decisão do módulo
 // `conta-compartilhada.ts` (tirada da resposta do banco). O ban é da CONTA (todas as empresas): entra só quando ela fica
 // sem vínculo ativo em empresa nenhuma, e sai só quando ela não tinha nenhum (01/12-2). Sem resposta, nada.
-type ResultadoLogin = 'ok' | 'falhou' | 'mantido' | 'sem-resposta'
+//
+// F70C (decisão 09/12-3, PLAN-F70C D12) — RECONCILIADO: a trava por conta ordena as leituras do banco, não as chamadas ao
+// Auth (que vêm depois do commit). Duas ações concorrentes na mesma conta podiam deixar o Auth com a escrita de quem chegou
+// por último, não com o desejado do último commit. Agora cada escrita é seguida da RELEITURA do desejado no banco
+// (`login_bloqueado_desejado`, com a sessão de quem agiu); divergiu, escreve o lido — até MAX_ESCRITAS_LOGIN. A releitura
+// que não responde PARA (nada no escuro) e fica registrada. A prova é a busca exaustiva de `login-desejado.test.ts`.
+type ResultadoLogin = ResultadoReconciliacao
+
+const MENSAGEM_DA_FALHA: Readonly<Record<string, string>> = {
+  'admin.usuarios-vinculos-sem-resposta':
+    'o banco não respondeu se a conta ainda tem vínculo ativo — o bloqueio de login não foi alterado',
+  'admin.usuarios-login-sem-releitura':
+    'o bloqueio de login foi escrito, mas a releitura do desejado não respondeu — a reconciliação parou sem confirmar',
+  'admin.usuarios-login-nao-convergiu':
+    'o desejado do login mudou a cada releitura até o teto de escritas — a reconciliação parou sem convergir',
+}
 
 async function aplicarLoginNoAuth(
   admin: ReturnType<typeof createAdminClient>,
+  empresa: string,
   usuarioId: string,
   decisao: DecisaoLogin,
   autorUid: string,
 ): Promise<ResultadoLogin> {
-  if (decisao.falha) {
-    registrarFalha({
-      escopo: 'admin.usuarios-vinculos-sem-resposta',
-      erro: new Error('o banco não respondeu se a conta ainda tem vínculo ativo — o bloqueio de login não foi alterado'),
-      operador: autorUid,
-    })
-    return 'sem-resposta'
-  }
-  if (decisao.acao === 'nada') return 'mantido'
-  const r = await admin.auth.admin.updateUserById(usuarioId, {
-    ban_duration: decisao.acao === 'banir' ? BAN_INDEFINIDO : 'none',
-  })
-  if (r.error) {
-    registrarFalha({ escopo: 'admin.usuarios-ban', erro: r.error, operador: autorUid })
-    return 'falhou'
-  }
-  return 'ok'
+  // o commit não mudou o "tem algum vínculo ativo": nem escreve, nem relê
+  if (!decisao.falha && decisao.acao === 'nada') return 'mantido'
+  let ultimoErro: unknown = null
+  return reconciliarLogin(
+    {
+      async escrever(bloquear) {
+        const r = await admin.auth.admin.updateUserById(usuarioId, {
+          ban_duration: bloquear ? BAN_INDEFINIDO : 'none',
+        })
+        ultimoErro = r.error ?? null
+        return !r.error
+      },
+      reler: () => loginBloqueadoDesejadoNoBanco(empresa, usuarioId),
+      registrarFalha(escopo) {
+        const erro =
+          escopo === 'admin.usuarios-ban' && ultimoErro ? ultimoErro : new Error(MENSAGEM_DA_FALHA[escopo] ?? escopo)
+        registrarFalha({ escopo, erro, operador: autorUid })
+      },
+    },
+    decisao,
+  )
+}
+
+/** O login ficou por confirmar (o aviso ao administrador): a escrita falhou, o banco não respondeu ou não convergiu. */
+function loginPendente(login: ResultadoLogin): boolean {
+  return login === 'falhou' || login === 'sem-resposta' || login === 'sem-releitura' || login === 'nao-convergiu'
 }
 
 // Link de RECUPERAÇÃO para uma conta que já existe (a mesma tela de definir senha). Dois chamadores: o convite (conta
@@ -380,7 +427,14 @@ export async function gerarLinkDeAcesso(input: { email: string; empresaDoRender:
   const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
   if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
 
-  const parsed = conviteSchema.safeParse(input)
+  // F70C: o e-mail confere pela lista DA EMPRESA DA SESSÃO, lida do banco (D8)
+  let dominios: string[]
+  try {
+    dominios = await dominiosDaEmpresa(aut.empresaId)
+  } catch (err) {
+    return falhaAoLerDominios(aut, err)
+  }
+  const parsed = criarConviteSchema(dominios).safeParse(input)
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? 'E-mail inválido.' }
   }
@@ -655,7 +709,7 @@ export async function definirStatusUsuario(input: {
 
   // O bloqueio de login da CONTA, só com a resposta do banco (01/12-2).
   const decisaoLogin = decidirLoginNoAuth(ativo ? 'reativou' : 'desativou', resposta)
-  const login = await aplicarLoginNoAuth(createAdminClient(), usuarioId, decisaoLogin, aut.uid)
+  const login = await aplicarLoginNoAuth(createAdminClient(), empresa, usuarioId, decisaoLogin, aut.uid)
 
   await registrarEventoAdmin({
     empresa, // F67C/F70: a empresa ALVO (a MESMA da RPC de conta; a escolhida)
@@ -685,6 +739,9 @@ export async function definirStatusUsuario(input: {
         : 'O acesso foi desativado nesta empresa (efeito imediato), mas não foi possível confirmar se a conta ainda entra em outra empresa: o login dela não foi bloqueado. Reative e desative de novo para reaplicar o bloqueio.',
     }
   }
+  if (login === 'sem-releitura' || login === 'nao-convergiu') {
+    return { ok: true, aviso: avisoLoginSemConfirmacao(ativo ? 'reativou' : 'desativou') }
+  }
   if (!ativo && login === 'mantido') {
     return {
       ok: true,
@@ -692,6 +749,117 @@ export async function definirStatusUsuario(input: {
         'O acesso a esta empresa foi desativado: aqui esta pessoa não lê nem escreve mais nada. Ela ainda tem acesso a outra empresa do sistema, então o login da conta continua liberado.',
     }
   }
+  return { ok: true }
+}
+
+// F70C — a reconciliação escreveu, mas não conseguiu CONFIRMAR o login no fim (a releitura não respondeu, ou o desejado
+// mudou a cada releitura: outra ação na mesma conta, ao mesmo tempo). A ação no banco valeu; o par desativar+reativar refaz.
+function avisoLoginSemConfirmacao(evento: 'desativou' | 'reativou' | 'tirou'): string {
+  if (evento === 'reativou') {
+    return 'O acesso foi reativado nesta empresa, mas não foi possível confirmar o desbloqueio de login da conta. Se a pessoa não conseguir entrar, desative e reative de novo para refazer o desbloqueio.'
+  }
+  if (evento === 'tirou') {
+    return 'A pessoa foi tirada desta empresa (efeito imediato: ela não lê nem escreve mais nada aqui), mas não foi possível confirmar o bloqueio de login da conta. Avise o suporte do sistema para conferir.'
+  }
+  return 'O acesso foi desativado nesta empresa (efeito imediato), mas não foi possível confirmar o bloqueio de login da conta. Reative e desative de novo para reaplicar o bloqueio.'
+}
+
+// ---- F70C: "Tirar da empresa" (decisão 09/12-1 do Johnny; PLAN-F70C §2.1, D11) ----
+// Diferente de "Desativar": a pessoa SAI desta empresa. A linha de `membros` FICA (encerrada e inativa — o nome segue no
+// "Quem fez" de tudo o que ela fez aqui), as filiais de escrita desta empresa saem e ela some da lista de usuários. O login
+// da CONTA segue a regra do desativar (bloqueia só se ela ficou sem vínculo ativo em empresa nenhuma), pela resposta do
+// banco e reconciliado. Volta SÓ por um convite novo, que reabre a mesma linha com o cargo e as filiais do convite
+// (`vincular_conta`, 0245); "Reativar" num encerrado é recusado pelo banco (22023, 0243). Quem decide tudo é o banco
+// (`tirar_da_empresa`: o próprio acesso, o suporte do sistema, outra empresa, a patente, o último administrador ativo);
+// a action dá a frase e faz o Auth DEPOIS do commit.
+export async function tirarDaEmpresa(input: {
+  usuarioId: string
+  /** F70 (decisão 5) — a empresa com que o formulário foi desenhado. */
+  empresaDoRender: string
+}): Promise<UsuarioResult> {
+  const supabase = await createClient()
+  const aut = await exigirAdmin(supabase)
+  if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+
+  const parsed = tirarDaEmpresaSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
+  }
+  const { usuarioId } = parsed.data
+
+  const ctx = await carregarAlvo(aut.empresaId, usuarioId)
+  if ('erro' in ctx) return { ok: false, erro: ctx.erro }
+  const { estado } = ctx
+  // o alvo legível ANTES: depois do encerramento a conta some das leituras desta empresa (`contas_da_empresa`, 0245)
+  const alvo = await alvoLegivel(aut.empresaId, estado)
+
+  const { data, error } = await chamarRpc(supabase, 'tirar_da_empresa', { p_empresa: aut.empresaId, p_alvo: usuarioId })
+  if (error) return { ok: false, erro: traduzErroDeGestao(error.message, error.code) }
+
+  // o login da CONTA pela regra do desativar, com a resposta do banco (tinha/tem, sob a trava por conta), reconciliado
+  const decisaoLogin = decidirLoginNoAuth('desativou', respostaDeVinculos(Array.isArray(data) ? data[0] : null))
+  const login = await aplicarLoginNoAuth(createAdminClient(), aut.empresaId, usuarioId, decisaoLogin, aut.uid)
+
+  await registrarEventoAdmin({
+    empresa: aut.empresaId, // a empresa ALVO (a escolhida da sessão, a MESMA da RPC)
+    acao: 'usuario_tirado',
+    autor: aut.uid,
+    alvo,
+    detalhe: { papel: estado.papel, filiais: estado.vinculos, login_no_auth: login },
+  })
+  revalidatePath('/admin/usuarios')
+
+  if (loginPendente(login)) return { ok: true, aviso: avisoLoginSemConfirmacao('tirou') }
+  if (login === 'mantido') {
+    return {
+      ok: true,
+      aviso:
+        'A pessoa foi tirada desta empresa e não aparece mais na lista. Ela ainda tem acesso a outra empresa do sistema, então o login da conta continua liberado.',
+    }
+  }
+  return { ok: true }
+}
+
+// ---- F70C: os domínios de e-mail da empresa pela tela (decisão 09/12-2 do Johnny; PLAN-F70C §2.2, D5–D7) ----
+// SÓ O SUPORTE DO SISTEMA acrescenta ou retira (`exigirDev` dá a frase; o banco recusa de novo, 42501). O administrador da
+// empresa só VÊ a lista. A trilha (`dominio_acrescentado`/`dominio_retirado`) é gravada DENTRO da RPC, na mesma transação,
+// na empresa ALVO — a action não grava trilha (seria duplicada). O banco normaliza (minúsculas, o '@'), confere a forma pelo
+// CHECK da tabela, recusa o repetido e recusa retirar o ÚLTIMO domínio (a empresa ficaria sem ninguém novo entrando).
+export async function acrescentarDominio(input: { dominio: string; empresaDoRender: string }): Promise<ActionResult> {
+  const supabase = await createClient()
+  const aut = await exigirDev(supabase)
+  if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const parsed = dominioSchema.safeParse(input.dominio)
+  if (!parsed.success) return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Domínio inválido.' }
+
+  const { error } = await chamarRpc(supabase, 'acrescentar_dominio_da_empresa', {
+    p_empresa: aut.empresaId,
+    p_dominio: parsed.data,
+  })
+  if (error) return { ok: false, erro: traduzErroBanco(error.message, error.code) }
+  revalidatePath('/admin/usuarios')
+  return { ok: true }
+}
+
+export async function retirarDominio(input: { dominio: string; empresaDoRender: string }): Promise<ActionResult> {
+  const supabase = await createClient()
+  const aut = await exigirDev(supabase)
+  if (!aut.ok) return { ok: false, erro: aut.erro }
+  const recusaEmpresa = conferirEmpresaDoRender(aut, input.empresaDoRender)
+  if (recusaEmpresa) return { ok: false, erro: recusaEmpresa }
+  const parsed = dominioSchema.safeParse(input.dominio)
+  if (!parsed.success) return { ok: false, erro: parsed.error.issues[0]?.message ?? 'Domínio inválido.' }
+
+  const { error } = await chamarRpc(supabase, 'retirar_dominio_da_empresa', {
+    p_empresa: aut.empresaId,
+    p_dominio: parsed.data,
+  })
+  if (error) return { ok: false, erro: traduzErroBanco(error.message, error.code) }
+  revalidatePath('/admin/usuarios')
   return { ok: true }
 }
 

@@ -1,0 +1,59 @@
+# SABOTAGEM C — o reconvite (09/12/2026), nas três formas
+# (1) vincular_conta volta a recusar o encerrado com 23505 (mutação f70c-reconvite-recusa-o-encerrado: o ramo que reabre vira
+#     "if false"); (2) reabre SEM o cargo do convite (mutação f70c-reconvite-sem-o-cargo-do-convite: o UPDATE sem "papel =
+#     p_papel"); (3) reabre SEM as filiais do convite (quebra montada na mesa: o passo 8, definir_vinculos_usuario, pulado quando
+#     a linha era encerrada). Trava: tirar_e_reconvite.sql — R3 (a mesma linha, o cargo do convite) e R4 (a filial do convite
+#     gravada). RESULTADO: ACUSOU as três — (1) R3, R4, R5; (2) R3, R5; (3) R4. O roteiro chegou ao FIM nas três.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro tirar_e_reconvite.sql
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== (1) e (2) — rodar.mjs mutar --ids (o veredito do motor do injetor) ==
+✓ f70c-reconvite-recusa-o-encerrado — DETECTADA (R3 vermelho)
+✓ f70c-reconvite-sem-o-cargo-do-convite — DETECTADA (R3 vermelho)
+
+== (1) sabotar.mjs --mutacao f70c-reconvite-recusa-o-encerrado ==
+=== f70c-reconvite-recusa-o-encerrado
+quebra: mutação f70c-reconvite-recusa-o-encerrado (reabertura-perdida) · roteiro tirar_e_reconvite.sql · deve derrubar: R3
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ R3 o reconvite não reabriu a linha com o cargo do convite (erro 23505 Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais, use "Editar" na lista de usuários.)
+WARNING:  ✗ R4 o reconvite de quem só tinha A veio errado (erro 23505 Esta pessoa já tem acesso a esta empresa. Para mudar o cargo ou as filiais, use "Editar" na lista de usuários.)
+WARNING:  ✗ R5 a busca depois do reconvite: membro_aqui f papel_aqui <NULL> (sqlstate nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 3 falhas
+o roteiro chegou ao FIM
+
+== (2) sabotar.mjs --mutacao f70c-reconvite-sem-o-cargo-do-convite ==
+=== f70c-reconvite-sem-o-cargo-do-convite
+quebra: mutação f70c-reconvite-sem-o-cargo-do-convite (cargo-do-convite-perdido) · roteiro tirar_e_reconvite.sql · deve derrubar: R3
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ R3 o reconvite não reabriu a linha com o cargo do convite (erro nenhum)
+WARNING:  ✗ R5 a busca depois do reconvite: membro_aqui t papel_aqui operador (sqlstate nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 2 falhas
+o roteiro chegou ao FIM
+
+== (3) a quebra das filiais (scratchpad/sab/c2-sem-filiais.sql) ==
+-- SABOTAGEM C, segunda forma (só na mesa PGlite): o reconvite REABRE a linha encerrada mas NÃO grava as filiais do convite.
+-- O corpo VIVO de vincular_conta (pg_get_functiondef da mesa) com o passo 8 (definir_vinculos_usuario) pulado quando a linha
+-- era encerrada; a troca recusa se o trecho não estiver lá exatamente uma vez.
+do $sab$
+declare
+  v_def  text := pg_get_functiondef('public.vincular_conta(uuid, uuid, public.papel_usuario, smallint[])'::regprocedure);
+  v_de   text := $t$  perform public.definir_vinculos_usuario(p_empresa, p_alvo, coalesce(p_filiais, '{}'::smallint[]));$t$;
+  v_para text := $t$  if v_encerrado is null then perform public.definir_vinculos_usuario(p_empresa, p_alvo, coalesce(p_filiais, '{}'::smallint[])); end if; /* SABOTAGEM-C2 */$t$;
+begin
+  if (length(v_def) - length(replace(v_def, v_de, ''))) / length(v_de) <> 1 then
+    raise exception 'SABOTAGEM-C2: o passo 8 não está no corpo vivo exatamente uma vez';
+  end if;
+  execute replace(v_def, v_de, v_para);
+end $sab$;
+
+== (3) sabotar.mjs --arquivo c2-sem-filiais.sql --prova <o corpo tem SABOTAGEM-C2> --roteiro tirar_e_reconvite.sql ==
+quebra: c2-sem-filiais.sql · roteiro tirar_e_reconvite.sql
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ R4 o reconvite de quem só tinha A veio errado (erro nenhum)
+NOTICE:  FIM tirar_e_reconvite: 17 asserções, 1 falhas
+o roteiro chegou ao FIM

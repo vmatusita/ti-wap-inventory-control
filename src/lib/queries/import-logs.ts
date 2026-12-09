@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { chavePatrimonio, SEM_PATRIMONIO } from '@/lib/patrimonio'
 import {
@@ -705,7 +707,7 @@ export async function listarImportLogs(
         // ⚠ As colunas são listadas UMA A UMA e o mapeamento abaixo é manual: coluna nova
         // que não entre nesta string simplesmente não chega ao histórico, e o TypeScript
         // não avisa.
-        'id, empresa_id, arquivo_hash, total_linhas, ativos_criados, movs_apagadas, anotacoes_apagadas, termos_apagados, backup_path, correcoes, conflitos_abertos, created_at, filiais(nome, slug), profiles(nome)',
+        'id, empresa_id, arquivo_hash, total_linhas, ativos_criados, movs_apagadas, anotacoes_apagadas, termos_apagados, backup_path, correcoes, conflitos_abertos, created_at, filiais(nome, slug), profiles(id, nome)',
       ),
     empresaId,
   )
@@ -716,13 +718,14 @@ export async function listarImportLogs(
   // A FECHADURA DE PERTENCIMENTO (F54) — desde a F70 ela COMPARA de verdade: o escopo do ator é a empresa escolhida e o de
   // cada linha é a empresa dela (`empresa_id`). A igualdade acima já recorta a consulta; esta é a 2ª linha, e fica ANTES do
   // mapeamento de propósito — a linha de outra empresa não chega a virar `ImportLogRow`.
+  const suporte = await suporteDoSistema()
   return (data ?? [])
     .filter((l) => pertenceAoEscopo(escopoDeGestaoAtual(empresaId), escopoDoImportLog(l)))
     .map((l) => ({
     id: l.id,
     filialNome: l.filiais?.nome ?? '—',
     filialSlug: l.filiais?.slug ?? '',
-    quem: l.profiles?.nome?.trim() || '—',
+    quem: rotularAutor(l.profiles?.nome?.trim() || null, l.profiles?.id, suporte) ?? '—',
     criadoEm: l.created_at,
     totalLinhas: l.total_linhas,
     ativosCriados: l.ativos_criados,
