@@ -2421,6 +2421,13 @@ O domínio de login é DADO da empresa (`public.empresa_dominios`), não código
 5. **O gatilho aceita o domínio de ALGUMA empresa.** Acrescentar o domínio a uma empresa permite o cadastro de um e-mail dele
    no Auth; o vínculo só nasce pelo convite daquela empresa. Nada a mexer em `handle_new_user`.
 
+> **Nota de 09/12/2026 (F70C) — esta receita foi SUPERADA.** "Acrescentar um domínio é migration" valeu até a F70B. Desde a F70C o
+> domínio de uma empresa é acrescentado e retirado **pela tela**, na aba "Domínios" de Administração › Usuários, só pela conta do
+> suporte do sistema, com trilha (`dominio_acrescentado`, `dominio_retirado`), e o espelho do TS (`DOMINIOS_OPERADOR`) deixou de
+> ser lido por formulário, validator, action e query: é só o retrato da WAP para a ajuda até a F71. O passo a passo vigente é o do
+> **Anexo F70C**, receita (b). Os itens 1 a 5 acima ficam como o registro do que valia na F69; a trava de seed da `0218`
+> (`dominios-sql.test.ts`) continua valendo para o seed da WAP.
+
 ### Receita (b) — a conta compartilhada: o que cada ação faz
 
 Uma conta (login, senha, e-mail) pode ter vínculo em mais de uma empresa. O **cargo, a situação e as filiais são da empresa**; o
@@ -2869,3 +2876,146 @@ se a cor mudou.
 - Que o pixel de produção seja o de antes: a prova é a prévia da WAP antes × depois e os marcadores do smoke no HTML.
 - A governança na tela (F70C).
 - Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70B.md` ⟨G: a medir⟩.
+
+## Anexo F70C — a governança na tela: a ordem de apply, o rollback, os domínios pela tela e a 14ª checagem (09/12/2026)
+
+A F70C pôs na tela a administração da empresa: "Tirar da empresa", a aba "Domínios", a reconciliação do login e a lista das contas do
+suporte do sistema. Seis migrations, todas ADITIVAS: `0242` (a coluna `membros.encerrado_em` e o CHECK `membros_encerrado_inativo`),
+`0243` (`exigir_gestao_de` recriada, com a recusa do encerrado), `0244` (`dominios_da_empresa`, `acrescentar_dominio_da_empresa`,
+`retirar_dominio_da_empresa` e o comentário de `eventos_admin.acao` com os três verbos novos), `0245` (`tirar_da_empresa`;
+`vincular_conta`, `contas_da_empresa` e `conta_por_email` recriadas com a MESMA assinatura e o MESMO retorno), `0246`
+(`login_bloqueio_desejado`, `login_bloqueado_desejado` e `dev_checagem_login_divergente`) e `0247` (`contas_da_plataforma` e
+`ids_do_suporte_do_sistema`). **Não há contração** (nenhuma forma de retorno muda). O desenho está nas vinte decisões do
+`docs/PLAN-F70C.md` §2; o porquê, no ADR-002 §26; as regras, na emenda F70C de `docs/MATRIZ-REGRAS.md` (R-ACC-207 a R-ACC-215).
+Esperado depois do apply das seis (PLAN §4): funções de `public` 136 → 145; `security definer` 83 → 91 (a `login_bloqueio_desejado` é
+invoker, sem EXECUTE); o advisor `authenticated_security_definer_function_executable` 50 → 58 (cresce pelo desenho: oito funções
+novas são definer para `authenticated`); `anon` = 2 e `rls_enabled_no_policy` = 8, iguais; policies 62, com o mesmo hash. Os números
+medidos entram em `RELATORIO-F70C.md` ⟨G: a medir⟩.
+
+### Receita (a) — a ordem de apply
+
+1. **O "antes"** logo antes do primeiro apply (`docs/f70c-evidencias/instrumentos.sql`, só leitura): o catálogo (funções, definer,
+   policies, `anon`), as 13 checagens, a lista de usuários conta a conta (o vetor `n|at|ban|out|h` de cada administrador), os
+   domínios, as contas da plataforma e os advisors. A 14ª, pelo SQL de contagem, mediu no "antes" **0 em produção e 1 no ensaio**
+   (`docs/f70c-evidencias/antes/antes-09-12.txt`): é por isso que ela fica fora do alarme (R-ACC-212).
+2. **O ensaio** é o projeto de ensaio: cada migration é aplicada LÁ primeiro, com as provas de catálogo e a prova viva (só
+   leitura), e a fixture fictícia da fase numa transação que termina em `ROLLBACK` (as contagens de `empresas`, `filiais`,
+   `membros`, `empresa_dominios` e `profiles` iguais depois). O ensaio às vezes está pausado ou recusa conexão (`28P01`
+   transitório): teste antes de presumir. Sem o ensaio limpo, nada vai para produção (o caminho B no topo do relatório: PR aberto,
+   sem merge).
+3. **Apply `0242` → `0247`, UMA por vez** pelo `apply_migration` do MCP, ensaio primeiro e produção depois, com o texto EXATO do
+   arquivo e ANTES do deploy: o app velho não chama nada novo e as funções recriadas mantêm assinatura e retorno, então nada o
+   quebra. Depois de cada uma, conferir (e provar a exatidão por md5 do corpo contra o arquivo, nos dois bancos):
+   - `0242`: a coluna e o CHECK existem; **0 linha com `encerrado_em`**; a contagem de `membros` igual à do "antes".
+   - `0243`: `exigir_gestao_de` com o texto do arquivo; a recusa do encerrado só se prova com uma linha encerrada, e isso é da
+     fixture desfeita (não se encerra vínculo de verdade em banco vivo).
+   - `0244`: as três funções existem; **a leitura com as claims de um administrador da WAP devolve os 3 domínios, na ordem do texto
+     de hoje** (`@wap.ind.br`, `@stefanini.com`, `@latam.stefanini.com`); com as de um operador, 42501; a escrita com as claims de
+     um administrador, 42501. Nenhuma escrita de domínio em banco vivo.
+   - `0245`: **a lista de usuários conta a conta igual ao "antes"** (o mesmo vetor `n|at|ban|out|h`, com as claims de cada
+     administrador); `vincular_conta`, `conta_por_email` e `contas_da_empresa` com o mesmo retorno de antes.
+   - `0246`: as três funções existem; a releitura com as claims de um administrador devolve o desejado de uma conta conhecida; a
+     14ª devolve o número do "antes" (0 em produção, 1 no ensaio); com as claims de um administrador, 42501.
+   - `0247`: com as claims de cada conta da plataforma, a lista devolve as duas contas de produção (e 42501 com as de um
+     administrador); o conjunto do rótulo tem as duas.
+4. **Depois do apply em produção:** as 13 checagens do alarme iguais à linha travada (a 14ª não entra); o conferidor de formas
+   (`scripts/formas/conferir.mts`) com 0 recusadas; os advisors (50 → 58 no definer para `authenticated`; o resto igual); o
+   catálogo (os md5 das funções que a fase não toca iguais; as que ela recria, com o corpo do arquivo).
+5. **Merge e deploy.** `/api/saude` com `1.82.0`; o smoke (os marcadores "(suporte do sistema)" e a aba "Domínios" no HTML de
+   produção, com a conta do smoke); o tempo por rota contra a régua escrita antes de medir
+   (`docs/f70c-evidencias/antes/regua-de-tempo.md`; o p95 com N=11 é ruído: remedir antes de bloquear). O smoke, o conferidor e o
+   `medir.mjs` rodam em SÉRIE (o `signOut()` global do conferidor derruba a sessão do smoke).
+6. **`npm run db:lock`** no commit de cada migration; os catálogos (`catalogo_secdef.sql`, `definer_sem_tenant.sql`,
+   `integridade_tenant.sql` L4, o `diff-tipos`, `migrations-f38.test.ts`) no mesmo PR.
+
+### O rollback da F70C — o app PRIMEIRO, e antes do da F70B
+
+- **Quando:** o smoke reprovou; a lista de usuários mudou para quem não foi tirado; o convite recusou e-mail que a empresa aceita; o
+  login travou conta com vínculo ativo; uma tela do `/dev` ou o "Quem fez" quebrou.
+- **A ordem:** (1) o **revert do PR de código e o deploy** — o app NOVO chama a releitura do login, a lista de domínios, o conjunto
+  do rótulo e `tirar_da_empresa`; sem as funções ele cai em toda tela de gestão; (2) só então `supabase/rollback/F70C-desfaz.sql`
+  INTEIRO, pelo `execute_sql`, com o conteúdo EXATO que o CI ensaiou (`supabase/tests/f70c_rollback.sql`); (3) e, se o rollback for
+  da F70B também, o `F70B-desfaz.sql` DEPOIS (o `F70C-desfaz` roda antes de todo outro, em todos os roteiros de rollback das fases
+  anteriores). Sem contração, não há função antiga a recriar antes do revert.
+- **A recusa, com as DUAS contagens.** Antes de qualquer efeito o arquivo conta (a) vínculos encerrados em `membros` e (b) domínios
+  de `empresa_dominios` fora do seed da WAP; se alguma for maior que zero, ele recusa com as duas contagens na mensagem e não faz
+  nada. Motivo: desfazer a coluna perderia quem foi tirado (a linha voltaria a aparecer como "Desativado" no app velho), e um
+  domínio acrescentado pela tela seria aceito pelo banco e recusado pelo espelho do app velho. **O arquivo NÃO apaga linha
+  nenhuma.** O caminho: (1) **backup** das linhas (`membros` com `encerrado_em` e `empresa_dominios` fora do seed), com as
+  contagens; (2) levar a decisão ao Johnny sobre cada grupo — reconvidar as pessoas tiradas (o convite reabre a linha, e o
+  `encerrado_em` volta a nulo) ou migration de dado própria, com backup e dry-run; domínio fora do seed, retirá-lo pela aba (com o
+  app novo ainda no ar) ou migration de dado; (3) só então rodar o arquivo de novo.
+- **O que o arquivo faz** (idempotente, sem `cascade`, só catálogo): derruba as duas funções da `0247`, as três da `0246` (a
+  interna por último), `tirar_da_empresa`; devolve `vincular_conta` ao corpo da `0228` e `conta_por_email` e `contas_da_empresa` ao
+  da `0219`; derruba as três da `0244` e devolve o comentário de `eventos_admin.acao` ao da `0196`; devolve `exigir_gestao_de` ao da
+  `0228`; e, por último, tira o CHECK e a coluna.
+- **O que o rollback não toca:** nenhum dado de negócio; a trilha (`eventos_admin`) fica, com os verbos novos nela.
+
+### Receita (b) — acrescentar ou retirar um domínio de uma empresa, pela tela
+
+**Só a conta do suporte do sistema** acrescenta ou retira domínio; o administrador da empresa vê a lista, não a muda (o banco
+recusa com 42501 mesmo que a tela fosse forçada).
+
+1. Entre com a conta do suporte do sistema e **escolha a empresa certa no campo "Empresa"** do cabeçalho: a escrita vale para a
+   empresa escolhida (a que a guarda leu), e é fácil acrescentar na empresa errada.
+2. Abra Administração › Usuários, aba **Domínios**. A lista está na ordem em que os domínios foram acrescentados (dentro do mesmo
+   instante, o mais curto primeiro).
+3. **Acrescentar:** digite o domínio no campo "Novo domínio" (com ou sem o `@`, em letras minúsculas, números, hífen e ponto, com
+   ao menos um ponto: `@empresa.com.br`) e use "Acrescentar". O banco recusa a forma inválida e o domínio que já está na lista.
+   Um domínio pode estar em mais de uma empresa (cada uma o aceita por conta própria).
+4. **Retirar:** "Retirar" na linha, com a confirmação. **O último domínio não sai** (22023: "ficaria sem nenhum domínio aceito"):
+   acrescente o novo antes. Retirar **não tira ninguém e não muda quem já entrou**: quem já tem acesso continua entrando; os
+   próximos convites, as trocas de e-mail e os links de acesso gerados pela empresa ("Gerar novo link de acesso") deixam de aceitar
+   o domínio retirado — para uma pessoa da empresa com esse domínio, o link passa a ser da plataforma.
+5. **A trilha:** cada ação grava `dominio_acrescentado` ou `dominio_retirado` em `eventos_admin`, na mesma transação, com a
+   empresa e o domínio. Confira na aba Auditoria (filtro pelo vocabulário da ação).
+6. O gatilho de cadastro (`handle_new_user`) continua lendo `empresa_dominios`: acrescentar o domínio permite o cadastro de um
+   e-mail dele no Auth; o vínculo só nasce pelo convite daquela empresa.
+
+**Nunca por SQL direto** em `empresa_dominios` em produção: a tela é o caminho com trilha. Uma migration só para o seed de uma
+empresa nova que nasce com a migration (F73).
+
+### Receita (c) — o que fazer quando a 14ª checagem acusa
+
+A 14ª, `login_divergente_do_vinculo`, aparece no card "Integridade (do sistema)" do `/dev` com a marca "fora do alarme": conta as
+contas cujo login no Auth difere do que os vínculos dizem (bloqueada com vínculo ativo, ou liberada sem nenhum vínculo ativo). Ela
+**não corrige nada** e não tem amostra.
+
+1. Não se assusta e não se "limpa": o número é o do diagnóstico, não de alarme. O "antes" da fase foi 0 em produção e 1 no ensaio
+   (a conta não foi identificada nem corrigida: escrita de identidade em banco vivo está fora da fase).
+2. Para saber QUAIS contas, rode a mesma regra por conta, só leitura, com o `execute_sql` (a regra é `login_bloqueio_desejado(conta)`
+   contra `auth.users.banned_until`), e leia o histórico do vínculo de cada uma em `membros` e na trilha `eventos_admin`
+   (desativou, reativou, tirou, convidou).
+3. **Decida conta a conta pelo histórico:** se a pessoa devia ter acesso (o vínculo ativo é o certo), a correção é uma ação da tela
+   que reconcilia o Auth (reativar ou reconvidar, que escreve e relê); se devia estar bloqueada, desativar ou tirar com a tela. Se a
+   conta é de mais de uma empresa, quem age é a plataforma.
+4. **Nunca escreva identidade por SQL** (`auth.users`, `banned_until`, `profiles`): o Auth não participa de transação e o
+   atalho esconde a causa. Em caso de dúvida sobre uma conta, ou se o número crescer sem ação de ninguém, leve ao Johnny com os
+   ids e o histórico.
+5. Quem decide pôr a 14ª no alarme é o Johnny, com o molde F64 inteiro num commit só (a chave no núcleo, no resumo, na linha de
+   base e em `CHECAGENS`); `cobertura.test.mts` exige hoje a ausência dela dali de propósito.
+
+### O que olhar se a governança sair errada
+
+1. **Uma pessoa tirada ainda aparece na lista.** A lista lê `contas_da_empresa`, que esconde `encerrado_em` preenchido: confira a linha
+   (`select ativo, encerrado_em from membros where empresa_id = … and profile_id = …`). `ativo = false` sem `encerrado_em` é
+   "Desativado", não tirado.
+2. **O nome de quem foi tirado sumiu do "Quem fez".** Não devia: a linha continua em `membros`. Se sumiu, a linha foi apagada por fora
+   da gestão — e isso é achado para o Johnny.
+3. **O convite recusa o reconvite.** O convite de quem foi tirado reabre a linha; se o banco recusou com 23505 a linha NÃO está
+   encerrada (é um vínculo ativo ou desativado, que se gere por "Reativar"). Se a frase é a do domínio, a empresa deixou de aceitar
+   o domínio dele.
+4. **O convite recusa e-mail da empresa.** Confira a lista da empresa na aba Domínios: o formulário e o banco leem a MESMA lista.
+5. **O "(suporte do sistema)" falta ou sobra.** Vem do conjunto `ids_do_suporte_do_sistema()`: as contas de `plataforma_admins`,
+   devolvidas a quem é membro ativo de alguma empresa ou é a plataforma (para os demais, o conjunto é vazio: a sessão da senha de
+   relatórios não vê rótulo). Se a leitura do conjunto falhou, o rótulo some (cosmético) e o erro fica registrado.
+6. **O aviso "não foi possível confirmar" o bloqueio ou o desbloqueio do login depois de desativar, reativar ou tirar.** É o `sem-releitura`, o `falhou` ou o `nao-convergiu` da
+   reconciliação, registrado na trilha de erros (`admin.usuarios-login-sem-releitura`, `admin.usuarios-login-nao-convergiu`): a ação no banco valeu;
+   repita o par desativar e reativar (ou o convite) para refazer a escrita, ou veja a conta na 14ª checagem.
+
+### O que este anexo NÃO promete
+
+- Que a divergência do ensaio (1 conta) esteja corrigida: a decisão é do Johnny.
+- Que a conta tirada de TODAS as empresas apareça em alguma lista: ela não aparece em nenhuma (backlog).
+- Que a ajuda fale do "Tirar da empresa" e da aba Domínios: é da F71.
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70C.md` ⟨G: a medir⟩.

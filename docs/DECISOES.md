@@ -15737,3 +15737,169 @@ tempo (§5). O código está no PR de código (`f70b-cara-da-empresa`); a contra
   tomada com o custo à vista, não do agente. A lição para a próxima contração com Skew Protection: a janela de 15 min pós-deploy
   não basta, porque a aba velha apareceu entre 37 e 48 min depois do deploy (entre 15:00 e 15:11). O teto de 12 h da F68B segue sendo a regra quando ninguém decide o
   contrário.
+
+## 2026-12-09 · F70C (v1.82.0) · a governança na tela (os domínios de cada empresa, "Tirar da empresa", a reconciliação do login e o suporte do sistema na tela)
+
+**Contexto.** A ordem `docs/prompts/F70C-governanca-na-tela-ultracode.md` foi colada em 09/12, com a `main` em `v1.81.0` e a
+árvore limpa. O gabarito é o `docs/PLAN-F70C.md`: os 16 fatos remedidos, as tabelas-verdade (membership, domínios, "Quem fez",
+login com a corrida, travas), as vinte decisões (§2), as migrations com a ordem de apply e de rollback (§4). O código está no PR
+de código (`f70c-governanca-na-tela`); não há PR de contração (D17: nenhuma forma de retorno mudou).
+
+**As decisões do Johnny que esta fase aplica.**
+- **09/12-1 — "Tirar da empresa" encerra o vínculo e o nome fica.** A linha de `membros` fica, marcada como encerrada; a pessoa
+  some da lista, o nome continua no histórico, o login segue a regra do desativar e o reconvite reabre o vínculo.
+- **09/12-2 — os domínios: só a plataforma edita.** Pela tela, com trilha na Auditoria; o administrador da empresa vê e não mexe.
+- **09/12-3 — a corrida do bloqueio: reconcilia e sonda.** A ação relê o banco depois de mexer no Auth e corrige; e uma checagem
+  nova conta as contas com o login divergente do vínculo.
+- **09/12-4 — a lista das contas da plataforma fica no `/dev`**, num card só leitura junto do diagnóstico.
+- **Herdadas:** 07/12-1 (a divisão F70/F70B/F70C); 08/12-4 (as telas sem sessão com a WAP até a F73: o `voce@wap.ind.br` do
+  login fica); 13/11-1, 13/11-2 e 13/11-3 (o #84 travado: as 13 checagens remedidas e que não podem subir); 01/12-1 e 01/12-2
+  (o convite de quem já tem conta vincula sem link; desativar vale só na empresa e o ban só entra sem vínculo ativo em empresa
+  nenhuma); 01/12-4 a 01/12-6 (a plataforma fora de `membros`, fora da trava do último administrador, legível por todo membro);
+  o ADR-002 §22 (as decisões de Auth no app, com a resposta do banco, falhando fechadas; 42501, não vazio; a divulgação mínima);
+  a F70 (o contexto por request, a empresa da guarda, a empresa do render).
+
+**As vinte decisões da fase** (o texto inteiro, com o motivo, no PLAN §2; aqui o que cada uma fixou):
+1. o vínculo encerrado é a coluna nula `membros.encerrado_em` com o CHECK `membros_encerrado_inativo` (`0242`, aditiva, sem update);
+2. `tirar_da_empresa(p_empresa, p_alvo)` (`0245`): a guarda comum, a trava por conta, o último administrador, os vínculos de filial
+   desta empresa saem, a linha fica encerrada e inativa; devolve os dois booleanos;
+3. o reconvite: `vincular_conta` recriada reabre a MESMA linha encerrada com o cargo e as filiais do convite;
+4. o encerrado e o link de acesso: `tem_outra_empresa` continua contando membership de outra empresa em QUALQUER situação,
+   encerrada incluída (a regra 01/12-1 não muda: quem é ou foi de outra empresa só recebe link de acesso pela plataforma);
+5. a leitura `dominios_da_empresa` (`0244`), administrador DA empresa, 42501 para o resto;
+6. a escrita `acrescentar_/retirar_dominio_da_empresa`, só a plataforma, com as recusas nomeadas e a trilha na mesma transação;
+7. a ordem da lista é derivada (o texto de hoje da WAP sai igual), não guardada (guardar seria backfill nas linhas da WAP);
+8. o formulário e o Zod: a lista chega ao `'use client'` por prop do Server Component; a action lê a lista de novo no servidor e
+   monta o schema com ela (fábricas `criar*Schema(dominios)`), depois da guarda e da empresa do render;
+9. o espelho TS `dominios-email.ts` fica só para a ajuda (o texto derivado de UMA lista em `dominios-texto.ts`);
+10. a aba "Domínios" (terceira de Administração › Usuários, `?aba=dominios`);
+11. "Tirar da empresa" na tela, com a confirmação do PLAN e os verbos `usuario_tirado`, `dominio_acrescentado`, `dominio_retirado`;
+12. a reconciliação (`login-desejado.ts` + `login_bloqueio_desejado`/`login_bloqueado_desejado`, `0246`): escreve, relê, corrige até
+    3 vezes; sem resposta, sem releitura ou sem convergir → registra e avisa;
+13. a 14ª checagem `login_divergente_do_vinculo` fora do alarme (o "antes" mediu ensaio 1, produção 0; ver abaixo);
+14. a lista da plataforma `contas_da_plataforma` (`0247`) no card do `/dev`, só leitura;
+15. o "(suporte do sistema)" pelo conjunto `ids_do_suporte_do_sistema`, com `rotularAutor` em `src/lib/autoria.ts` e
+    `suporteDoSistema()` memoizada por request; a heurística sai;
+16. as formas Zod estritas, o `CATALOGO`, a fronteira e o `database.ts` à mão com data;
+17. sem contração (as quatro recriadas mantêm assinatura e `returns`);
+18. o injetor com nove mutações (teto 234 → 243);
+19. a versão 1.82.0 e o texto do registry;
+20. a prova de "só muda o que a fase põe" para a WAP (conta a conta, os textos byte a byte, as fotos de antes e depois).
+
+**A 14ª checagem: o número e a decisão para o Johnny.** O SQL de contagem da regra, rodado no "antes" (só leitura, só a contagem),
+mediu **1 no ensaio e 0 em produção**. A ordem manda, nesse caso: não consertar conta nenhuma (escrita de identidade em banco vivo
+está fora) e não pôr a chave no alarme (o alarme trata chave sem base como achado; pôr a base em 1 seria aceitar o achado sem o
+Johnny). *Escolha:* a chave entra no diagnóstico do `/dev`, marcada "fora do alarme", sem amostra; `cobertura.test.mts` trava que
+ela NÃO está no núcleo, no resumo nem na linha de base. *As duas opções do Johnny* (no topo do relatório): entrar no alarme com a
+base no número medido, ou corrigir as contas antes e entrar com base 0.
+
+**O que a execução decidiu além do PLAN** (cada item com o motivo):
+- **(a) O botão "Tirar da empresa" é um componente próprio, ao lado de `StatusUsuarioAcoes`.** 09/12 · o D11 dizia "no bloco de
+  ações da linha (`status-usuario-acoes.tsx`)". *Escolha:* `tirar-da-empresa.tsx`, renderizado em `usuarios-tabela.tsx` logo depois
+  do bloco de Desativar/Reativar, com as mesmas condições (nunca na própria linha nem na linha bloqueada). *Motivo:* o diálogo de
+  confirmação e a action própria não cabem no componente de status sem misturar as duas ações; na tela, o lugar é o mesmo.
+- **(b) O `gestao.test.ts` não precisou da exceção `SEM_PROSA_ATE_A_F71`.** 09/12 · o D11 previa uma exceção nominal e contada para
+  os três verbos novos, porque a ajuda exige prosa para cada verbo. *Medido:* a página de ajuda de usuários monta a lista de ações
+  auditadas de `ACOES_ADMIN` e `ACAO_ROTULO` (`ACOES_AUDITADAS`), então os três verbos aparecem nela sozinhos e o teste passa SEM
+  mudança (74/74). A exceção foi escrita, a suíte provou que era desnecessária, e o arquivo voltou ao HEAD. *Resultado:* nenhuma
+  asserção da ajuda mudou; a prosa de "Tirar da empresa" e da aba "Domínios" continua para a F71.
+- **(c) A releitura do banco chama-se `loginBloqueadoDesejadoNoBanco`.** 09/12 · *Motivo:* a função pura de mesma regra é
+  `loginBloqueadoDesejado` (em `login-desejado.ts`); o sufixo separa a leitura do banco (em `queries/admin.ts`, `'server-only'`) da
+  regra pura, e a fronteira ganhou o import só de tipo.
+- **(d) As duas escritas de domínio como exceção nomeada nos catálogos de tenant.** 09/12 · *Contexto:* `definer_sem_tenant.sql`
+  exige que toda definer que recebe a empresa a guarde pela membership de quem chama; as duas escritas de domínio recebem a empresa
+  e o domínio, mas a guarda delas é `e_plataforma()`. *Escolha:* as duas entram como exceção nomeada da `0244` em
+  `definer_sem_tenant` (com o motivo escrito no roteiro) e em `k_leitura_tenant` (e nas cópias), com a régua fina do lado TS na
+  categoria de infraestrutura. *Motivo:* só a plataforma escreve domínio (09/12-2); o catálogo tem de dizer isso por nome, não
+  por ausência.
+- **(e) A única exceção ao "nenhuma migration apaga domínio" é o corpo de `retirar_dominio_da_empresa`.** 09/12 · o
+  `dominios-sql.test.ts` recusava qualquer `delete` em `empresa_dominios`. *Escolha:* uma exceção, por nome, com a guarda da
+  plataforma provada ANTES do `delete` no próprio corpo (decisão 09/12-2).
+- **(f) `f69_rollback.sql` compara `membros` sem a coluna `encerrado_em`.** 09/12 · *Contexto:* o `F70C-desfaz.sql` roda antes do
+  `F70B-desfaz.sql` em todos os roteiros de rollback e tira a COLUNA (nenhum valor muda). *Escolha:* o `pg_temp.f69_linhas()` mede
+  `membros` sem essa coluna. Mudança de asserção declarada: a régua continua sendo "nenhuma linha muda".
+- **(g) O rollback recusa também com domínio fora do seed, e com as duas contagens.** 09/12 · *Contexto:* o PLAN §4 manda recusar
+  quando há vínculo encerrado OU linha de `empresa_dominios` fora do seed da WAP; a primeira versão do arquivo só olhava o
+  encerrado (achado na conferência do próprio agente, antes da revisão adversarial). *Escolha:* a guarda conta os dois (a tabela só
+  é lida se existir, para seguir idempotente num banco desfeito até antes da F69) e a mensagem leva os dois números; o roteiro ganha
+  o `rb5b` com uma fixture fictícia `@rb.alfa.example` desfeita no próprio bloco. *Motivo:* o app velho valida o convite pelo
+  espelho da WAP e não veria o domínio que o banco aceita; desfazer deixaria as duas camadas discordando sem ninguém decidir. O
+  arquivo continua sem apagar linha.
+- **(h) A célula "Detalhe" da Auditoria aprendeu os verbos novos.** 09/12 · *Contexto:* a foto do depois mostrou
+  `{"dominio":"@alfa.example"}` cru na linha "Domínio acrescentado". *Escolha:* os dois verbos de domínio com só o domínio no
+  `detalhe` dão a célula vazia ("—": o domínio já é o "Sobre"); os desfechos `sem-releitura` e `nao-convergiu` da reconciliação viram
+  frase. *Motivo:* a trilha existe para ser lida meses depois; JSON cru na tabela e desfecho que some são os dois piores casos.
+- **(i) `suporteDoSistema()` fora do laço no export da trilha.** 09/12 · o leitor do CSV (`dev/acoes-export.ts`) chamava o conjunto
+  dentro do laço de blocos; fora do render o `cache()` não memoiza, então eram N RPCs. *Escolha:* uma chamada antes do laço.
+- **(j) Sem sessão do app, sem rótulo.** 09/12 · a sessão do visualizador (a senha de `/relatorios/**`) não é membro: o conjunto
+  volta vazio e o "Quem fez" dela sai sem o rótulo. *Motivo:* é cosmético e é a regra do D15 (o conjunto só para membro ou
+  plataforma); a porta pública continua sem nome nenhum.
+- **(k) O `database.ts` à mão, com data.** 09/12 · as nove funções e a coluna nova foram escritas à mão (o tipo de cada coluna lido
+  do corpo da migration), com o comentário datado; a geração pelo MCP depois do apply o substitui e o `db:types:diff` do CI é o
+  portão.
+
+**As mudanças de asserção, declaradas** (nenhum teste desligado ou pulado; cada uma com o motivo):
+- `login-desejado.test.ts`: "toda ordem de duas ações" exige `ordens ≥ 2` (o cenário "as duas ativas" tem exatamente duas ordens);
+- `convite.test.ts`, `cargos-concediveis.test.ts`: o 3º argumento de `decidirConvite` / a fábrica do schema, com a lista da WAP
+  (o texto de hoje); `validators/admin.test.ts` e `tetos-coluna.test.ts`: a fábrica no lugar do schema fixo;
+- `conta-compartilhada.test.ts`: o terceiro chamador (`tirarDaEmpresa`), o ternário do ban em `bloquear`, a reconciliação no lugar
+  da escrita direta, e a resposta inline do tirar numa dona que contém `'tirar_da_empresa'`;
+- `actions/admin.test.ts`: as escritas de domínio com `exigirDev(` (a guarda da plataforma); a fábrica no convite;
+- `empresa-do-render.test.ts`: as três actions novas na conferência e nas chamadas;
+- `empresa-legada-catraca.test.ts`: `actions/admin.ts` 9 → 18, `actions/dev.ts` 3 → 4, `admin/usuarios/page.tsx` 2 → 3 (as leituras
+  novas da empresa da sessão, uma por action e a da página);
+- `fronteira-admin.test.ts`: `dominios_da_empresa` e `login_bloqueado_desejado` na lista de RPCs; o import só de tipo da releitura;
+- `empresa-acervo-sem-leitura.test.ts`: o trecho de `listarUsuarios` com `encerrado_em` e o de `listarAutoresDaAuditoria` sem a
+  heurística;
+- `scripts/db/diff-tipos.test.mts`: funções 123 → 132 (as nove novas), no número exato;
+- `auditoria-registro-empresa.test.ts`: `registrarEventoAdmin` 17 → 18 chamadas;
+- `leitores-de-gestao-por-empresa.test.ts`: o mock devolve o conjunto do suporte; o perfil de auto-cadastro sem membership fica de
+  fora (a saída esperada é a mesma de antes);
+- `leitores-por-empresa.test.ts`: as fixtures do autor com `{id, nome}`;
+- `sem-sigla.test.ts`: só o comentário do destino do literal da WAP em `dominios-email.ts` (passa a F71);
+- `convidar-usuario-dialog.dom.test.tsx`: a lista da WAP por prop nos cinco renders;
+- `rollback-f70c.test.ts`: a recusa com as duas contagens (item (g));
+- `f69_rollback.sql`: `membros` sem a coluna `encerrado_em` (item (f));
+- `scripts/db/mutacoes.test.mts`: o teto 234 → 243, no número exato.
+
+**A revisão adversarial** (09/12, em contexto limpo, pelo SHA `af0a84c4`, contra o PLAN e os 21 critérios; seis leitores, um por
+grupo das perguntas de "Como trabalhar": isolamento entre empresas, o vínculo e o reconvite, os domínios no formulário, a
+reconciliação, a 14ª e o rótulo, a WAP e o escopo). **Nenhum achado crítico ou alto**, então o cético opus não teve o que refutar.
+Quinze achados: um médio e catorze baixos. As correções vieram num commit depois do SHA revisado; os demais vão para o relatório.
+- **Corrigidos:**
+  - *(médio)* **nenhum teste distinguia a ordem do D7 da ordem só por tamanho**: o `D13` novo de `dominios_por_tela.sql` monta uma
+    empresa fictícia com instantes distintos (o domínio mais longo acrescentado primeiro); provado na mesa que, com a função
+    ordenando só por tamanho, o D1 e o D12 continuam verdes e só o D13 fica vermelho;
+  - **o texto da troca de e-mail da WAP tinha mudado** ("de um domínio desta empresa" no lugar de "de domínio corporativo"): voltou
+    byte a byte ao de antes, com a lista da empresa no lugar da constante;
+  - **o desfecho "sem releitura" escondia que a escrita no Auth falhou**: quando a escrita da passada falhou E a releitura não
+    respondeu, a reconciliação devolve `falhou` (nada foi escrito), não `sem-releitura` ("escrito e não conferido"); caso E8b
+    novo em `login-desejado.test.ts`;
+  - **a propriedade da busca exaustiva aceitava "alguém avisou"**: a busca (que não injeta falha) passa a exigir a convergência
+    ESTRITA (nenhuma falha registrada e o Auth = o desejado); o contraste com o app de antes segue pela propriedade antiga;
+  - **"Retirar" prometia mais do que entrega**: o "Gerar novo link de acesso" pela empresa valida o e-mail pela lista dela, então
+    retirar um domínio também tira da empresa o link para quem tem esse domínio. A confirmação passa a dizê-lo ("Os próximos
+    convites, e os links de acesso gerados por esta empresa, deixam de aceitar esse domínio."), e o RUNBOOK também (a plataforma
+    continua gerando o link);
+  - **o `src/lib/auth/CLAUDE.md` dizia que o ban só existe em `aplicarLoginNoAuth`**: o ban de emergência de `apagarUsuario` é a
+    exceção nomeada (o teste já o admitia), agora escrita.
+- **Refutados, com o motivo:**
+  - *"`login_bloqueado_desejado` revela, depois do Tirar, se a ex-pessoa tem acesso em outra empresa"*: o mesmo booleano já é
+    público para o administrador por `conta_por_email` (a busca do convite, F69: `tem_outra_empresa` para qualquer e-mail, nunca
+    qual empresa) — a divulgação mínima do ADR-002 §22 não muda;
+  - *"o PLAN declara a exceção `SEM_PROSA_ATE_A_F71` que não existe"*: é o item (b) acima, medido e registrado;
+  - *"CHANGELOG e rollback citam documentos que não existem no SHA"*: o RELATÓRIO e o Anexo F70C são da Frente F e do fecho;
+  - *"`Dialog` no lugar de `AlertDialog`"*: o kit não tem `AlertDialog` (`src/components/ui`), e as confirmações da casa são
+    `Dialog`; o "Tirar" em `usuarios-tabela.tsx` é o item (a).
+- **Para o relatório (baixos, sem correção nesta fase):**
+  - dois administradores se tirando um ao outro no mesmo instante podem deixar a empresa sem administrador ativo: a trava é por
+    CONTA e o `existe_outro_admin_ativo` lê em READ COMMITTED. É o padrão herdado de `definir_situacao_na_empresa`/
+    `definir_status_usuario` (o desativar tem a mesma janela); corrigir só o tirar não fecha a classe. Backlog: a trava por EMPRESA
+    no último administrador, nas três funções, numa fase de banco;
+  - a guarda comum distingue "sem membership em empresa nenhuma" (P0002) de "membro de outra empresa" (42501) — pré-existente
+    (`0228`), sem revelar qual;
+  - o ban de emergência de `apagarUsuario` fica fora da reconciliação e pode ser desfeito por uma escrita atrasada de outra ação
+    em voo (corrida estreita: exige o Auth recusar o delete e uma ação concorrente); a 14ª checagem não o vê (perfil arquivado);
+  - o injetor cobre as nove classes do D18, não toda trava SQL nova (os roteiros cobrem o resto).
+
+**O fecho**: ⟨G: preencher com o SHA congelado, o CI, os applies do ensaio e de produção, o merge, o deploy, o smoke e o tempo⟩.
