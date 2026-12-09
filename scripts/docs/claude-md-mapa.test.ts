@@ -20,7 +20,7 @@ import { claudeAninhados } from './aninhados'
 const RAIZ = process.cwd()
 
 /** O teto de bytes do `CLAUDE.md` da raiz. 14.298 antes da F71 (09/12/2026). Subir exige ata. */
-export const TETO_BYTES = 14_298
+export const TETO_BYTES = 14_224
 
 const ler = () => readFileSync(join(RAIZ, 'CLAUDE.md'), 'utf8')
 

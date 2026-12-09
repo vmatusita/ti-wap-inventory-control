@@ -12,6 +12,14 @@ importar qualquer outro arquivo daqui de um módulo `'use client'` deveria fazer
 falhar antes de você descobrir em produção que o bundle do cliente cresceu (ou que o build
 quebrou por causa de um import de servidor — `node:fs`, Supabase — vazando para o cliente).
 
+## Sem o nome da empresa (F71, decisão 09/12-6)
+
+A ajuda é lida por toda empresa: a prosa diz "a empresa", "a sua empresa", "o suporte do sistema" — nunca a sigla ou o
+nome de uma (`sem-empresa.test.ts`; os patrimônios de exemplo `WAP0001234`/`WAP0004491` ficam). Domínios de login:
+aponte para a aba "Domínios" de Administração › Usuários, nunca a lista (ela é da empresa, no banco). Mensagem que
+carrega a lista vem da função real (`msgDominioNaoAceito`/`msgEmailForaDosDominios`, `src/lib/auth/dominios-texto.ts`) com
+reticências no lugar dela. Todo rótulo citado é o que o componente mostra — os testes leem o `.tsx` da tela.
+
 ## Ao acrescentar uma rota nova em `(app)`
 
 `registry.test.ts` tem uma matriz `COBERTURA` que derruba `npm run test` se a rota não apontar

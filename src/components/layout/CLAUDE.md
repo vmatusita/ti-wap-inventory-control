@@ -13,7 +13,8 @@ de discutir antes de mexer, não de já adicionar.
 
 A sidebar que recolhe (F30 · UXG-13) — estado de colapso persistido por preferência do
 usuário. `rodape-sidebar.tsx` é o badge de versão (desktop + `Sheet` no mobile), que lê
-`src/lib/versoes/registry.ts`.
+`src/lib/versoes/registry.ts`. O badge é o mesmo para toda empresa (a versão no ar); a LISTA de `/versoes` é por
+empresa desde a F71 (`src/lib/versoes/CLAUDE.md`).
 
 ## `sidebar-nav.tsx` — rotas do grupo `(app)`
 
