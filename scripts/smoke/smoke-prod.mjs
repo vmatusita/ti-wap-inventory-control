@@ -101,8 +101,9 @@ const mapaAntesDoDeploy = argv.includes('--mapa-antes-do-deploy')
 // aviso de termo indisponível). Depois do deploy, o padrão (sem a flag) confere os quatro.
 const appAntesDaF70b = argv.includes('--app-antes-da-f70b')
 // F70C (09/12/2026) — a governança na tela. Entre o apply das migrations da F70C em produção e o deploy do app, o app no ar
-// ainda é o da v1.81.0: não há a aba "Domínios". `--app-antes-da-f70c` pula a rota dela; o "(suporte do sistema)" da
-// Auditoria vale nas duas versões (o app de antes já rotulava a trilha, pela heurística; o novo, pelo conjunto do banco).
+// ainda é o da v1.81.0: não há a aba "Domínios", e a aba Auditoria não tem o "(suporte do sistema)" nas linhas (o app de
+// antes só rotulava as opções do filtro de autor do /dev). `--app-antes-da-f70c` pula as duas rotas; depois do deploy, o
+// padrão (sem a flag) confere as duas.
 const appAntesDaF70c = argv.includes('--app-antes-da-f70c')
 
 // Resolvido por `await import('@supabase/supabase-js')` dentro de parteB() — a
@@ -1333,19 +1334,23 @@ const ROTAS_LOGADO = [
     area: 'versionamento (F35)',
     marcador: 'Fundação: o sistema no ar, com login por convite',
   },
-  // F70C — o "Quem fez" da Auditoria com o rótulo do suporte do sistema. Medido antes de escrever (09/12, só contagem): 17
-  // das 25 linhas da primeira página da trilha da WAP são de contas da plataforma — o rótulo aparece com qualquer ordem
-  // razoável da página. Se a trilha mudar a ponto de a primeira página não ter nenhuma, este marcador falha e é para olhar.
-  {
-    rota: '/admin/usuarios?aba=auditoria',
-    area: 'admin · auditoria — o "Quem fez" do suporte do sistema (F70C)',
-    marcador: '(suporte do sistema)',
-  },
-  // F70C — a aba Domínios: a lista da empresa da sessão, os três domínios da WAP NA ORDEM do texto de hoje (configuração,
-  // pode aparecer), e, para a conta do smoke (administrador, não a plataforma), SEM o campo de acrescentar.
+  // F70C — as duas rotas que só o app NOVO tem: com `--app-antes-da-f70c` (o app no ar ainda é o da v1.81.0) ficam de fora.
   ...(appAntesDaF70c
     ? []
     : [
+        // O "Quem fez" da Auditoria com o rótulo do suporte do sistema. Medido antes de escrever (09/12, só contagem): 17
+        // das 25 linhas da primeira página da trilha da WAP são de contas da plataforma — o rótulo aparece com qualquer
+        // ordem razoável da página. Se a trilha mudar a ponto de a primeira página não ter nenhuma, este marcador falha e é
+        // para olhar. ⚠ Só o app NOVO o escreve nas linhas da trilha: o da v1.81.0 rotulava só as opções do filtro de autor
+        // do /dev (`listarAutoresDaAuditoria`), nunca a aba Auditoria — o smoke do apply em produção (09/12) reprovou aqui,
+        // com o banco novo E depois do rollback, com o velho (ata F70C (n)).
+        {
+          rota: '/admin/usuarios?aba=auditoria',
+          area: 'admin · auditoria — o "Quem fez" do suporte do sistema (F70C)',
+          marcador: '(suporte do sistema)',
+        },
+        // A aba Domínios: a lista da empresa da sessão, os três domínios da WAP NA ORDEM do texto de hoje (configuração,
+        // pode aparecer), e, para a conta do smoke (administrador, não a plataforma), SEM o campo de acrescentar.
         {
           rota: '/admin/usuarios?aba=dominios',
           area: 'admin · aba Domínios (F70C)',
