@@ -1332,12 +1332,14 @@ const ROTAS_LOGADO = [
   // F71 (decisão 16 do PLAN-F71) — a mesma entrada é de 10/07/2026: a conta do smoke (membro da WAP, a empresa de origem)
   // vê o histórico de julho, ou seja, a lista NÃO foi filtrada pela data de criação da empresa (22/09). E nenhuma das duas
   // frases da lista filtrada (`FRASE_LISTA_DESDE`, `TITULO_SEM_VERSAO_NOVA` em `src/lib/versoes/visiveis.ts`, ambas com o
-  // trecho abaixo) aparece. Vale com o app de antes e de depois do deploy: o de antes nunca as escreve.
+  // trecho abaixo) aparece. O trecho é "ESTA empresa começou…", e não "começou a usar o sistema": esse está na própria
+  // entrada 1.83.0, que a WAP vê (achado da revisão adversarial da F71). Vale com o app de antes e de depois do deploy, e a
+  // trava de mesa `src/lib/versoes/smoke-versoes.test.ts` confere que o trecho não está em nenhuma entrada do registry.
   {
     rota: '/versoes',
     area: 'versionamento (F35) · a lista inteira para a empresa de origem (F71)',
     marcador: 'Fundação: o sistema no ar, com login por convite',
-    marcadorAusente: 'começou a usar o sistema',
+    marcadorAusente: 'esta empresa começou a usar o sistema',
   },
   // F70C — as duas rotas que só o app NOVO tem: com `--app-antes-da-f70c` (o app no ar ainda é o da v1.81.0) ficam de fora.
   ...(appAntesDaF70c
