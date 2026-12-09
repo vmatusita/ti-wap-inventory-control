@@ -9,7 +9,7 @@ remedidos (§1), o "antes" (§2), a tabela das frases velhas (§3), os censos (�
 ordem de rollback (§6), a ordem dos commits (§7) e o que fica fora (§8). Os censos completos, linha a linha, estão em
 [`f71-evidencias/A-censo/`](f71-evidencias/A-censo/); este documento os resume e decide.
 
-**SHA de código congelado:** _(gravado na Frente G, item 3)_
+**SHA de código congelado:** `a965a1605f932b7c7fd2451a6ea1d5c68bf62db3` (`a965a160`, 09/12/2026 ~15:45 — o último commit do PR que toca `src/**`, `scripts/**` ou `supabase/**`, depois da revisão adversarial e das correções dela; suíte inteira, lint, typecheck e build verdes na mesa sobre ele). Depois dele, neste PR, só documentação e evidência.
 
 ## §0 O que a medição achou e que muda a leitura da ordem
 

@@ -1,0 +1,10 @@
+F71 — PRODUÇÃO (pbtj…). O smoke NOVO contra o app VELHO (v1.82.0 no ar), ANTES de qualquer apply (memória "smoke pré-deploy antes
+do apply": o marcador de premissa errada custou um rollback na F70C).
+
+== (0) O smoke da F71 contra o app de antes (09/12/2026, 15:40:55 -03) ==
+     node scripts/smoke/smoke-prod.mjs   (sem flag: a única mudança da F71 no smoke é a entrada /versoes, que vale antes e depois)
+       [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+       [OK   ] /versoes — HTTP 200 (710381 bytes)
+       [OK   ] /ajuda/versoes-do-sistema — HTTP 200 (99796 bytes)
+     RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+     O aviso é o mesmo da F70C (nenhum kit cadastrado: a RLS do anon em kits_modelos não se prova com 0 linhas).
