@@ -15990,3 +15990,80 @@ Quinze achados: um médio e catorze baixos. As correções vieram num commit dep
 - **A limpeza junto:** as marcas velhas da F70B ("em fechamento" no índice e na tabela do PLANO, "⟨G: a medir⟩" no RUNBOOK)
   saíram no mesmo PR. *Motivo:* são status de documento de uma fase já entregue, sem efeito no sistema; deixá-las ao lado das
   da F70C, já corrigidas, seria texto falso.
+
+## 2026-12-09 · F71 (v1.83.0) · os documentos alcançam o sistema (a spec, o `CLAUDE.md`, a ajuda e as versões por empresa)
+
+**Contexto.** A ordem `docs/prompts/F71-documentos-alcancam-o-sistema-ultracode.md` foi colada em 09/12, com a `main` em
+`v1.82.0` (`ca5e9ae3`) e a árvore limpa. O gabarito é o `docs/PLAN-F71.md`: os 18 fatos remedidos (§1), o "antes" (§2), a
+tabela das frases velhas (§3: N01–N37 e o `CLAUDE.md` da raiz frase a frase), os censos (§4), as dezesseis decisões (§5), a
+migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O código e os documentos estão no PR da fase
+(`f71-documentos-alcancam-o-sistema`).
+
+**As decisões do Johnny que esta fase aplica.**
+- **09/12-5 — Versões: cada empresa desde que entrou.** A WAP continua vendo tudo; uma empresa nova vê as versões publicadas a
+  partir do dia em que foi criada; a plataforma vê tudo. As entradas da `1.83.0` em diante não nomeiam cliente, com trava.
+  *A correção medida:* "não precisa de migration" não se sustentou — `empresas` não tem leitura (`0152`) e a WAP foi criada em
+  22/09, depois de 103 entradas. A escolha não mudou; mudou o mecanismo (a `0248` e a regra da origem).
+- **09/12-6 — A ajuda: o que a F70C deixou, mais tirar o "WAP".** A prosa de "Tirar da empresa" e da aba "Domínios"; os
+  domínios apontam para a aba; "WAP" como nome da empresa sai; o exemplo de patrimônio fica. Reverte a F56-12 ("a ajuda cita
+  a empresa de propósito").
+- **09/12-7 — O `CLAUDE.md` da raiz enxuto, com ponteiros.** O modelo de acesso em poucas linhas, o detalhe no `ADR-002` e na
+  `ARQUITETURA.md` §4; o mapa e os aninhados batendo com o disco; a numeração fica; o arquivo não cresce.
+- **Herdadas:** 08/12-2 ("filial" para todas as empresas), 08/12-3 (o crédito é do produto), 08/12-4 (as telas sem sessão com
+  a WAP até a F73); 13/11-1, 13/11-2 e 13/11-3 (o #84 travado: as 13 checagens não podem subir); 07/12-1; 09/12-1 a 09/12-4 (o
+  que a F70C entregou, que a spec, o `CLAUDE.md` e a ajuda agora descrevem); 16/11-4 (o seed com duas empresas segue no backlog).
+
+**As dezesseis decisões da fase** (o texto inteiro, com o motivo, no PLAN §5; aqui o que cada uma fixou):
+1. `versoes_visiveis_desde(p_empresa) returns date` (`0248`, aditiva): `security definer`, `stable`, `search_path = ''`,
+   EXECUTE só de `authenticated`; a guarda `papel_na_empresa(p_empresa)` não nulo (42501) antes de ler; a empresa de menor
+   `(created_at, id)` é a origem e recebe nulo; as outras, o dia civil de São Paulo da criação;
+2. o filtro puro `src/lib/versoes/visiveis.ts` (texto `AAAA-MM-DD`, inclusivo, sem `new Date()`); a plataforma não chama o
+   banco; a leitura em `src/lib/queries/versoes.ts` falha fechada;
+3. o estado vazio no molde `EstadoVazio` e a frase "A lista começa em …" quando a lista é filtrada; o badge não muda;
+4. a linguagem neutra das entradas acima da `1.82.0`, travada em `registry.test.ts` (a sigla pelo `PADRAO_SIGLA`, Matriz,
+   Linhares, Stefanini, Fresnomaq, São José dos Pinhais);
+5. a spec vira v2.0 · 09/12/2026: o "Como ler", o §3 reescrito (a camada de empresa e o que ainda não existe), as demais seções
+   emendadas no lugar com o histórico marcado;
+6. a `PLANEJAMENTO.md` vale pelo que está viva nela (a stack, o que fica de fora, os custos, a definição de pronto); o resto
+   vira histórico marcado;
+7. a `ARQUITETURA.md`: o §2 e o §4 de hoje, a porta pública sem client administrativo, e o §10 com "quero mudar quem vê as
+   versões" e "quero escrever na ajuda sobre a empresa";
+8. o `docs/README.md` reclassificado (vivos, decisões de arquitetura só no cabeçalho, planos, registros datados, catálogo,
+   exploração, histórico), sem perder link — conferido por script;
+9. o índice `docs/DECISOES-INDICE.md`, gerado por `scripts/docs/indice-decisoes.mjs` e travado pelo teste dele; a ata segue
+   append-only;
+10. o `CLAUDE.md` da raiz reescrito, com o teto da trava `claude-md-mapa.test.ts` no tamanho medido;
+11. a trava `docs-vivos.test.ts`: 13 frases revogadas, cada uma com a migration que a revogou, e a citação histórica CONTADA
+    por arquivo e frase, com motivo;
+12. a ajuda sem o nome da empresa (`sem-empresa.test.ts` no lugar da isenção da ajuda em `sem-sigla.test.ts`);
+13. o espelho `src/lib/auth/dominios-email.ts` sai do repositório (`PERMANENTES` 3 → 2) e a trava passa a exigir a ausência;
+14. o injetor com duas mutações da `0248` (teto 243 → 245);
+15. a versão `1.83.0` e o texto do registry;
+16. a prova de "só muda o que a fase põe" para a WAP, em camadas (a função com as claims de cada admin vivo e da plataforma, o
+    filtro puro, o smoke com o marcador de julho, as fotos, o tempo por rota, as 13 checagens e o conferidor).
+
+**O que a execução decidiu além do PLAN** (cada item com o motivo):
+- **(a) Os casos do teste apagado com o espelho.** 09/12 · a decisão 13 apagava `dominios-email.test.ts` com o arquivo.
+  *Escolha:* os casos que ainda tinham sentido (a lista da WAP no seed e no gatilho) continuam em `espelho-dominios.test.ts`,
+  contra a lista explícita dos três literais. *Motivo:* o que o teste apagado provava sobre a lista da WAP não some com o
+  arquivo; declarado na trava vermelha.
+- **(b) O teto do `CLAUDE.md` da raiz: 14.298 → 14.224 bytes.** 09/12 · a decisão 10 mandava o número medido. *Escolha:* o
+  arquivo reescrito mede 14.224 bytes e esse é o teto novo. *Motivo:* o arquivo entra em toda sessão; ele ganhou o modelo por
+  empresa, a porta pública, o fim do default de `empresa_id` e o mapa inteiro, e mesmo assim encolheu 74 bytes.
+- **(c) A frase do visualizador em `src/lib/itens/CLAUDE.md`.** 09/12 · o N15 apontava a raiz, a ARQ §4.5 e esse aninhado.
+  *Escolha:* o item diz de onde vem o mapa de tipos em cada caminho — o operador por `listarTiposItem` com o client de
+  `resolverAcessoRelatorio()` (só o operador, desde a F68B); a porta pública pelos tipos da própria leitura dela
+  (`mapaRotulosTipo`). *Motivo:* o texto antigo dizia que o visualizador lia com o client administrativo, o que não existe
+  desde a F68.
+- **(d) Os aninhados que a fase muda ganham a regra no lugar.** 09/12 · `src/lib/versoes/CLAUDE.md` ganha "Quem vê cada
+  versão" e a trava da linguagem neutra; `src/lib/ajuda/CLAUDE.md`, "Sem o nome da empresa"; `src/components/layout/CLAUDE.md`,
+  que o badge é o mesmo para toda empresa e a lista é por empresa; `src/lib/auth/CLAUDE.md` deixa de citar a função de cargo
+  que saiu na F67 como se existisse. *Motivo:* a próxima sessão que mexer ali lê o aninhado antes do código.
+- **(e) O §3 da spec escrito pela sessão principal, com fonte por item.** 09/12 · a ordem reservava a camada de empresa à
+  sessão principal. *Escolha:* dez subseções (a empresa, a filial, o vínculo, os cargos, a plataforma, a empresa da sessão, os
+  domínios, a porta pública, o acervo, o que ainda não existe), cada afirmação com migration ou item do `ADR-002`; o histórico
+  dos cargos (F21 a F70C) num bloco "Histórico" no fim. *Motivo:* a seção é a que a raiz aponta como "o quê" do modelo de
+  acesso; um rascunho delegado precisaria da mesma conferência linha a linha.
+- **(f) O md5 das policies nos roteiros f67/f67b na mesa PGlite.** 09/12 · rb2/rb4 caem na mesa iguais na base `0247` (sem a
+  `0248`). *Escolha:* o CI decide. *Motivo:* a constante é medida no CI (memória da mesa PGlite: md5 de prosrc é diferença de
+  ambiente); a queda é a mesma com e sem a fase.
