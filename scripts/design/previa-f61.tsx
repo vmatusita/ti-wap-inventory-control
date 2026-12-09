@@ -505,7 +505,7 @@ function VitrineAdminTabelas() {
       </Quadro>
 
       <Quadro id="usuarios-tabela" titulo="UsuariosTabela (cargo admin logado)">
-        <UsuariosTabela empresaId={EMPRESA_PREVIA_ID} empresaNome={EMPRESA_PREVIA_NOME}
+        <UsuariosTabela empresaId={EMPRESA_PREVIA_ID} empresaNome={EMPRESA_PREVIA_NOME} dominios={CONVIDAR_USUARIO_PROPS_PREVIA.dominios}
           usuarios={USUARIOS_ADMIN_PREVIA}
           filiais={FILIAIS_PARA_VINCULO_PREVIA}
           euId={EU_ID_PREVIA}

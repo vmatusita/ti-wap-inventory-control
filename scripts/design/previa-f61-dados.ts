@@ -348,6 +348,8 @@ export const EDITAR_USUARIO_PROPS_PREVIA = {
 export const CONVIDAR_USUARIO_PROPS_PREVIA = {
   filiais: FILIAIS_OPCAO_PREVIA,
   euPapel: 'admin' as const,
+  // F70C: a lista de domínios chega por prop (a da WAP é configuração, não dado)
+  dominios: ['@wap.ind.br', '@stefanini.com', '@latam.stefanini.com'],
 }
 
 // Datas FIXAS — nunca `new Date()`: duas passadas do instrumento no mesmo dia

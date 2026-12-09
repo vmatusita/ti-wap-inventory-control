@@ -54,6 +54,12 @@ import { LinhaDoTempo } from '@/components/ativos/linha-do-tempo'
 import { ListaMovimentacoes } from '@/components/movimentacoes/lista-movimentacoes'
 import { DiagnosticoPainel } from '@/components/dev/diagnostico-painel'
 import { CHECAGENS, type Checagem, type Diagnostico } from '@/lib/queries/dev'
+import type { ContaDaPlataforma } from '@/lib/queries/dev'
+import { CHECAGENS_DE_DIAGNOSTICO } from '@/lib/queries/dev'
+import { DominiosDaEmpresa } from '@/components/admin/usuarios/dominios-da-empresa'
+import { ContasDaPlataforma } from '@/components/dev/contas-da-plataforma'
+import type { TirarDaEmpresa as TirarTipo } from '@/components/admin/usuarios/tirar-da-empresa'
+import { ROTULO_SUPORTE_DO_SISTEMA } from '@/lib/autoria'
 import type { ConvidarUsuarioDialog as ConvidarTipo } from '@/components/admin/convidar-usuario-dialog'
 import type { IntegridadePainel as IntegridadeTipo } from '@/components/dev/integridade-painel'
 import type { UsuarioAdmin } from '@/lib/queries/admin'
@@ -100,6 +106,7 @@ async function copiaForcada<T>(fonteRel: string, nomeGerado: string, trocas: [st
 
 let ConvidarAberto: typeof ConvidarTipo | null = null
 let IntegridadeRodada: typeof IntegridadeTipo | null = null
+let TirarAberto: typeof TirarTipo | null = null
 
 // ---------------------------------------------------------------------------
 // Dados fictícios (regra 2)
@@ -107,6 +114,8 @@ let IntegridadeRodada: typeof IntegridadeTipo | null = null
 
 const EMPRESA_ID = '00000000-0000-4000-8000-00000000a1fa'
 const EMPRESA_NOME = 'Empresa Alfa'
+// F70C: a lista de domínios da Alfa FICTÍCIA (a WAP aparece byte a byte na DOM test do convite)
+const DOMINIOS = ['@alfa.example']
 const FILIAIS = [
   { id: 1, nome: 'Filial Exemplo', ativo: true },
   { id: 2, nome: 'Filial Teste', ativo: true },
@@ -238,6 +247,20 @@ const DIAGNOSTICO: Diagnostico = {
   ],
 }
 
+// F70C — o "depois": a conta do suporte do sistema (fictícia) e o que ela deixa no "Quem fez"
+const SUPORTE_NOME = 'Suporte Ficticio'
+const SUPORTE_ROTULADO = `${SUPORTE_NOME} ${ROTULO_SUPORTE_DO_SISTEMA}`
+const EVENTOS_DEPOIS: EventoAdminLinha[] = [
+  { id: 'e0000000-0000-4000-8000-000000000011', quando: '2026-12-09T09:00:00.000Z', acao: 'dominio_acrescentado', alvo: '@alfa.example', detalhe: { dominio: '@alfa.example' }, autorNome: SUPORTE_ROTULADO },
+  { id: 'e0000000-0000-4000-8000-000000000012', quando: '2026-12-08T17:20:00.000Z', acao: 'usuario_tirado', alvo: 'cicrano@exemplo.test', detalhe: null, autorNome: 'Fulano de Tal' },
+  ...EVENTOS,
+]
+const CONTAS_PLATAFORMA: ContaDaPlataforma[] = [
+  { id: '30000000-0000-4000-8000-000000000001', nome: SUPORTE_NOME, email: 'suporte@exemplo.test', ultimoAcesso: '2026-12-09T08:45:00.000Z', banido: false, desde: '2026-11-28T12:00:00.000Z' },
+]
+/** A 14ª, do diagnóstico (fora do alarme): a contagem fictícia de 1, sem amostra. */
+const DIAGNOSTICO_RODADO: Checagem[] = CHECAGENS_DE_DIAGNOSTICO.map((c) => ({ ...c, achados: 1, amostra: [], erro: null }))
+
 /** As checagens do catálogo REAL, todas com 0 achado menos a de "arquivo de termo órfão" (3, a exceção conhecida). */
 const CHECAGENS_RODADAS: Checagem[] = CHECAGENS.map((c) => {
   const achou = c.chave === 'arquivo_termo_orfao'
@@ -268,7 +291,7 @@ const CENAS: Cena[] = [
     render: () => (
       <>
         <AbasUsuarios aba="usuarios" />
-        <UsuariosTabela usuarios={USUARIOS} filiais={FILIAIS} euId={EU} euPapel="admin" empresaId={EMPRESA_ID} empresaNome={EMPRESA_NOME} />
+        <UsuariosTabela usuarios={USUARIOS} filiais={FILIAIS} euId={EU} euPapel="admin" empresaId={EMPRESA_ID} empresaNome={EMPRESA_NOME} dominios={DOMINIOS} />
       </>
     ),
   },
@@ -301,7 +324,7 @@ const CENAS: Cena[] = [
     secao: `${PAD} flex justify-center`,
     render: () => {
       const Convidar = ConvidarAberto as typeof ConvidarTipo
-      return <Convidar filiais={FILIAIS} empresaId={EMPRESA_ID} />
+      return <Convidar filiais={FILIAIS} empresaId={EMPRESA_ID} dominios={DOMINIOS} />
     },
   },
   {
@@ -333,6 +356,123 @@ const CENAS: Cena[] = [
         </>
       )
     },
+    vale: (ctx) => ctx.rodada === 'antes',
+  },
+  // ------------------------------------------------------------------- o "depois" da F70C
+  {
+    quadro: 'dev-painel',
+    rotulo: '/dev (recorte): Diagnóstico, Integridade (do sistema) com a 14ª "fora do alarme", e o card novo "Contas do suporte do sistema"',
+    secao: `${PAD} space-y-4`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => {
+      const Integridade = IntegridadeRodada as typeof IntegridadeTipo
+      return (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>Diagnóstico</CardTitle>
+              <CardDescription>Qual versão está no ar, contra qual banco, e o tamanho de cada tabela.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DiagnosticoPainel diagnostico={DIAGNOSTICO} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Integridade (do sistema)</CardTitle>
+              <CardDescription>Varreduras de leitura atrás de estados que não deveriam existir no banco.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Integridade catalogo={CHECAGENS} diagnostico={CHECAGENS_DE_DIAGNOSTICO} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Contas do suporte do sistema</CardTitle>
+              <CardDescription>
+                Quem tem o acesso do suporte do sistema — o que entra em todas as empresas e aparece como
+                &quot;(suporte do sistema)&quot; no &quot;Quem fez&quot;.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ContasDaPlataforma resultado={{ ok: true, contas: CONTAS_PLATAFORMA }} />
+            </CardContent>
+          </Card>
+        </>
+      )
+    },
+  },
+  {
+    quadro: 'usuarios-dominios-admin',
+    rotulo: 'Administração › Usuários, aba Domínios, vista pelo ADMINISTRADOR da Alfa: a lista, sem campo nem "Retirar"',
+    secao: `${PAD} space-y-4`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => (
+      <>
+        <AbasUsuarios aba="dominios" />
+        <DominiosDaEmpresa dominios={DOMINIOS} empresaId={EMPRESA_ID} podeGerir={false} />
+      </>
+    ),
+  },
+  {
+    quadro: 'usuarios-dominios-plataforma',
+    rotulo: 'Administração › Usuários, aba Domínios, vista pelo SUPORTE DO SISTEMA: "Novo domínio" + "Acrescentar" e "Retirar" por linha',
+    secao: `${PAD} space-y-4`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => (
+      <>
+        <AbasUsuarios aba="dominios" />
+        <DominiosDaEmpresa dominios={['@alfa.example', '@filial.alfa.example']} empresaId={EMPRESA_ID} podeGerir />
+      </>
+    ),
+  },
+  {
+    quadro: 'usuarios-dominios-vazio',
+    rotulo: 'Aba Domínios de uma empresa sem domínio aceito (o estado vazio)',
+    secao: `${PAD} space-y-4`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => (
+      <>
+        <AbasUsuarios aba="dominios" />
+        <DominiosDaEmpresa dominios={[]} empresaId={EMPRESA_ID} podeGerir={false} />
+      </>
+    ),
+  },
+  {
+    quadro: 'convite-dialog-sem-dominio',
+    rotulo: 'ConvidarUsuarioDialog ABERTO numa empresa sem domínio aceito: a frase da empresa, o botão preso',
+    secao: `${PAD} flex justify-center`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => {
+      const Convidar = ConvidarAberto as typeof ConvidarTipo
+      return <Convidar filiais={FILIAIS} empresaId={EMPRESA_ID} dominios={[]} />
+    },
+  },
+  {
+    quadro: 'tirar-dialog',
+    rotulo: '"Tirar da empresa" — a confirmação aberta (Cancelar com o foco, a ação destrutiva à direita)',
+    secao: `${PAD} flex justify-center`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => {
+      const Tirar = TirarAberto as typeof TirarTipo
+      return <Tirar usuarioId="20000000-0000-4000-8000-000000000003" empresaId={EMPRESA_ID} nome="Cicrano Lima" />
+    },
+  },
+  {
+    quadro: 'quem-fez-suporte',
+    rotulo: '"Quem fez" com a conta do suporte do sistema: a trilha (autor rotulado, verbos novos) e a lista de movimentações',
+    secao: `${PAD} space-y-4`,
+    vale: (ctx) => ctx.rodada === 'depois',
+    render: () => (
+      <>
+        <AbasUsuarios aba="auditoria" />
+        <AuditoriaTabela linhas={EVENTOS_DEPOIS} filiais={FILIAIS} />
+        <ListaMovimentacoes
+          rows={[movLista(4, { tipo: 'saida', data: '2026-12-09', created_at: '2026-12-09T10:00:00.000Z', autor_nome: SUPORTE_ROTULADO }), ...MOVS_LISTA]}
+          temFiltro={false}
+        />
+      </>
+    ),
   },
 ]
 
@@ -418,6 +558,21 @@ async function main() {
     ])
   ).IntegridadePainel
   ;(globalThis as { __F70C_CHECAGENS?: Checagem[] }).__F70C_CHECAGENS = CHECAGENS_RODADAS
+  if (RODADA === 'depois') {
+    // o painel de integridade já rodado TAMBÉM no diagnóstico (a 14ª, fora do alarme) — a troca só existe no código novo
+    IntegridadeRodada = (
+      await copiaForcada<{ IntegridadePainel: typeof IntegridadeTipo }>('src/components/dev/integridade-painel.tsx', '.f70c-integridade.gerado.tsx', [
+        ['const [checagens, setChecagens] = useState<Checagem[] | null>(null)', 'const [checagens, setChecagens] = useState<Checagem[] | null>((globalThis as { __F70C_CHECAGENS?: Checagem[] }).__F70C_CHECAGENS ?? null)'],
+        ['const [doDiagnostico, setDoDiagnostico] = useState<Checagem[] | null>(null)', 'const [doDiagnostico, setDoDiagnostico] = useState<Checagem[] | null>((globalThis as { __F70C_DIAGNOSTICO?: Checagem[] }).__F70C_DIAGNOSTICO ?? null)'],
+      ])
+    ).IntegridadePainel
+    ;(globalThis as { __F70C_DIAGNOSTICO?: Checagem[] }).__F70C_DIAGNOSTICO = DIAGNOSTICO_RODADO
+    TirarAberto = (
+      await copiaForcada<{ TirarDaEmpresa: typeof TirarTipo }>('src/components/admin/usuarios/tirar-da-empresa.tsx', '.f70c-tirar.gerado.tsx', [
+        ['const [aberto, setAberto] = useState(false)', 'const [aberto, setAberto] = useState(true)'],
+      ])
+    ).TirarDaEmpresa
+  }
 
   const css = await compilarCss()
   const { chromium } = await import('playwright')
