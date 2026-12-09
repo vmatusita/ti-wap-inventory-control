@@ -16047,9 +16047,10 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   *Escolha:* os casos que ainda tinham sentido (a lista da WAP no seed e no gatilho) continuam em `espelho-dominios.test.ts`,
   contra a lista explícita dos três literais. *Motivo:* o que o teste apagado provava sobre a lista da WAP não some com o
   arquivo; declarado na trava vermelha.
-- **(b) O teto do `CLAUDE.md` da raiz: 14.298 → 14.224 bytes.** 09/12 · a decisão 10 mandava o número medido. *Escolha:* o
-  arquivo reescrito mede 14.224 bytes e esse é o teto novo. *Motivo:* o arquivo entra em toda sessão; ele ganhou o modelo por
-  empresa, a porta pública, o fim do default de `empresa_id` e o mapa inteiro, e mesmo assim encolheu 74 bytes.
+- **(b) O teto do `CLAUDE.md` da raiz: 14.298 → 14.269 bytes.** 09/12 · a decisão 10 mandava o número medido. *Escolha:* o
+  arquivo reescrito mediu 14.224 bytes; a conferência da stack (item g) o levou a 14.269, e esse é o teto novo. *Motivo:* o
+  arquivo entra em toda sessão; ele ganhou o modelo por empresa, a porta pública, o fim do default de `empresa_id` e o mapa
+  inteiro, e mesmo assim encolheu 29 bytes.
 - **(c) A frase do visualizador em `src/lib/itens/CLAUDE.md`.** 09/12 · o N15 apontava a raiz, a ARQ §4.5 e esse aninhado.
   *Escolha:* o item diz de onde vem o mapa de tipos em cada caminho — o operador por `listarTiposItem` com o client de
   `resolverAcessoRelatorio()` (só o operador, desde a F68B); a porta pública pelos tipos da própria leitura dela
@@ -16067,3 +16068,22 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
 - **(f) O md5 das policies nos roteiros f67/f67b na mesa PGlite.** 09/12 · rb2/rb4 caem na mesa iguais na base `0247` (sem a
   `0248`). *Escolha:* o CI decide. *Motivo:* a constante é medida no CI (memória da mesa PGlite: md5 de prosrc é diferença de
   ambiente); a queda é a mesma com e sem a fase.
+- **(g) A stack do `CLAUDE.md` dizia o que o repositório não tem.** 09/12 · dois redatores acharam "ESLint + Prettier" (não há
+  Prettier no `package.json` nem config dele no repositório, como a ata da revisão da F39, de 29/08, já dizia) e a falta do `next-themes` (no
+  `package.json` e ligado como tema escuro opt-in desde a ata que revogou "app é tema claro por design"). *Escolha:* "ESLint (sem
+  formatador)" e "**next-themes** (tema escuro opt-in)" na lista. *Motivo:* a decisão 09/12-7 pede o `CLAUDE.md` verdadeiro; a
+  lista fechada que omite uma dependência em uso convida a "aprovar" de novo o que já está no ar. Nenhuma dependência mudou.
+- **(h) As perguntas 5 e 7 da spec ganharam item no plano.** 09/12 · o §13 da spec manda as perguntas abertas para o §10 do
+  `PLANO-MULTIEMPRESA.md`, mas o PDF assinado do termo (pergunta 5) e o segundo administrador (pergunta 7) não tinham item lá, e
+  o rascunho da spec dizia que "esta fase não edita o plano", o que é falso (ela edita a ficha F71 e o §10). *Escolha:* os itens
+  **12** e **13** do §10, num grupo "Do produto, sem fase marcada", e a spec aponta para eles. *Motivo:* uma pergunta aberta que
+  não está em lugar nenhum do plano some; nada foi respondido, só registrado.
+- **(i) As citações contadas da trava de documentos.** 09/12 · `CITACOES` de `docs-vivos.test.ts` ficou com **17** entradas em 6
+  arquivos (spec 2, `PLANEJAMENTO` 1, `ARQUITETURA` 2, `RUNBOOK-BANCO` 4, `MATRIZ-REGRAS` 5, `prompts/README` 3). *Escolha:*
+  cada uma lida no contexto antes de entrar, todas em bloco histórico, emenda datada ou linha de fase concluída, com o motivo na
+  própria entrada. A linha da `ARQUITETURA` §4.2 que negava a função de cargo sem empresa deixou de ser citação: foi reescrita
+  sem a forma revogada. *Motivo:* a exceção é contada para que uma citação nova apareça no diff do teste, nunca por atacado.
+- **(j) O cabeçalho do `ADR-002` dizia o contrário do §26.** 09/12 · o rascunho resumia o §26 como "a governança de usuários e
+  domínios é da empresa", mas o título do §26 é "o domínio é da plataforma". *Escolha:* "o admin tira a pessoa da empresa
+  encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma". *Motivo:* o cabeçalho é o que se lê
+  primeiro; ele não pode contradizer a emenda que resume.

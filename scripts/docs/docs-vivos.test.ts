@@ -66,7 +66,25 @@ export const REVOGADAS: readonly Revogada[] = [
 /** Uma citação histórica, CONTADA: o arquivo, a frase revogada, quantas vezes ela aparece ali, e por quê. */
 type Citacao = { readonly arquivo: string; readonly frase: string; readonly n: number; readonly motivo: string }
 
-export const CITACOES: readonly Citacao[] = []
+export const CITACOES: readonly Citacao[] = [
+  { arquivo: 'docs/ESPECIFICACAO.md', frase: 'nivel unico', n: 1, motivo: '§13, pergunta 2: a resposta datada de 09/07/2026, marcada "Resposta SUPERADA (F68)" na mesma linha' },
+  { arquivo: 'docs/ESPECIFICACAO.md', frase: '5 filiais', n: 1, motivo: '§10.1, bloco Histórico (09/07/2026): o seed fictício de antes do go-live' },
+  { arquivo: 'docs/PLANEJAMENTO.md', frase: '5 filiais', n: 1, motivo: 'bloco Histórico da estratégia de dados de julho/2026: o seed fictício de F1–F3' },
+  { arquivo: 'docs/ARQUITETURA.md', frase: 'nivel unico', n: 1, motivo: 'nota "Reescrito em 22/09/2026" no topo do §4: o modelo de antes da F21, dito como anterior' },
+  { arquivo: 'docs/ARQUITETURA.md', frase: 'using (true)', n: 1, motivo: 'a mesma nota de 22/09/2026 do §4: as policies do modelo de antes da F21' },
+  { arquivo: 'docs/RUNBOOK-BANCO.md', frase: 'using (true)', n: 3, motivo: 'Anexo A (30/07/2026): a 0063 e a 0070 contadas no passado, e o rollback daquela data' },
+  { arquivo: 'docs/RUNBOOK-BANCO.md', frase: 'todo logado le tudo', n: 1, motivo: 'Anexo A, a emenda da 0070 que cita entre aspas a invariante antiga ao revogá-la' },
+  { arquivo: 'docs/RUNBOOK-BANCO.md', frase: 'e_dev()', n: 1, motivo: 'Anexo F67 (13/11/2026): o passo da contração 0193 que derruba a função' },
+  { arquivo: 'docs/RUNBOOK-BANCO.md', frase: 'dominios-email.ts', n: 1, motivo: 'Anexo F69 (01/12/2026), receita (a): o registro do que valia na F69, marcado superado' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'nivel unico', n: 4, motivo: 'a linha de baseline dos advisors de julho (2×, com "deixou de valer"), o enunciado anterior da R-ACC-02 citado na emenda F21 e a nota A6 da auditoria de 24/07' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'using (true)', n: 1, motivo: 'R-ACC-32 (emenda F48): a substituição dos using (true) pelas migrations 0059→0107, no passado' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'todo logado le tudo', n: 1, motivo: 'emenda F21 (30/07/2026), que cita a invariante que ela revogou' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'e_dev()', n: 3, motivo: 'R-ACC-32 (emenda F48, datada), a nota da F66B (12/11/2026) sobre o que a F67 faria e a R-ACC-125, que diz que a função não existe mais' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'dominios-email.ts', n: 4, motivo: 'emendas F69 (R-ACC-163 e a nota da legada) e F70C (R-ACC-210, 2×): o espelho no estado de cada data; a emenda F71 (R-ACC-219) registra que ele saiu' },
+  { arquivo: 'docs/prompts/README.md', frase: 'nivel unico', n: 1, motivo: 'linha da F21 (29/07/2026): "o fim do nível único", o que a fase encerrou' },
+  { arquivo: 'docs/prompts/README.md', frase: 'dev ⊃ admin', n: 1, motivo: 'linha da F22 (30/07/2026): a hierarquia do quarto cargo como foi entregue' },
+  { arquivo: 'docs/prompts/README.md', frase: 'e_dev()', n: 1, motivo: 'linha da F67 (13/11/2026): "e_dev() sai"' },
+]
 
 // ---------------------------------------------------------------------------------------------------------------------
 // A normalização e a contagem
