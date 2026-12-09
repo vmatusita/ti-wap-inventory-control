@@ -1,0 +1,42 @@
+F71 — o "antes" dos dois bancos (09/12/2026, 13:59–14:00 -03), SÓ LEITURA pelo MCP da Supabase (`execute_sql` e
+`get_advisors`). Instrumentos: docs/f71-evidencias/instrumentos.sql, blocos (1) e (2). Só nome de objeto, contagem, hash
+e as DATAS de criação das empresas (configuração). Nenhuma `amostra`, id, e-mail, nome ou patrimônio.
+
+== (1) O catálogo e a configuração ==
+                         PRODUÇÃO (pbtj…, PG 17.6)          ENSAIO (sgmv…, PG 17.11)
+fn_n (public)            145                                145
+fn_secdef                91                                 91
+fn_md5                   67819b61d53dd2a5f9327616e33f6871   67819b61d53dd2a5f9327616e33f6871   (paridade)
+pol_n (public+storage)   62                                 62
+pol_md5                  4b47960002a1d5c030801e850a5af8e8   4b47960002a1d5c030801e850a5af8e8   (paridade)
+empresas_n               1                                  1
+empresas_datas_sp        2026-09-22                         2026-09-22
+filiais_n / ativas       6 / 6                              6 / 6
+versoes_visiveis_desde   0 (ausente)                        0 (ausente)
+ledger_n                 237                                244
+ledger_ultimo_nome       suporte_do_sistema (0247)          suporte_do_sistema (0247)
+medido_em                13:59:50                           13:59:55
+
+== (2) As 13 checagens (só chave e total) e a 14ª ==
+PRODUÇÃO (13:59:37): n=13 · backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+  detentor_em_estado_sem_dono 1 · as outras 9 em 0 · 14ª (login divergente, medida como o dono pela regra da 0246) 0
+ENSAIO   (13:59:42): n=13 · operador_sem_filial 1 · as outras 12 em 0 · 14ª 1
+(= os números travados da F70C; nada muda pela F71)
+
+== (3) Os advisors por nível e nome (17:00 UTC) ==
+SEGURANÇA, PRODUÇÃO e ENSAIO iguais:
+  INFO rls_enabled_no_policy 8 · WARN anon_security_definer_function_executable 2 ·
+  WARN authenticated_security_definer_function_executable 58 · WARN auth_leaked_password_protection 1
+DESEMPENHO, PRODUÇÃO:
+  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 6 · WARN multiple_permissive_policies 1
+DESEMPENHO, ENSAIO:
+  INFO unindexed_foreign_keys 36 · INFO no_primary_key 1 · INFO unused_index 34 · WARN multiple_permissive_policies 1
+  (o unused_index do ensaio é o banco quase sem tráfego — não é deriva de esquema)
+
+O esperado depois da 0248, pelo desenho (memória "advisor que cresce pelo desenho"): +1 em
+authenticated_security_definer_function_executable (58 → 59) nos dois bancos, citando `versoes_visiveis_desde(p_empresa
+uuid)`; nenhum nome de advisor novo. anon fica em 2.
+
+== Divergência de medida ==
+O CLAUDE.md da raiz diz "5 filiais"; os dois bancos têm 6 filiais, as 6 ativas. A frase sai do CLAUDE.md enxuto (o número
+de filiais é dado do banco, não contrato).
