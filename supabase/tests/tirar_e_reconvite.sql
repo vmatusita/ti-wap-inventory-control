@@ -143,7 +143,15 @@ begin
   -- ---------------------------------------------------------------- T5 o último administrador (a plataforma não conta)
   perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
   v_err := null;
-  begin perform public.tirar_da_empresa(v_emp_b, k_admin_b); exception when others then v_err := sqlstate; end;
+  -- se o último administrador SAIR (a trava quebrada), o efeito é desfeito aqui mesmo (a sentinela derruba a subtransação):
+  -- B sem administrador contaminaria R1–R6 e abortaria o roteiro antes do FIM — o injetor exige o FIM (CI de 09/12)
+  begin
+    perform public.tirar_da_empresa(v_emp_b, k_admin_b);
+    v_err := 'nenhum';
+    raise exception 'F70C_T5_DESFAZ' using errcode = 'P0001';
+  exception when others then
+    if v_err is null then v_err := sqlstate; end if;
+  end;
   if v_err = '42501' and exists (select 1 from public.membros m where m.empresa_id = v_emp_b and m.profile_id = k_admin_b
                                      and m.ativo and m.encerrado_em is null) then
     v_ok := v_ok + 1; raise notice '✓ T5 nem a plataforma tira o último administrador ativo de B (42501; a plataforma não conta)';
@@ -277,11 +285,17 @@ begin
 
   -- ---------------------------------------------------------------- R5 a busca volta a dizer "membro aqui"
   perform set_config('request.jwt.claims', json_build_object('sub', k_admin_b, 'role', 'authenticated')::text, true);
-  select * into r from public.conta_por_email(v_emp_b, 'f70c.alvo@alfa.example');
-  if r.membro_aqui and r.papel_aqui = 'consulta' and r.ativo_aqui then
+  -- os três campos lidos em variáveis próprias: uma recusa (42501) não aborta o roteiro nem deixa o record da busca anterior
+  v_tinha := null; v_tem := null; v_msg := null; v_err := null;
+  begin
+    select c.membro_aqui, c.ativo_aqui, c.papel_aqui::text into v_tinha, v_tem, v_msg
+      from public.conta_por_email(v_emp_b, 'f70c.alvo@alfa.example') c;
+  exception when others then v_err := sqlstate;
+  end;
+  if v_err is null and v_tinha and v_msg = 'consulta' and v_tem then
     v_ok := v_ok + 1; raise notice '✓ R5 depois do reconvite a busca volta a dizer "membro aqui" (consulta, ativo)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ R5 a busca depois do reconvite: membro_aqui % papel_aqui %', r.membro_aqui, r.papel_aqui;
+    v_falhas := v_falhas + 1; raise warning '✗ R5 a busca depois do reconvite: membro_aqui % papel_aqui % (sqlstate %)', v_tinha, v_msg, coalesce(v_err, 'nenhum');
   end if;
 
   -- ---------------------------------------------------------------- R6 a linha não encerrada continua 23505
