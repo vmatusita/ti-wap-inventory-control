@@ -2426,16 +2426,79 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
 
 ### F71 — Os documentos alcançam o sistema
 
-**Objetivo.** Fazer a hierarquia documental do `CLAUDE.md` parar de apontar para o lugar errado, e decidir o que o cliente lê.
+> **Status (09/12/2026): em execução.** Branch `f71-documentos-alcancam-o-sistema`, versão `1.83.0`, migration `0248` (a única).
+> O fecho (o ✅ e a versão no título) é depois do deploy e da conferência. O plano medido da fase é o
+> [`PLAN-F71.md`](PLAN-F71.md); a ordem, `prompts/F71-documentos-alcancam-o-sistema-ultracode.md`; o runbook, o Anexo F71 do
+> [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md).
 
-**Por que ela é uma fase e não um rodapé.** O `CLAUDE.md` manda resolver contradição **pela spec**. `docs/ESPECIFICACAO.md` tem 478 linhas e 80 menções a "filial" descrevendo um sistema mono-empresa; a partir da F62 todo executor que a abrir encontra a autoridade nº 1 contradizendo o que ele acabou de construir. O cabeçalho de escopo da F59 é um paliativo com prazo — esta fase o resolve.
+**Objetivo.** Fazer a hierarquia documental do `CLAUDE.md` parar de apontar para o lugar errado, e decidir o que cada empresa lê:
+os documentos vivos dizem o sistema de hoje (a camada de empresa), o histórico fica marcado como histórico, e a tela Versões passa
+a respeitar a empresa de quem lê.
 
-**Entra.**
+**Por que ela é uma fase e não um rodapé.** O `CLAUDE.md` manda resolver contradição **pela spec**. A `docs/ESPECIFICACAO.md` descrevia
+um sistema de uma empresa só; a partir da F62 todo executor que a abrisse encontraria a autoridade nº 1 contradizendo o que ele
+acabou de construir. O cabeçalho de escopo da F59 era um paliativo com prazo — esta fase o resolve. E, depois da revogação do piso,
+"qualquer perfil ativo lê as versões" passaria a significar qualquer usuário de qualquer empresa lendo o histórico das outras.
 
-- `docs/ESPECIFICACAO.md` emendada: a camada de empresa entra como parte da spec, com o vocabulário final. `docs/PLANEJAMENTO.md` e `docs/ARQUITETURA.md` acompanham. **`ARQUITETURA.md` §2 e §4 ainda afirmam "nível único, sem papéis" e "policies `USING (true)`"** — resquício revogado pela F21/F22 em 30/07/2026 num documento classificado como *vivo*. Corrigir junto: é defeito de documentação real, não questão de data.
-- `docs/README.md` reclassificado: o que virou histórico, o que virou vivo, e os documentos de exploração (`PLANO-PRODUTO-MULTIEMPRESA.md`, `SYSTEM-DESIGN-ACERVO-2026-08-31.md`, `PLANO-ESPELHO-SHAREPOINT.md`) marcados como **superados por este plano**.
-- **`/versoes` e o registry decididos.** `src/lib/versoes/registry.ts` tem 964 linhas contando a história da implementação da WAP — *"o botão 'Ver as 5 filiais'"*, *"estoque em Linhares"* —, e `versoes/page.tsx:12` declara leitura livre para qualquer perfil ativo. Depois da revogação do piso, "qualquer perfil ativo" passa a significar **qualquer usuário de qualquer cliente**, lendo o roadmap do provedor e o vocabulário do cliente A. E a regra permanente 8 obriga cada uma destas 28 fases a escrever entrada nova nessa mesma página. Três saídas, e uma tem de ser escolhida: (a) `/versoes` vira página do provedor, visível só a `e_plataforma()`; (b) vira histórico por empresa, com as entradas marcadas; (c) as entradas passam a ser escritas em linguagem neutra de produto desde já. **Recomendação: (a) agora, (c) como disciplina daqui para a frente** — porque o cliente não precisa ler "empresa_id" e "RLS".
-- `docs/DECISOES.md` (8.565 linhas) ganha índice por fase — 28 atas novas chegam nele.
+**Entra (o escopo real, medido no `PLAN-F71.md`).**
+
+- **A spec com a camada de empresa** (decisão 5 do plano): `docs/ESPECIFICACAO.md` vira "v2.0 · 09/12/2026", com o bloco "Como ler"
+  (o texto corrido descreve o sistema de hoje; todo trecho de origem vem num bloco `> **Histórico`, com data) e a camada de empresa
+  como parte da spec, com o vocabulário final: empresa (nome, sigla, cor na moldura, régua do patrimônio, emissão de termo), filial
+  dentro da empresa ("filial" para todas, 08/12-2), o vínculo por empresa (ativo, desativado, tirado), os cargos por empresa
+  (`admin ⊃ operador ⊃ consulta`, o operador pelas filiais vinculadas), a plataforma (o suporte do sistema), a empresa da sessão, os
+  domínios de login por empresa, a porta pública por empresa, a identidade do ativo, o Storage e o termo por empresa, o Consolidado
+  sem mistura e as versões por empresa. O que ainda não existe fica dito: a segunda empresa real, criar empresa só por migration,
+  as telas sem sessão com a marca da WAP até a F73, a retenção.
+- **A `PLANEJAMENTO.md` e a `ARQUITETURA.md`** (decisões 6 e 7): a `PLANEJAMENTO.md` vale pelo que está viva nela (a stack, o que fica
+  de fora, os custos, a definição de pronto) e marca o resto como histórico; a `ARQUITETURA.md` ganha o §2 corrigido, o §4.5 da porta
+  pública reescrito e as duas linhas novas do §10 ("quero mudar quem vê as versões" e "quero escrever na ajuda sobre a empresa").
+- **O `CLAUDE.md` da raiz enxuto, com ponteiros, e a trava do mapa** (decisão 09/12-7; decisão 10): o "Modelo de acesso" reduzido ao
+  que precisa estar em toda sessão, com o detalhe apontado para o `ADR-002` e a `ARQUITETURA.md` §4; a linha 1 descreve o produto
+  como ele é (a WAP como primeira empresa e única em produção até a F73); o mapa e os aninhados batem com o disco, e o teto de bytes
+  é uma constante da trava `scripts/docs/claude-md-mapa.test.ts`.
+- **O `docs/README.md` reclassificado** (decisão 8): vivos, decisões de arquitetura, planos, registros datados, catálogo,
+  exploração, histórico (agora um índice, uma linha por fase). Os documentos de exploração do multiempresa
+  ficam marcados como superados por este plano (os do catálogo também); os dois do SharePoint ficam em "Exploração" pelo que se mediu deles.
+- **O índice gerado da ata** (decisão 9): `docs/DECISOES-INDICE.md`, gerado por `scripts/docs/indice-decisoes.mjs`, nunca à mão; a ata
+  continua append-only e as citações dela no código não mudam.
+- **As versões por empresa — a única migration** (decisão 09/12-5): a `0248` (`versoes_visiveis_desde(p_empresa uuid) returns date`,
+  `security definer`, guarda `papel_na_empresa(p_empresa) is null` → `42501`; a empresa de origem recebe NULL, as outras o dia da
+  criação). No app: `src/lib/versoes/visiveis.ts` (o filtro puro), `src/lib/queries/versoes.ts` (a leitura, que falha fechada) e
+  `src/app/(app)/versoes/page.tsx` (a plataforma vê tudo; lista vazia vira estado vazio). As entradas do registry acima da `1.82.0`
+  seguem a linguagem neutra (sem sigla de empresa nem nome de filial ou de cliente), travada em `src/lib/versoes/registry.test.ts`.
+- **A ajuda sem o nome da empresa, "Tirar da empresa" e a aba Domínios** (decisão 09/12-6): a ajuda fala "da empresa" onde dizia a
+  sigla, manda os domínios de login para "a aba Domínios de Administração › Usuários", e ganha a prosa de "Tirar da empresa" e da
+  aba "Domínios". O espelho de domínios do app (o arquivo do `DOMINIOS_OPERADOR`) sai do repositório e o `PERMANENTES` de `sem-sigla.test.ts`
+  vai de 3 a 2.
+- **As duas travas de documento:** `scripts/docs/docs-vivos.test.ts` (nenhum documento vivo descreve o sistema com uma frase revogada;
+  a citação histórica é uma exceção contada por arquivo e frase) e `scripts/docs/claude-md-mapa.test.ts` (aninhados = disco, topos de
+  `src/lib`, `src/components` e `src/app` no mapa, teto de bytes), mais o teste que regera o índice da ata.
+- **A `MATRIZ-REGRAS.md`** com a emenda F71 e o **`RUNBOOK-BANCO.md`** com o Anexo F71 (a ordem de apply, o rollback e a posição dele
+  na cadeia: o `F71-desfaz.sql` roda imediatamente antes de cada `F70C-desfaz.sql` nos 16 roteiros `f62` … `f70c`).
+- **O injetor e os catálogos:** duas mutações (`f71-versoes-sem-guarda`, `f71-origem-recebe-a-data`), teto 243 → 245; os catálogos
+  `catalogo_secdef` (92 definers), `definer_sem_tenant` (`k_escopo_ok`) e `integridade_tenant` (L4).
+
+**As decisões do Johnny desta fase** (ata: `docs/DECISOES.md`, escrita no fecho):
+
+- **09/12-5 — as versões por empresa.** A plataforma vê tudo; a empresa de origem vê tudo; uma empresa posterior vê a partir do dia
+  em que foi criada, inclusive; lista vazia → estado vazio. **Troca a recomendação original desta ficha** ("(a) `/versoes` vira
+  página do provedor, só `e_plataforma()`"), que ficou superada: o cliente lê o que mudou desde que começou a usar o sistema.
+- **09/12-6 — a ajuda sem o nome da empresa;** "Tirar da empresa" e a aba "Domínios" na ajuda; o espelho sai.
+- **09/12-7 — o `CLAUDE.md` da raiz enxuto, com ponteiros, sem crescer.**
+
+**As divergências medidas** (`PLAN-F71.md` §0 e §1):
+
+- **O §2 e o §4 da `ARQUITETURA.md`.** A ficha original mandava corrigir os dois ("nível único, sem papéis" e "policies de leitura sem
+  filtro" como resquício de julho). A medição achou o **§4 já reescrito** (22/09, com a nota na L51) e o **§2 não**: ele tinha 4
+  frases erradas, e o §4.5 (L226–242) e a L304 ainda descreviam o visualizador de antes da F68. Esta fase corrige o que sobrou
+  (desvio c).
+- **A função nova.** A guarda proposta (`empresas_do_membro()`) foi trocada por `papel_na_empresa(p_empresa)`: a asserção 4 de
+  `definer_sem_tenant.sql` só aceita as cinco primitivas por empresa, e afrouxá-la é proibido (desvio f).
+- **A contagem de filiais:** a WAP tem **6** filiais, não 5 (medição de 09/12/2026, nos dois bancos); o número sai do `CLAUDE.md`
+  (desvio a). O registry tem 124 entradas, não 125 (b); `src/lib` tem 26 diretórios de topo (h); a ajuda não dizia o rótulo que a
+  ordem citava (d), e a aba Domínios é a terceira de Administração › Usuários (e).
+
 - *(Nota F67, 13/11/2026 — as frases do `CLAUDE.md` da RAIZ que o cargo por empresa deixou desatualizadas; a F67 NÃO o
   editou, por ordem.)* No "Modelo de acesso": (1) "quatro cargos em hierarquia estrita" — a hierarquia é POR EMPRESA desde
   a F67 (`papel_na_empresa(p)`); (2) "dev/admin escrevem em todas as filiais" — em todas as filiais DA EMPRESA
@@ -2490,19 +2553,36 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   (4) **O contexto da sessão** passa a se chamar `contexto_com_marca` nos documentos que citam `contexto_da_sessao` (a F70), depois
   da contração `0241`. (5) **A nota de escopo da emenda F70** da `MATRIZ-REGRAS.md` ("a cara da empresa: F70B") é histórica.
 
-**Não entra.** Reescrever as ~5.900 linhas de conteúdo de `src/lib/ajuda/conteudo/`.
+**Não entra.** Reescrever as ~5.900 linhas de conteúdo de `src/lib/ajuda/conteudo/` (só o que o censo apontou: a sigla como nome da
+empresa, a lista de domínios e a prosa nova); trocar "filial" por "unidade"; tirar `WAP0001234` ou os nomes de filial dos exemplos da
+ajuda; reescrever documento datado ou entrada antiga do registry; o piso (F72); o piloto, a segunda empresa real, a marca das telas
+sem sessão, o cadastro público, a retenção e a restauração por tenant (F73).
 
-**Entregas.** `docs/ESPECIFICACAO.md`, `docs/PLANEJAMENTO.md`, `docs/ARQUITETURA.md`, `docs/README.md`, `docs/DECISOES.md`, `src/app/(app)/versoes/page.tsx`, `src/lib/versoes/registry.ts`.
+**Entregas.** `docs/ESPECIFICACAO.md`, `docs/PLANEJAMENTO.md`, `docs/ARQUITETURA.md`, `docs/README.md`, `docs/DECISOES.md`,
+`docs/DECISOES-INDICE.md` (gerado), `docs/MATRIZ-REGRAS.md`, `docs/RUNBOOK-BANCO.md`, este plano, `CLAUDE.md` da raiz e os aninhados que
+o contrato mudou; `supabase/migrations/0248_versoes_por_empresa.sql` e `supabase/rollback/F71-desfaz.sql`;
+`src/lib/versoes/visiveis.ts`, `src/lib/queries/versoes.ts`, `src/app/(app)/versoes/page.tsx`, `src/lib/versoes/registry.ts`; a ajuda
+(`src/lib/ajuda/conteudo/`); as travas `scripts/docs/docs-vivos.test.ts`, `scripts/docs/claude-md-mapa.test.ts` e
+`scripts/docs/indice-decisoes.test.ts`.
 
-**Pronto quando.** Nenhum documento vivo descreve o sistema errado; `/versoes` tem escopo decidido e implementado; a ata da decisão está escrita.
+**Pronto quando.** Nenhum documento vivo descreve o sistema de hoje com uma frase revogada; a tela Versões respeita a empresa de quem
+lê (a plataforma e a origem veem tudo; uma empresa nova vê desde o dia em que foi criada; lista vazia é estado vazio), conferida em
+produção com a conta do smoke da WAP vendo uma entrada de julho de 2026; o `CLAUDE.md` e o mapa batem com o disco, com trava; a ata
+das decisões 09/12-5 a 09/12-7 está escrita.
 
-**Trava.** `docs-vivos.test.ts` — nenhum documento marcado como vivo contém as frases revogadas (`USING (true)` como descrição do modelo de acesso, "nível único", "sem papéis").
+**Trava.** `docs-vivos.test.ts` (as frases revogadas, com a citação histórica contada por arquivo e frase); `claude-md-mapa.test.ts`;
+o teste do índice gerado da ata; `registry.test.ts` (a linguagem neutra); `rollback-f71.test.ts` e `f71_rollback.sql` (o rollback
+completo e encadeado); o injetor com as duas mutações F71.
 
-**Dependências.** F70.
+**Dependências.** F70C.
 
-**Risco.** Nenhum técnico. O risco é ser adiada para sempre por não ter código.
+**Risco.** A função nova é aditiva e o app novo falha fechado se ela faltar: o apply vem antes do deploy (Anexo F71 do RUNBOOK). No
+resto, o risco é de documento: uma frase revogada escapar da trava (a normalização cobre caixa, acento e quebra de linha) ou uma
+citação histórica virar descrição de hoje (a exceção é contada, com motivo, e o diff do teste a mostra).
 
-**Reversão.** `git revert`.
+**Reversão.** Os documentos, por `git revert`. A migration: o revert do PR de código e o deploy primeiro, depois
+`supabase/rollback/F71-desfaz.sql` (um `drop function if exists`, só catálogo), na posição da cadeia descrita no Anexo F71 do
+`RUNBOOK-BANCO.md`.
 
 ---
 
@@ -2549,6 +2629,8 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   `perfis_de_colegas()` (os perfis da plataforma para todo membro ativo) não é "piso": é a decisão 01/12-6 e fica. A catraca da
   F69B (`legada-no-sql.test.ts`) exige que nenhuma dessas funções volte a citar `empresa_legada()`; quem recriar uma delas
   parte do corpo VIVO (memória "corpo vivo diverge do arquivo"), nunca do arquivo.
+
+- *(Nota F71, 09/12/2026 — duas coisas que a F71 deixou para cá.)* (1) **A função nova não lê pelo piso.** `versoes_visiveis_desde(p_empresa)` (`0248`) decide por `papel_na_empresa(p_empresa)` — que lê `membros` direto (e o ramo da plataforma), **não** `papel_atual()`. Quando esta fase apagar o termo `papel_atual()` das policies, a função não muda e não deve ser recriada por causa disso; a asserção 4 de `definer_sem_tenant.sql` a mantém em `k_escopo_ok`. (2) **A trava de documento ganha as frases que esta fase revogar.** `scripts/docs/docs-vivos.test.ts` tem a lista `REVOGADAS` (cada frase com o porquê e a migration que a revogou): a F72 acrescenta ali as frases que ela tornar falsas nos documentos vivos (por exemplo, as que descrevem o piso `papel_atual()` como o termo que decide a leitura), com o porquê e o número das migrations dela, e corrige no lugar as descrições de hoje que as usarem; a citação histórica de documento datado entra em `CITACOES`, contada por arquivo e frase, com motivo.
 
 **Não entra.** Absolutamente mais nada. Esta fase é deliberadamente a menor possível.
 
@@ -2613,6 +2695,8 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
   crédito** é do produto (08/12-3): nada a decidir. (5) **A régua de custo do contexto** com dezenas de empresas: a função lê
   `empresas` e a lista de modelos por linha alcançável. (6) **O prefixo de exemplo do patrimônio** é a sigla com forma de prefixo
   (2 a 4 letras); uma sigla de 5 ou 6 caracteres, ou com dígito, cai no neutro `AB`.
+
+- *(Nota F71, 09/12/2026 — o que a F71 deixa para o piloto.)* (1) **A primeira empresa nova vê as versões a partir da data dela:** a `0248` devolve para ela o dia da criação (fuso de São Paulo), e a empresa de origem (a WAP) segue vendo a lista inteira. O piloto confere, com a conta do primeiro admin da empresa nova, que a tela Versões começa na data certa (ou mostra o estado vazio se ainda não houve versão nova). (2) **As telas sem sessão** (login, `/auth/**`, a porta) **ainda mostram a marca da WAP** (08/12-4, e a spec v2.0 diz isso como "ainda não existe"): ao entrar o cliente real a decisão volta, junto com a nota da F70B. (3) **Os nomes de filial dos exemplos da ajuda** (Matriz, Linhares, Afonso Pena) e o exemplo de patrimônio `WAP0001234` ficaram por decisão (09/12-6); trocá-los é do piloto, **só se o cliente pedir**, com a mesma regra contada de `sem-sigla.test.ts`.
 
 **Pronto quando.** Um restore por tenant voltou de verdade, uma vez, com termo `.docx` incluído; o segundo cliente opera uma semana e o canário roda sem acusar nada.
 
@@ -2723,8 +2807,10 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 
 1. **"Filial" vira "unidade" no rótulo que o cliente lê?** Custo medido: 519 ocorrências de "filial/filiais" nas 5.914 linhas de conteúdo de ajuda (549 em `src/lib/ajuda/` inteiro), cobertas por **424 asserções `toContain` de frase literal** em dois níveis. Recomendação: não trocar; se trocar, é fase própria.
 2. **As ~5.900 linhas de conteúdo de ajuda** descrevem "filial" como escopo e citam Matriz e Linhares por nome. Elas são reescritas, congeladas como "ajuda da WAP" (invisível a outros clientes), ou o primeiro cliente opera sem ajuda?
+   **Respondida em 09/12/2026 (F71, decisão 09/12-6 do Johnny; ata em `docs/DECISOES.md`):** nenhuma das três. A ajuda é **uma só, para todas as empresas, e não é reescrita por inteiro**: a F71 trocou só o que o censo apontou (`PLAN-F71.md` §4.4 e decisão 12) — o nome da empresa no texto vira "da empresa"/"da sua empresa", a lista de domínios de login vira "a aba **Domínios**, em Administração › Usuários", e a ajuda ganha a prosa de "Tirar da empresa" e da aba "Domínios". **Ficam** os exemplos de patrimônio (`WAP0001234`) e os nomes de filial dos exemplos (Matriz, Linhares, Afonso Pena); trocá-los é da F73, se o cliente pedir.
 3. **"Desenvolvido por vmatusita"** no login e na sidebar de todo cliente: fica, sai, ou vira acordo comercial por cliente? (A F61 torna parametrizável; a escolha é sua.)
 4. **`/versoes`**: a recomendação da F71 é torná-la página do provedor, visível só a `e_plataforma()`. Confirma?
+   **Respondida em 09/12/2026 (F71, decisão 09/12-5 do Johnny; ata em `docs/DECISOES.md`):** **não** vira página só do provedor — a recomendação original ficou superada. A tela Versões é **por empresa**: a plataforma vê tudo; a empresa de origem (a primeira criada, hoje a WAP) vê tudo; uma empresa criada depois vê a partir do dia em que foi criada, inclusive; lista vazia mostra o estado vazio. É a função `versoes_visiveis_desde` (migration `0248`) e as entradas novas do registry, acima da `1.82.0`, seguem a linguagem neutra (`PLAN-F71.md` §5, decisões 1 a 4).
 
 **Antes do piloto (F73):**
 
@@ -2738,6 +2824,11 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 9. Se sair com os dele: os modelos saem de `src/templates/` para um bucket de Storage por empresa (bucket novo, policy nova, `outputFileTracingIncludes` fora, e a trava `modelos-docx.test.ts` morre), ou cada cliente ganha um build? Quem edita os modelos — você, por script, como a F25/F39 fizeram, ou o cliente?
 10. Logotipo por empresa exige o *image module* do docxtemplater: o oficial é **pago**, o `-free` é MIT. Aprova a dependência MIT, aceita termo sem logotipo, ou entra o módulo pago?
 11. `{pulsus}` é o MDM da WAP e está cravado no modelo de celular. Vira tag genérica (`{mdm}`), vira dado da empresa, ou some?
+
+**Do produto, sem fase marcada** *(trazidas do §13 da `ESPECIFICACAO.md` na F71, 09/12/2026: eram perguntas abertas de julho sem item aqui)*:
+
+12. **O PDF assinado do termo** (spec §13, pergunta 5): o sistema gera o `.docx` e a flag `gerado` mantém a cobrança, mas o fluxo gerar → enviar → assinar → **anexar** não existe. Entra (com o arquivo em Storage por empresa), ou a flag basta?
+13. **O segundo administrador** (spec §13, pergunta 7): quem cobre férias e afastamento do administrador de uma empresa? A trava do último administrador é por empresa (`ADR-002` §23.2, item 3) e a plataforma não substitui o admin no dia a dia. Cada empresa é orientada a ter dois, ou fica a critério dela?
 
 ---
 
@@ -2778,7 +2869,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
 | F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
 | F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
-| F71 | Os documentos alcançam o sistema | virada | docs |
+| F71 | Os documentos alcançam o sistema (a spec com a camada de empresa, a `PLANEJAMENTO` e a `ARQUITETURA`, o `CLAUDE.md` enxuto com a trava do mapa, o índice gerado da ata, as versões por empresa, a ajuda sem o nome da empresa, o espelho que sai, as duas travas de documento) — **em execução** | virada | 1 migration aditiva (`0248`) + docs + código |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |
 | F73 | O piloto | virada | segundo cliente |
 
