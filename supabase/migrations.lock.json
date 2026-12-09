@@ -247,6 +247,7 @@
     "0242_membros_vinculo_encerrado.sql": "4c760ad99de784971703e2cc3e283f4c1e645951691f19abedf2a4cf84f7081b",
     "0243_gestao_recusa_encerrado.sql": "ed451e4323ebd74ab7ac2e6d8e79f4726b5094985a23de179e0f6bbf842e1cb5",
     "0244_dominios_por_tela.sql": "b617e8ca7a4a586f91080a45b4c5ccd19550da7dee323a5e2a76ba564ea467b1",
-    "0245_tirar_e_reconvite.sql": "e16cb8e8471df5b35bed65c10de16338d23c990b521365c288041db0111fdc8c"
+    "0245_tirar_e_reconvite.sql": "e16cb8e8471df5b35bed65c10de16338d23c990b521365c288041db0111fdc8c",
+    "0246_login_desejado.sql": "d898d99d25e4516fff6c62c5234d7c776753a2cd902ed0d04c71c0b54c920562"
   }
 }
