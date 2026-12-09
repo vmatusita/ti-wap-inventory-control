@@ -1,0 +1,104 @@
+# F71 · Frente B — docs-vivos.test.ts contra a árvore de hoje (09/12/2026, 14:17, HEAD af63a3f5)
+$ npx vitest run scripts/docs/docs-vivos.test.ts
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| scripts/docs/docs-vivos.test.ts (13 tests | 1 failed) 995ms
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 373ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada
+AssertionError: 73 ocorrência(s) de frase revogada fora das citações contadas:
+  docs/ESPECIFICACAO.md — "nivel unico" ×2
+  docs/ESPECIFICACAO.md — "dev ⊃ admin" ×1
+  docs/ESPECIFICACAO.md — "e_dev()" ×1
+  docs/ESPECIFICACAO.md — "nenhum codigo gerado" ×1
+  docs/ESPECIFICACAO.md — "dominios-email.ts" ×1
+  docs/ESPECIFICACAO.md — "5 filiais" ×1
+  docs/PLANEJAMENTO.md — "5 filiais" ×1
+  docs/ARQUITETURA.md — "nivel unico" ×1
+  docs/ARQUITETURA.md — "using (true)" ×1
+  docs/ARQUITETURA.md — "todo logado ativo le tudo" ×1
+  docs/ARQUITETURA.md — "dev ⊃ admin" ×1
+  docs/ARQUITETURA.md — "e_dev()" ×1
+  docs/ARQUITETURA.md — "scrypt nativo" ×1
+  docs/ARQUITETURA.md — "crypto.scrypt" ×1
+  docs/ARQUITETURA.md — "dominios-email.ts" ×3
+  docs/ARQUITETURA.md — "5 filiais" ×1
+  docs/RUNBOOK-BANCO.md — "using (true)" ×3
+  docs/RUNBOOK-BANCO.md — "todo logado le tudo" ×1
+  docs/RUNBOOK-BANCO.md — "e_dev()" ×2
+  docs/RUNBOOK-BANCO.md — "dominios-email.ts" ×1
+  docs/MATRIZ-REGRAS.md — "nivel unico" ×5
+  docs/MATRIZ-REGRAS.md — "using (true)" ×1
+  docs/MATRIZ-REGRAS.md — "todo logado le tudo" ×1
+  docs/MATRIZ-REGRAS.md — "e_dev()" ×3
+  docs/MATRIZ-REGRAS.md — "scrypt nativo" ×2
+  docs/MATRIZ-REGRAS.md — "crypto.scrypt" ×2
+  docs/MATRIZ-REGRAS.md — "dominios-email.ts" ×5
+  docs/PLANO-MULTIEMPRESA.md — "nivel unico" ×2
+  docs/PLANO-MULTIEMPRESA.md — "sem papeis" ×2
+  docs/PLANO-MULTIEMPRESA.md — "using (true)" ×5
+  docs/PLANO-MULTIEMPRESA.md — "todo logado ativo le tudo" ×4
+  docs/PLANO-MULTIEMPRESA.md — "dev ⊃ admin" ×1
+  docs/PLANO-MULTIEMPRESA.md — "e_dev()" ×13
+  docs/PLANO-MULTIEMPRESA.md — "scrypt nativo" ×2
+  docs/PLANO-MULTIEMPRESA.md — "dominios-email.ts" ×7
+  docs/PLANO-MULTIEMPRESA.md — "5 filiais" ×1
+  docs/DECISOES.md — "nivel unico" ×8
+  docs/DECISOES.md — "sem papeis" ×2
+  docs/DECISOES.md — "using (true)" ×7
+  docs/DECISOES.md — "todo logado le tudo" ×1
+  docs/DECISOES.md — "e_dev()" ×9
+  docs/DECISOES.md — "scrypt nativo" ×1
+  docs/DECISOES.md — "crypto.scrypt" ×1
+  docs/DECISOES.md — "dominios-email.ts" ×4
+  docs/DECISOES.md — "5 filiais" ×9
+  docs/DECISOES.md — "cinco filiais" ×2
+  docs/DIVIDA-TECNICA.md — "using (true)" ×1
+  docs/DIVIDA-TECNICA.md — "todo logado ativo le tudo" ×1
+  docs/DIVIDA-TECNICA.md — "dev ⊃ admin" ×1
+  docs/DIVIDA-TECNICA.md — "e_dev()" ×1
+  docs/BACKLOG-UX.md — "nivel unico" ×2
+  docs/BACKLOG-UX.md — "5 filiais" ×1
+  docs/ADR-001-rls-por-filial.md — "nivel unico" ×4
+  docs/ADR-001-rls-por-filial.md — "using (true)" ×2
+  docs/ADR-001-rls-por-filial.md — "5 filiais" ×1
+  docs/ADR-001-rls-por-filial.md — "cinco filiais" ×1
+  docs/ADR-002-papeis-e-permissoes.md — "nivel unico" ×1
+  docs/ADR-002-papeis-e-permissoes.md — "using (true)" ×2
+  docs/ADR-002-papeis-e-permissoes.md — "todo logado le tudo" ×1
+  docs/ADR-002-papeis-e-permissoes.md — "dev ⊃ admin" ×2
+  docs/ADR-002-papeis-e-permissoes.md — "e_dev()" ×9
+  docs/ADR-002-papeis-e-permissoes.md — "cinco filiais" ×1
+  docs/prompts/README.md — "nivel unico" ×1
+  docs/prompts/README.md — "dev ⊃ admin" ×1
+  docs/prompts/README.md — "e_dev()" ×1
+  CLAUDE.md — "todo logado ativo le tudo" ×1
+  CLAUDE.md — "dev ⊃ admin" ×1
+  CLAUDE.md — "e_dev()" ×1
+  CLAUDE.md — "scrypt nativo" ×1
+  CLAUDE.md — "dominios-email.ts" ×1
+  CLAUDE.md — "5 filiais" ×1
+  src/lib/auth/CLAUDE.md — "e_dev()" ×1
+  src/lib/auth/CLAUDE.md — "dominios-email.ts" ×1: expected [ { …(3) }, { …(3) }, { …(3) }, …(70) ] to deeply equal []
+
+
+
+ ❯ scripts/docs/docs-vivos.test.ts:190:110
+    188|       })
+    189|       .join('\n')
+    190|     expect(fora, `${fora.length} ocorrência(s) de frase revogada fora …
+       |                                                                                                              ^
+    191|   })
+    192|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  14:17:32
+   Duration  1.30s (transform 41ms, setup 0ms, import 62ms, tests 995ms, environment 0ms)
+

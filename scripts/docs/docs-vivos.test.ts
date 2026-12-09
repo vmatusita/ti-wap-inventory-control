@@ -1,0 +1,213 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { claudeAninhados } from './aninhados'
+
+// A TRAVA DOS DOCUMENTOS VIVOS (F71 · PLAN-F71 decisão 11, 09/12/2026).
+//
+// NENHUM documento vivo descreve o sistema com uma frase REVOGADA. "Vivo" não é opinião: a lista sai do índice
+// (`docs/README.md`, a fonte única) — a tabela "Documentos vivos" (o arquivo inteiro é varrido) e a tabela "Decisões de
+// arquitetura" (os ADRs: só o CABEÇALHO de status, até o primeiro `## `, porque o corpo de um ADR é o contexto da data,
+// por natureza) —, mais o `CLAUDE.md` da raiz e os `CLAUDE.md` aninhados (do disco).
+//
+// A CITAÇÃO HISTÓRICA (a frase dentro de uma emenda datada, a negação "saiu na F…") passa por UM mecanismo só: a exceção
+// CONTADA por arquivo e frase, com motivo (`CITACOES`, o molde de `PERMANENTES` de `sem-sigla.test.ts`). O número é EXATO:
+// uma ocorrência a mais reprova como descrição nova; uma a menos, como entrada morta — a lista só encolhe. Não há marcador
+// de linha: um marcador é de graça e marcaria como "histórica" a descrição de hoje sem ninguém revisar (PLAN-F71 decisão 11).
+//
+// A busca é NORMALIZADA (sem acento, sem caixa, sem crase/asterisco, espaços e quebras de linha colapsados): a formatação
+// não reprova nem deixa passar, e a frase partida em duas linhas casa.
+//
+// Para a F72: as frases que ela revogar entram em `REVOGADAS`, com o porquê e a migration.
+
+const RAIZ = process.cwd()
+
+/** Uma frase que descrevia o sistema de antes e hoje é FALSA como descrição. */
+type Revogada = { readonly frase: string; readonly porque: string; readonly revogadaPor: string }
+
+export const REVOGADAS: readonly Revogada[] = [
+  { frase: 'nivel unico', porque: 'há cargos desde a F21', revogadaPor: '0061–0070 (F21)' },
+  { frase: 'sem papeis', porque: 'há cargos desde a F21', revogadaPor: '0061–0070 (F21)' },
+  {
+    frase: 'using (true)',
+    porque: 'as policies de escrita filtram o cargo (F21) e as de leitura, a empresa (F66)',
+    revogadaPor: '0063 (F21), 0175–0179 (F66)',
+  },
+  { frase: 'todo logado ativo le tudo', porque: 'o membro lê a SUA empresa', revogadaPor: '0175–0179 (F66), 0185 (F67)' },
+  { frase: 'todo logado le tudo', porque: 'o membro lê a SUA empresa', revogadaPor: '0175–0179 (F66), 0185 (F67)' },
+  {
+    frase: 'dev ⊃ admin',
+    porque: 'dev não é cargo de empresa: é a navegação da plataforma, fora de membros',
+    revogadaPor: '0224–0230 (F69B), 0228',
+  },
+  { frase: 'e_dev()', porque: 'a função saiu na contração da F67', revogadaPor: '0193 (F67)' },
+  { frase: 'scrypt nativo', porque: 'a senha da porta pública é bcrypt dentro do banco', revogadaPor: '0208–0212 (F68)' },
+  { frase: 'crypto.scrypt', porque: 'a senha da porta pública é bcrypt dentro do banco', revogadaPor: '0208–0212 (F68)' },
+  { frase: 'nenhum codigo gerado', porque: 'o sistema está em produção desde 15/07/2026', revogadaPor: '0001 em diante' },
+  {
+    frase: 'dominios-email.ts',
+    porque: 'a lista de login é a da empresa (empresa_dominios) e o espelho saiu do repositório',
+    revogadaPor: '0218 (F69), 0244 (F70C), F71',
+  },
+  {
+    frase: '5 filiais',
+    porque: 'a filial é da empresa (o universo não é a WAP) e a WAP tem 6',
+    revogadaPor: '0152 (F62); medição de 09/12/2026',
+  },
+  {
+    frase: 'cinco filiais',
+    porque: 'a filial é da empresa (o universo não é a WAP) e a WAP tem 6',
+    revogadaPor: '0152 (F62); medição de 09/12/2026',
+  },
+]
+
+/** Uma citação histórica, CONTADA: o arquivo, a frase revogada, quantas vezes ela aparece ali, e por quê. */
+type Citacao = { readonly arquivo: string; readonly frase: string; readonly n: number; readonly motivo: string }
+
+export const CITACOES: readonly Citacao[] = []
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A normalização e a contagem
+// ---------------------------------------------------------------------------------------------------------------------
+
+export function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[`*]/g, '')
+    .replace(/\s+/g, ' ')
+}
+
+const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Quantas vezes a frase (já normalizada) aparece no texto normalizado, como trecho inteiro (sem colar em letra/dígito). */
+export function contar(textoNormalizado: string, frase: string): number {
+  const re = new RegExp(`(?<![\\p{L}\\p{N}_])${escapar(normalizar(frase))}(?![\\p{L}\\p{N}_])`, 'gu')
+  return (textoNormalizado.match(re) ?? []).length
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A lista de vivos: do índice e do disco
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Os links `.md` da seção `## <titulo>` do índice (até o próximo `## `), como caminhos a partir da raiz. */
+export function linksDaSecao(indice: string, titulo: string): string[] {
+  const linhas = indice.split(/\r?\n/)
+  const i = linhas.findIndex((l) => l.trim() === `## ${titulo}`)
+  if (i < 0) return []
+  const fim = linhas.findIndex((l, j) => j > i && l.startsWith('## '))
+  const corpo = linhas.slice(i + 1, fim < 0 ? undefined : fim).join('\n')
+  const achados = new Set<string>()
+  for (const m of corpo.matchAll(/\]\(([^)#\s]+\.md)\)/g)) {
+    const alvo = m[1]
+    achados.add(alvo.startsWith('../') ? alvo.slice(3) : `docs/${alvo}`)
+  }
+  return [...achados]
+}
+
+/** O cabeçalho de um ADR: do início até o primeiro `## ` (o status e o contexto curto). */
+export function cabecalho(texto: string): string {
+  const i = texto.search(/^## /m)
+  return i < 0 ? texto : texto.slice(0, i)
+}
+
+type Vivo = { readonly arquivo: string; readonly trecho: 'inteiro' | 'cabecalho' }
+
+function vivos(): Vivo[] {
+  const indice = readFileSync(join(RAIZ, 'docs/README.md'), 'utf8')
+  const inteiros = linksDaSecao(indice, 'Documentos vivos')
+  const adrs = linksDaSecao(indice, 'Decisões de arquitetura')
+  const lista: Vivo[] = [
+    ...inteiros.map((arquivo) => ({ arquivo, trecho: 'inteiro' as const })),
+    ...adrs.filter((a) => !inteiros.includes(a)).map((arquivo) => ({ arquivo, trecho: 'cabecalho' as const })),
+    { arquivo: 'CLAUDE.md', trecho: 'inteiro' },
+    ...claudeAninhados().map((arquivo) => ({ arquivo, trecho: 'inteiro' as const })),
+  ]
+  return lista
+}
+
+type Achado = { readonly arquivo: string; readonly frase: string; readonly n: number }
+
+function censo(lista: readonly Vivo[]): Achado[] {
+  const achados: Achado[] = []
+  for (const { arquivo, trecho } of lista) {
+    const bruto = readFileSync(join(RAIZ, arquivo), 'utf8')
+    const texto = normalizar(trecho === 'cabecalho' ? cabecalho(bruto) : bruto)
+    for (const { frase } of REVOGADAS) {
+      const n = contar(texto, frase)
+      if (n > 0) achados.push({ arquivo, frase, n })
+    }
+  }
+  return achados
+}
+
+describe('docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11)', () => {
+  it('a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste)', () => {
+    const lista = vivos()
+    const nomes = lista.map((v) => v.arquivo)
+    expect(nomes).toContain('docs/ESPECIFICACAO.md')
+    expect(nomes).toContain('docs/ARQUITETURA.md')
+    expect(nomes).toContain('CLAUDE.md')
+    expect(claudeAninhados().length).toBeGreaterThanOrEqual(15)
+    for (const v of lista) expect(existsSync(join(RAIZ, v.arquivo)), `${v.arquivo} (citado como vivo) existe`).toBe(true)
+  })
+
+  it('cada frase revogada tem o porquê e a migration que a revogou', () => {
+    for (const r of REVOGADAS) {
+      expect(r.porque.length, r.frase).toBeGreaterThan(10)
+      expect(r.revogadaPor.length, r.frase).toBeGreaterThan(3)
+      expect(normalizar(r.frase), 'a frase já vem normalizada').toBe(r.frase)
+    }
+  })
+
+  it('só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada', () => {
+    const fora = censo(vivos()).filter(
+      (a) => !CITACOES.some((c) => c.arquivo === a.arquivo && c.frase === a.frase && c.n === a.n),
+    )
+    const relatorio = fora
+      .map((a) => {
+        const c = CITACOES.find((x) => x.arquivo === a.arquivo && x.frase === a.frase)
+        return `  ${a.arquivo} — "${a.frase}" ×${a.n}${c ? ` (a exceção declara ${c.n})` : ''}`
+      })
+      .join('\n')
+    expect(fora, `${fora.length} ocorrência(s) de frase revogada fora das citações contadas:\n${relatorio}`).toEqual([])
+  })
+
+  it('a lista de citações é EXATA: nenhuma entrada morta, nenhuma sem motivo, nenhuma fora dos vivos', () => {
+    const lista = vivos()
+    const achados = censo(lista)
+    for (const c of CITACOES) {
+      expect(c.motivo.length, `${c.arquivo} — "${c.frase}": motivo`).toBeGreaterThan(10)
+      expect(lista.some((v) => v.arquivo === c.arquivo), `${c.arquivo} é vivo`).toBe(true)
+      expect(REVOGADAS.some((r) => r.frase === c.frase), `"${c.frase}" é revogada`).toBe(true)
+      const real = achados.find((a) => a.arquivo === c.arquivo && a.frase === c.frase)?.n ?? 0
+      expect(real, `${c.arquivo} — "${c.frase}": ocorrências reais × declaradas`).toBe(c.n)
+    }
+  })
+
+  describe('a normalização e a contagem, em memória', () => {
+    it.each([
+      ['acento e caixa', 'O sistema tem NÍVEL ÚNICO.', 'nivel unico', 1],
+      ['crase e negrito', '**Todo logado ATIVO lê tudo**', 'todo logado ativo le tudo', 1],
+      ['a frase partida em duas linhas', 'todo logado\n   ativo lê tudo', 'todo logado ativo le tudo', 1],
+      ['a função entre crases', '`e_dev()` = só dev', 'e_dev()', 1],
+      ['15 filiais não é 5 filiais', 'as 15 filiais', '5 filiais', 0],
+      ['e_dev_na() não é e_dev()', 'e_dev_na(p)', 'e_dev()', 0],
+      ['o caminho inteiro', 'src/lib/auth/dominios-email.ts', 'dominios-email.ts', 1],
+    ])('%s', (_nome, texto, frase, esperado) => {
+      expect(contar(normalizar(texto), frase)).toBe(esperado)
+    })
+
+    it('a seção do índice dá os links .md dela, e só dela', () => {
+      const indice = '## Documentos vivos\n| [`A.md`](A.md) | x |\n| [`../CLAUDE.md`](../CLAUDE.md) |\n## Outra\n[`B.md`](B.md)\n'
+      expect(linksDaSecao(indice, 'Documentos vivos').sort()).toEqual(['CLAUDE.md', 'docs/A.md'])
+    })
+
+    it('o cabeçalho de um ADR para no primeiro ##', () => {
+      expect(cabecalho('# ADR\n**Status:** x\n## 1. Corpo\nnível único')).not.toContain('nível único')
+    })
+  })
+})

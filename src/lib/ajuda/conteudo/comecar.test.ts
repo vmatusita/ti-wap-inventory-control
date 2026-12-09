@@ -13,7 +13,6 @@ import { textoDaPagina } from '@/lib/ajuda/indice'
 import { normalizarBusca } from '@/lib/ajuda/busca'
 import { STATUS_META } from '@/lib/dominio'
 import { MAX_LOTE_MOVIMENTACAO } from '@/lib/validators/movimentacao'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import {
   PAPEIS,
   PAPEL_DESCRICAO,
@@ -302,11 +301,15 @@ describe('identidade-do-equipamento', () => {
 // ---------------------------------------------------------------------------
 
 describe('acesso-e-sessoes', () => {
-  it('deriva a lista de domínios da constante, nunca digitada', () => {
-    cita('acesso-e-sessoes', DOMINIOS_TEXTO)
+  // F71 (09/12/2026 · PLAN-F71 decisão 12; decisão 09/12-6): a lista de domínios é DA EMPRESA e mora na aba "Domínios" —
+  // a ajuda aponta para ela em vez de repetir uma lista fixa. Substitui "deriva a lista da constante" (o espelho TS saiu):
+  // mais forte, porque prende também o rótulo da aba ao componente real e proíbe qualquer domínio de login na fonte.
+  it('aponta a lista de domínios para a aba "Domínios" da tela, nunca a digita', () => {
+    cita('acesso-e-sessoes', 'aba "Domínios"', 'Administração › Usuários')
     const src = fonte('src', 'lib', 'ajuda', 'conteudo', 'acesso-e-sessoes.ts')
-    expect(src).toContain('DOMINIOS_TEXTO')
-    expect(src).not.toContain('@wap.ind.br')
+    expect(src).not.toContain('dominios-email')
+    expect(src).not.toMatch(/wap\.ind\.br|stefanini\.com/)
+    expect(fonte('src', 'components', 'admin', 'usuarios', 'abas-usuarios.tsx')).toContain("rotulo: 'Domínios'")
   })
 
   // F21: o "nível único" (todo logado podia tudo) foi REVOGADO pela spec §3.1 e
@@ -383,8 +386,18 @@ describe('acesso-e-sessoes', () => {
       'Visualização',
       'Sair',
       'Como ler este relatório',
-      'É operador da WAP? Entrar com sua conta',
     )
+  })
+
+  // F71 (PLAN-F71 desvio (d)): a ajuda citava "É operador da WAP? Entrar com sua conta", que a tela de senha não diz — e
+  // o teste conferia a frase contra a PRÓPRIA ajuda (circular). Agora cada rótulo do rodapé tem de existir na tela real
+  // (`acesso-form.tsx`) E na ajuda.
+  it('cita a tela de senha com os rótulos REAIS dela', () => {
+    const tela = fonte('src', 'components', 'relatorios', 'acesso-form.tsx')
+    for (const rotulo of ['Senha de acesso', 'Tem conta no sistema?', 'Entrar com sua conta', 'Não tem a senha?']) {
+      expect(tela, `a tela de senha tem "${rotulo}"`).toContain(rotulo)
+      cita('acesso-e-sessoes', rotulo)
+    }
   })
 
   it('registra que o visualizador NÃO tem controle de tema (CAP-95)', () => {

@@ -1,0 +1,63 @@
+# F71 · Frente B — indice-decisoes.test.ts antes do índice existir (09/12/2026, 14:31, HEAD 2a3c9bbc)
+$ npx vitest run scripts/docs/indice-decisoes.test.ts
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| scripts/docs/indice-decisoes.test.ts (7 tests | 3 failed) 92ms
+     × o arquivo do índice existe 10ms
+     × o índice é o gerado da ata de hoje, byte a byte 2ms
+       × entrada acrescentada na ata sem regenerar diverge do índice (a sabotagem H, em memória) 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| scripts/docs/indice-decisoes.test.ts > o índice de DECISOES.md (F71 · decisão 9) > o arquivo do índice existe
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ scripts/docs/indice-decisoes.test.ts:17:44
+     15| describe('o índice de DECISOES.md (F71 · decisão 9)', () => {
+     16|   it('o arquivo do índice existe', () => {
+     17|     expect(existsSync(join(RAIZ, INDICE))).toBe(true)
+       |                                            ^
+     18|   })
+     19|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |puro| scripts/docs/indice-decisoes.test.ts > o índice de DECISOES.md (F71 · decisão 9) > o índice é o gerado da ata de hoje, byte a byte
+Error: ENOENT: no such file or directory, open 'C:\Users\victor.matusita\ti-wap-inventory-control\docs\DECISOES-INDICE.md'
+ ❯ ler scripts/docs/indice-decisoes.test.ts:13:28
+     11|
+     12| const RAIZ = process.cwd()
+     13| const ler = (c: string) => readFileSync(join(RAIZ, c), 'utf8').replace…
+       |                            ^
+     14|
+     15| describe('o índice de DECISOES.md (F71 · decisão 9)', () => {
+ ❯ scripts/docs/indice-decisoes.test.ts:21:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |puro| scripts/docs/indice-decisoes.test.ts > o índice de DECISOES.md (F71 · decisão 9) > o gerador, em memória > entrada acrescentada na ata sem regenerar diverge do índice (a sabotagem H, em memória)
+Error: ENOENT: no such file or directory, open 'C:\Users\victor.matusita\ti-wap-inventory-control\docs\DECISOES-INDICE.md'
+ ❯ ler scripts/docs/indice-decisoes.test.ts:13:28
+     11|
+     12| const RAIZ = process.cwd()
+     13| const ler = (c: string) => readFileSync(join(RAIZ, c), 'utf8').replace…
+       |                            ^
+     14|
+     15| describe('o índice de DECISOES.md (F71 · decisão 9)', () => {
+ ❯ scripts/docs/indice-decisoes.test.ts:56:45
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 4 passed (7)
+   Start at  14:31:42
+   Duration  566ms (transform 61ms, setup 0ms, import 91ms, tests 92ms, environment 0ms)
+
