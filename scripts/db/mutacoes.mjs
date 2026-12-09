@@ -5004,6 +5004,42 @@ const F70C_GOVERNANCA = [
   },
 ]
 
+// F71 (09/12/2026) — as versões por empresa (0248, versoes_visiveis_desde). Duas mutações, uma por classe de trava SQL da fase
+// (PLAN-F71 decisão 1): a leitura sem a guarda e a origem recebendo a própria data. Cada uma medida morta na mesa PGlite
+// (docs/f71-evidencias/E-injetor/).
+const F71_VERSOES = [
+  {
+    id: 'f71-versoes-sem-guarda',
+    roteiro: 'versoes_por_empresa.sql',
+    classe: 'guarda-de-empresa-perdida',
+    derruba: ['V4', 'V5', 'V6', 'V7'],
+    porque:
+      'A leitura de a partir de quando a empresa vê as versões perde a guarda: o membro de uma empresa, o administrador de OUTRA, o desativado e quem não tem sessão passam a ler a data de criação de qualquer empresa — e a empresa nula ou inexistente recebe "nada", não a recusa. M1 do PLAN-F71.',
+    sql: mutarFuncaoSemReplace(
+      'public.versoes_visiveis_desde(uuid)',
+      '  if public.papel_na_empresa(p_empresa) is null then',
+      `  if false then  ${MARCA}`,
+      'f71-versoes-sem-guarda',
+    ),
+    prova: provaMarca('public.versoes_visiveis_desde(uuid)'),
+  },
+  {
+    id: 'f71-origem-recebe-a-data',
+    roteiro: 'versoes_por_empresa.sql',
+    classe: 'origem-filtrada-pela-data-crua',
+    derruba: ['V1', 'V8', 'V9', 'V10'],
+    porque:
+      'A empresa de origem passa a receber a própria data de criação: a WAP, criada em 22/09/2026 pela camada de empresa, deixa de ver as versões de julho a setembro que ela mesma usou — o filtro pela data crua que o PLAN-F71 (decisão 1) recusou. M2 do PLAN-F71.',
+    sql: mutarFuncaoSemReplace(
+      'public.versoes_visiveis_desde(uuid)',
+      '  if v_origem = p_empresa then',
+      `  if false then  ${MARCA}`,
+      'f71-origem-recebe-a-data',
+    ),
+    prova: provaMarca('public.versoes_visiveis_desde(uuid)'),
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -5038,6 +5074,7 @@ export const MUTACOES = [
   ...F70_SESSAO,
   ...F70B_MARCA,
   ...F70C_GOVERNANCA,
+  ...F71_VERSOES,
 ]
 
 /**
