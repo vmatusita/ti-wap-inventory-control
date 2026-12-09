@@ -16128,3 +16128,25 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   no `PLAN-F71.md`, e o CI que vale é o dele; a suíte da área (`scripts/docs`, 28 casos) rodou na mesa, e a suíte inteira roda
   no CI. (O primeiro texto deste item saiu sem os trechos entre crases, comidos pela shell; corrigido no commit seguinte.) *Motivo:* a regra do SHA congelado existe para o CI provar o código que vai ao ar; recongelar e declarar é o caminho
   honesto, e o CI do 1º SHA deixa de valer.
+
+**O fecho (até o merge do PR de código).**
+- **SHA congelado:** `f5cf1055` (item (m); era `a965a160`). Depois dele, só `docs/**`.
+- **CI:** sobre `50d82a23` (= `f5cf1055` + docs), run 48377732017, `verificar` e `banco-sem-docker` verdes (15:53): 355
+  arquivos / 10.662 casos; 87 roteiros / 1.763 asserções (`versoes_por_empresa` V0–V10, `f71_rollback` e os 16 rollbacks com
+  o `F71-desfaz.sql` no topo); o injetor 245/245 pelo cenário nomeado; o `db:types:diff` com 133 funções.
+- **O smoke novo contra o app de ANTES**, antes de qualquer apply (15:40:55): 117 OK · 1 aviso · 0 falha.
+- **Ensaio (15:43–15:56):** o "antes" refeito; o apply (ledger 15:54:02); o corpo e o comentário = os do arquivo (`4fdf9fc4…`,
+  `08df08ad…`; a anotação de antes do comentário era uma conta local errada, corrigida em `instrumentos.sql`); as 145
+  funções de antes e as 62 policies byte a byte; a prova viva (o administrador e os 2 membros da origem: NULL; os 2 sem
+  vínculo, sem sessão, empresa nula e inexistente: 42501); a fixture desfeita (a Alfa recebe hoje e 42501 pela origem; o fuso
+  de São Paulo, não o do UTC; 0 chaves fictícias restantes); as contagens e as 13 checagens iguais; os advisors 58 → 59 pela
+  função nova; o conferidor com 0 recusadas e os 4 reprovados de ambiente da F70C. Detalhe: `G-ensaio/ensaio-09-12.txt`.
+- **Produção (15:57–16:00):** o "antes" refeito, igual ao da tarde; o apply (ledger 15:58:00), 1 h 15 min depois do commit da
+  migration; a paridade com o ensaio (`fn_md5 9bf73623…`; as 145 de antes `67819b61…`; policies `4b479600…`); a prova viva
+  com as claims de cada conta (os 2 administradores da WAP, as 2 contas da plataforma e os 10 outros membros: NULL; sem
+  sessão, empresa nula e inexistente: 42501); as 13 checagens nos números travados e a 14ª = 0; os advisors iguais aos do
+  ensaio; os tipos do bloco novo iguais aos gerados de produção; o smoke 117 OK · 1 aviso · 0 falha; depois, em série, o
+  conferidor com 277 pontos · 115.817 linhas · 0 recusadas · 0 reprovados. Nenhuma função de escrita rodou. Nenhum rollback.
+  Detalhe: `G-producao/producao-09-12.txt`.
+- **Depois deste ponto:** o merge, o deploy, o smoke da `main`, o tempo por rota contra a régua e a Parte B do `saude.yml`, no
+  PR de documentação; a tag `v1.83.0` vai no merge dele.
