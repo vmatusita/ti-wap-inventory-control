@@ -2,7 +2,7 @@
 # teste: scripts/docs/docs-vivos.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 302ms
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 269ms
  Test Files  1 failed (1)
       Tests  1 failed | 12 passed (13)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

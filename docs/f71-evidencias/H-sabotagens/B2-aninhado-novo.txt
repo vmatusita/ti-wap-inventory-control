@@ -2,8 +2,8 @@
 # teste: scripts/docs/claude-md-mapa.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 177ms
-     × todo diretório de topo de src/lib aparece no mapa 6ms
+     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 203ms
+     × todo diretório de topo de src/lib aparece no mapa 10ms
  Test Files  1 failed (1)
       Tests  2 failed | 6 passed (8)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯

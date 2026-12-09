@@ -2,7 +2,7 @@
 # teste: scripts/docs/docs-vivos.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste) 215ms
+     × a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste) 201ms
  Test Files  1 failed (1)
       Tests  1 failed | 12 passed (13)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -2,7 +2,7 @@
 # teste: src/lib/versoes/visiveis.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a plataforma vê tudo, qualquer que seja a data (ela nem consulta a data) 11ms
+     × a plataforma vê tudo, qualquer que seja a data (ela nem consulta a data) 10ms
  Test Files  1 failed (1)
       Tests  1 failed | 9 passed (10)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

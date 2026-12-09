@@ -2,8 +2,8 @@
 # teste: src/lib/identidade/sem-sigla.test.ts src/lib/auth/espelho-dominios.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova 2542ms
-     × nenhum literal de src/ fora de teste carrega um domínio de login real, fora da lista contada 2709ms
+     × só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova 3764ms
+     × nenhum literal de src/ fora de teste carrega um domínio de login real, fora da lista contada 3600ms
  Test Files  2 failed (2)
       Tests  2 failed | 29 passed (31)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯

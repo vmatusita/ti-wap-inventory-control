@@ -2,7 +2,7 @@
 # teste: src/lib/ajuda/conteudo/gestao.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-       × explica a diferença: Desativar é reversível por Reativar; Tirar tira da lista, o nome fica no histórico e a volta é por convite 8ms
+       × explica a diferença: Desativar é reversível por Reativar; Tirar tira da lista, o nome fica no histórico e a volta é por convite 11ms
  Test Files  1 failed (1)
       Tests  1 failed | 76 passed (77)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

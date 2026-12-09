@@ -2,7 +2,7 @@
 # teste: src/lib/ajuda/sem-empresa.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica) 16ms
+     × nenhuma página nomeia a WAP como empresa (o exemplo de patrimônio fica) 15ms
  Test Files  1 failed (1)
       Tests  1 failed | 8 passed (9)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

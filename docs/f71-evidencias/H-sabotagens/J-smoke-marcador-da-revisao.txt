@@ -2,7 +2,7 @@
 # teste: src/lib/versoes/smoke-versoes.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × o marcador ausente não está em nenhum título nem mudança do registry (a origem vê todas) 8ms
+     × o marcador ausente não está em nenhum título nem mudança do registry (a origem vê todas) 10ms
      × nem como literal na página (só pelas frases importadas de visiveis.ts) 1ms
  Test Files  1 failed (1)
       Tests  2 failed | 2 passed (4)

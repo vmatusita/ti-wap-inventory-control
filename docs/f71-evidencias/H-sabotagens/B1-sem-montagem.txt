@@ -2,7 +2,7 @@
 # teste: scripts/docs/claude-md-mapa.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 188ms
+     × a lista de aninhados é IGUAL ao conjunto de CLAUDE.md no disco (fora a raiz) 187ms
  Test Files  1 failed (1)
       Tests  1 failed | 7 passed (8)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -2,7 +2,7 @@
 # teste: src/lib/versoes/visiveis.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a data CRUA de criação da origem (22/09/2026) esconderia julho — por isso a origem recebe null, não a data 14ms
+     × a data CRUA de criação da origem (22/09/2026) esconderia julho — por isso a origem recebe null, não a data 13ms
      × a empresa criada depois vê a partir da data dela, inclusive, e não vê o que veio antes 1ms
      × a empresa criada depois da última versão vê a lista vazia (o estado vazio da página) 1ms
      × a ordem do registry fica (a mais nova primeiro) 1ms

@@ -2,7 +2,7 @@
 # teste: src/lib/versoes/visiveis.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × a empresa de origem (data nula) vê tudo, julho de 2026 incluído 46ms
+     × a empresa de origem (data nula) vê tudo, julho de 2026 incluído 23ms
  Test Files  1 failed (1)
       Tests  1 failed | 9 passed (10)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

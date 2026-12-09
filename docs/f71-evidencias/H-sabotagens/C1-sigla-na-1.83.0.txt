@@ -2,7 +2,7 @@
 # teste: src/lib/versoes/registry.test.ts
 # esperado: vermelho · obtido: vermelho · OK
 
-     × nenhuma entrada acima da 1.82.0 nomeia cliente (título e mudanças) 21ms
+     × nenhuma entrada acima da 1.82.0 nomeia cliente (título e mudanças) 20ms
  Test Files  1 failed (1)
       Tests  1 failed | 25 passed (26)
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
