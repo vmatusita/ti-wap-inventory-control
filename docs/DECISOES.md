@@ -15837,6 +15837,15 @@ base no número medido, ou corrigir as contas antes e entrar com base 0.
 - **(k) O `database.ts` à mão, com data.** 09/12 · as nove funções e a coluna nova foram escritas à mão (o tipo de cada coluna lido
   do corpo da migration), com o comentário datado; a geração pelo MCP depois do apply o substitui e o `db:types:diff` do CI é o
   portão.
+- **(l) O CI vermelho no injetor e o SHA congelado de novo.** 09/12 · o primeiro CI do PR (run `48323611397`, sobre `af0a84c4`)
+  teve `verificar` verde e `banco-sem-docker` vermelho: com a mutação `f70c-tirar-sem-ultimo-admin` o último administrador de B
+  SAÍA no T5, e o R5 (a busca com as claims dele, sem handler) abortava `tirar_e_reconvite.sql` antes do FIM — o injetor exige o
+  FIM. A mesa não o pegou porque o `mutar` dela aceitava o roteiro abortado quando os rótulos esperados caíam (corrigido no
+  scratchpad: agora exige o FIM, como o CI). Escolha: o T5 derruba a própria subtransação com uma sentinela quando o tirar
+  passa (o efeito da trava quebrada não contamina R1–R6) e o R5 lê os três campos dentro de um handler. Nenhuma asserção mudou de
+  sentido: o T5 continua exigindo 42501 E o administrador ativo; o R5, `membro_aqui`, `consulta` e `ativo_aqui`. Medido na
+  mesa: 17 asserções verdes sem mutação; as 9 mutações `f70c-*` detectadas, todas com o FIM. O SHA de código congelado passou de
+  `611efb36` para o commit desta correção (PLAN-F70C, linha 8).
 
 **As mudanças de asserção, declaradas** (nenhum teste desligado ou pulado; cada uma com o motivo):
 - `login-desejado.test.ts`: "toda ordem de duas ações" exige `ordens ≥ 2` (o cenário "as duas ativas" tem exatamente duas ordens);
@@ -15860,7 +15869,8 @@ base no número medido, ou corrigir as contas antes e entrar com base 0.
 - `convidar-usuario-dialog.dom.test.tsx`: a lista da WAP por prop nos cinco renders;
 - `rollback-f70c.test.ts`: a recusa com as duas contagens (item (g));
 - `f69_rollback.sql`: `membros` sem a coluna `encerrado_em` (item (f));
-- `scripts/db/mutacoes.test.mts`: o teto 234 → 243, no número exato.
+- `scripts/db/mutacoes.test.mts`: o teto 234 → 243, no número exato;
+- `tirar_e_reconvite.sql` T5 e R5: a forma (sentinela e handler), não o critério (item (l)).
 
 **A revisão adversarial** (09/12, em contexto limpo, pelo SHA `af0a84c4`, contra o PLAN e os 21 critérios; seis leitores, um por
 grupo das perguntas de "Como trabalhar": isolamento entre empresas, o vínculo e o reconvite, os domínios no formulário, a
