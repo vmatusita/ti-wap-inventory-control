@@ -5,7 +5,8 @@
       "@/*": ["../../src/*"],
       "server-only": ["./vazio-servidor.ts"],
       "@/lib/auth/acesso": ["./duble-acesso-f71.ts"],
-      "@/lib/empresa/identidade": ["./duble-identidade-f71.ts"]
+      "@/lib/empresa/identidade": ["./duble-identidade-f71.ts"],
+      "@/lib/queries/versoes": ["./duble-versoes-f71.ts"]
     }
   }
 }

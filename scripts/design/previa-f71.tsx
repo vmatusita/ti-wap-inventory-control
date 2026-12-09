@@ -18,7 +18,8 @@
 // `ctx.rodada` ('antes' | 'depois', de `--rodada`) deixa uma cena mudar entre as rodadas; `vale(ctx)` esconde uma cena de uma
 // rodada.
 //
-// >>> F71 "DEPOIS" — PLANO (NÃO implementado agora) ------------------------------------------------------------------
+// >>> F71 "DEPOIS" — PLANO (implementado no "depois": as quatro cenas `versoes-*` abaixo; a data vem do dublê
+// `duble-versoes-f71.ts`, por `globalThis.__F71_DESDE`, e o cargo do `duble-acesso-f71.ts`, por `globalThis.__F71_PAPEL`) -------
 // O "depois" acrescenta TRÊS variantes da cena Versões, trocando o global que o dublê de identidade lê
 // (`globalThis.__F71_ESCOLHIDA`, hoje indefinido → a empresa padrão "Empresa Alfa"/ALF) antes de montar cada cena:
 //   1. `versoes-plataforma`      — o suporte do sistema (plataforma) vê TODAS as versões;
@@ -101,13 +102,36 @@ const ajuda = (slug: string): Cena => ({
   render: () => PaginaAjudaRoute({ params: Promise.resolve({ slug }) }),
 })
 
+/** Uma cena de Versões do "depois": grava o cargo e a data (os globais que os dublês leem) e monta a página real. */
+const versoesDepois = (quadro: string, rotulo: string, papel: 'dev' | 'admin', desde: string | null): Cena => ({
+  quadro,
+  rotulo,
+  secao: PAD,
+  vale: (c) => c.rodada === 'depois',
+  render: () => {
+    const g = globalThis as { __F71_PAPEL?: string; __F71_DESDE?: string | null }
+    g.__F71_PAPEL = papel
+    g.__F71_DESDE = desde
+    return VersoesPage()
+  },
+})
+
 const CENAS: Cena[] = [
   {
     quadro: 'versoes',
     rotulo: 'Versões (/versoes): a página real inteira; foto só da janela, a altura e a contagem de cartões em medidas.json',
     secao: PAD,
-    render: () => VersoesPage(),
+    render: () => {
+      const g = globalThis as { __F71_PAPEL?: string; __F71_DESDE?: string | null }
+      g.__F71_PAPEL = undefined
+      g.__F71_DESDE = undefined
+      return VersoesPage()
+    },
   },
+  versoesDepois('versoes-plataforma', 'Versões — o suporte do sistema (a plataforma): a lista inteira, sem perguntar ao banco', 'dev', null),
+  versoesDepois('versoes-empresa-origem', 'Versões — a empresa de origem: a função devolve NULL, a lista inteira', 'admin', null),
+  versoesDepois('versoes-empresa-nova', 'Versões — uma empresa fictícia criada em 01/12/2026: só as versões desde esse dia, com a frase do topo', 'admin', '2026-12-01'),
+  versoesDepois('versoes-empresa-vazia', 'Versões — uma empresa fictícia criada em 31/12/2099: o estado vazio', 'admin', '2099-12-31'),
   ajuda('usuarios-e-senhas'),
   ajuda('acesso-e-sessoes'),
   ajuda('comece-aqui'),
@@ -243,9 +267,9 @@ async function main() {
             rolaHorizontal: info.scrollWidth > info.clientWidth,
             quadros: info.quadros,
           }
-          if (cena.quadro === 'versoes') m.cartoesDeVersao = info.cartoes ?? 0
+          if (cena.quadro.startsWith('versoes')) m.cartoesDeVersao = info.cartoes ?? 0
           medidas.push(m)
-          console.log(`  ${png}  alturaDocumento=${info.alturaDocumento}${cena.quadro === 'versoes' ? ` cartoes=${info.cartoes}` : ''}`)
+          console.log(`  ${png}  alturaDocumento=${info.alturaDocumento}${cena.quadro.startsWith('versoes') ? ` cartoes=${info.cartoes}` : ''}`)
           await contexto.close()
         }
       }

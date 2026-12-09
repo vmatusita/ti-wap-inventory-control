@@ -1,0 +1,706 @@
+[
+  {
+    "vitrine": "versoes",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-plataforma",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-plataforma": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-plataforma",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-plataforma": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-plataforma",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-plataforma": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-plataforma",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-plataforma": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-empresa-origem",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-origem": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-empresa-origem",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-origem": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-empresa-origem",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 30350,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-origem": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 30350
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-empresa-origem",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 62634,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-origem": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 62634
+      }
+    },
+    "cartoesDeVersao": 124
+  },
+  {
+    "vitrine": "versoes-empresa-nova",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 1530,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-nova": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 1530
+      }
+    },
+    "cartoesDeVersao": 6
+  },
+  {
+    "vitrine": "versoes-empresa-nova",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 3134,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-nova": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3134
+      }
+    },
+    "cartoesDeVersao": 6
+  },
+  {
+    "vitrine": "versoes-empresa-nova",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 1530,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-nova": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 1530
+      }
+    },
+    "cartoesDeVersao": 6
+  },
+  {
+    "vitrine": "versoes-empresa-nova",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 3134,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-nova": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3134
+      }
+    },
+    "cartoesDeVersao": 6
+  },
+  {
+    "vitrine": "versoes-empresa-vazia",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 768,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-vazia": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 451
+      }
+    },
+    "cartoesDeVersao": 0
+  },
+  {
+    "vitrine": "versoes-empresa-vazia",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 844,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-vazia": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 559
+      }
+    },
+    "cartoesDeVersao": 0
+  },
+  {
+    "vitrine": "versoes-empresa-vazia",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": false,
+    "alturaDocumento": 768,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-vazia": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 451
+      }
+    },
+    "cartoesDeVersao": 0
+  },
+  {
+    "vitrine": "versoes-empresa-vazia",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": false,
+    "alturaDocumento": 844,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "versoes-empresa-vazia": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 559
+      }
+    },
+    "cartoesDeVersao": 0
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 8629,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 8629
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 14172,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 14172
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 8629,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 8629
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-usuarios-e-senhas",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 14172,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-usuarios-e-senhas": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 14172
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 3385,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 3385
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 5312,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 5312
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 3385,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 3385
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-acesso-e-sessoes",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 5312,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-acesso-e-sessoes": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 5312
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2621,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2621
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 3633,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3633
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2621,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2621
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-comece-aqui",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 3633,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-comece-aqui": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 3633
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "claro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2946,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2946
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "claro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 4175,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 4175
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "escuro",
+    "largura": 1366,
+    "altura": 768,
+    "paginaInteira": true,
+    "alturaDocumento": 2946,
+    "scrollWidth": 1366,
+    "clientWidth": 1366,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 2946
+      }
+    }
+  },
+  {
+    "vitrine": "ajuda-transferir-defasar-descartar",
+    "tema": "escuro",
+    "largura": 390,
+    "altura": 844,
+    "paginaInteira": true,
+    "alturaDocumento": 4175,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "rolaHorizontal": false,
+    "quadros": {
+      "ajuda-transferir-defasar-descartar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 4175
+      }
+    }
+  }
+]
