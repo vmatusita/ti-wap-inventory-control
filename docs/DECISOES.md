@@ -16087,3 +16087,36 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   domínios é da empresa", mas o título do §26 é "o domínio é da plataforma". *Escolha:* "o admin tira a pessoa da empresa
   encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma". *Motivo:* o cabeçalho é o que se lê
   primeiro; ele não pode contradizer a emenda que resume.
+- **(k) A revisão adversarial do código (opus, no SHA `ff31aa1a`, antes de congelar).** 09/12 · nenhum furo de segurança na
+  `0248` (guarda antes da leitura, `search_path` vazio, `EXECUTE` só para `authenticated`, empresa alheia e inexistente dão o
+  mesmo `42501`) e nenhuma regressão para a WAP (origem → `NULL` → a lista inteira, julho incluído). Os achados e o destino de
+  cada um:
+  - **ALTA — o smoke de `/versoes` reprovaria logo depois do deploy.** O `marcadorAusente` era "começou a usar o sistema", e
+    esse trecho está na própria entrada `1.83.0`, que a WAP vê. *Escolha:* o trecho virou "esta empresa começou a usar o
+    sistema" (está nas duas frases da lista filtrada e em nenhuma entrada), e nasceu a trava de mesa
+    `src/lib/versoes/smoke-versoes.test.ts` (o marcador é título de julho; o ausente está nas duas frases e fora do registry e
+    da página). *Motivo:* é a mesma premissa errada de marcador que custou um rollback em produção na F70C; a sabotagem J
+    mostra a trava nova vermelha com o marcador antigo.
+  - **MÉDIA — a lista de vivos da trava de documentos.** (a) e (b) eram do estado do SHA revisado (o índice ainda sem
+    "Decisões de arquitetura" e com a ata entre os vivos); no fim da fase os ADRs são varridos só no cabeçalho e a ata
+    está fora. (c) era real: tirar uma linha da tabela tirava o documento da varredura em silêncio. *Escolha:* o conjunto
+    mínimo de vivos e de ADRs fica fixo no teste, e a ata (append-only) fica fora de propósito, com asserção. *Motivo:* uma
+    trava que encolhe sem o diff do teste não trava; a sabotagem A4 mostra o vermelho.
+  - **BAIXA — três frases da ajuda.** "abre a tela Versões, com a lista inteira" (falso para empresa nova), "os dados reais das
+    cinco filiais" e "as cinco filiais" (a WAP tem 6, e a ajuda é lida por toda empresa). *Escolha:* reescritas no lugar
+    ("com as versões da mais recente para a mais antiga", "o sistema entrou em produção", "todas as filiais da empresa").
+    *Motivo:* é o que a fase muda (a tela Versões) e a decisão 09/12-6 (a ajuda sem o que é só de uma empresa); o censo não
+    as tinha visto.
+  - **BAIXA — a sigla sem caixa na trava neutra do registry.** *Escolha:* além do padrão de `sem-sigla.test.ts`, a sigla
+    como palavra sem caixa sobre o texto sem acento ("Wap" acusa, "swap" não), com dois casos novos. Sabotagem C4.
+  - **BAIXA — `rollback-f71.test.ts` travava a migration da fase seguinte.** *Escolha:* a primeira migration a partir da
+    `0248` é a `0248` (o molde da F70C), em vez de "só a `0248` existe". *Motivo:* a F72 não pode ter de editar a trava da F71.
+  - **BAIXA — "guarda antes de qualquer leitura" não é travada pela ordem.** A asserção 4 de `definer_sem_tenant.sql` exige a
+    primitiva, não a posição dela. *Escolha:* não muda nesta fase (as leituras da função não vazam por esse caminho:
+    ela só devolve uma data); vai para o backlog. *Motivo:* travar a ordem do corpo é regex sobre corpo, com os furos
+    conhecidos (memória da trava de regex de corpo).
+- **(l) A 1ª rodada das sabotagens: a F3 saiu VERDE por defeito da sabotagem.** 09/12 · a frase "sai da lista de usuários" está
+  na prosa E na tabela ("Sai da lista…"), e a trava compara o texto normalizado (sem caixa); a sabotagem trocou só a
+  minúscula. *Escolha:* a sabotagem troca as duas (e exige achar as duas); a saída da 1ª rodada fica como
+  `F3-sem-a-prosa-de-tirar.rodada1.txt` e `resumo.rodada1.txt`. *Motivo:* a trava estava certa; o registro honesto é o par
+  das duas rodadas.

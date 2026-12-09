@@ -1,0 +1,34 @@
+# G-literal-de-dominio — '@wap.ind.br' como literal num arquivo de src/ fora da lista (src/lib/format.ts)
+# teste: src/lib/identidade/sem-sigla.test.ts src/lib/auth/espelho-dominios.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova 2542ms
+     × nenhum literal de src/ fora de teste carrega um domínio de login real, fora da lista contada 2709ms
+ Test Files  2 failed (2)
+      Tests  2 failed | 29 passed (31)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/auth/espelho-dominios.test.ts > o espelho TS dos domínios saiu do repositório (F71 · decisão 13) > nenhum literal de src/ fora de teste carrega um domínio de login real, fora da lista contada
+AssertionError: literais com domínio real fora da lista contada: expected [ [ 'src/lib/format.ts', 1 ] ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   [
++     "src/lib/format.ts",
++     1,
++   ],
++ ]
+ FAIL  |puro| src/lib/identidade/sem-sigla.test.ts > sem-sigla: nenhuma frase de empresa com a sigla da WAP escrita em literal (F70B · decisão 9) > só a lista permanente contada casa o padrão da sigla — qualquer outro literal reprova
+AssertionError: 1 literal(is) com a sigla da WAP fora da lista permanente:
+  src/lib/format.ts:174 — "@wap.ind.br": expected [ { …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "arquivo": "src/lib/format.ts",
++     "linha": 174,
++     "texto": "@wap.ind.br",
++   },
++ ]
+    108|     const relatorio = fora.map((a) => `  ${a.arquivo}:${a.linha} — ${J…

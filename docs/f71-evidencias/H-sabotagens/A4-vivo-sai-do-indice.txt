@@ -1,0 +1,10 @@
+# A4-vivo-sai-do-indice — a linha do ONBOARDING tirada da tabela "Documentos vivos" do índice (o documento sairia da varredura em silêncio)
+# teste: scripts/docs/docs-vivos.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste) 215ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > a lista de vivos sai do índice e do disco, e não está vazia (guarda do próprio teste)
+AssertionError: docs/ONBOARDING.md saiu da lista de vivos: expected [ 'docs/ESPECIFICACAO.md', …(26) ] to include 'docs/ONBOARDING.md'

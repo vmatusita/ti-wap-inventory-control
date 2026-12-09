@@ -1,0 +1,21 @@
+# A3a-marcador-na-linha — a mesma frase com um marcador de "histórico" na linha, sem entrar na lista contada
+# teste: scripts/docs/docs-vivos.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 302ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada
+AssertionError: 1 ocorrência(s) de frase revogada fora das citações contadas:
+  CLAUDE.md — "todo logado ativo le tudo" ×1: expected [ { arquivo: 'CLAUDE.md', …(2) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "arquivo": "CLAUDE.md",
++     "frase": "todo logado ativo le tudo",
++     "n": 1,
++   },
++ ]

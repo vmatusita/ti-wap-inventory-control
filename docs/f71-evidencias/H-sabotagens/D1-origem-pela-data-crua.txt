@@ -1,0 +1,64 @@
+# D1-origem-pela-data-crua — o filtro pela created_at crua: a origem (data nula) filtrada a partir de 22/09/2026
+# teste: src/lib/versoes/visiveis.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × a empresa de origem (data nula) vê tudo, julho de 2026 incluído 46ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/versoes/visiveis.test.ts > versoesVisiveis — quem vê cada versão (F71 · decisão 2) > a empresa de origem (data nula) vê tudo, julho de 2026 incluído
+AssertionError: expected [ { versao: '1.83.0', …(4) }, …(21) ] to deeply equal [ { versao: '1.83.0', …(4) }, …(124) ]
+- Expected
++ Received
+@@ -266,1222 +266,6 @@
+-   {
+-     "data": "2026-09-21",
+-     "mudancas": [
+-       "Nada muda na tela. Registrar uma saída, um empréstimo, uma reserva, uma devolução, uma transferência, um ajuste ou um estorno continua funcionando exatamente como antes, com as mesmas mensagens de recusa, nos mesmos casos.",
+-       "Por dentro, sem efeito na tela: a regra que decide o que cada movimentação faz com o equipamento (o estado, quem fica com ele, a filial, o termo e as pendências de item) era uma peça única, reescrita inteira a cada ajuste. Agora ela é montada com peças menores e nomeadas, e uma mudança futura mexe só na peça que precisa.",
+-       "Para ter certeza de que nada mudou, todas as combinações de estado e tipo de movimentação foram registradas antes e depois da mudança, cada uma desfeita em seguida por um estorno, e o resultado saiu idêntico, passo a passo.",
+-     ],
+-     "titulo": "A regra que decide o que cada movimentação faz com o equipamento continua igual, e ficou mais fácil de manter",
+-     "versao": "1.66.5",
+-   },
+-   {
+-     "data": "2026-09-21",
+-     "mudancas": [
+-       "As caixas de aviso amarelas, como a pendência em destaque na ficha do equipamento e os avisos dos passos de \"Nova movimentação\", do cadastro de compra e dos relatórios gerados, continuam exatamente com a mesma cor e o mesmo contraste, no tema claro e no escuro. A mudança é só por dentro: a cor delas deixou de ser repetida em cada tela e passou a vir de um lugar só.",
+-       "Por dentro, sem efeito na tela: um ajuste futuro nessa cor passa a valer para todas essas caixas de uma vez, e a conferência automática que roda antes de toda publicação passou a recusar uma caixa nova que volte a escrever a cor avulsa.",
+-     ],
+-     "titulo": "A cor das caixas de aviso amarelas passou a vir de um lugar só",
+-     "versao": "1.66.4",
+-   },
+-   {
+-     "data": "2026-09-18",
+-     "mudancas": [
+-       "Corrigir o patrimônio, definir a service tag e confirmar ou desfazer a assinatura de termos (de um equipamento ou de vários de uma vez) passaram a gravar a mudança e o registro dela na linha do tempo juntos, de uma vez só. Antes, uma falha no meio do caminho podia deixar o equipamento alterado sem o registro correspondente na ficha.",
+-       "Se o equipamento for removido, ou sair do seu vínculo de filial, no instante em que você salva, a tela passou a explicar o que aconteceu e a dizer que nada foi gravado. Antes aparecia \"Não foi possível concluir a operação\".",
+-       "Por dentro, sem efeito na tela: a verificação diária de saúde do sistema passou a conferir se toda mudança de estrutura do banco de dados publicada também foi aplicada, e avisa a equipe quando alguma fica para trás por mais de um dia.",
+-       "Também por dentro: o cadastro de itens deixou de manter uma regra de nome repetido em dobro (a mais completa continua valendo, e a mensagem de nome já existente é a mesma), e arquivos que o sistema não usava foram retirados.",
+-     ],
+-     "titulo": "As correções na ficha do equipamento passaram a gravar a mudança e o registro dela juntos",
+-     "versao": "1.66.3",
+-   },
+-   {
+-     "data": "2026-09-18",
+-     "mudancas": [
+-       "O sistema recebeu uma atualização de segurança da peça que monta e entrega as telas. Ela fecha duas falhas graves, que permitiriam a alguém de fora, sem login, rodar comandos no servidor. Depois da publicação, a conferência completa das telas passou com 109 verificações e nenhuma falha.",
+-       "A recusa explicada ao estornar uma devolução cuja pendência de item já foi resolvida, anunciada na versão 1.66.1, passou a valer de verdade: faltava uma peça do banco de dados, que chegou agora. Até aqui o caso ainda terminava em \"Não foi possível concluir a operação\".",
+-       "Por dentro, sem efeito na tela: a conferência automática que roda antes de toda publicação passou a pegar na hora o descuido que hoje de manhã travou esta mesma atualização de segurança por algumas horas, e a fila de atualizações automáticas foi organizada para não deixar pedido parado por meses.",
+-     ],
+-     "titulo": "Atualização de segurança do sistema, e a recusa do estorno com pendência já resolvida passou a valer",
+-     "versao": "1.66.2",
+-   },
+-   {
+-     "data": "2026-09-18",
+-     "mudancas": [
+-       "\"Reabrir pendência\", em Pendências, voltou a funcionar na segunda vez. Antes, a partir da segunda reabertura da mesma pendência de item o sistema recusava sempre, com uma mensagem genérica.",
+-       "Estornar uma movimentação cujo acessório que foi junto já tinha sido estornado sozinho, pelo Histórico de lançamentos, voltou a ser possível — antes o estorno da movimentação ficava impedido para sempre. E estornar um lançamento de item passou a acertar também o bloco \"Com esta pessoa\", como já acontecia no estorno da movimentação.",
+-       "Estornar uma devolução cuja pendência de item já foi resolvida passou a ser recusado com a explicação certa — a pendência já mexeu no estoque de itens — e a orientação de registrar um ajuste com justificativa. Antes aparecia \"Não foi possível concluir a operação\".",
+-       "\"Confirmar assinatura\" de vários termos de uma vez, em Pendências, passou a confirmar também os equipamentos sem nenhuma situação de termo registrada. Antes eles eram contados como \"já estava assinado\" e continuavam na fila.",
+-       "O termo de devolução de um lote com 21 a 30 equipamentos passou a ser gerado — antes o diálogo recusava com \"Dados inválidos para preparar o termo.\". E desfazer a confirmação de assinatura passou a olhar só os termos de responsabilidade: um termo de devolução antigo não faz mais o equipamento voltar como \"termo gerado\".",
+-       "Nos relatórios ao vivo, voltar para a aba do navegador deixou de recarregar o relatório inteiro toda vez: as atualizações automáticas continuam, e o recarregamento ao voltar acontece no máximo a cada 30 segundos.",
+-     ],
+-     "titulo": "Estornos, termos e pendências de itens deixaram de travar em casos que davam erro",

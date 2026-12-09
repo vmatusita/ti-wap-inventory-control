@@ -1,0 +1,24 @@
+# J-smoke-marcador-da-revisao — o marcadorAusente de /versoes de volta a 'começou a usar o sistema' (o achado da revisão: está na entrada 1.83.0)
+# teste: src/lib/versoes/smoke-versoes.test.ts
+# esperado: vermelho · obtido: vermelho · OK
+
+     × o marcador ausente não está em nenhum título nem mudança do registry (a origem vê todas) 8ms
+     × nem como literal na página (só pelas frases importadas de visiveis.ts) 1ms
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/versoes/smoke-versoes.test.ts > os marcadores do smoke de /versoes (F71) > o marcador ausente não está em nenhum título nem mudança do registry (a origem vê todas)
+AssertionError: o trecho "começou a usar o sistema" está nas entradas: 1.83.0: expected [ '1.83.0' ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "1.83.0",
++ ]
+ FAIL  |puro| src/lib/versoes/smoke-versoes.test.ts > os marcadores do smoke de /versoes (F71) > nem como literal na página (só pelas frases importadas de visiveis.ts)
+AssertionError: expected true to be false // Object.is equality
+- Expected
++ Received
+- false
++ true
+     49|   it('nem como literal na página (só pelas frases importadas de visive…
