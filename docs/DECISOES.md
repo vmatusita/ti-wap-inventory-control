@@ -15846,6 +15846,14 @@ base no número medido, ou corrigir as contas antes e entrar com base 0.
   sentido: o T5 continua exigindo 42501 E o administrador ativo; o R5, `membro_aqui`, `consulta` e `ativo_aqui`. Medido na
   mesa: 17 asserções verdes sem mutação; as 9 mutações `f70c-*` detectadas, todas com o FIM. O SHA de código congelado passou de
   `611efb36` para o commit desta correção (PLAN-F70C, linha 8).
+- **(m) Os marcadores da F70C no smoke, e o SHA andou mais uma vez.** 09/12 · ao preparar a Frente G vi que o `smoke-prod.mjs`
+  não conferia nada da fase, e a ordem (G.8) pede marcadores no HTML. Escolha: `/admin/usuarios?aba=auditoria` com o
+  "(suporte do sistema)" no "Quem fez" — medido ANTES em produção, só contagem: 17 das 25 linhas da primeira página da trilha da
+  WAP são de contas da plataforma; o app de antes já rotulava a trilha (pela heurística), então vale antes e depois do deploy —
+  e `/admin/usuarios?aba=dominios` com os três domínios da WAP na ordem do texto de hoje e SEM o campo "Novo domínio" (a conta
+  do smoke é administradora, não a plataforma); `--app-antes-da-f70c` pula a aba (o app no ar entre o apply e o deploy). A
+  função da ordem provada contra HTML sintético (a ordem certa passa; fora de ordem, faltando e sem lista reprovam). Motivo de
+  entrar ANTES do ensaio: é `scripts/**`, e depois do SHA congelado só entra `docs/**`. O SHA congelado é o deste commit.
 
 **As mudanças de asserção, declaradas** (nenhum teste desligado ou pulado; cada uma com o motivo):
 - `login-desejado.test.ts`: "toda ordem de duas ações" exige `ordens ≥ 2` (o cenário "as duas ativas" tem exatamente duas ordens);

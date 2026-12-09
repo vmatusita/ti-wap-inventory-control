@@ -5,7 +5,7 @@
 > (`v1.81.0`). Versão **1.82.0**; migrations a partir da **0242**. Escrito em 09/12/2026, 09:45, antes do primeiro commit da
 > fase que toca `supabase/`, `src/` ou `scripts/`. É o gabarito da revisão adversarial.
 >
-> **SHA de código congelado:** `414d8c8657be19b3d7ca9f319c66568aba0b32e5` (09/12/2026; `fix(f70c): o T5 desfaz o próprio efeito e o R5 não aborta`, depois do CI vermelho no injetor sobre `af0a84c4` — ata F70C (l)). Depois dele, neste PR, só `docs/**` e `CHANGELOG.md`.
+> **SHA de código congelado:** `80cdd2dd26b042d732f6298cc320dd7af0fb70d5` (09/12/2026; `test(f70c): o smoke confere a governança no HTML de produção` — o último de `scripts/**`, depois da correção do injetor `414d8c86`; ata F70C (l) e (m)). Depois dele, neste PR, só `docs/**` e `CHANGELOG.md`.
 
 ## 0. O que esta fase entrega, em uma tela
 
