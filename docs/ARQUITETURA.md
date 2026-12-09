@@ -1,4 +1,4 @@
-# Arquitetura — Estoque TI WAP
+# Arquitetura — Estoque TI
 
 Como o sistema está construído hoje e **onde mora cada regra** — o ponto de partida para quem chega ao código. Este documento **não duplica** a especificação: o *o quê* está em [`ESPECIFICACAO.md`](ESPECIFICACAO.md), o *como/quando* em [`PLANEJAMENTO.md`](PLANEJAMENTO.md) e o histórico em [`../CHANGELOG.md`](../CHANGELOG.md). Aqui está o *como está montado*.
 
@@ -28,17 +28,17 @@ Detalhe completo na spec [§5](ESPECIFICACAO.md) e nas migrations `supabase/migr
 |---|---|
 | `ativos` | Um por equipamento com patrimônio. Patrimônio normalizado (`WAP0004491`) + original; **status derivado**; colaborador/setor/filial atuais (derivados); pendência (sem patrimônio/termo). |
 | `movimentacoes` | O evento — a fonte da verdade. Tipo, ativo, filial(is), motivo, autor, data, observação. |
-| `motivos` · `filiais` | Cadastros de referência (De→Para de vocabulário; 5 filiais oficiais). |
+| `motivos` · `filiais` | Cadastros de referência (De→Para de vocabulário). A filial é cadastro POR EMPRESA (`filiais.empresa_id`); a WAP, a empresa de origem, tem 6 na medição de 09/12/2026 (PLAN-F71 §1). |
 | `itens` · `lancamentos_item` | Acessórios/periféricos/componentes **por quantidade** (sem patrimônio, sem máquina de estados). Saldo/atrelados/falta derivados por trigger. |
 | `relatorios_gerados` | Snapshots semanais **imutáveis** (jsonb congelado). "Fim da errata." |
-| `senhas_acesso` | Senhas de visualização dos relatórios (hash scrypt; rótulo; revogáveis). |
+| `senhas_acesso` | Senhas de visualização dos relatórios, POR EMPRESA (`empresa_id`): hash bcrypt gerado e conferido DENTRO do banco desde a F68 (`0208`–`0212`); rótulo; revogáveis. As scrypt de antes da F68 não abrem a porta nova e a tela as lista como formato "antigo" (`0219`). |
 | `termos_gerados` | Snapshot jsonb + ponteiro para o `.docx` no Storage privado. |
 | `anotacoes` | Notas livres na linha do tempo do ativo. |
 | `import_logs` | Auditoria do import de startup (arquivo, hash, correções, contagens). |
 | `profiles` | A CONTA de cada pessoa (domínios corporativos da spec §3): nome, e-mail, arquivamento (`excluido_em`). `primeiro_nome` + `sobrenome` vêm da própria pessoa ao aceitar o convite; **`nome` é coluna GERADA** com os dois juntos (`0057`) — é ela que todo o app lê para exibir autoria. `papel`/`ativo` estão **congelados** desde a F62 (o cargo mora em `membros`). |
-| `empresas` | A raiz do tenant (F62, `0152`): hoje só a WAP, com id fixo (`empresa_legada()`). `slug` com lista fechada de reservados, `razao_social`/`cnpj`, `patrimonio_digitos`, `cor_acento`, `config`. Nenhuma tela lê ainda. |
-| `membros` | O CARGO de cada pessoa em cada empresa (F62, `0153`): `papel` + `ativo`, uma linha por (empresa, pessoa). Escrita só pelas RPCs de gestão; rede do dev em `membros_guarda_dev`. |
-| `plataforma_admins` | O retrato das contas de plataforma (F62, `0154`), lido só por `e_plataforma()` — sem consumidor até a F67. |
+| `empresas` | A raiz do tenant (F62, `0152`): a WAP é a empresa de origem, com id fixo (`empresa_legada()`), e a única real em produção até a F73. `slug` com lista fechada de reservados, `razao_social`/`cnpj`, `sigla` (`0237`), `patrimonio_digitos`, `cor_acento`, `config`. A tela a lê pelo contexto da sessão (`contexto_com_marca`, `0238`): o seletor "Empresa" e a marca da moldura (§4, emendas F70 e F70B). |
+| `membros` | O CARGO de cada pessoa em cada empresa (F62, `0153`): `papel` + `ativo`, uma linha por (empresa, pessoa) — as empresas em que a pessoa trabalha; três estados (§4.6). A plataforma não é membro (F69B). Escrita só pelas RPCs de gestão; rede do dev em `membros_guarda_dev`. |
+| `plataforma_admins` | O retrato das contas de plataforma (F62, `0154`), lido por `e_plataforma()`, que desde a F69B decide só por ele: a plataforma não tem membership. |
 
 ## 3. Máquina de estados
 
@@ -59,7 +59,7 @@ cargo POR EMPRESA nas funções e nas destrutivas, F67); regra na spec [§3](ESP
 (`papel_atual()`) é só o PISO de policy, pareado com o recorte do mesmo cargo. As subseções abaixo foram atualizadas.)*
 
 *(Emenda F70, 07/12/2026 — a empresa da SESSÃO, ADR-002 §24: quem alcança mais de uma empresa trabalha em UMA por vez, a
-escolhida. O banco decide qual é (`contexto_da_sessao`, `0231`); o cookie `empresa_escolhida` só seleciona. A tela lê só a
+escolhida. O banco decide qual é (`contexto_da_sessao`, `0231`, trocada depois por `contexto_com_marca`, `0238`; a primeira foi dropada na `0241`); o cookie `empresa_escolhida` só seleciona. A tela lê só a
 escolhida (a vista e o recorte), a escrita sem filial nasce nela (com a conferência da empresa do render), e a escrita com
 filial nasce na empresa da filial. O cargo de navegação é o da escolhida. O seletor "Empresa" aparece com 2 ou mais.)*
 
@@ -77,20 +77,14 @@ Os domínios que a empresa aceita passam a ser lidos pelo administrador dela e e
 Administração › Usuários; o convite e a troca de e-mail validam pela lista da empresa. O Auth é reconciliado com o banco depois de
 cada escrita (`login-desejado.ts`), e o `/dev` ganha a lista das contas do suporte do sistema e a 14ª checagem, fora do alarme.)*
 
-### 4.1 Login — quatro cargos em hierarquia estrita
+*(Emenda F71, 09/12/2026 — os documentos alcançam o sistema: o §2, o §4.1 e o §4.5 passam a descrever o que existe hoje — filial por empresa, senha de acesso em bcrypt dentro do banco, a porta pública `/r/<slug>` sem client administrativo, o cargo `dev` como o da plataforma —, as checagens do `/dev` são 13 mais a 14ª de diagnóstico, e o §10 ganha as linhas de "quem vê cada versão" e de "escrever na ajuda sobre a empresa".)*
 
-Conta Supabase restrita aos domínios corporativos — `@wap.ind.br`, `@stefanini.com`,
-`@latam.stefanini.com` (a lista é DA EMPRESA, tabela `empresa_dominios`, lida por `dominios_da_empresa`
-e mudada só pela plataforma — F70C; `src/lib/auth/dominios-email.ts` é só o retrato da WAP para a ajuda; trava no trigger
-`handle_new_user`, migration `0041`). **`dev ⊃ admin ⊃ operador ⊃ consulta`**
-(enum `papel_usuario`, migrations `0061`/`0071`) — `dev` é o 4º cargo, acrescentado na F22
-sobre o modelo de 3 cargos da F21. **Desde a F62 (22/09/2026) o cargo mora em `membros`**
-(`empresa_id`, `profile_id`, `papel`, `ativo` — uma linha por empresa em que a pessoa trabalha;
-hoje só a WAP); `profiles.papel`/`ativo` estão **congelados** (legado, rede de reversão) e
-`profiles` guarda o que é da conta: nome, e-mail, arquivamento.
+### 4.1 Login — três cargos por empresa e o dev da plataforma
 
-- **Piso de leitura:** todo logado ATIVO lê tudo — o piso é `papel_atual() is not null`. **Desde a F66
-  (24/09/2026), "tudo" é o da EMPRESA dele:** toda policy de tabela com `empresa_id` cita, em AND com o piso, o termo
+Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela (tabela `empresa_dominios`, lida por `dominios_da_empresa` e mudada só pela plataforma, na aba "Domínios" de Administração › Usuários — F70C; o trigger `handle_new_user`, migration `0041`, lê a tabela desde a `0222`). Não há espelho TypeScript da lista: saiu na F71, e `espelho-dominios.test.ts` segura a ausência. O seed da WAP vive na `0218`, e o D1 de `dominios_login.sql` o confere. **`admin ⊃ operador ⊃ consulta`** é a hierarquia que uma EMPRESA concede (`CARGOS_CONCEDIVEIS`, `src/lib/auth/papeis.ts`); o `dev` é o cargo da PLATAFORMA — vale em toda empresa e não tem membership (F69B, migrations `0224`–`0230`; CHECK `membros_sem_cargo_dev`). O enum `papel_usuario` (migrations `0061`/`0071`) guarda os quatro valores — `dev` entrou na F22 sobre o modelo de 3 cargos da F21. **Desde a F62 (22/09/2026) o cargo mora em `membros`** (`empresa_id`, `profile_id`, `papel`, `ativo` — uma linha por empresa em que a pessoa trabalha); `profiles.papel`/`ativo` estão **congelados** (legado, rede de reversão) e `profiles` guarda o que é da conta: nome, e-mail, arquivamento.
+
+- **Piso de leitura:** quem está logado e ATIVO lê o acervo da SUA empresa (a plataforma lê o de todas) — o piso é `papel_atual() is not null`, e **desde a F66
+  (24/09/2026) "o acervo" é o da EMPRESA dele:** toda policy de tabela com `empresa_id` cita, em AND com o piso, o termo
   `empresa_id = any (array (select public.<fn>()))` da classe dela (MATRIZ R-ACC-108) — com uma empresa só, inerte; o
   piso sai na F72.
   Membership desativada (`membros.ativo = false` desde a F62; antes `profiles.ativo`) **ou**
@@ -122,7 +116,7 @@ hoje só a WAP); `profiles.papel`/`ativo` estão **congelados** (legado, rede de
   `cargo_por_empresa.sql`): pareado, é "este cargo nesta empresa". Nenhum corpo de função o chama sozinho.
 - `e_admin()` (`0072`) — o piso de **nível administrador** (`admin` OU `dev`, pelo cargo mais forte); as policies de
   `/admin` o pareiam com `empresas_de_admin()`.
-- `e_dev()` — **saiu na F67** (`0193`): sem consumidor depois da conversão; o dev por empresa é `e_dev_na(p)`.
+- `e_dev` (a versão sem empresa, sem parâmetro) — **saiu na F67** (`0193`): sem consumidor depois da conversão; o dev por empresa é `e_dev_na(p)`, que só a plataforma satisfaz.
 - `pode_escrever()` (`0072`) — o piso de escrita, pareado com `empresas_de_escrita()`.
 - `pode_escrever_filial(fid)` (`0062`; desde a F67 `0186`) — responde pela EMPRESA DA FILIAL: delega a
   `pode_escrever_unidade(empresa_da_filial(fid), fid)`; filial que não existe (ou nula) fecha até para o admin.
@@ -146,19 +140,19 @@ fazer isso?". **Cargo nunca vem de `raw_user_meta_data`** (o próprio usuário e
 
 Trocar o e-mail de uma conta, apagar conta (= perfil **arquivado**, `profiles.excluido_em`, +
 conta removida do Auth — autoria histórica intacta, dez FKs de histórico apontam para
-`profiles` com `NO ACTION`), encerrar sessões, conceder/revogar o próprio cargo dev — e
-**ninguém abaixo dele mexe em quem é dev**. A recusa vale **no banco**: trigger
-`profiles_guarda_dev` (`0073`) barra qualquer UPDATE numa linha `dev`, **inclusive o service
-role** (que policy não alcança) — e, desde a F62, `membros_guarda_dev` (`0153`) faz o mesmo na
-membership, onde o cargo mora agora.
+`profiles` com `NO ACTION`), encerrar sessões, e mexer na conta do suporte do sistema — tudo isso é da
+PLATAFORMA (o cargo `dev`, que só se concede ou se tira por migration; RUNBOOK-BANCO, anexo da F69B). A recusa vale **no banco**:
+trigger `profiles_guarda_dev` (`0073`) barra qualquer UPDATE numa linha `dev`, **inclusive o service role** (que policy não
+alcança); desde a F69B nenhuma membership é `dev` (CHECK `membros_sem_cargo_dev`, `0230`) e `membros_guarda_dev` recusa pôr conta
+da plataforma em `membros`.
 
 Cargo, status e vínculos são gravados por **cinco RPCs `security definer` chamadas com a
 sessão de quem clicou** — nunca o service role — (`definir_papel_usuario`,
 `definir_status_usuario`, `definir_vinculos_usuario`, `apagar_usuario`,
 `encerrar_sessoes_usuario`, migration `0074`; **desde a F67, `0189`, com `p_empresa` como 1º argumento**); a guarda
-interna (`exigir_gestao_de(p_empresa, alvo, papel)`) recusa empresa nula, exige que o alvo seja membro DESTA empresa
-(antes da patente) e então `e_dev_na(p_empresa)` quando o alvo é dev ou o cargo pedido é dev, `e_admin_na(p_empresa)` no
-resto; apagar conta e encerrar sessões exigem o dev da empresa, e a conta que também é de OUTRA empresa só a plataforma
+interna (`exigir_gestao_de(p_empresa, alvo, papel)`) recusa empresa nula, recusa com 42501 o pedido do cargo `dev` e a conta do
+suporte do sistema como alvo (`0228`; vigente na `0243`), exige que o alvo seja membro DESTA empresa (antes da patente) e então
+`e_admin_na(p_empresa)`; apagar conta e encerrar sessões passam por `e_dev_na(p_empresa)`, que só a plataforma satisfaz, e a conta que também é de OUTRA empresa só a plataforma
 alcança; a trava do último administrador conta POR EMPRESA. **Ninguém age
 sobre o próprio acesso** — nem o dev altera o próprio cargo por essa via. Toda ação
 administrativa (cargo alterado, status alterado, vínculos alterados, e-mail trocado, conta
@@ -167,17 +161,18 @@ apagada, sessões encerradas) grava em `eventos_admin`.
 ### 4.4 Área `/dev` e a Zona destrutiva
 
 `/dev` (só cargo dev, layout próprio + `exigirDev` — defesa em profundidade, espelha
-`admin/layout.tsx`): diagnóstico, **doze** checagens de integridade só-leitura, migrations
-`0077`+`0085`+`0095`+`0098`+`0110`+`0127`+`0136` — a 9ª, `conflito_entre_filiais`, é da F24; a
-10ª, `detentor_em_estado_sem_dono`, é da `0110`; a 11ª, `reserva_aberta`, é da F41; a **12ª**,
-`backup_orfao` (objeto em `backups-import` sem operação correspondente), é da **F54** (`0136`,
-09/09/2026) —, auditoria completa com export e manutenção. Desde a **F55** (`0138`,
-10/09/2026) o SQL das doze mora num **núcleo** único, `checagens_integridade_nucleo()`
+`admin/layout.tsx`): diagnóstico, **13** checagens de integridade só-leitura (`CHECAGENS`, `src/lib/queries/dev.ts`), migrations
+`0077`+`0085`+`0095`+`0098`+`0110`+`0127`+`0136`+`0164` — `conflito_entre_filiais` é da F24; `detentor_em_estado_sem_dono`, da `0110`; `reserva_aberta`, da F41;
+`backup_orfao` (objeto em `backups-import` sem operação correspondente), da **F54** (`0136`,
+09/09/2026); `kit_motivo_orfao` (o motivo do kit tem de existir na empresa dele), da `0164` —, mais a **14ª**,
+`login_divergente_do_vinculo` (`0246`, F70C), que é só de DIAGNÓSTICO: vive em `CHECAGENS_DE_DIAGNOSTICO`, aparece no card
+"Integridade (do sistema)" e fica FORA do alarme —, auditoria completa com export e manutenção. Desde a **F55** (`0138`,
+10/09/2026) o SQL das 13 do alarme mora num **núcleo** único, `checagens_integridade_nucleo()`
 (`security definer`, fechada por `revoke` de `public`/`anon`/`authenticated`/`service_role` —
 só alcançável pelas portas abaixo), e DUAS portas o expõem: `dev_checagens_integridade()`
-(guarda `e_dev_na(empresa_legada())` desde a F67, a tela `/dev`) e `checagens_integridade_resumo()` (guarda
-`papel_na_empresa(empresa_legada()) is not null` desde a F67 — todo logado ativo DA WAP, sem a coluna `amostra` — usada pelo smoke
-agendado do `saude.yml`, que roda com conta de cargo `consulta`). A decomposição existe porque
+(guarda `e_plataforma()` desde a F69B, `0229`; na F67 era `e_dev_na(empresa_legada())`; a tela `/dev`) e
+`checagens_integridade_resumo()` (guarda: a plataforma OU membro ativo de alguma empresa desde a `0229`, sem a coluna `amostra`;
+o resumo é do SISTEMA — usada pelo smoke agendado do `saude.yml`, que roda com conta de cargo `consulta`). A decomposição existe porque
 o alarme agendado precisa das contagens sem ser dev, e um resumo que chamasse a função da
 `/dev` por dentro seria recusado: `security definer` troca o `current_user`, não o JWT que
 a guarda de cargo lê. SQL **fixo** dentro das três; **console de SQL é proibido** (assunto do Supabase
@@ -187,7 +182,7 @@ fechada no TypeScript, é execução arbitrária com os privilégios do dono da 
 `/dev/destrutivo` ("Zona destrutiva", F23) acrescenta ferramentas destrutivas **nomeadas** —
 apagar ativo/movimentação/item, resetar acervo ou lançamentos (por filial ou "tudo"), forçar
 estado de ativo e saldo de item. Cada uma é uma RPC `security definer` com
-`exigir_dev_para_destruir(p_empresa, …)` por dentro (cargo dev DAQUELA empresa + justificativa de 10+ caracteres).
+`exigir_dev_para_destruir(p_empresa, …)` por dentro (`e_dev_na(p_empresa)` — desde a F69B só a plataforma passa, porque nenhuma membership é `dev` (`0230`) — + justificativa de 10+ caracteres).
 **Desde a F67 (`0190`) toda ferramenta recebe `p_empresa` como 1º argumento**: a linha e a filial têm de ser da empresa
 (42501 *"Este registro pertence a outra empresa."* / *"Esta filial pertence a outra empresa."*); o "tudo" é toda filial
 DESTA empresa, com a confirmação `RESETAR TUDO — <N> ATIVOS` (ou `<N> LANÇAMENTOS`); a trilha grava a empresa ALVO. Nenhum
@@ -223,23 +218,31 @@ ativo de outra (`exigir_ativos_da_empresa`) e serializa por `(hashtext('conflito
 (42501) o termo de empresa que não está em `empresas_com_modelo_de_termo()` (hoje só a WAP: os sete modelos `.docx`
 carregam a identidade dela) — em qualquer caminho, inclusive o service role.
 
-### 4.5 Visualizador — a outra porta
+### 4.5 Visualizador — a outra porta (a porta pública por empresa, F68)
 
-Sem conta: **senha de acesso**, gerida em `admin/senhas` (hash `crypto.scrypt` **nativo** —
-proibido lib de hash) → cookie httpOnly assinado (HMAC), válido só em `/relatorios/**`. É
-**outra porta**, não o cargo `consulta` — nem a F21 nem a F22 a tocaram.
-`resolverAcessoRelatorio()` (`src/lib/auth/acesso.ts`) resolve o acesso das rotas de relatório:
-operador autenticado recebe o client de **sessão** (RLS); visualizador por senha recebe o
-client **administrativo** (`service_role`) — nunca o inverso, e nunca a anon key para sessão de
-senha. Revogação de senha tem efeito no request seguinte.
+Sem conta: **senha de acesso**, gerida por empresa em `admin/senhas` e usada na porta pública DA EMPRESA,
+`/r/<slug>/relatorios/**` (F68, v1.76.0; migrations `0208`–`0212`). É **outra porta**, não o cargo `consulta`.
+
+- **A senha é do banco.** Vira bcrypt (pgcrypto) DENTRO do banco (`senha_acesso_criar`, `0211`) e é conferida lá, por
+  `relatorio_publico_abrir(p_slug, p_senha, p_origem)` (`0212`): as cinco recusas (sem senha, errada, revogada, empresa
+  inexistente, senha de outra empresa) respondem igual, e o contador `porta_tentativas` (`0210`) põe um teto por empresa e outro
+  por origem antes de qualquer conferência. Não há hash no app.
+- **A sessão é uma linha.** O token opaco (32 bytes) volta uma vez e o banco guarda só o sha-256 dele, em
+  `sessoes_visualizador` (`0209`), por 24 h; o navegador leva o token no cookie `wap_porta`, com o caminho da empresa
+  (`src/lib/auth/porta-rotas.ts`). Revogar a senha vale no request seguinte.
+- **Duas funções executáveis por `anon`** são todo o canal: `relatorio_publico_abrir` e `relatorio_publico_dados` (uma lista
+  fechada de pedidos, com lista branca que nunca leva nome de pessoa), chamadas pelo client de `src/lib/supabase/publico.ts` —
+  chave `anon`, sem cookie de sessão. Função nova de `anon` é recusada por `k_secdef_anon` (`catalogo_secdef.sql`).
+- **Sem client administrativo para o visualizador.** `resolverAcessoRelatorio()` (`src/lib/auth/acesso.ts`) responde só ao
+  OPERADOR, com o client de sessão (RLS); o endereço antigo `/relatorios/**` sem operador recebe um 308 para a porta da WAP (o
+  proxy). As senhas de antes da F68 (scrypt) não abrem a porta nova.
 
 Peças em `src/lib/`:
 - `supabase/client.ts` (browser) · `supabase/server.ts` (Server Components/Actions, RLS) ·
-  `supabase/admin.ts` (service_role — só server-side) · `supabase/proxy.ts` (middleware de
-  sessão).
-- `auth/dominios-email.ts`, `auth/papeis.ts`, `auth/acesso.ts`, `auth/otp.ts`,
-  `auth/senha-sessao.ts`, `auth/view-cookie.ts` — vocabulário, guardas e a sessão de
-  visualização. Detalhe de implementação de cada peça: `src/lib/auth/CLAUDE.md`.
+  `supabase/admin.ts` (service_role — só server-side) · `supabase/publico.ts` (a porta pública, `anon`) ·
+  `supabase/proxy.ts` (middleware de sessão).
+- `auth/papeis.ts`, `auth/acesso.ts`, `auth/otp.ts`, `auth/porta-rotas.ts`, `auth/dominios-texto.ts` — vocabulário,
+  guardas, a porta e o texto dos domínios (a lista vem do banco). Detalhe de implementação de cada peça: `src/lib/auth/CLAUDE.md`.
 
 ### 4.6 Os estados do vínculo com a empresa (F70C)
 
@@ -296,16 +299,16 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 - **Ao vivo** (`/relatorios/[filial]`, `geral` = consolidado) — derivado a cada request; KPIs, gráficos Recharts (via `chart` do shadcn), 3 grupos no formato do e-mail. Queries em `src/lib/queries/relatorios/`; lógica de série/período/resumo em `src/lib/relatorios/`.
 - **O recorte das leituras de relatório é LISTA, nunca nulo (F60).** Toda RPC `rel_*` que recorta por filial recebe `p_filiais smallint[]` e liga o recorte a uma coluna de filial por `= any (p_filiais)`; NULL e `'{}'` devolvem ZERO linhas. O **consolidado** (`geral`) é a lista EXPLÍCITA de TODAS as filiais, **inclusive as desativadas**, montada num lugar só — `filiaisDoConsolidado`/`recorteDeFiliais` em `src/lib/queries/relatorios/recorte-filiais.ts`, o único ponto onde o `filialId: number | null` da camada vira lista (a camada segue `number | null` por dentro até a F63). ⚠ Nunca `listarFiliais()` para montar consolidado: ela lê só as ativas e apagaria em silêncio o acervo de filial desativada. `rel_*` nova passa pela trava — `src/lib/validators/rpcs-recorte-sql.test.ts` na mesa e o bloco 7 de `supabase/tests/catalogo_secdef.sql` no CI; a única exceção (`rel_saldo_colaborador`, que recorta por pessoa) mora em `k_excecoes_recorte`, lá. A régua inteira: emenda F60 da [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) (R-ACC-73 em diante). As migrations `0141`–`0145` estão aplicadas no ensaio e em produção desde 17/09/2026 (atas F60 (l) e (m) em [`DECISOES.md`](DECISOES.md)); a troca de assinatura seguiu a receita "A janela do `drop`" do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md), que vale de novo para qualquer função chamada pelo app que mude de nome.
 - **A porta não aceita nulo nas `rel_*`.** Nenhuma `rel_*` está em `ARGUMENTOS_ANULAVEIS` (`src/lib/supabase/rpc.ts`): `chamarRpc(client, 'rel_…_filiais', { p_filiais: null, … })` não compila (`linhas-tipos.test.ts`). O único nulo de domínio que sobrou num recorte de filial é o `ALCANCE_DO_RESET` da Zona destrutiva — escrita, não leitura, e da F67.
-- **`/itens` e o saldo de itens em DOIS NÍVEIS, numa leitura paginada.** `rel_saldo_itens_filiais(p_filiais, p_ate)` devolve uma linha por (filial do recorte, item) e o NÍVEL DO TOTAL (`filial_id` NULL), calculado sobre o CONJUNTO — nunca a soma das linhas, porque os clamps por chamado não são aditivos entre filiais. A ÚNICA leitura dela em `src/**` é `lerSaldoItensEmNiveis` (`src/lib/queries/relatorios/itens.ts`, por `paginarTodos` com a ordem do corpo imposta — trava por AST em `relatorios/itens.test.ts`): a resposta tem (filiais + 1) × itens linhas, e o `max-rows` de 1.000 do PostgREST a cortaria calado. No volume de hoje são 2 idas por render de `/itens`, em vez das 7 da F59. `/itens` passa todas as filiais: as colunas são as linhas das ATIVAS, o consolidado é o nível do total, e a diferença é `estoqueForaDasColunas` (`src/lib/queries/itens.ts`: `separarNiveisDeSaldo`, `montarSaldosPorFilial`, `somarSaldosDaSelecao`). ⚠ Quem ler a função em SQL escolhe o nível pelo nulo (`where filial_id is null` para o total) — sem isso `select … into` pega uma linha qualquer e `count(*)` conta o dobro.
+- **`/itens` e o saldo de itens em DOIS NÍVEIS, numa leitura paginada.** `rel_saldo_itens_filiais(p_filiais, p_ate)` devolve uma linha por (filial do recorte, item) e o NÍVEL DO TOTAL (`filial_id` NULL), calculado sobre o CONJUNTO — nunca a soma das linhas, porque os clamps por chamado não são aditivos entre filiais. A ÚNICA leitura dela em `src/**` é `lerSaldoItensEmNiveis` (`src/lib/queries/relatorios/fonte-operador.ts`, por `paginarTodos` com a ordem do corpo imposta — trava por AST em `relatorios/itens.test.ts`): a resposta tem (filiais + 1) × itens linhas, e o `max-rows` de 1.000 do PostgREST a cortaria calado. No volume de hoje são 2 idas por render de `/itens`, em vez das 7 da F59. `/itens` passa todas as filiais: as colunas são as linhas das ATIVAS, o consolidado é o nível do total, e a diferença é `estoqueForaDasColunas` (`src/lib/queries/itens.ts`: `separarNiveisDeSaldo`, `montarSaldosPorFilial`, `somarSaldosDaSelecao`). ⚠ Quem ler a função em SQL escolhe o nível pelo nulo (`where filial_id is null` para o total) — sem isso `select … into` pega uma linha qualquer e `count(*)` conta o dobro.
 - **O as-of calcula a filial NA DATA, e o custo dele está orçado.** `rel_estoque_asof_filiais` ancora em `ativos` e acha a última movimentação efetiva por `cross join lateral`; o recorte vale sobre a filial CALCULADA, nunca sobre `ativos.filial_id` (pré-filtrar pela filial de hoje tira do passado o ativo transferido depois). Mudar o corpo dele deixa `src/lib/validators/asof-orcamento.test.ts` vermelho até `docs/perf/asof-orcamento.json` ser medido de novo.
 - **As três tabelas do período têm teto com aviso.** `TETO_LINHAS_TABELA` (2.000, `src/lib/relatorios/teto-tabela.ts`): acima dele a tabela mostra as mais recentes e o total EXATO (um `count` a mais), e o snapshot guarda o corte na chave opcional `tabelasTruncadas` da forma V2 — nunca `meta.schema: 3`.
 - **Cor dos gráficos (F32/RV-21):** `--chart-1..5` (`src/app/globals.css`) são a escala categórica da casa — azul e amarelo da marca + `#16a34a`/`#6d28d9`/`#db2777`, valor único nos dois temas — não mais os cinzas de fábrica do shadcn. A régua: **série nova usa o token, nunca hex avulso**. Isso vale só para série que **não é status**: cor de status continua vindo de `STATUS_CHART_COLOR` (`src/lib/dominio.ts`), a língua do status na página inteira (tile, segmento empilhado, badge, swatch do glossário). Armadilha: `fillRotuloSegmento` (`src/lib/relatorios/rotulo-grafico.ts`) só sabe converter hex e os tokens listados em `TOKEN_PARA_HEX`; cor nova via `var(--…)` que não passe por ali cai em luminância 0 e o rótulo do segmento sai branco em silêncio.
 - **Snapshot semanal** (`/relatorios/gerados`) — congela o estado num jsonb imutável.
-- **Acesso por senha** — as rotas de relatório também aceitam o cookie de visualização (ver §4).
+- **Acesso por senha** — não passa por estas rotas: `(app)/relatorios/**` atende só o operador; quem entra por senha usa a porta pública `/r/<slug>/relatorios` (ver §4.5).
 
 ## 9. Banco, migrations e CI
 
-- **Migrations** em `supabase/migrations/` são a **fonte da verdade** desde a F1 (`0001`→`0145`; a `0029` não existe). Nunca editar uma migration já aplicada — toda mudança é uma nova. O rascunho original `schema.sql` foi aposentado (21/07/2026). *(Emenda F19: o intervalo estava congelado em `0040`. Emenda de 30/08/2026: estava congelado em `0057`. Emenda F59, 16/09/2026: estava em `0124`. Emenda F60, 17/09/2026: estava em `0140` — e as `0141`–`0145` estão no repositório sem apply em banco real, ver o Anexo A do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md).)*
+- **Migrations** em `supabase/migrations/` são a **fonte da verdade** desde a F1 (de `0001` até a última — o intervalo não se escreve aqui, ele envelhece a cada fase: `ls supabase/migrations`; a `0029` não existe). Nunca editar uma migration já aplicada — toda mudança é uma nova. O rascunho original `schema.sql` foi aposentado (21/07/2026). *(Emenda F19: o intervalo estava congelado em `0040`. Emenda de 30/08/2026: estava congelado em `0057`. Emenda F59, 16/09/2026: estava em `0124`. Emenda F60, 17/09/2026: estava em `0140` — e as `0141`–`0145` estão no repositório sem apply em banco real, ver o Anexo A do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md).)*
 - **O fuso do banco é `America/Sao_Paulo`** desde a `0124` (30/08/2026), gravado com `alter database … set timezone`. Antes a sessão rodava em UTC e toda RPC que carimbava data com `current_date` gravava o dia seguinte entre 21h e meia-noite BRT — o defeito que a dívida técnica listava como item W, corrigido pela CLASSE em vez de RPC a RPC. Código novo pode chamar `public.hoje_brt()` para deixar a intenção escrita; `supabase/tests/fuso_do_negocio.sql` recusa a reversão no CI. Motivação e trade-offs em [`SYSTEM-DESIGN-2026-08-30.md`](SYSTEM-DESIGN-2026-08-30.md) §5.2.
 - **Tipos** gerados do schema em `src/lib/types/database.ts` (`npm run db:types`) — não editar à mão.
 - **CI** (`.github/workflows/ci.yml`): job `verificar` (`lint` + `test` + `build`) e job `banco-sem-docker` (sobe Postgres 17, aplica `0001`→última migration em ordem e roda os roteiros de `supabase/tests/` e o injetor de mutações). *(Emenda F59: o texto dizia `banco`, o job antigo com Docker, que saiu na v1.51.1.)*
@@ -339,7 +342,7 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 | **o nome do sistema, o crédito, ou a sigla das telas sem sessão** | `src/lib/identidade/sistema.ts` (`identidadeDaEmpresa({ sigla })`, `identidadeDoSistema()` = o padrão da instância, `SIGLA_PADRAO`): "Estoque TI" e o crédito são do PRODUTO, iguais em toda empresa (08/12-3); a sigla padrão é a das telas sem sessão (login, definir senha, `not-found`, erros) até a F73 (08/12-4). `sem-sessao-sem-contexto.test.ts` proíbe essas telas de chamar o contexto; `sem-sigla.test.ts` e `sem-literais.test.ts` proíbem a sigla literal fora da lista permanente |
 | **a marca (título, cor, chip) da porta pública** | o pedido `marca` de `relatorio_publico_dados` (`0239`, lista branca `k_lista -> 'marca'` espelhada em `src/lib/relatorios/lista-branca-porta.ts`), lido UMA vez por request por `marcaDaPorta` (`src/lib/relatorios/porta-sessao.ts`) e escrito pelo layout `src/app/r/[empresa]/layout.tsx`. Slug inexistente = a recusa `empresa`, sem dado; o layout não chama `notFound()` |
 | **os domínios de e-mail que uma empresa aceita** | são DADO (`empresa_dominios`), mudados pela **aba "Domínios"** de Administração › Usuários, **como a plataforma** (`acrescentarDominio`/`retirarDominio` em `src/lib/actions/admin.ts` → `acrescentar_dominio_da_empresa`/`retirar_dominio_da_empresa`, `0244`; a trilha vai na mesma transação; o último não sai) — **nunca migration** (a receita do Anexo F69 foi superada; RUNBOOK, Anexo F70C). Quem lê é o administrador da empresa (`dominios_da_empresa`; `dominiosDaEmpresa` em `src/lib/queries/admin.ts`; a ordem é derivada: `created_at`, o mais curto, o alfabético), e o formulário recebe a lista por prop do Server Component. O gatilho `handle_new_user` continua lendo a tabela. Travas: `dominios_por_tela.sql`, `dominios_login.sql`, `governanca-f70c.test.ts`, `dominios-da-empresa.test.ts` |
-| **o texto da lista de domínios ("Só e-mails … podem ser convidados", o placeholder)** | `src/lib/auth/dominios-texto.ts` (`textoDosDominios`, `emailCasaDominios`, `msgDominioNaoAceito`, módulo puro), com a lista lida do banco para a empresa da guarda; os schemas são fábricas em `src/lib/validators/admin.ts`. **`src/lib/auth/dominios-email.ts` é só o retrato da WAP para a ajuda até a F71:** nenhum formulário, validator, action ou query o lê. Travas: `espelho-dominios.test.ts`, `dominios-email.test.ts`, `dominios-sql.test.ts` |
+| **o texto da lista de domínios ("Só e-mails … podem ser convidados", o placeholder)** | `src/lib/auth/dominios-texto.ts` (`textoDosDominios`, `emailCasaDominios`, `msgDominioNaoAceito`, módulo puro), com a lista lida do banco para a empresa da guarda; os schemas são fábricas em `src/lib/validators/admin.ts`. **O espelho TypeScript dos domínios saiu do repositório na F71** (decisão 09/12-6): a ajuda aponta para "a aba Domínios" de Administração › Usuários e nunca traz a lista. Travas: `espelho-dominios.test.ts`, `dominios-sql.test.ts` |
 | **quem decide se o login de uma conta fica bloqueado (a regra do login desejado)** | a regra é UMA, com dois espelhos: `login_bloqueio_desejado` (`0246`, interna) e `loginBloqueadoDesejado` em `src/lib/auth/login-desejado.ts` (bloqueada ⇔ tem vínculo e nenhum ativo; o resto é nulo). O protocolo (`reconciliarLogin`: escreve, relê `login_bloqueado_desejado`, corrige até 3 vezes) vive no mesmo módulo; `aplicarLoginNoAuth` (`src/lib/actions/admin.ts`) continua o ÚNICO `updateUserById`. Mudar a regra é mudar os dois lados e a 14ª checagem juntos. Travas: `login-desejado.test.ts`, `conta-compartilhada.test.ts`, `tirar_e_reconvite.sql` |
 | **o rótulo "(suporte do sistema)" num "Quem fez"** | `rotularAutor` e `ROTULO_SUPORTE_DO_SISTEMA` em `src/lib/autoria.ts` (puro) e o conjunto `suporteDoSistema()` em `src/lib/queries/suporte-do-sistema.ts` (`ids_do_suporte_do_sistema()`, `0247`, uma leitura por request). Nunca por heurística de leitura; leitor novo de autor traz o id do autor e rotula na query. Travas: `autoria.test.ts`, `suporte_do_sistema.sql` |
 | **uma checagem de diagnóstico do `/dev` que não deve alarmar (a 14ª, `login_divergente_do_vinculo`)** | `CHECAGENS_DE_DIAGNOSTICO` em `src/lib/queries/dev.ts` (`dev_checagem_login_divergente`, `0246`, só `chave, total`, sem amostra), mostrada no card "Integridade (do sistema)" com a marca "fora do alarme". Ela NÃO entra em `CHECAGENS`, no núcleo nem na linha de base; entrar no alarme é decisão do Johnny, com o molde F64 inteiro num commit só. Trava: `scripts/smoke/cobertura.test.mts` |
@@ -353,7 +356,7 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 | a regra de identidade do ativo (patrimônio + service tag) | `src/lib/ativos/identidade.ts` — espelho de `chave_identidade_ativo` (`0099`) e do índice por filial (`0091`), com trava contra o SQL do disco. As três actions de cadastro manual (`ativos.ts`, `compras.ts`, `devolucao-fornecedor.ts`) consomem a mesma consulta, e o ALCANCE da recusa é a constante `ALCANCE_DA_RECUSA_MANUAL` (todas as unidades, spec §10.2) |
 | uma rota que lê `filial` da URL | chamar `recusarFilialInexistente` (`src/lib/unidades/pertinencia.ts`) antes de montar a tela — filial que não existe responde 404, desativada continua valendo. Desde a F70 ela devolve o AVISO quando a filial é de outra empresa alcançável (a página renderiza só `<RegistroDeOutraEmpresa>`) e 404 quando é inalcançável. `src/lib/unidades/rotas.test.ts` descobre a rota pelo disco e reprova se ela ler o parâmetro sem o helper |
 | a chave de versão do snapshot semanal | `chaveVersao` em `src/lib/relatorios/versao-snapshot.ts`, travada contra a `unique` da `0010` e o índice da `0013` por `chave-versao-sql.test.ts`. ⚠ `ehViolacaoDeVersao` casa pelo NOME do índice (`casaConstraint`, F58 — `erros-do-banco-sql.test.ts` reprova se o nome sumir do esquema): quem recriar o índice (F65) muda os dois juntos |
-| o card "Reservados" do relatório (total, chips, grupos por categoria) | `agruparReservados`/`rotuloReservados` em `src/lib/relatorios/reservados.ts` (puro; a ordem dos grupos é `CATEGORIA_ORDEM`, a mesma do card vizinho "Disponíveis por modelo") e `src/components/relatorios/lista-reservados.tsx`. A categoria vem do estado já lido, em `itensReservadosDeEstado` (`queries/relatorios/estoque.ts`), no campo OPCIONAL `ItemReservado.categoria?` (mantém `schema: 2`; a forma é `ITEM_RESERVADO` em `formas/relatorios-gerados.ts`). Snapshot sem o campo mostra o total e a lista corrida — nunca se relê o banco para descobri-lo (v1.71.1) |
+| o card "Reservados" do relatório (total, chips, grupos por categoria) | `agruparReservados`/`rotuloReservados` em `src/lib/relatorios/reservados.ts` (puro; a ordem dos grupos é `CATEGORIA_ORDEM`, a mesma do card vizinho "Disponíveis por modelo") e `src/components/relatorios/lista-reservados.tsx`. A categoria vem do estado já lido, em `itensReservadosDeEstado` (`src/lib/relatorios/montagem/estoque.ts`), no campo OPCIONAL `ItemReservado.categoria?` (mantém `schema: 2`; a forma é `ITEM_RESERVADO` em `formas/relatorios-gerados.ts`). Snapshot sem o campo mostra o total e a lista corrida — nunca se relê o banco para descobri-lo (v1.71.1) |
 | o selo "Sem uso" e o filtro "Uso" de Administração › Colaboradores | a REGRA mora no banco: `colaboradores_uso_efetivo()` (`0180`, `security invoker`, uma linha por cadastro, os números prontos) — mudar a regra é migration nova, com o roteiro `supabase/tests/colaborador_uso_efetivo.sql` e as mutações `v1712-*` de `scripts/db/mutacoes.mjs`. É função, e não view, porque a 7c de `empresa_no_acervo.sql` recusa view que leia `empresa_id`; a exceção nominal mora em `k_leitura_tenant` (`catalogo_policies.sql`, com as cópias). A leitura é `lerUsoDosColaboradores` em `src/lib/queries/colaboradores.ts` (forma `LEITURA_USO_COLABORADORES`, degrada para `null` sem derrubar a lista); o texto do porquê e o filtro, `src/lib/colaboradores/uso.ts`; a tela, `src/components/admin/colaboradores-tabela.tsx`. A medição só-leitura fora do banco: `scripts/colaboradores/medir-uso.mts` (v1.71.2) |
 | uma nova escrita | uma Server Action em `src/lib/actions/**` + o validator Zod |
 | o comportamento do import | o motor em `src/lib/import/**` (puro, testável) e/ou a RPC (migration + runbook) |
@@ -366,10 +369,12 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 | a lista, os filtros ou a paginação de `/itens` | `src/app/(app)/itens/page.tsx` + `itens-filtros.tsx` + `itens-table.tsx`, no padrão de `/ativos`. Parser de URL vem de `src/lib/url-params.ts` (fonte única) e a paginação reusa `AtivosPaginacao` |
 | o histórico de lançamentos de item | `src/app/(app)/itens/historico/` — rota própria desde a F42. Os filtros são `historico-filtros.tsx` (inclusive o de filial) e a grade é `historico-lancamentos.tsx` |
 | uma rota nova no grupo `(app)` | a rota **e** três lugares que a tornam achável, no MESMO commit: `sidebar-nav.tsx`, `paleta-comandos.tsx` e `src/lib/ajuda/conteudo/mapa-das-telas.ts`. Mais a matriz `COBERTURA` de `src/lib/ajuda/registry.test.ts`, que derruba o `npm run test` se a rota não apontar para uma página de ajuda. *(F60:)* E `export const maxDuration = 60` na `page.tsx`, com o motivo — 300 só se a página hospedar Server Action que cresce com o acervo inteiro (hoje `admin/importar` e `dev/destrutivo`), porque o teto da página vale também para as Server Actions dela |
-| **a porta pública do visualizador** (rotas, cookie, destino pós-senha, o aviso do ao vivo) | `src/app/r/[empresa]/relatorios/**` (a entrada em `acesso/page.tsx`; o grupo `(sessao)` com o layout reduzido e as páginas dos gerados) e `src/lib/auth/porta-rotas.ts` (o módulo-folha: slug, cookie `wap_porta`, `caminhoDaPorta`, `destinoNaPorta`, o 308 de `/relatorios/**`). A sessão sai de `src/lib/relatorios/porta-sessao.ts`; o proxy (`src/lib/supabase/proxy.ts`) deixa `/r/**` passar e apaga o cookie antigo (`view-cookie.ts`) |
+| **a porta pública do visualizador** (rotas, cookie, destino pós-senha, o aviso do ao vivo) | `src/app/r/[empresa]/relatorios/**` (a entrada em `acesso/page.tsx`; o grupo `(sessao)` com o layout reduzido e as páginas dos gerados) e `src/lib/auth/porta-rotas.ts` (o módulo-folha: slug, cookie `wap_porta`, `caminhoDaPorta`, `destinoNaPorta`, o 308 de `/relatorios/**`). A sessão sai de `src/lib/relatorios/porta-sessao.ts`; o proxy (`src/lib/supabase/proxy.ts`) deixa `/r/**` passar e faz o 308 dos endereços antigos (o cookie antigo `wap_view` saiu na F68B e nada mais o lê) |
 | **a entrada por senha / a fala com o banco sem sessão** | `src/lib/actions/porta.ts` (`entrarNaPorta`, `sairDaPorta`) → `src/lib/supabase/publico.ts` (`abrirPorta`/`pedirPorta`, o client com a chave `anon`, sem cookie e sem service role) → as funções `relatorio_publico_abrir`/`relatorio_publico_dados` (`0212`; a senha é conferida, com bcrypt, DENTRO do banco). Função nova de `anon` é recusada por `k_secdef_anon` (`catalogo_secdef.sql`) |
 | **o que o visualizador vê (a lista branca)** | `src/lib/relatorios/lista-branca-porta.ts` — os campos que saem, `CAMPOS_QUE_NAO_SAEM` (nome de pessoa nunca) e a conferência `cabeNaLista`; o espelho no banco é a projeção da `0212`. Campo novo no relatório gerado não aparece para o visualizador até entrar na lista, dos dois lados |
-| **a gestão das senhas de acesso** | `src/lib/actions/senhas.ts` + a tela `admin/senhas`, que chamam as funções do banco por empresa (`0211`) com a sessão de quem clicou — nunca service role; o link devolvido ao criar a senha (`url`) aponta a porta da empresa. Não há mais hash no app (`senha-sessao.ts` foi removido) |
+| **a gestão das senhas de acesso** | `src/lib/actions/senhas.ts` + a tela `admin/senhas`, que chamam as funções do banco por empresa (`0211`) com a sessão de quem clicou — nunca service role; o link devolvido ao criar a senha (`url`) aponta a porta da empresa. Não há mais hash no app (o módulo antigo de sessão por senha saiu na F68) |
+| **quem vê cada versão** (`/versoes`) | `src/lib/versoes/visiveis.ts` (o filtro puro, `versoesVisiveis`) · `src/lib/queries/versoes.ts` (`versoesVisiveisDesde`, cache do request, falha fecha) com a forma `LEITURA_VERSOES_VISIVEIS_DESDE` (`src/lib/queries/formas/versoes.ts`) + a função `versoes_visiveis_desde` (`0248`; a regra da origem: a empresa de origem vê a lista inteira, as demais veem desde o dia em que foram criadas) · `src/app/(app)/versoes/page.tsx` (a página e o estado vazio; a plataforma não chama a função e vê tudo) · a emenda F71 da `MATRIZ-REGRAS.md`. A entrada nova de `registry.ts` segue a regra 8 do `CLAUDE.md` e a linguagem neutra de `registry.test.ts` |
+| **escrever na ajuda sobre a empresa** | `src/lib/ajuda/conteudo/*.ts`, **sem nome de empresa** (`sem-empresa.test.ts`; a regra contada de `sem-sigla.test.ts`): "da empresa", "da sua empresa". O rótulo citado entre aspas é o que o componente mostra na tela. Domínios de login: "a aba Domínios" de Administração › Usuários, nunca a lista |
 | **o que o operador vê numa tela** | a tela **e** a página correspondente da documentação (§11) |
 
 ## 11. Documentação do operador (`/ajuda`) — e como mantê-la
