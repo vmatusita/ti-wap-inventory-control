@@ -2,7 +2,6 @@ import { MAX_LOTE_MOVIMENTACAO } from '@/lib/validators/movimentacao'
 import { MAX_LINHAS_LOTE_ITEM } from '@/lib/validators/item'
 import { MAX_LOTE_COMPRA } from '@/lib/patrimonio'
 import { CAP_EXPORT } from '@/lib/csv'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
 import { TAMANHO_MAX_ROTULO } from '@/lib/import/limites'
 import { TAMANHOS_PAGINA, TAMANHO_PAGINA_PADRAO } from '@/lib/ativos/lista'
 import { MOV_PAGE_SIZE } from '@/lib/queries/movimentacoes'
@@ -44,7 +43,7 @@ export const limitesEAtalhos: PaginaAjuda = {
         ['Linhas num lançamento de itens (carrinho)', `${MAX_LINHAS_LOTE_ITEM} por lançamento`],
         ['Linhas num arquivo exportado (CSV)', `${CAP_EXPORT.toLocaleString('pt-BR')} por arquivo`],
         ['Arquivo do import de startup', `${TAMANHO_MAX_ROTULO} por arquivo (.csv ou .xlsx)`],
-        ['Domínios de e-mail aceitos no convite', DOMINIOS_TEXTO],
+        ['Domínios de e-mail aceitos no convite', 'os da sua empresa: a aba "Domínios" de Administração › Usuários mostra a lista'],
       ],
       legenda: 'Passar do limite nunca corta em silêncio: o sistema avisa antes.',
     },

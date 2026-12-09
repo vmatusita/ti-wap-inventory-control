@@ -2,7 +2,7 @@ import { MAX_LOTE_MOVIMENTACAO } from '@/lib/validators/movimentacao'
 import { MAX_LINHAS_LOTE_ITEM, MSG_CHAMADO_OBRIGATORIO } from '@/lib/validators/item'
 import { TIPO_LANCAMENTO_META } from '@/lib/dominio'
 import { MAX_LOTE_COMPRA } from '@/lib/patrimonio'
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
+import { msgDominioNaoAceito } from '@/lib/auth/dominios-texto'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import { TAMANHO_MAX_ROTULO } from '@/lib/import/limites'
 import type { PaginaAjuda } from '@/lib/ajuda/tipos'
@@ -454,8 +454,8 @@ export const mensagensDeErro: PaginaAjuda = {
           'Peça um link novo. Uma prévia do link no WhatsApp ou no Teams não o consome: só o clique em ativar.',
         ],
         [
-          `Só e-mails ${DOMINIOS_TEXTO} podem ser convidados.`,
-          'O convite aceita apenas os domínios corporativos.',
+          msgDominioNaoAceito('…'),
+          'O convite aceita apenas os finais de e-mail da sua empresa — a tela mostra a lista no lugar das reticências, e a aba "Domínios" de Administração › Usuários também.',
           'Use o e-mail corporativo da pessoa. Não há convite para e-mail pessoal.',
         ],
       ],

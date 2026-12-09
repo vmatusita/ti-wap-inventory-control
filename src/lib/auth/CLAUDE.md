@@ -7,17 +7,16 @@ importa para quem mexe NESTE código: implementação, não a política.
 
 ## O que cada arquivo é
 
-- `dominios-email.ts` — o RETRATO da lista de domínios da WAP, **só para a ajuda** (até a F71). **Desde a F70C nenhum formulário,
-  validator, action ou query o lê**: a lista que vale é a da EMPRESA (tabela `empresa_dominios`, migration `0218`; o trigger
-  `handle_new_user` a lê desde a `0222`, sem domínio literal no corpo), lida do banco por `dominiosDaEmpresa(aut.empresaId)`
+- **Os domínios de login são da EMPRESA, e só do banco.** A tabela `empresa_dominios` (migration `0218`; o trigger
+  `handle_new_user` a lê desde a `0222`, sem domínio literal no corpo) é lida por `dominiosDaEmpresa(aut.empresaId)`
   (`src/lib/queries/admin.ts`) na Server Action — para a empresa da GUARDA, nunca do formulário — e pelo Server Component, que a
-  passa por prop ao `'use client'`. A trava é `espelho-dominios.test.ts` (nenhum arquivo de `src/` fora de `src/lib/ajuda/**` e dos
-  testes importa `@/lib/auth/dominios-email`; comentário não conta). `src/lib/validators/dominios-sql.test.ts` continua conferindo o
-  array contra o seed da `0218` e o corpo vigente do gatilho, e no CI `supabase/tests/dominios_login.sql` (D0–D5). Domínio de
-  OUTRA empresa não entra neste arquivo; acrescentar ou retirar domínio é pela aba "Domínios", só pela plataforma (RUNBOOK, Anexo
-  F70C) — não é mais migration.
-- `dominios-texto.ts` (F70C) — módulo **PURO**: `textoDosDominios(lista)` (o "@a, @b ou @c" da frase; é a MESMA função que gera
-  `DOMINIOS_TEXTO` do retrato), `emailCasaDominios`, `msgDominioNaoAceito(texto)`, `msgEmailForaDosDominios(texto)`,
+  passa por prop ao `'use client'`. O retrato TS dos domínios da WAP saiu do repositório na F71 (PLAN-F71 decisão 13): a ajuda
+  aponta para a aba "Domínios" de Administração › Usuários. A trava é `espelho-dominios.test.ts` (o arquivo não existe, ninguém o
+  importa, e literal com domínio real em `src/` fora de teste só na lista CONTADA). `src/lib/validators/dominios-sql.test.ts`
+  confere o seed das migrations contra o D1 de `supabase/tests/dominios_login.sql` (D0–D5, no CI) e o corpo vigente do gatilho.
+  Acrescentar ou retirar domínio é pela aba "Domínios", só pela plataforma (RUNBOOK, Anexo F70C) — não é migration.
+- `dominios-texto.ts` (F70C) — módulo **PURO**: `textoDosDominios(lista)` (o "@a, @b ou @c" da frase, a partir da lista
+  da empresa), `emailCasaDominios`, `msgDominioNaoAceito(texto)`, `msgEmailForaDosDominios(texto)`,
   `placeholderDoEmail(lista)` e `MSG_EMPRESA_SEM_DOMINIO` (lista vazia recusa todo e-mail). Os schemas do convite, do convite com
   vínculo e da troca de e-mail são FÁBRICAS em `src/lib/validators/admin.ts` (`criarConviteSchema(dominios)` e as irmãs), chamadas
   pela action com a lista lida; sem a lista, a action recusa. O banco continua a garantia (22023).

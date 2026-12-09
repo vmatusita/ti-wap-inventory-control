@@ -4,7 +4,7 @@
 // Módulo ISOMÓRFICO de propósito (sem `server-only`, sem `node:crypto`, sem Supabase):
 // é importado por Server Actions, por Server Components, por componentes `'use client'`
 // (badges, selects, diálogos) e pelas páginas de ajuda. Mesmo desenho de
-// `dominios-email.ts` — a constante mora aqui e todo mundo deriva, ninguém redigita.
+// `dominios-texto.ts` — a constante mora aqui e todo mundo deriva, ninguém redigita.
 //
 // ⚠ A TRAVA DE VERDADE ESTÁ NO BANCO, não aqui: enum `papel_usuario` + as funções
 // `papel_atual()` / `e_admin()` / `e_dev()` / `pode_escrever()` / `pode_escrever_filial()`

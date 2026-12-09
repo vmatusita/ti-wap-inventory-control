@@ -7,7 +7,7 @@ import { portaDaLegada } from '@/lib/auth/porta-rotas'
 import { destinoHistoricoLegado } from '@/lib/itens/lista'
 
 // Mantém a sessão do Supabase viva e faz o roteamento de acesso (spec §3):
-//  - Operador logado (domínios de lib/auth/dominios-email): acessa tudo.
+//  - Operador logado (a conta nasceu por um domínio aceito por alguma empresa — `empresa_dominios`, conferido no banco): acessa tudo.
 //  - A PORTA PÚBLICA (F68): `/r/**` passa SEM tocar o Auth — quem entra por senha não tem sessão do Supabase, e a
 //    porta fala só pelas duas funções do banco executáveis por `anon` (lib/supabase/publico.ts); quem decide a sessão
 //    do visualizador é o banco, a cada pedido.

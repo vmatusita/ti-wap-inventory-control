@@ -13,8 +13,8 @@
 --
 -- Cobre:
 --   D0  o corpo VIVO do gatilho (prosrc): sem `ilike`, sem domínio literal, lendo a tabela, search_path vazio;
---   D1  a tabela da empresa legada = os três domínios de hoje (o espelho de src/lib/auth/dominios-email.ts, conferido
---       na mesa por src/lib/validators/dominios-sql.test.ts);
+--   D1  a tabela da empresa legada = os três domínios do seed (a lista que as migrations semeiam, conferida na mesa
+--       por src/lib/validators/dominios-sql.test.ts; o retrato TS da WAP saiu do repositório na F71);
 --   D2  o CHECK de forma da tabela (minúsculas, começa com @, sem curinga, com teto);
 --   D3  o casamento (email_casa_dominio): sufixo EXATO com o @, sem curinga — `_` e `%` são texto;
 --   os 11 casos de sempre contra o gatilho (os 3 domínios · caixa alta · nulo · de fora · sufixo parecido sem o @ ·

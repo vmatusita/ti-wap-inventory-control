@@ -25,7 +25,7 @@ export const comeceAqui: PaginaAjuda = {
     {
       tipo: 'paragrafo',
       texto:
-        'Este é o controle de estoque da TI da WAP. Ele guarda dois mundos: os EQUIPAMENTOS com patrimônio (notebooks, celulares, monitores, desktops, tablets), que têm ficha e histórico individuais, e os ITENS por quantidade (periféricos, acessórios e componentes), que têm apenas saldo.',
+        'Este é o controle de estoque da TI da sua empresa. Ele guarda dois mundos: os EQUIPAMENTOS com patrimônio (notebooks, celulares, monitores, desktops, tablets), que têm ficha e histórico individuais, e os ITENS por quantidade (periféricos, acessórios e componentes), que têm apenas saldo.',
     },
     {
       tipo: 'paragrafo',

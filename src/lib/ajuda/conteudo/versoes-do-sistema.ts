@@ -1,9 +1,12 @@
 import { versaoAtual } from '@/lib/versoes/registry'
+import { FRASE_LISTA_DESDE, TITULO_SEM_VERSAO_NOVA } from '@/lib/versoes/visiveis'
 import type { PaginaAjuda } from '@/lib/ajuda/tipos'
 
 // A versao citada aqui e LIDA do registry (`src/lib/versoes/registry.ts`), pela
 // mesma regra de ouro de `limites-e-atalhos`: subir a versao muda a documentacao
 // no mesmo build, sem ninguem lembrar de editar este arquivo.
+// F71 — as duas frases da tela (o aviso da lista vazia e o comeco da lista) vem do MESMO modulo que a pagina usa
+// (`src/lib/versoes/visiveis.ts`): a ajuda nao as redigita.
 export const versoesDoSistema: PaginaAjuda = {
   slug: 'versoes-do-sistema',
   titulo: 'Versões do sistema',
@@ -18,6 +21,8 @@ export const versoesDoSistema: PaginaAjuda = {
     'atualizacao',
     'release',
     'numero da versao',
+    'empresa',
+    'lista vazia',
   ],
   blocos: [
     {
@@ -33,6 +38,20 @@ export const versoesDoSistema: PaginaAjuda = {
         'Pela busca do teclado (Ctrl+K, ou ⌘K no Mac), procurando por "versões" ou "novidades".',
         'Direto pelo endereço /versoes.',
         'Com o menu recolhido, o número some do lado do ícone e aparece ao passar o mouse ou o teclado por ele.',
+      ],
+    },
+    { tipo: 'titulo', id: 'versoes-quem-ve', texto: 'Quem vê cada versão' },
+    {
+      tipo: 'paragrafo',
+      texto:
+        'Cada empresa vê as versões publicadas desde o dia em que começou a usar o sistema; quem já usava o sistema antes vê a lista inteira. A versão do próprio dia em que a empresa começou já aparece.',
+    },
+    {
+      tipo: 'lista',
+      itens: [
+        `Quando a lista começa num dia, o texto do topo da tela avisa: "${FRASE_LISTA_DESDE.replace('{data}', 'dd/mm/aaaa')}"`,
+        `Se a empresa começou a usar o sistema depois da última versão publicada, a tela mostra o aviso "${TITULO_SEM_VERSAO_NOVA}". As próximas mudanças aparecem ali assim que forem publicadas.`,
+        'O número no pé do menu lateral é o mesmo para todas as empresas: ele mostra a versão que está no ar.',
       ],
     },
     { tipo: 'titulo', id: 'versoes-como-ler', texto: 'Como ler o número' },

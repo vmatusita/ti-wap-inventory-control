@@ -33,7 +33,7 @@ const EFEITO_MOVIMENTACAO: Record<TipoMovimentacao, string> = {
   triagem_ok: `Conferência aprovada — o ativo volta a ficar disponível. Resultado: ${S.em_estoque.rotulo}.`,
   envio_manutencao: `Enviado para conserto ou assistência. Resultado: ${S.em_manutencao.rotulo}. Exige o número do chamado aberto pelo FORNECEDOR (campo "Chamado do fornecedor"), que é o que permite cobrar o conserto depois.`,
   retorno_manutencao: `Voltou do conserto e está apto. Resultado: ${S.em_estoque.rotulo}.`,
-  marcar_defasado: `Marca o ativo como obsoleto (fim de vida útil). Resultado: ${S.defasado.rotulo}. Ele continua em posse da WAP e aparece no relatório como "Reserva técnica".`,
+  marcar_defasado: `Marca o ativo como obsoleto (fim de vida útil). Resultado: ${S.defasado.rotulo}. Ele continua em posse da empresa e aparece no relatório como "Reserva técnica".`,
   descarte: `Baixa definitiva do ativo. Resultado: ${S.descartado.rotulo}. Estado final, sem volta.`,
   devolucao_fornecedor: `A manutenção não teve conserto: o fornecedor fica com o equipamento e o troca. Registra a baixa e, no mesmo passo, pode cadastrar o substituto (vinculado ao antigo). Só a partir de ${S.em_manutencao.rotulo}. Resultado: ${S.devolvido_fornecedor.rotulo}. Tem tela própria — o botão "Devolver ao fornecedor" na ficha do ativo.`,
   transferencia:

@@ -64,7 +64,7 @@ export const mapaDasTelas: PaginaAjuda = {
     {
       tipo: 'lista',
       itens: [
-        `Todas as telas de consulta são iguais para os quatro cargos: as listas, as fichas, os saldos, os relatórios e esta documentação abrem para ${PAPEL_ROTULO.dev}, ${PAPEL_ROTULO.admin}, ${PAPEL_ROTULO.operador} e ${PAPEL_ROTULO.consulta}, nas cinco filiais.`,
+        `Todas as telas de consulta são iguais para os quatro cargos: as listas, as fichas, os saldos, os relatórios e esta documentação abrem para ${PAPEL_ROTULO.dev}, ${PAPEL_ROTULO.admin}, ${PAPEL_ROTULO.operador} e ${PAPEL_ROTULO.consulta}, em todas as filiais da sua empresa.`,
         `Dois itens do menu somem conforme o cargo: "Administração" existe para ${PAPEL_ROTULO.admin} e ${PAPEL_ROTULO.dev}, e "Desenvolvedor" existe só para ${PAPEL_ROTULO.dev}. Todo o resto do menu é igual para todo mundo.`,
         `${PAPEL_ROTULO.dev} vê o sistema como um ${PAPEL_ROTULO.admin} vê, com dois acréscimos: o item "Desenvolvedor" no menu e, na tabela de usuários, as ações de trocar o e-mail de uma conta, apagar uma conta e encerrar as sessões de alguém.`,
         `${PAPEL_ROTULO.consulta} não vê botão de registrar em tela nenhuma — nem o botão amarelo do cabeçalho, nem "Novo equipamento", "Lançar item", "Anotar", "Estornar", "Resolver" ou "Gerar relatório" —, nem as caixinhas de seleção da lista de ativos (que servem para montar um lote de movimentação), e os atalhos e comandos que registram também não respondem. O que ele vê é o sistema em modo leitura.`,
@@ -77,7 +77,7 @@ export const mapaDasTelas: PaginaAjuda = {
       tipo: 'lista',
       itens: [
         'No computador, o campo "Buscar ativo, tela ou ação…" no meio da barra abre a busca global — a mesma coisa que o Ctrl+K faz (a dica da tecla fica à direita dele). No celular, no lugar do campo há a lupa "Buscar ativos e comandos".',
-        'A marca "WAP · Estoque TI", à esquerda, é um link para o painel inicial. Para quem entra pela senha de acesso, ela leva ao relatório Consolidado.',
+        'A marca à esquerda — a sigla da sua empresa num selo e, ao lado, "Estoque TI" — é um link para o painel inicial. Para quem entra pela senha de acesso, ela leva ao relatório Consolidado.',
         `O botão amarelo "Nova movimentação" está em toda tela de quem registra, com a dica da tecla N ao lado. No celular ele fica só com o sinal de mais. Quem tem o cargo ${PAPEL_ROTULO.consulta} não o tem.`,
         'O avatar, no canto direito, abre o menu do usuário: o seu nome, o e-mail da conta, o seu cargo, o seletor "Tema" e o "Sair". Quem tem o cargo Operador vê ali também a linha "Escreve em: …" com as filiais em que pode registrar — é a resposta para "por que não aparece o botão de registrar nesta filial?".',
         'No celular não há menu lateral fixo: o botão "Abrir menu", à esquerda, traz o mesmo menu numa gaveta.',
@@ -110,7 +110,7 @@ export const mapaDasTelas: PaginaAjuda = {
         ['Em manutenção', `Ativos no estado ${STATUS_META.em_manutencao.rotulo} — em conserto ou assistência.`],
         [
           'Reserva técnica',
-          `Ativos no estado ${STATUS_META.defasado.rotulo} — os que a WAP mantém em posse, fora do uso corrente.`,
+          `Ativos no estado ${STATUS_META.defasado.rotulo} — os que a empresa mantém em posse, fora do uso corrente.`,
         ],
       ],
       legenda:

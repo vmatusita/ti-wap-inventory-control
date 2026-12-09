@@ -1,4 +1,4 @@
-import { DOMINIOS_TEXTO } from '@/lib/auth/dominios-email'
+import { msgDominioNaoAceito, msgEmailForaDosDominios } from '@/lib/auth/dominios-texto'
 import { PAPEL_ROTULO } from '@/lib/auth/papeis'
 import { ACOES_ADMIN, ACAO_ROTULO } from '@/lib/auditoria'
 import { MSG_DEV_NAO_SE_CONCEDE, MSG_SO_DEV_APAGA } from '@/lib/validators/admin'
@@ -11,11 +11,14 @@ import type { PaginaAjuda } from '@/lib/ajuda/tipos'
 // ela aparece no meio de uma frase, e nao como rotulo de coluna).
 const ACOES_AUDITADAS = ACOES_ADMIN.map((a) => ACAO_ROTULO[a].toLowerCase()).join(', ')
 
-// REGRA DE OURO: a lista de dominios corporativos NUNCA e digitada aqui — vem de
-// `DOMINIOS_TEXTO`, o mesmo texto que o dialogo de convite mostra e que a mensagem
-// de erro repete. Dominio novo entra na lista uma vez e a documentacao acompanha no
-// mesmo build. O mesmo vale para os nomes dos CARGOS (`PAPEL_ROTULO` e a descricao
-// de cada um, via `verbetesCargo`).
+// REGRA DE OURO (F71, decisao 12): a lista de dominios de e-mail e DA EMPRESA — a aba "Dominios" de
+// Administracao › Usuarios a mostra — e a ajuda nunca a digita nem a importa: aponta para a aba. As duas
+// mensagens da tela que carregam a lista vem das funcoes reais (`msgDominioNaoAceito`, `msgEmailForaDosDominios`,
+// `src/lib/auth/dominios-texto.ts`), com reticencias no lugar da lista. O mesmo vale para os nomes dos CARGOS
+// (`PAPEL_ROTULO` e a descricao de cada um, via `verbetesCargo`).
+
+// Onde a lista mora — a mesma frase em todo lugar desta pagina que fala do dominio.
+const ONDE_ESTA_A_LISTA = 'a lista está na aba "Domínios" de Administração › Usuários'
 
 export const usuariosESenhas: PaginaAjuda = {
   slug: 'usuarios-e-senhas',
@@ -49,12 +52,14 @@ export const usuariosESenhas: PaginaAjuda = {
     'excluir usuario',
     'trocar e-mail',
     'encerrar sessoes',
+    'tirar da empresa',
+    'dominios',
   ],
   legado: ['admin', 'acesso'],
   blocos: [
     {
       tipo: 'paragrafo',
-      texto: `Há duas coisas diferentes aqui. Convidar uma PESSOA dá a ela uma conta no sistema, e só vale para e-mails ${DOMINIOS_TEXTO} — no convite você escolhe o CARGO dela e, se for ${PAPEL_ROTULO.operador}, em quais filiais ela pode registrar. Criar uma SENHA DE ACESSO dá a alguém de fora da TI a possibilidade de abrir os relatórios, e nada mais.`,
+      texto: `Há duas coisas diferentes aqui. Convidar uma PESSOA dá a ela uma conta no sistema, e só vale para e-mails com um dos finais aceitos pela sua empresa (${ONDE_ESTA_A_LISTA}) — no convite você escolhe o CARGO dela e, se for ${PAPEL_ROTULO.operador}, em quais filiais ela pode registrar. Criar uma SENHA DE ACESSO dá a alguém de fora da TI a possibilidade de abrir os relatórios, e nada mais.`,
     },
     {
       tipo: 'nota',
@@ -72,7 +77,7 @@ export const usuariosESenhas: PaginaAjuda = {
     {
       tipo: 'paragrafo',
       texto:
-        'Todos os cargos leem o sistema inteiro — as cinco filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
+        'Todos os cargos leem tudo da empresa — todas as filiais, as listas, as fichas, os saldos, os relatórios e esta documentação. A diferença está em registrar:',
     },
     { tipo: 'glossario', badge: 'neutro', itens: verbetesCargo() },
     {
@@ -94,7 +99,7 @@ export const usuariosESenhas: PaginaAjuda = {
       itens: [
         'Vá a Administração › Usuários. A tabela lista quem tem conta, com o nome, o e-mail, o cargo, as filiais de escrita e a situação (ativo ou desativado).',
         'Use "Convidar usuário". O diálogo se chama "Convidar operador" e avisa o que vai acontecer: gera um link de convite para você enviar à pessoa (sem e-mail automático), e o cargo escolhido ali vale a partir do primeiro acesso dela.',
-        `Digite o "E-mail" da pessoa. Só e-mails ${DOMINIOS_TEXTO} são aceitos: fora desses domínios o botão fica desligado e aparece a mensagem "O e-mail precisa terminar com ${DOMINIOS_TEXTO}." — não há como convidar um e-mail pessoal.`,
+        `Digite o "E-mail" da pessoa. Só são aceitos e-mails com um dos finais da sua empresa — ${ONDE_ESTA_A_LISTA}: fora deles o botão fica desligado e aparece a mensagem "${msgEmailForaDosDominios('…')}", com os finais da lista no lugar das reticências — não há como convidar um e-mail pessoal.`,
         `Escolha o "Cargo". Ao escolher ${PAPEL_ROTULO.operador}, aparece a lista "Filiais de escrita": marque as filiais em que a pessoa vai registrar. Sem nenhuma marcada o convite não é aceito, e a tela diz isso antes de você tentar.`,
         'Use "Gerar link" (o Enter no campo faz o mesmo). A tela troca para "Convite gerado — copie o link", com o endereço numa caixa e o botão "Copiar" ao lado (ele vira "Copiar" → "Copiado" quando dá certo).',
         'Cole o link no WhatsApp, no Teams ou no e-mail e mande para a pessoa. Depois use "Concluir" para fechar.',
@@ -167,6 +172,34 @@ export const usuariosESenhas: PaginaAjuda = {
 
     {
       tipo: 'titulo',
+      id: 'usuarios-tirar',
+      texto: 'Tirar da empresa quem não volta',
+    },
+    {
+      tipo: 'passos',
+      titulo: 'Tirar uma pessoa da empresa',
+      itens: [
+        'Em Administração › Usuários, use "Tirar da empresa" na linha da pessoa. É o caminho para quem saiu da empresa e não vai voltar.',
+        'A ação pede confirmação, e o diálogo explica o efeito: a pessoa sai da lista de usuários e perde o acesso a esta empresa. Ao confirmar, aparece "Pessoa tirada da empresa.".',
+        `O nome dela continua no histórico: o que ela registrou segue com o nome dela, e a ação entra na aba "Auditoria" como "${ACAO_ROTULO.usuario_tirado}".`,
+        'Se ela não tiver acesso ativo em outra empresa do sistema, o login dela fica bloqueado; se tiver, ela continua entrando, mas aqui não lê nem escreve nada.',
+        'Para trazê-la de volta, é preciso convidar de novo, por "Convidar usuário": o convite escolhe outra vez o cargo e as filiais.',
+        'Você não tira a si mesmo, nem o último administrador ativo, nem a conta do suporte do sistema. A tela recusa e diz por quê.',
+      ],
+    },
+    {
+      tipo: 'tabela',
+      colunas: ['', '"Desativar"', '"Tirar da empresa"'],
+      linhas: [
+        ['A linha na tabela', 'Continua, com a situação "Desativado"', 'Sai da lista de usuários'],
+        ['O nome nos registros', 'Continua no histórico', 'Continua no histórico'],
+        ['A volta', '"Reativar", um clique, com o cargo e as filiais gravados', 'Só por convite: "Reativar" não traz de volta quem foi tirado'],
+        ['Quando usar', 'Afastamento, troca de função, saída que pode se desfazer', 'Saída da empresa, sem volta prevista'],
+      ],
+    },
+
+    {
+      tipo: 'titulo',
       id: 'usuarios-dev',
       texto: `As três ações que só o cargo ${PAPEL_ROTULO.dev} tem`,
     },
@@ -180,7 +213,7 @@ export const usuariosESenhas: PaginaAjuda = {
       itens: [
         'É o caminho de quem mudou de endereço corporativo (troca de sobrenome, mudança de empresa dentro do grupo) — não serve para criar uma conta nova.',
         'Em "⋯" › "Alterar e-mail de login…", o diálogo "Alterar o e-mail de …" mostra o "E-mail de hoje" e pede o "Novo e-mail".',
-        `O e-mail novo continua tendo de ser ${DOMINIOS_TEXTO}: fora disso a tela avisa "O e-mail precisa terminar com ${DOMINIOS_TEXTO}." e o botão não conclui. E-mail já usado por outra conta também é recusado, com o motivo escrito.`,
+        `O e-mail novo continua tendo de terminar com um dos finais da sua empresa (${ONDE_ESTA_A_LISTA}): fora disso a tela avisa "${msgEmailForaDosDominios('…')}" e o botão não conclui. E-mail já usado por outra conta também é recusado, com o motivo escrito.`,
         'Confirme em "Alterar e-mail". A troca vale na hora: no próximo login a pessoa entra com o endereço novo, o antigo deixa de servir, ela não precisa confirmar nada por e-mail e a senha dela continua a mesma.',
         'Cargo, filiais de escrita, nome e todo o histórico ficam como estavam. A troca entra na aba "Auditoria", com o endereço antigo e o novo.',
       ],
@@ -250,11 +283,26 @@ export const usuariosESenhas: PaginaAjuda = {
     {
       tipo: 'lista',
       itens: [
-        'A área de usuários tem duas abas: "Usuários" e "Auditoria". A segunda é a lista do que foi feito na administração, do mais recente para o mais antigo, com as colunas "Quando", "Ação", "Sobre", "Detalhe" e "Quem fez".',
+        'A área de usuários tem três abas: "Usuários", "Auditoria" e "Domínios". A "Auditoria" é a lista do que foi feito na administração, do mais recente para o mais antigo, com as colunas "Quando", "Ação", "Sobre", "Detalhe" e "Quem fez".',
         `Ficam registrados: ${ACOES_AUDITADAS}.`,
         'A lista tem filtro por tipo de ação (o seletor começa em "Todas as ações") — é por ele que se responde "quem promoveu essa pessoa a administrador?" ou "quem revogou aquela senha?".',
         'A trilha só recebe linhas novas: ninguém edita nem apaga um registro, nem quem é administrador. Um registro errado se corrige com a ação certa depois, que entra como uma linha nova.',
         'A aba é visível só a quem abre a Administração, e vale uma olhada de vez em quando — quem ainda precisa de acesso, quem virou consulta, qual senha antiga ainda circula.',
+      ],
+    },
+
+    {
+      tipo: 'titulo',
+      id: 'usuarios-dominios',
+      texto: 'Os domínios de e-mail da empresa',
+    },
+    {
+      tipo: 'lista',
+      itens: [
+        'A aba "Domínios" de Administração › Usuários mostra os finais de e-mail aceitos pela sua empresa (por exemplo, "@empresa.com.br"). O convite só aceita e-mail com um dos finais da lista — e o mesmo vale para a troca de e-mail de login.',
+        'Quem abre a Administração vê a lista. Só o suporte do sistema acrescenta ou retira um domínio: para ele a aba tem o campo "Novo domínio" com o botão "Acrescentar", e um "Retirar" em cada linha. Precisa de um domínio novo? Peça ao suporte do sistema.',
+        'Retirar um domínio não tira ninguém: quem já tem acesso continua entrando. Os próximos convites, e os links de acesso gerados por esta empresa, deixam de aceitar aquele final. O último domínio da lista não sai.',
+        `Cada mudança entra na aba "Auditoria", como "${ACAO_ROTULO.dominio_acrescentado}" ou "${ACAO_ROTULO.dominio_retirado}".`,
       ],
     },
 
@@ -310,8 +358,8 @@ export const usuariosESenhas: PaginaAjuda = {
       colunas: ['O que aparece', 'O que significa', 'Como sair'],
       linhas: [
         [
-          `Só e-mails ${DOMINIOS_TEXTO} podem ser convidados.`,
-          'O e-mail digitado está fora dos domínios corporativos.',
+          msgDominioNaoAceito('…'),
+          `O e-mail digitado não termina com nenhum dos finais aceitos pela sua empresa (a tela mostra a lista no lugar das reticências; ${ONDE_ESTA_A_LISTA}).`,
           'Peça o e-mail corporativo da pessoa. Não há como convidar um e-mail pessoal.',
         ],
         [
@@ -327,7 +375,7 @@ export const usuariosESenhas: PaginaAjuda = {
         [
           MSG_SO_DEV_APAGA,
           `Apagar uma conta é privativo do cargo ${PAPEL_ROTULO.dev}. Nada foi apagado.`,
-          'Para tirar o acesso de quem saiu, use "Desativar" na linha da pessoa: corta o acesso do mesmo jeito e é reversível.',
+          'Para tirar o acesso de quem saiu, use "Desativar" na linha da pessoa (corta o acesso do mesmo jeito e é reversível) ou, se ela não volta, "Tirar da empresa".',
         ],
         [
           'Não foi possível gerar o link de convite. Tente de novo.',

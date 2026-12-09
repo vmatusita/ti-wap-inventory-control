@@ -24,7 +24,7 @@ export const transferirDefasarDescartar: PaginaAjuda = {
   blocos: [
     {
       tipo: 'paragrafo',
-      texto: `${T.transferencia.rotulo} muda o equipamento de filial sem mexer no estado dele. ${T.marcar_defasado.rotulo} e ${T.descarte.rotulo} encerram a vida útil — o primeiro sinaliza, o segundo dá baixa. Use "${T.marcar_defasado.rotulo}" quando o equipamento ainda está com a WAP mas não deve mais ser distribuído; use "${T.descarte.rotulo}" só quando ele saiu de vez do patrimônio. Equipamento com defeito não vai para nenhum dos dois de cara: vai para "${T.envio_manutencao.rotulo}" primeiro.`,
+      texto: `${T.transferencia.rotulo} muda o equipamento de filial sem mexer no estado dele. ${T.marcar_defasado.rotulo} e ${T.descarte.rotulo} encerram a vida útil — o primeiro sinaliza, o segundo dá baixa. Use "${T.marcar_defasado.rotulo}" quando o equipamento ainda está com a empresa mas não deve mais ser distribuído; use "${T.descarte.rotulo}" só quando ele saiu de vez do patrimônio. Equipamento com defeito não vai para nenhum dos dois de cara: vai para "${T.envio_manutencao.rotulo}" primeiro.`,
     },
     {
       tipo: 'tabela',
@@ -68,17 +68,17 @@ export const transferirDefasarDescartar: PaginaAjuda = {
     {
       tipo: 'nota',
       texto:
-        'A transferência é a única movimentação que aparece no relatório das DUAS filiais: a tabela "Transferências" da filial de origem e a da filial de destino mostram a mesma linha, com a coluna "De → Para" dizendo o sentido. No consolidado ela aparece uma vez só. É por isso que transferência não é contada como saída nem como entrada: o equipamento não saiu da WAP, só trocou de prateleira.',
+        'A transferência é a única movimentação que aparece no relatório das DUAS filiais: a tabela "Transferências" da filial de origem e a da filial de destino mostram a mesma linha, com a coluna "De → Para" dizendo o sentido. No consolidado ela aparece uma vez só. É por isso que transferência não é contada como saída nem como entrada: o equipamento não saiu da empresa, só trocou de prateleira.',
     },
     { tipo: 'titulo', id: 'tdd-defasar', texto: 'Marcar como defasado' },
     {
       tipo: 'passos',
       titulo: 'Marcar um equipamento como defasado',
       itens: [
-        `Use quando o equipamento chegou ao fim da vida útil mas continua com a WAP: velho demais para entregar a alguém, guardado como reserva. O ativo precisa estar "${S.em_estoque.rotulo}", "${S.em_triagem.rotulo}" ou "${S.em_manutencao.rotulo}".`,
+        `Use quando o equipamento chegou ao fim da vida útil mas continua com a empresa: velho demais para entregar a alguém, guardado como reserva. O ativo precisa estar "${S.em_estoque.rotulo}", "${S.em_triagem.rotulo}" ou "${S.em_manutencao.rotulo}".`,
         `Em "Nova movimentação", escolha "${T.marcar_defasado.rotulo}". Só a "Data" é obrigatória; use "Observação (opcional)" para dizer por quê ("bateria não segura carga", "fora de suporte do fabricante").`,
-        `O ativo fica "${S.defasado.rotulo}" e continua no inventário — ele aparece no KPI "Reserva técnica" ("defasados / posse WAP"), tanto no painel inicial quanto no relatório.`,
-        'Isso NÃO é baixa: o equipamento continua sendo patrimônio da WAP, continua contando no total de ativos e continua tendo ficha, linha do tempo e filial.',
+        `O ativo fica "${S.defasado.rotulo}" e continua no inventário — ele aparece no KPI "Reserva técnica" ("defasados / posse" e a sigla da sua empresa), tanto no painel inicial quanto no relatório.`,
+        'Isso NÃO é baixa: o equipamento continua sendo patrimônio da empresa, continua contando no total de ativos e continua tendo ficha, linha do tempo e filial.',
       ],
     },
     {
