@@ -1,0 +1,136 @@
+apagar_ativo(p_empresa uuid, p_ativo uuid, p_confirmacao text, p_justificativa text) D a304f7c2fc172b4ba26fd0de8ec93beb
+apagar_ativos_conflito_filiais(p_empresa uuid, p_ativos uuid[], p_confirmacao text, p_justificativa text, p_backup_path text) D 22b0ee06475538fc90a5353fd45c5f37
+apagar_item(p_empresa uuid, p_item smallint, p_confirmacao text, p_justificativa text) D 5aec271f465640a48255ec5aa07d880a
+apagar_movimentacao(p_empresa uuid, p_mov uuid, p_confirmacao text, p_justificativa text) D d20444cdc0a8f8e662536de212cfdafd
+apagar_usuario(p_empresa uuid, p_alvo uuid) D 8098feb8b6ede20e9b2fde00ec56d05a
+aplicar_movimentacao() D aecfe7ccbcd4126a113f23ec243487d9
+caminho_backup_legado(p_nome text) I b5243bd6eeb27564df0263ce9fb61760
+chave_identidade_ativo(p_patrimonio text, p_service_tag text) I 132210e94ad378e5b3b589d42b8d296e
+checagens_integridade_nucleo() D 5ba6f0a6a9d0702daac21f30b72153a0
+checagens_integridade_resumo() D f4c79a48ef8a631a74f9398f82a8e7bf
+colaborador_chave(p_nome text) I 49effffa794c5b2766b6741425bf31d3
+colaboradores_uso_efetivo() I b406f6cddc5375cafd9badda986ac893
+conferir_troca_de_email(p_empresa uuid, p_alvo uuid, p_email text) D 084150bc5790d09e83b3bfca53f07517
+confirmar_assinatura_lote_com_anotacoes(p_ativo_ids uuid[], p_data date, p_texto_anotacao text) I c7778f5475a5d29e9aaf0914f0b02d39
+confirmar_assinatura_termo_com_anotacao(p_ativo_id uuid, p_data date, p_texto_anotacao text) I 3472ecfa592f74a47749b926810a116f
+conta_por_email(p_empresa uuid, p_email text) D c11c9e6a01b2dd07e69b57c2f799f0d1
+contas_da_empresa(p_empresa uuid) D 234b744dd6c7639d02656294e64afef1
+contexto_com_marca(p_empresa uuid) D 5b079d1ec23aca8dcc6935983c1f0b24
+corrigir_patrimonio_com_anotacao(p_ativo_id uuid, p_patrimonio text, p_pendencia text, p_alterar_pendencia boolean, p_texto_anotacao text) I bcd450fbe922cd7e50d01a6202506308
+criar_compra_lote(p_itens jsonb, p_criado_por uuid) I d060086e22ed42f452972a879ee9fd56
+criar_movimentacao_com_itens(p_movimentacoes jsonb, p_itens jsonb, p_criado_por uuid) I 89b7009a712e13d0ca6cae4bb7d42036
+definir_papel_usuario(p_empresa uuid, p_alvo uuid, p_papel papel_usuario) D b741011e397403b5117957a6c877bcde
+definir_service_tag_com_anotacao(p_ativo_id uuid, p_service_tag text, p_pendencia text, p_alterar_pendencia boolean, p_texto_anotacao text) I f60d357f0414461c0b2c0d14b81b57c1
+definir_situacao_na_empresa(p_empresa uuid, p_alvo uuid, p_ativo boolean) D 85c67bd5d7cbe26473c1e7733a403a0d
+definir_status_usuario(p_empresa uuid, p_alvo uuid, p_ativo boolean) D dfbe98ed7967113a1cfa00d6645907fc
+definir_vinculos_usuario(p_empresa uuid, p_alvo uuid, p_filiais smallint[]) D f074ec8cef6bea5b9d51ad2793931ac1
+desfazer_confirmacao_termo_com_anotacao(p_ativo_id uuid, p_destino termo_status, p_texto_anotacao text) I c079562bcc2d18a9a7d2327446b32f22
+dev_checagens_integridade() D 459a0df7637e4b25b1596a089f02ce6d
+devolver_ao_fornecedor(p_ativo_id uuid, p_mov jsonb, p_substituto jsonb, p_criado_por uuid) I 765cefc57ee1a6931cda79cad8d3d4c7
+digest_selecao_conflito(p_ativos uuid[]) I 654173747fcf290ce2d3f45f5973a79b
+e_admin() D 29f6697fe061c10995a9e67cd1bb0cf8
+e_admin_na(p_empresa uuid) D c7f7e75fe5faf19f9a3288da89985da5
+e_dev_na(p_empresa uuid) D eb97d8f0e61f8fb7d24b8c786d87852c
+e_plataforma() D 99785673dcf5938fcbc5988b50ad84c3
+email_casa_dominio(p_email text, p_dominio text) I 36f2d942f0d2680e8f355388abaf8a64
+empresa_da_filial(p_filial smallint) I e073cd7652458823efa1d8a52c858ccb
+empresa_do_caminho_backup(p_nome text) I ce2d3c509998811982cc7412a6b3aab1
+empresa_legada() I 227e56653eda3df22722eb67e28cc320
+empresas_com_modelo_de_termo() I 07732423129f3c2527d6b3b77bc54b8c
+empresas_de_admin() D 8b8aaadf7964cf789490d7c44e1f8ba1
+empresas_de_escrita() D 5e3026b25291604f8d011338c8c2b97d
+empresas_do_membro() D ad30c2d1905a21da73df9aaaf29bddd3
+encerrar_sessoes_usuario(p_empresa uuid, p_alvo uuid) D a912e7827535250b08f7f129dff6c1f5
+estornar_movimentacao_com_itens(p_movimentacao_id uuid, p_observacao text, p_estornos jsonb, p_criado_por uuid) I 8f9f10c74d6727cf76cf65cd72982443
+estorno_item_coerente(p_estorna_id uuid, p_filial smallint, p_item smallint) D 30de109a96d836871328077dd334064e
+exigir_ativos_da_empresa(p_empresa uuid, p_ids uuid[]) D 129bc2143f37ef9431ee0c2e850c3133
+exigir_dev_para_destruir(p_empresa uuid, p_justificativa text) D 2584116f7b87accd4bcbb6c92b6b33fc
+exigir_gestao_de(p_empresa uuid, p_alvo uuid, p_papel_pedido papel_usuario) D ad8e85b65a5f2f9e5f18edd2c3bec83b
+exigir_identidade_livre_na_filial(p_ativo uuid, p_filial smallint, p_acao text) D 0b4ae48ded09bcc203632a9e057f17e6
+existe_outro_admin_ativo(p_excluindo uuid, p_escopo uuid) D 3f58b1325e7bd0a84b40526d87f9f3b3
+filial_da_empresa(p_empresa uuid, p_filial smallint) I 7b9f18dab8decd8e7da2254112b4e32e
+forcar_estado_ativo(p_empresa uuid, p_ativo uuid, p_status status_ativo, p_justificativa text) D 7d5c17dd2dfda587ef2d8bdfa6458f5f
+forcar_saldo_item(p_empresa uuid, p_item smallint, p_filial smallint, p_saldo_alvo integer, p_justificativa text) D dcb2ff4992b06446c458e750dbe8a51b
+guarda_acervo() D 139652d543fa40f8242809f07c3d1c3d
+guarda_empresa() I 67f660c84fdf890712fb40d9b7ae1d7e
+handle_new_user() D 7ce5dfe9f82a4e1f6c4156c0bc01f355
+hoje_brt() I 5e07a408e84061be4d746e1a64430c7e
+import_apagar_acervo_filial(p_filial smallint) D 043a3a36b7fee12ed6af520cf9d9e71a
+import_conferir_resultado(p_plano jsonb, p_filial smallint, p_criados integer, p_total integer) D d2cba12f988c63c8adbf768e30c06302
+import_contar_conflitos(p_filial smallint) D 09190f242c4034c6b1d837e4ec0cba1e
+import_criar_ativos(p_elemento jsonb, p_filial smallint) D 85f9c68880052b1aaf904189f3ecd553
+import_gravar_trilha(p_plano jsonb, p_filial smallint, p_backup_path text, p_correcoes jsonb, p_uid uuid, p_criados integer, p_movs integer, p_anotacoes integer, p_termos integer, p_conflitos integer) D 2c23d8ae972dd804b2fbb592a20e643b
+import_lancar_movimentacoes(p_ativo uuid, p_elemento jsonb, p_filial smallint, p_uid uuid, p_data_import date, p_obs_marcador text) D f97ed9394015ac3265d5fbd96a6d9680
+import_revalidar_contagens(p_contagens jsonb, p_filial smallint) D 19527a03749b1a455731e7b7b736d6b2
+import_validar_plano(p_plano jsonb, p_backup_path text, p_correcoes jsonb, p_filial smallint) D abc556e65e26cb77b0b3fc9c24f0c33a
+importar_ativos_substituir(p_empresa uuid, p_plano jsonb, p_backup_path text, p_contagens jsonb, p_correcoes jsonb) D fefb3dc33acb6ab23a4cc44bfdc70a3e
+item_chave(p_nome text) I 49effffa794c5b2766b6741425bf31d3
+kit_motivo_da_empresa() I 6f079b4c53fc090baf5cc1a4b0f7ce10
+lancar_itens_lote(p_linhas jsonb, p_criado_por uuid) I 9dd3a58bba9c066f518632e08b85d6af
+ledger_de_migracoes() D 241a6201cc5f72d68b2694f056688b90
+membros_guarda_dev() D 467107f342802eb0f4ea1cacc58b9c6e
+mesmo_escopo_de_gestao(p_empresa uuid, p_alvo uuid) D 2e94c3634e5636a9d79968aa07c0891f
+mov_da_carga_import(p_observacao text) I d45d927de0495f3c34235d479790289a
+movimentacao_abrir_pendencias_item(p_mov movimentacoes, p_ativo ativos) D 8d5e8c64f09faa2c536fe0f8787ea86f
+movimentacao_desfazer_pendencias_item(p_movimentacao_estornada uuid) D 35a1201617049d19d23e88c0dfe0502a
+movimentacao_detentor_sincronizado(p_status status_ativo, p_tipo tipo_movimentacao, p_informado text, p_atual text) D 41213c2b97ee23a95eada1d163cd3320
+movimentacao_estornar(p_mov movimentacoes, p_ativo ativos) D baa026695dbe19ee0f3e82c9115d8bca
+movimentacao_pendencia_de_termo_restaurada(p_snapshot jsonb, p_atual text) D ff66ea0bc396ec2252a0fa033965dfcd
+movimentacao_transicionar(p_mov movimentacoes, p_ativo ativos) D bc8bf35008a3495030b175531af98b02
+operador_filiais_deriva_membership() D 3d9a5e61455f40f2410fd3b9bed0e6c9
+papel_atual() D 2ae86edc36e779c1d8c5873bba53cf51
+papel_na_empresa(p_empresa uuid) D cc7e9733ca47a0b2f7571cf318eeebbf
+perfis_de_colegas() D 5ca3d78a5c90a3f4bc136e953e484fa2
+plataforma_admins_fora_de_membros() D 73a40e8a48c1fc432bbf458d8cd5b1b3
+pode_escrever() D 16ce537bed3169b8498d157303dfb5fa
+pode_escrever_arquivo_termo(p_nome text) D fe9bc6c4ba8bf9d62f1f3a1107b0c290
+pode_escrever_filial(fid smallint) D ef51d0a1dfe568f2111487aaad8cdea5
+pode_escrever_na(p_empresa uuid) D df7ef55470fbe57b4308a93a9e921523
+pode_escrever_termo(p_empresa uuid, p_ativo_ids uuid[]) D d7559a25d5837e25ca19e55e6ddd85cb
+pode_escrever_unidade(p_empresa uuid, p_filial smallint) D 5eae1c202850475e8547bc6e9bf4ffe1
+pode_ler_arquivo_termo(p_nome text) D 1942754172a75a0ff9b63db4c41f71da
+prefixo_backup_conflito(p_empresa uuid) I d5e75d2471e612b168af636ee3168c0f
+prefixo_backup_import(p_empresa uuid, p_filial smallint) I 6edd36798f9f1413c12e16793d91a2af
+prefixo_backup_reset(p_empresa uuid, p_bloco text, p_filial smallint) I a5dfb193d434533b7c3da9d32b3ac662
+previa_reset(p_empresa uuid, p_bloco text, p_filial smallint) D 39dfc57f42c413acdf34a84eb2cbcd69
+profiles_guarda_dev() D b20ddb3ba823974b5e31f5ec8960e898
+reabrir_pendencias_item_com_estornos(p_ids uuid[], p_justificativa text, p_estornos jsonb, p_criado_por uuid) I 0a945ff3171c03de39e600630ada0ffb
+registrar_limpeza_termos_sem_linha(p_empresa uuid, p_raiz text, p_confirmacao text, p_justificativa text) D 2454329e797ef4040ffad036dfd82b7a
+rel_contagem_status_filiais(p_filiais smallint[]) I eb01c1241e43f50bf7ee121716e2b157
+rel_estoque_asof_filiais(p_filiais smallint[], p_data date) I 16f7673a81ee88519e96962a1ee062c4
+rel_frescor_itens_filiais(p_filiais smallint[], p_ate date) I 2aebd9556b4c29efc1f67ec9ae0a11fd
+rel_mov_itens_filiais(p_filiais smallint[], p_de date, p_ate date) I 0c35ff02ca55b31c406b4815953a1e4f
+rel_mov_por_mes_filiais(p_filiais smallint[], p_de date, p_ate date) I edd5bf10760254fbe066b605ab868969
+rel_por_motivo_filiais(p_filiais smallint[], p_de date, p_ate date) I c8ecce6f3ba9b8b5611612fa45b2ab68
+rel_resumo_filiais(p_filiais smallint[], p_de date, p_ate date) I ae0911e4075ea007960b6de87d80ce57
+rel_saldo_colaborador(p_colaborador uuid) I 843aed2c42a0525a00969ffba13ae65d
+rel_saldo_itens_filiais(p_filiais smallint[], p_ate date) I c1c9d0e9bc9203afd2b26a681ab3102c
+relatorio_publico_abrir(p_slug text, p_senha text, p_origem text) D 934077345bd9fd21a6190806f2ba2ba0
+relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb) D 8ab767af121198ae794d79ad22bcf141
+relatorio_publico_ler_ativos(p_pedido text, p_empresa uuid, p_filial smallint, p_recorte smallint[], p_args jsonb) I 18a5104afe98c88f1326587266c32333
+relatorio_publico_ler_itens(p_pedido text, p_empresa uuid, p_filial smallint, p_recorte smallint[], p_args jsonb) I e1ae1bff3148b60fdd08d8c490dcb5e9
+relatorio_publico_ler_movimentacoes(p_pedido text, p_empresa uuid, p_filial smallint, p_recorte smallint[], p_args jsonb) I fb7931cea73d42b4d453acdcc708b5fd
+relatorio_publico_projetar(p_valor jsonb, p_lista jsonb) I 890258784ffcd537d1711f6866760a22
+resetar_acervo(p_empresa uuid, p_filial smallint, p_confirmacao text, p_justificativa text, p_backup_path text, p_contagens jsonb) D 16b4b7d050922a7bfc610086037d2f67
+resetar_dados_ficticios(p_confirmacao text) D 33ee07832e6964acd04cf2202f754748
+resetar_itens(p_empresa uuid, p_filial smallint, p_confirmacao text, p_justificativa text, p_backup_path text, p_contagens jsonb) D 60c9861a44b37e8d8e4bd49a96f7cd4d
+resolver_pendencias_item_com_lancamentos(p_ids uuid[], p_desfecho text, p_observacao text, p_lancamentos jsonb, p_criado_por uuid) I a310a8a2139435ef33a1385b71f29a32
+rotulo_alcance_reset(p_empresa uuid, p_filial smallint, p_bloco text) D eafa1b6c0ab590b69895affdb06aefe3
+rotulo_de_ambiente() D b5498cc2d548691c2ae5e73e8a7c6075
+senha_acesso_conferir(p_empresa uuid, p_id uuid, p_senha text) D ddf19ad93234c3a12b6ebc45376020c3
+senha_acesso_criar(p_empresa uuid, p_rotulo text, p_senha text) D 7641cd15e277bbbd1be542da255c66a0
+senha_acesso_definir_status(p_empresa uuid, p_id uuid, p_ativa boolean) D 56084f473aa7100f2e7851e415dc833f
+senhas_acesso_da_empresa(p_empresa uuid) D f11aca016bf4ffa8a7ea852ab9838327
+status_apos_movimentacao(p_status status_ativo, p_tipo tipo_movimentacao) I 087e5dc518f5e24fcdf7be0d489a76ab
+status_tem_detentor(p status_ativo) I 46c44aa4553c100237502d14e7b7fad1
+termo_ancora_coerente(p_movimentacao_ids uuid[], p_ativo_ids uuid[]) D 62d7d2934a3a01fdf665660afc071909
+termo_da_empresa() I e16755921b6ed42dd85ec60cf50d8ef4
+termo_exige_modelo_da_empresa() I 58a7699276e9106d9b6dde0fd7d33d20
+textos_de_colaboradores_por_empresa() I 52226b0dc4b1c70ae8cfd353260ea541
+transferir_item(p_origem smallint, p_destino smallint, p_itens jsonb, p_data date, p_chamado text, p_obs_origem text, p_obs_destino text, p_criado_por uuid) I 0cda0e78ceac0aa518552927aa191b68
+ultima_migracao_aplicada() D 9e454df0619267b1253acbc84019d39a
+unidades_de_escrita() D ad370c7cd8302ec03e87177e3fb0598e
+valida_lancamento_item() I be4be02fe97acfe7aff9a752cd73b58d
+vincular_conta(p_empresa uuid, p_alvo uuid, p_papel papel_usuario, p_filiais smallint[]) D 382b59cae14ba9ff0c85b45e717a98ee
+vocabulario_chave(p_texto text) I 1e28507fad011cc2023f8370a67f5151
+vocabulario_unidades_guarda() I cbe9b7a31fc1ab0af56e9eee59542164

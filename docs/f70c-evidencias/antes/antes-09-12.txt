@@ -1,0 +1,87 @@
+F70C — O "ANTES", 09/12/2026, 09:29–09:33 (horário de Brasília), main em 7a14f118 (v1.81.0), branch f70c-governanca-na-tela
+com só a ordem commitada, antes de qualquer commit da fase em supabase/, src/ ou scripts/. Pelo MCP da Supabase, só
+leitura, com os blocos de docs/f70c-evidencias/instrumentos.sql. Só contagem, cargo, nome e texto de esquema,
+configuração e hash. Nenhuma linha, id, e-mail ou nome. Os três domínios da WAP são configuração.
+
+(0) OS DOIS PROJETOS: list_projects → produção pbtjcalbmepmrqzprusb ACTIVE_HEALTHY (PG 17.6), ensaio
+    sgmvldiizsrjbxzzpmhh ACTIVE_HEALTHY (PG 17.11).
+
+(1) O CATÁLOGO — idêntico nos dois bancos (a paridade)
+                                   produção                                 ensaio
+  funções em public / definer      136 / 83                                 136 / 83
+  md5 das funções (TSV)            56c31c30259b6a2de1f5b264dc5f7d20         56c31c30259b6a2de1f5b264dc5f7d20
+  executáveis por anon             relatorio_publico_abrir(p_slug text, p_senha text, p_origem text),
+                                   relatorio_publico_dados(p_sessao text, p_slug text, p_pedido text, p_args jsonb)
+                                   — igual nos dois (2)
+  policies / md5                   62 / 4b47960002a1d5c030801e850a5af8e8    62 / 4b47960002a1d5c030801e850a5af8e8
+  colunas de membros               id:uuid!, empresa_id:uuid!, profile_id:uuid!, papel:papel_usuario!, ativo:boolean!,
+                                   created_at:timestamptz!  (6, igual nos dois; NÃO existe encerrado_em)
+  constraints de membros           membros_empresa_id_fkey, membros_empresa_id_uidx, membros_empresa_profile_uidx,
+                                   membros_pkey, membros_profile_id_fkey, membros_sem_cargo_dev — igual
+  gatilhos de membros              membros_guarda_dev — igual
+  md5(prosrc) contexto_com_marca   5b079d1ec23aca8dcc6935983c1f0b24         igual
+  md5(prosrc) a porta              8ab767af121198ae794d79ad22bcf141         igual
+  empresa_dominios                 3 linhas, todas da WAP; em ordem DECRESCENTE de domínio:
+                                   @wap.ind.br, @stefanini.com, @latam.stefanini.com — igual nos dois;
+                                   created_at distintos das três: 1 (o mesmo insert do seed — o banco NÃO guarda a
+                                   ordem do texto de hoje; fato 5 confirmado)
+  plataforma_admins                2                                        0  (o ensaio não tem conta de plataforma)
+  empresas                         1                                        1
+  ledger                           225, o último contracao_contexto_da_sessao   238, o mesmo último (a 0241)
+  → a primeira migration da F70C é a 0242 e a versão é 1.82.0 (fato 1 confirmado).
+
+(2) AS 13 CHECAGENS — só chave e total (a linha TRAVADA da fase; 13/11-3)
+  produção (09:29)                 backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+                                   detentor_em_estado_sem_dono 1 · as outras nove 0
+  ensaio (09:29)                   operador_sem_filial 1 · as outras doze 0
+  → iguais às do fecho da F70B (fato 13). Subir é bloqueio; cair é dado.
+
+(3) A 14ª CHECAGEM ANTES DE A CHAVE EXISTIR (o SQL de contagem do bloco (3)) e a HEURÍSTICA do rótulo
+                                   produção                                 ensaio
+  login divergente do vínculo      0                                        1   ← ACHADO (ver o topo do relatório)
+    bloqueada com vínculo ativo    0                                        0
+    liberada sem vínculo ativo     0                                        1
+  contas no universo da regra      12                                       5
+  perfis sem membership, fora da   0                                        0
+   plataforma, não arquivados      (o que a heurística "sem membership = suporte" rotularia errado HOJE: 0 nos dois)
+  membros (total/ativos/inativos)  15 / 12 / 3                              5 / 3 / 2
+  perfis arquivados                3                                        0
+  O caso do ensaio, só booleanos (bloco ad hoc, mesma regra): 1 conta; já entrou; banned_until nulo (nunca bloqueada);
+  1 membership, na WAP, cargo admin, desativada; criada há mais de 30 dias. É dado fictício de uma fase anterior
+  (desativada sem passar pelo Auth). NÃO foi consertada (escrita de identidade em banco vivo está fora).
+  → pela ordem ("Bloqueios"), a chave NÃO entra no alarme nesta run: a regra entra no diagnóstico do /dev.
+
+(4) A LISTA DE USUÁRIOS CONTA A CONTA (bloco (4); vetor n|at|ban|out|h por conta, h = md5 das linhas sem o último acesso)
+  produção (09:30)  2 administradores ativos da WAP → os 2: n=12|at=12|ban=0|out=0|h=8e1a5ad022480f4a14d8309d827dbca7
+                    md5 da lista posicional dos admins: ce7ff136720391b7d28abac136aac1af
+                    2 contas da plataforma → as 2: o MESMO vetor (n=12|at=12|ban=0|out=0|h=8e1a5ad0…)
+                    10 membros ativos não-admin → os 10: R42501 (recusa, nunca vazio)
+  ensaio (09:30)    1 administrador ativo da WAP → n=5|at=3|ban=1|out=0|h=4a6b2a30ffb3cc744d52c01bf1e650f3
+                    md5 da lista posicional: 064d755a302db9eb11df652a6c151426
+                    0 contas da plataforma; 2 membros ativos não-admin → R42501 os 2
+  → produção: as 3 linhas inativas de membros são das 3 contas arquivadas (a lista não as mostra); nenhum desativado
+    visível. Ensaio: 2 desativados visíveis, 1 deles bloqueado (o outro é o achado da 14ª).
+
+(5) OS ADVISORS, por nível e nome
+  segurança                        produção                                 ensaio
+    rls_enabled_no_policy (INFO)   8                                        8
+    anon_security_definer (WARN)   2                                        2
+    authenticated_security_definer 50                                       50
+     (WARN)
+    auth_leaked_password (WARN)    1                                        1
+  performance
+    unindexed_foreign_keys (INFO)  36                                       36
+    no_primary_key (INFO)          1                                        1
+    unused_index (INFO)            6                                        36
+    multiple_permissive_policies   1                                        1
+     (WARN)
+
+(6) O md5(prosrc) DE CADA FUNÇÃO DE public (produção; o md5 agregado do bloco (1) é o mesmo no ensaio) — em
+    funcoes-antes.txt. Os 22 corpos que esta fase pode recriar ou chama (vincular_conta, definir_situacao_na_empresa,
+    contas_da_empresa, conta_por_email, as três checagens, apagar_usuario, exigir_gestao_de, definir_status_usuario,
+    perfis_de_colegas, empresas_do_membro, e_plataforma, definir_vinculos_usuario, existe_outro_admin_ativo,
+    conferir_troca_de_email, membros_guarda_dev, handle_new_user, definir_papel_usuario, encerrar_sessoes_usuario,
+    mesmo_escopo_de_gestao, papel_na_empresa): o md5 VIVO = o md5 do corpo do arquivo (corpoVigente) — 22 de 22 IGUAIS.
+    funcoes-antes.txt: uma linha por função de public (prokind 'f'), "nome(assinatura) D|I md5(prosrc)", na ordem do
+    `order by linha` do banco; 136 linhas; md5 das linhas unidas por \n (sem \n final) = d7cd993d44a20dc8f679a282a7c40893,
+    IGUAL nos dois bancos (09:40) e conferido contra o arquivo gravado (printf '%s' "$(cat …)" | md5sum).
