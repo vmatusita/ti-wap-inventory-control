@@ -1,0 +1,70 @@
+F71 — PRODUÇÃO DEPOIS DO DEPLOY (v1.83.0 no ar). Em série, nunca juntos: o smoke, o tempo por rota (medir.mjs), a Parte B.
+Só contagens, hashes, rotas e tempos; nenhum valor de linha.
+
+== (0) O merge ==
+    #120 mergeado às 16:15:42 (merge normal, `gh pr merge 120 --merge`; `date` 16:15:38) → 5b70d18c, com `verificar` e
+    `banco-sem-docker` verdes no último commit (0cf3a883, run 48382026991) e o estado CLEAN.
+
+== (1) O deploy ==
+    /api/saude (16:16:56): {"ok":true,"versao":"1.83.0","commit":"5b70d18","banco":"ok","ms":154}
+
+== (2) O smoke da `main` (5b70d18c), sem flag, com a v1.83.0 no ar (16:17:03–16:17:52) ==
+     node scripts/smoke/smoke-prod.mjs
+       [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+       [OK   ] /versoes — HTTP 200 (714926 bytes)            (antes do deploy: 710381 bytes — a entrada 1.83.0 a mais)
+       [OK   ] /ajuda/versoes-do-sistema — HTTP 200 (102353 bytes)
+     RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+     O /versoes OK = o marcador de julho "Fundação: o sistema no ar, com login por convite" PRESENTE no HTML de produção (a
+     WAP, a origem, vê a lista inteira) e o trecho "esta empresa começou a usar o sistema" AUSENTE (a frase da lista filtrada
+     não renderizou). O aviso é o mesmo de sempre (nenhum kit cadastrado).
+
+== (3) O tempo por rota, depois do smoke, em série (16:18:03–16:20:22) → tempo-depois.json ==
+     node scripts/perf/medir.mjs --rotulo depois-f71 --saida docs/f71-evidencias/G-producao/tempo-depois.json
+     A régua (antes/regua-de-tempo.md, escrita às 13:56:28): mediana dos p50 logados ≤ 1,15 × a de antes; nenhuma rota acima de
+     max(1,30 × o p50 dela, o p50 dela + 150 ms). p50 = ttfb_mediana. A comparação, rota a rota:
+    rotas: antes 22 · depois 22 · logadas 18
+    mediana dos p50 logados: antes 444.1 ms · depois 456.0 ms · razão 1.027 (teto 1,15) → DENTRO
+      ok   /login                                                     p50    42.8 →    39.6 ms (teto 192.8) · falhas 0
+      ok   /r/wap/relatorios/acesso                                   p50   143.3 →   128.2 ms (teto 293.3) · falhas 0
+      ok   /login (com sessão — sonda do getUser do proxy)            p50    68.6 →    65.5 ms (teto 218.6) · falhas 0
+      ok   / (dashboard)                                              p50   474.7 →   483.7 ms (teto 624.7) · falhas 0
+      ok   /ativos                                                    p50   411.1 →   430.3 ms (teto 561.1) · falhas 0
+      ok   /ativos/[id]                                               p50   452.1 →   438.7 ms (teto 602.1) · falhas 0
+      ok   /movimentacoes                                             p50   394.7 →   416.9 ms (teto 544.7) · falhas 0
+      ok   /movimentacoes/nova                                        p50   388.6 →   387.3 ms (teto 538.6) · falhas 0
+      ok   /itens                                                     p50   455.1 →   454.1 ms (teto 605.1) · falhas 0
+      ok   /itens/historico                                           p50   430.1 →   419.8 ms (teto 580.1) · falhas 0
+      ok   /itens/conferencia                                         p50   413.5 →   432.5 ms (teto 563.5) · falhas 0
+      ok   /pendencias                                                p50   545.3 →   567.4 ms (teto 708.9) · falhas 0
+      ok   /ajuda                                                     p50   446.8 →   493.3 ms (teto 596.8) · falhas 0
+      ok   /versoes                                                   p50   437.7 →   457.8 ms (teto 587.7) · falhas 0
+      ok   /ajuda/usuarios-e-senhas                                   p50   441.5 →   463.1 ms (teto 591.5) · falhas 0
+      ok   /ajuda/acesso-e-sessoes                                    p50   441.5 →     453 ms (teto 591.5) · falhas 0
+      ok   /admin/colaboradores                                       p50   570.5 →   558.2 ms (teto 741.6) · falhas 0
+      ok   /relatorios/geral                                          p50   693.4 →   751.8 ms (teto 901.4) · falhas 0
+      ok   /relatorios/[filial]                                       p50   709.8 →     688 ms (teto 922.7) · falhas 0
+      ok   /relatorios/gerados                                        p50   409.1 →   444.5 ms (teto 559.1) · falhas 0
+      ok   /relatorios/gerados/[id]                                   p50   493.7 →   460.8 ms (teto 643.7) · falhas 0
+    rotas acima do teto: 0
+     DENTRO DA RÉGUA na primeira medida, sem remedição. A maior subida absoluta é /relatorios/geral (+58,4 ms, teto 901,4); as
+     três rotas da fase: /versoes +20,1 ms, /ajuda/usuarios-e-senhas +21,6 ms, /ajuda/acesso-e-sessoes +11,5 ms — dentro do
+     ruído das rotas que a fase não toca (/ativos +19,2, /movimentacoes +22,2, /pendencias +22,1).
+
+== (4) A Parte B do saude.yml, disparada à mão, depois do tempo, em série ==
+     gh workflow run saude.yml -f alvo=producao -f partes=b   (`date` 16:20:26) → run 48384704638 (19:20:31Z–19:22:19Z)
+       [OK   ] sessão aberta com a conta de consulta (conta mascarada)
+       [OK   ] leitura de filiais com sessão (1 linha)
+       [OK   ] leitura de ativos com sessão (1 linha)
+       [OK   ] resumo de integridade: 13 chaves
+       [OK   ] releitura: 2 → 2 achado(s)
+       [FALHA] backup_orfao: passou da linha de base (10 → 12)
+       [FALHA] detentor_em_estado_sem_dono: passou da linha de base (0 → 1)
+       [AVISO] conflito_entre_filiais: hoje 54, base 69 — a linha de base pode DESCER
+       [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0248_versoes_por_empresa.sql
+     VEREDITO: VERMELHO (2 achado(s)).
+     Comparada com a Parte B de depois da F70C (run 48342504694; a agendada de hoje, 48352524245, parou na Parte A pelo #103 e
+     pulou a B): o `diff` das 10 linhas tem UMA diferença — a deriva termina na 0248 (antes, 0247), 0 pendentes. Os mesmos 2
+     achados do #84, o mesmo aviso de conflito_entre_filiais. Nenhum achado novo.
+
+VEREDITO DO PÓS-DEPLOY: v1.83.0 no ar com o commit do merge; smoke 0 falha com o marcador de julho em /versoes; tempo dentro
+da régua na primeira medida; a Parte B igual à de antes, só com a deriva andando para a 0248.

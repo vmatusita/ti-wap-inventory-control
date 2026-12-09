@@ -2424,10 +2424,11 @@ por função nomeada); o "suporte do sistema" no histórico; a corrida do ban (A
 
 ---
 
-### F71 — Os documentos alcançam o sistema
+### F71 — Os documentos alcançam o sistema ✅ (09/12/2026, v1.83.0)
 
-> **Status (09/12/2026): em execução.** Branch `f71-documentos-alcancam-o-sistema`, versão `1.83.0`, migration `0248` (a única).
-> O fecho (o ✅ e a versão no título) é depois do deploy e da conferência. O plano medido da fase é o
+> **Status (09/12/2026): ✅ entregue, v1.83.0 no ar.** Branch `f71-documentos-alcancam-o-sistema`, migration `0248` (a única,
+> ADITIVA), aplicada e provada no ensaio e em produção; PR de código #120 (merge `5b70d18c`); a entrega real, o pós-deploy e o
+> que não prova estão no [`RELATORIO-F71.md`](RELATORIO-F71.md). O plano medido da fase é o
 > [`PLAN-F71.md`](PLAN-F71.md); a ordem, `prompts/F71-documentos-alcancam-o-sistema-ultracode.md`; o runbook, o Anexo F71 do
 > [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md).
 
@@ -2869,7 +2870,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
 | F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
 | F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
-| F71 | Os documentos alcançam o sistema (a spec com a camada de empresa, a `PLANEJAMENTO` e a `ARQUITETURA`, o `CLAUDE.md` enxuto com a trava do mapa, o índice gerado da ata, as versões por empresa, a ajuda sem o nome da empresa, o espelho que sai, as duas travas de documento) — **em execução** | virada | 1 migration aditiva (`0248`) + docs + código |
+| F71 | Os documentos alcançam o sistema (a spec com a camada de empresa, a `PLANEJAMENTO` e a `ARQUITETURA`, o `CLAUDE.md` enxuto com a trava do mapa, o índice gerado da ata, as versões por empresa, a ajuda sem o nome da empresa, o espelho que sai, as duas travas de documento) — ✅ v1.83.0 (09/12/2026) | virada | 1 migration aditiva (`0248`) + docs + código |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |
 | F73 | O piloto | virada | segundo cliente |
 
