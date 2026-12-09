@@ -47,11 +47,11 @@ Numeração é estável — código, migrations e testes citam "regra N do CLAUD
 ## Stack (fechada — proibido dependência fora desta lista sem aprovação do Johnny)
 
 - **Next.js 16** (App Router, Turbopack) + **React 19** + **TypeScript strict**
-- **Tailwind CSS v4** + **shadcn/ui** (CLI) + **Recharts v3** (só via componente `chart` do shadcn)
+- **Tailwind CSS v4** + **shadcn/ui** (CLI) + **Recharts v3** (só via componente `chart` do shadcn) + **next-themes** (tema escuro opt-in)
 - **Supabase**: `@supabase/supabase-js` + `@supabase/ssr` · tipos por `supabase gen types typescript`
 - **Zod** + **react-hook-form** (+ `@hookform/resolvers`) · **TanStack Table** (data-table shadcn) · **date-fns** (`ptBR`) · **PapaParse** · **ExcelJS** (`serverExternalPackages`) · **sonner**
 - **docxtemplater** + **pizzip** (termos `.docx`, server-side) · **docx-preview** (preview no navegador). `serverExternalPackages`.
-- Dev: **Supabase CLI**, **@faker-js/faker** (pt_BR, só `scripts/`), **seedrandom**, **Vitest** (função pura; componente em dois graus: render estático em `*.test.tsx`, interação em `*.dom.test.tsx`), **@testing-library/react** + `/dom` + `/user-event` e **happy-dom** (só o projeto Vitest `dom`; MIT, aprovados 22/09/2026), **tsx**, **Playwright** (só `scripts/`, MIT), ESLint + Prettier
+- Dev: **Supabase CLI**, **@faker-js/faker** (pt_BR, só `scripts/`), **seedrandom**, **Vitest** (função pura; componente em dois graus: render estático em `*.test.tsx`, interação em `*.dom.test.tsx`), **@testing-library/react** + `/dom` + `/user-event` e **happy-dom** (só o projeto Vitest `dom`; MIT, aprovados 22/09/2026), **tsx**, **Playwright** (só `scripts/`, MIT), ESLint (sem formatador)
 - **Proibidos** (decisão registrada): Prisma/Drizzle, Redux/Zustand/TanStack Query, ECharts, Highcharts/AG Charts/MUI X Pro, i18n, monorepo.
 
 ## Convenções
