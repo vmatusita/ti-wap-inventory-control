@@ -16150,3 +16150,20 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   Detalhe: `G-producao/producao-09-12.txt`.
 - **Depois deste ponto:** o merge, o deploy, o smoke da `main`, o tempo por rota contra a régua e a Parte B do `saude.yml`, no
   PR de documentação; a tag `v1.83.0` vai no merge dele.
+
+**(n) O pós-deploy (PR de documentação).**
+- **O merge:** o #120 foi mergeado às 16:15:42 (`5b70d18c`), com merge normal, depois do CI verde no último commit
+  (`0cf3a883`, run 48382026991) e do estado CLEAN.
+- **O deploy:** `/api/saude` com `1.83.0` · `5b70d18` · banco ok às 16:16:56.
+- **O smoke sem a flag** (da `main`, 16:17:03–16:17:52): 117 OK · 1 aviso (o do kit) · 0 falha. Em `/versoes`, o marcador de
+  julho presente no HTML de produção (a WAP, a origem, vê a lista inteira) e a frase da lista filtrada ausente.
+- **O tempo por rota** (16:18:03–16:20:22): dentro da régua na primeira medida. A mediana dos p50 logados foi de 444,1 para
+  456,0 ms (teto 510,7), com 0 rotas acima do teto e 0 falhas; `/versoes` 437,7 → 457,8 ms (teto 587,7).
+- **A Parte B, disparada à mão** (run 48384704638): saiu igual à de depois da F70C (run 48342504694), linha a linha.
+  - A única diferença: a deriva termina na `0248`, com 0 pendentes.
+  - O vermelho é pelos mesmos 2 achados do #84.
+- Evidência: `G-producao/pos-deploy-09-12.txt` e `G-producao/tempo-depois.json`.
+- **A limpeza junto:** a marca "em fechamento" da F70C no índice das ordens (`docs/prompts/README.md`) saiu no mesmo PR, com as
+  da F71 (o ✅ da ficha e da tabela do PLANO, o link do relatório no `docs/README.md`, as cinco células `⟨G: a medir⟩` da emenda
+  F71 da MATRIZ). *Motivo:* são status de documento de uma fase já entregue, sem efeito no sistema; deixá-la ao lado das da
+  F71, já corrigidas, seria texto falso.

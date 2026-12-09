@@ -5,8 +5,8 @@
 `f71-documentos-alcancam-o-sistema` · PR de código [#120](https://github.com/vmatusita/ti-wap-inventory-control/pull/120) ·
 migration `0248` (ADITIVA, sem contração) · evidências: [`f71-evidencias/`](f71-evidencias/).*
 
-> **Estado: a `0248` está aplicada e provada nos dois bancos; o merge do #120 e o deploy vêm a seguir.** Este bloco, o §8 e o
-> fim do §9 são completados no PR de documentação, com o pós-deploy.
+> **Estado: ENTREGUE em 09/12, v1.83.0 no ar** (`/api/saude`: `1.83.0` · `5b70d18` · ok, às 16:16:56). A `0248` está
+> aplicada e provada nos dois bancos. Não há contração. A tag `v1.83.0` vai no merge do PR de documentação que traz este fecho.
 > - **O código:** congelado em `f5cf1055`. CI verde em `50d82a23` (o código congelado + docs), run 48377732017, com
 >   `verificar` e `banco-sem-docker` verdes.
 > - **O ensaio** (15:43–15:56): o "antes" refeito, o apply (ledger 15:54:02), o catálogo igual ao do arquivo, nada fora da fase
@@ -16,6 +16,14 @@ migration `0248` (ADITIVA, sem contração) · evidências: [`f71-evidencias/`](
 >   15:58:00) com a paridade de catálogo com o ensaio, a prova viva com as claims de cada administrador ativo da WAP e de cada
 >   conta da plataforma (todas recebem "a lista inteira"), as 13 checagens nos números travados, os tipos do bloco novo, o
 >   smoke com 0 falha e o conferidor com 277 pontos e 0 recusadas.
+> - **O merge e o deploy:** o merge normal do #120 às 16:15:42 (`5b70d18c`), com o CI do último commit verde (`0cf3a883`,
+>   run 48382026991) e o estado CLEAN. Depois do deploy, em série:
+>   - o smoke da `main`, sem flag: 117 OK · 1 aviso (o do kit) · 0 falha, com o marcador de julho em `/versoes` (a WAP vê a
+>     lista inteira) e sem a frase da lista filtrada;
+>   - o tempo dentro da régua na primeira medida: a mediana dos p50 logados foi de 444,1 para 456,0 ms (razão 1,027; teto 1,15),
+>     com 0 rotas acima do teto;
+>   - a Parte B (run 48384704638): igual à de depois da F70C (run 48342504694), linha a linha, com uma única diferença:
+>     a deriva termina na `0248`, sem pendente. O vermelho é pelos mesmos 2 achados do #84.
 > - **Nenhum rollback nesta run.** Nenhuma função de escrita rodou em produção.
 
 A fase põe os documentos em dia com o sistema que existe desde a F67–F70C, e entrega uma mudança visível:
@@ -133,13 +141,19 @@ do commit, do arquivo de evidência ou do run do CI.
 | PRODUÇÃO: o "antes" refeito (15:57:19–15:57:27), o apply (ledger 15:58:00), o catálogo e a paridade (15:58:11–15:58:16), a prova viva (15:58:38), as checagens e os advisors (15:58:45–15:58:46), os tipos | 15:57 | 15:58 |
 | PRODUÇÃO: o smoke (15:59:03–15:59:45) e depois o conferidor (15:59:49–16:00:42), em série | 15:59 | 16:00 |
 | A evidência do apply (`65579663`), este relatório, o push e o #120 fora de rascunho | 16:01 | 16:05 |
-| O CI do último commit do #120, o merge normal, o deploy, o smoke e o tempo por rota em série, a Parte B | — | no PR de documentação |
+| O fecho da ata até o merge (`0cf3a883`; o CI sobre `519be473` cancelado pelo push dele) e o CI sobre `0cf3a883`: verde, run 48382026991 | 16:06 | 16:15 |
+| O merge normal do #120 (`date` 16:15:38; `5b70d18c` às 16:15:42) e o deploy (`/api/saude` `1.83.0` · `5b70d18` às 16:16:56) | 16:15 | 16:16 |
+| O smoke sem a flag, da `main` (`date` 16:17:03–16:17:52: 0 falha) e depois o tempo por rota (`date` 16:18:03–16:20:22: dentro da régua), em série | 16:17 | 16:20 |
+| A Parte B disparada à mão (`date` 16:20:26; run 48384704638) | 16:20 | 16:22 |
+| A evidência do pós-deploy, a ficha, os índices, as células da MATRIZ, o fecho deste relatório e o PR de documentação | 16:16 | o horário do merge está no PR |
 | O PR de documentação, o CI, o merge normal e a tag anotada `v1.83.0` no commit do merge | — | no PR de documentação |
 
 **Quantas vezes:**
 - **a suíte completa na mesa:** depois da implementação e de novo depois das correções da revisão (355 arquivos, 10.662 casos,
   lint, typecheck e `next build`);
-- **o CI na branch do código, até aqui:** 3 runs — `a87036ac` e `c9c36bbb` cancelados pelo push seguinte; `50d82a23` verde;
+- **o CI na branch do código:** 5 runs — `a87036ac`, `c9c36bbb` e `519be473` cancelados pelo push seguinte; `50d82a23` e
+  `0cf3a883` verdes;
+- **depois:** o CI do PR de documentação e a Parte B disparada uma vez;
 - **a mesa PGlite:** a cadeia até a `0248`, os 20 roteiros de rollback e catálogo (184 asserções) e as duas mutações da fase;
 - **as sabotagens:** duas rodadas inteiras (§10.1).
 
@@ -389,7 +403,27 @@ v1.82.0 no ar, 22 rotas (as três da fase — `/versoes`, `/ajuda/usuarios-e-sen
 - uma remedição antes de bloquear;
 - a régua não sobe.
 
-⟨G: o "depois", medido com a v1.83.0 no ar, logo depois do smoke, em série — completado no PR de documentação.⟩
+O "depois" foi medido com a v1.83.0 no ar, das 16:18:03 às 16:20:22, logo depois do smoke
+([`G-producao/tempo-depois.json`](f71-evidencias/G-producao/tempo-depois.json); a comparação, rota a rota, em
+[`G-producao/pos-deploy-09-12.txt`](f71-evidencias/G-producao/pos-deploy-09-12.txt)). p50 = `ttfb_mediana`.
+
+| Medida | Antes | Depois | Teto | |
+|---|---|---|---|---|
+| mediana dos p50 das 18 rotas logadas | 444,1 ms | **456,0 ms** | 510,7 ms | ✅ |
+| rotas acima do teto delas: max(1,30 × o antes, o antes + 150 ms) | — | **0** | 0 | ✅ |
+| `/versoes` (a rota da fase) | 437,7 ms | 457,8 ms | 587,7 ms | ✅ |
+| `/ajuda/usuarios-e-senhas` | 441,5 ms | 463,1 ms | 591,5 ms | ✅ |
+| `/ajuda/acesso-e-sessoes` | 441,5 ms | 453,0 ms | 591,5 ms | ✅ |
+| a maior subida: `/relatorios/geral` | 693,4 ms | 751,8 ms | 901,4 ms | ✅ |
+| `/ajuda` | 446,8 ms | 493,3 ms | 596,8 ms | ✅ |
+| `/ (dashboard)` | 474,7 ms | 483,7 ms | 624,7 ms | ✅ |
+| a porta `/r/wap/relatorios/acesso` | 143,3 ms | 128,2 ms | 293,3 ms | ✅ |
+| `/login` | 42,8 ms | 39,6 ms | 192,8 ms | ✅ |
+| falhas | 0 | 0 | 0 | ✅ |
+
+Ficou dentro da régua na primeira medida, sem remedição. O custo que a fase pôs é uma RPC `stable` por render de `/versoes`
+(e nenhuma para a plataforma); ela não aparece acima do ruído: as rotas que a fase não toca subiram o mesmo tanto (`/ativos`
++19,2 ms, `/movimentacoes` +22,2 ms, `/pendencias` +22,1 ms; `/versoes` +20,1 ms).
 
 ---
 
@@ -419,8 +453,28 @@ de depois):
 O aviso é o de sempre: produção não tem kit, então a RLS de `kits_modelos` para `anon` não se comprova. Smoke e conferidor
 rodaram em série, nunca juntos (o `signOut()` do conferidor derrubaria a sessão do smoke).
 
-⟨G: o smoke pós-deploy (o marcador de julho "Fundação: o sistema no ar, com login por convite" presente em `/versoes` e o
-ausente "esta empresa começou a usar o sistema"), o `/api/saude` e a Parte B — completados no PR de documentação.⟩
+**O smoke pós-deploy** rodou da `main` em `5b70d18c`, sem a flag, com a v1.83.0 no ar, das 16:17:03 às 16:17:52. Resultado:
+**117 OK · 1 aviso (o do kit) · 0 falha**. `/versoes` com HTTP 200 e 714.926 bytes (710.381 antes do deploy: a entrada
+`1.83.0` a mais): o marcador de julho "Fundação: o sistema no ar, com login por convite" PRESENTE no HTML de produção — a WAP,
+a origem, vê a lista inteira — e o trecho "esta empresa começou a usar o sistema" AUSENTE (a frase da lista filtrada não
+renderizou).
+
+**A Parte B do `saude.yml`**, disparada à mão às 16:20:26 (run 48384704638), comparada com a de depois da F70C (run
+48342504694; a agendada de hoje, 48352524245, parou na Parte A pelo #103 e pulou a B):
+
+| Linha | Antes (run 48342504694, depois da F70C) | Depois (run 48384704638) |
+|---|---|---|
+| a sessão de consulta, filiais e ativos com sessão | OK | OK, iguais |
+| o resumo de integridade | 13 chaves | 13 chaves |
+| a releitura | 2 → 2 achados | 2 → 2 achados |
+| `backup_orfao` | FALHA 10 → 12 (linha de base do alarme → hoje) | a mesma |
+| `detentor_em_estado_sem_dono` | FALHA 0 → 1 | a mesma |
+| `conflito_entre_filiais` | AVISO: hoje 54, base 69 | o mesmo |
+| a deriva de migrations | 0 pendentes · a mais nova `0247_suporte_do_sistema.sql` | **0 pendentes · a mais nova `0248_versoes_por_empresa.sql`** |
+| o veredito | VERMELHO (2 achados) | VERMELHO (os mesmos 2 achados, do #84) |
+
+Linha a linha (`diff` das 10 linhas `[OK]`/`[FALHA]`/`[AVISO]`/veredito), a única diferença é a deriva, que agora termina na
+`0248` sem pendente. Nenhum achado novo; a 14ª não está nela (fora do alarme).
 
 ---
 
@@ -490,14 +544,14 @@ Rodou duas vezes:
 | as 13 checagens | produção `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1`; ensaio `operador_sem_filial 1` | iguais |
 | a 14ª (fora do alarme) | ensaio 1; produção 0 | iguais |
 | conferidor | F70C: ensaio 252/88.238/0 recusadas; produção 276/115.757/0 recusadas, 0 reprovados | ensaio 253/88.239/0 recusadas; produção **277/115.817/0 recusadas, 0 reprovados** |
-| smoke | 117 OK · 1 aviso · 0 falha (v1.82.0) | 117 OK · 1 aviso · 0 falha (a `0248` com o app de antes); ⟨G: depois do deploy⟩ |
-| tempo por rota | mediana dos p50 logados 444,1 ms | ⟨G: o "depois"⟩ |
+| smoke | 117 OK · 1 aviso · 0 falha (v1.82.0) | 117 OK · 1 aviso · 0 falha (a `0248` com o app de antes, e de novo com a v1.83.0 no ar) |
+| tempo por rota | mediana dos p50 logados 444,1 ms | 456,0 ms, 0 rotas acima do teto (§8) |
 | entradas do registry | 124 | 125 (`1.83.0`) |
 | `CLAUDE.md` da raiz | 14.298 bytes | **14.220** bytes |
 | aninhados `CLAUDE.md` na lista da raiz | 14 (15 no disco) | 15 = 15 no disco |
 | `PERMANENTES` em `sem-sigla.test.ts` | 3 | **2** (o espelho saiu) |
 | travas de documento | — | `docs-vivos` (13 frases revogadas, 17 citações contadas), `claude-md-mapa` (teto 14.220), `indice-decisoes` |
-| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0247` | ⟨G: depois do deploy⟩ |
+| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0247` | 13 chaves · os mesmos 2 achados · deriva até a `0248`, 0 pendentes |
 
 ---
 
@@ -535,18 +589,18 @@ Depois das correções:
 | 2 | o `PLAN-F71.md` antes do primeiro commit de código, com os 18 fatos, a tabela das frases velhas sem célula sem destino, os censos, as 16 decisões, a migration e o rollback | ✅ | `a0caa9a0` (14:19) antes de `2a3c9bbc`/`f21d08eb`; PLAN §1–§6 |
 | 3 | o "antes" nos dois bancos, antes do apply; a régua escrita antes do tempo; as fotos "antes"; só números, datas, nomes e hashes | ✅ | `antes/antes-09-12.txt` (13:59), `regua-de-tempo.md` (13:56:28) antes de `tempo-antes.json` (13:56:37), `antes/fotos/`; refeito logo antes de cada apply (§7.2) |
 | 4 | a `0248` é a única migration, ADITIVA, cabeçalho validado, rollback no rodapé, `db:lock` no mesmo commit; nenhuma policy mudou de texto e nenhuma linha mudou | ✅ | `01a4ae04`; o classificador no CI; `pol_md5` igual antes × depois nos dois bancos e as contagens iguais (§7.2) |
-| 5 | as versões: a WAP vê as mesmas + a `1.83.0` (smoke de produção); a plataforma vê tudo; a empresa nova só a partir da data (mesa, CI, fixture); o estado vazio; 42501 para quem não é membro; nenhuma entrada acima da `1.82.0` nomeia cliente | ✅ no banco, na mesa e no CI; ⟨G: o smoke pós-deploy⟩ | o smoke depois do deploy (§9), `visiveis.test.ts`, `versoes_por_empresa.sql`, a fixture (§7.3), `registry.test.ts`, sabotagens C e D |
+| 5 | as versões: a WAP vê as mesmas + a `1.83.0` (smoke de produção); a plataforma vê tudo; a empresa nova só a partir da data (mesa, CI, fixture); o estado vazio; 42501 para quem não é membro; nenhuma entrada acima da `1.82.0` nomeia cliente | ✅ | o smoke depois do deploy (§9), `visiveis.test.ts`, `versoes_por_empresa.sql`, a fixture (§7.3), `registry.test.ts`, sabotagens C e D |
 | 6 | a ajuda: a prosa de "Tirar da empresa" e da aba "Domínios"; nenhuma lista de domínios da WAP; nenhum "WAP" como nome da empresa; os exemplos de patrimônio ficam; asserção trocada por uma mais forte e declarada; `PERMANENTES` com 2 e sem isenção da ajuda | ✅ | `sem-empresa.test.ts`, `gestao.test.ts`, `sem-sigla.test.ts`; §4.2 (as asserções trocadas); sabotagens F e G |
 | 7 | o `CLAUDE.md` da raiz: ≤ 14.298 bytes; cada frase velha com destino cumprido; mapa e aninhados pela trava; numeração e sentido das regras; o modelo do `ADR-002` com ponteiro | ✅ | 14.220 bytes; PLAN §3.2 (frase a frase); `claude-md-mapa.test.ts`; sabotagens A1, B1–B3 |
 | 8 | a spec descreve o sistema de hoje, sem o cabeçalho F59 e sem "nenhum código gerado ainda", com a camada de empresa, o que não existe dito como tal e cada afirmação com fonte; PLANEJAMENTO e ARQUITETURA alinhadas | ✅ | `a5aa977a`, `cf2da956`, `38d17ecf`; `F-docs/*-fontes.md`; sabotagem A2 |
 | 9 | `docs-vivos.test.ts`: os vivos do `docs/README.md`, as frases revogadas com o porquê, as citações históricas contadas; a sabotagem A com saída real | ✅ | `scripts/docs/docs-vivos.test.ts`; sabotagens A1–A4 |
 | 10 | o índice de `DECISOES.md` gerado e travado; nenhuma linha da ata original mudou | ✅ | `docs/DECISOES-INDICE.md`, `indice-decisoes.test.ts`; `git diff origin/main -- docs/DECISOES.md` só acrescenta no fim (§4.3); sabotagem H |
 | 11 | o `docs/README.md` reclassificado, "Histórico" como índice, nenhuma informação perdida | ✅ | `df492aee`; `F-docs/readme-links.txt` (o conferidor de links, pasta a pasta) |
-| 12 | a ficha F71, o §10 (itens 2 e 4), as notas F72/F73, a emenda F71 da MATRIZ, o Anexo F71 do RUNBOOK e os aninhados | ✅ | `a033d831`, `5a942f13`, `ea9b8bb0`; o ✅ da ficha e as células ⟨G⟩ da MATRIZ no PR de documentação |
+| 12 | a ficha F71, o §10 (itens 2 e 4), as notas F72/F73, a emenda F71 da MATRIZ, o Anexo F71 do RUNBOOK e os aninhados | ✅ | `a033d831`, `5a942f13`, `ea9b8bb0`; o ✅ da ficha e as cinco células da MATRIZ no PR de documentação |
 | 13 | o rollback em `supabase/rollback/F71-desfaz.sql`, ensaiado no CI, e os rollbacks F62–F70C medidos com a F71 no lugar | ✅ | `f71_rollback.sql` e `f62`…`f70c_rollback.sql` no CI (run 48377732017); `E-rollback/mesa-rollbacks-e-catalogos.txt` |
 | 14 | a decisão do injetor na ata; as mutações entraram, detectadas pelo cenário nomeado; o teto exato | ✅ | decisão 14; `E-injetor/mutacoes-f71-mesa.txt`; o injetor do CI 245/245 (run 48377732017) |
-| 15 | para a WAP, as telas fora da fase iguais: o tempo por rota na régua, as 13 checagens nos números travados, o conferidor com 0 recusadas | ✅ as 13 checagens e o conferidor; ⟨G: o tempo por rota⟩ | §7.4, §8, §9 |
-| 16 | `1.83.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.83.0` publicada no merge do PR de documentação | ✅ a versão; ⟨G: a tag⟩ | `843819d5`; a tag no PR de documentação |
+| 15 | para a WAP, as telas fora da fase iguais: o tempo por rota na régua, as 13 checagens nos números travados, o conferidor com 0 recusadas | ✅ | §7.4, §8, §9 |
+| 16 | `1.83.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.83.0` publicada no merge do PR de documentação | ✅ | `843819d5`; a tag no PR de documentação |
 | 17 | as sabotagens A a I com saída real | ✅ | `H-sabotagens/` (A–D, F–H e J: 21 sabotagens), `E-injetor/` (E), `E-rollback/` e o CI (I) — §10.1 |
 | 18 | nenhum dado real em migration, teste, roteiro, prévia, foto, evidência ou log; ninguém abriu o `.env.local` | ✅ | as fixtures fictícias (`Empresa Alfa`, `@alfa.example`, `@exemplo.test`); as provas vivas devolvem só contagens e histogramas; o `.env.local` só entrou por `--env-file` |
 | 19 | o relatório no padrão da F45 à F70C: o roteiro do Johnny no topo, a tabela de tempo, o estado de repouso e o "não prova" | ✅ | este arquivo, §1, §2, §13, §14 |
