@@ -15,6 +15,8 @@
 --   rb5 a guarda de DADO do desfaz: com uma linha ENCERRADA (fixture fictícia, desfeita no próprio bloco) o predicado dela é
 --       verdadeiro — o arquivo RECUSARIA (o \ir que recusa derrubaria o roteiro: o CI roda com ON_ERROR_STOP, como na F69B; o texto
 --       da guarda é conferido no disco por src/lib/validators/rollback-f70c.test.ts); sem ela, falso;
+--   rb5b a outra metade da guarda (PLAN-F70C §4): com um domínio FORA DO SEED da WAP em empresa_dominios (fixture fictícia
+--       @rb.alfa.example, desfeita no próprio bloco) o predicado é verdadeiro; o seed sozinho, falso;
 --   rb6 reaplicar 0242–0247 devolve a impressão de antes, byte a byte (o ciclo), com os 16 objetos;
 --   rb7 o rollback não toca dado: membros (menos a coluna encerrado_em), empresa_dominios, profiles e a trilha não mudam em nenhum
 --       passo, e o ledger não é reescrito.
@@ -131,9 +133,13 @@ language sql as $f$
 $f$;
 
 -- o predicado da guarda de DADO do desfaz (o mesmo texto do arquivo)
+-- o espelho da guarda do F70C-desfaz.sql: vínculo encerrado OU domínio fora do seed da WAP (0218)
 create function pg_temp.f70c_guarda() returns boolean
 language sql as $f$
   select exists (select 1 from public.membros m where m.encerrado_em is not null)
+      or exists (select 1 from public.empresa_dominios d
+                  where not (d.empresa_id = public.empresa_legada()
+                             and d.dominio in ('@wap.ind.br', '@stefanini.com', '@latam.stefanini.com')))
 $f$;
 
 -- o ANTES (a cadeia inteira, com a F70C)
@@ -165,6 +171,22 @@ begin
   end;
 end $$;
 select set_config('f70crb.linhas_pos_fixture', pg_temp.f70c_linhas(), true);
+
+-- a guarda com um domínio FORA DO SEED (fixture fictícia, desfeita no próprio bloco pelo raise capturado)
+do $$
+declare
+  v_det text;
+begin
+  begin
+    insert into public.empresa_dominios (empresa_id, dominio) values (public.empresa_legada(), '@rb.alfa.example');
+    raise exception 'F70C_FIXTURE_DESFEITA' using detail = pg_temp.f70c_guarda()::text;
+  exception when raise_exception then
+    get stacked diagnostics v_det = pg_exception_detail;
+    if sqlerrm <> 'F70C_FIXTURE_DESFEITA' then raise; end if;
+    perform set_config('f70crb.guarda_dominio', v_det, true);
+  end;
+end $$;
+select set_config('f70crb.linhas_pos_fixture_dominio', pg_temp.f70c_linhas(), true);
 
 -- o rollback
 \ir ../rollback/F70C-desfaz.sql
@@ -235,6 +257,11 @@ begin
        (current_setting('f70crb.depois2') <> v_d1)::int
        + (current_setting('f70crb.linhas_depois2') <> current_setting('f70crb.linhas_depois1'))::int, 2) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
+  if pg_temp.assert_zero_de('rb5b a guarda de dado do desfaz: com um domínio fora do seed da WAP o predicado é verdadeiro (o arquivo recusaria) — e a fixture se desfez',
+       (current_setting('f70crb.guarda_dominio', true) is distinct from 'true')::int
+       + (current_setting('f70crb.linhas_pos_fixture_dominio') <> current_setting('f70crb.linhas_antes'))::int, 2) then
+    v_ok := v_ok + 1; else v_falhas := v_falhas + 1;
+  end if;
   if pg_temp.assert_zero_de('rb5 a guarda de dado do desfaz: com uma linha encerrada o predicado é verdadeiro (o arquivo recusaria); sem ela, falso — e a fixture se desfez',
        (current_setting('f70crb.guarda_com', true) is distinct from 'true')::int
        + (current_setting('f70crb.guarda_sem') <> 'false')::int

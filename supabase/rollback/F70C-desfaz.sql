@@ -5,11 +5,15 @@
 -- nenhuma das funções novas e as recriadas mantêm a assinatura e o retorno); DEPOIS este arquivo, inteiro, pelo
 -- `execute_sql` do MCP (o conteúdo EXATO que o CI ensaia em `supabase/tests/f70c_rollback.sql`).
 --
--- Idempotente (`drop … if exists`, `create or replace`). Só catálogo — com UMA guarda de DADO, antes de qualquer efeito: se
--- alguém foi TIRADO de uma empresa depois do apply (membros.encerrado_em preenchido), o arquivo RECUSA (F70C-desfaz) — a
--- coluna sairia com a informação, e a linha voltaria a aparecer como "Desativado" no app velho. O backup dessas linhas vem
--- primeiro (RUNBOOK-BANCO, Anexo F70C). Os domínios acrescentados pela tela FICAM (são configuração válida também para o
--- app velho: o gatilho de conta nova e o convite os leem); a trilha (eventos_admin) fica.
+-- Idempotente (`drop … if exists`, `create or replace`). Só catálogo — com UMA guarda de DADO, antes de qualquer efeito, que
+-- RECUSA com as duas contagens (PLAN-F70C §4) se o estado que só a F70C sabe ler existir:
+--   · alguém foi TIRADO de uma empresa depois do apply (membros.encerrado_em preenchido) — a coluna sairia com a informação,
+--     e a linha voltaria a aparecer como "Desativado" no app velho;
+--   · há domínio FORA DO SEED da WAP em empresa_dominios (acrescentado pela tela) — o app velho valida o convite pelo espelho
+--     da WAP e não o veria, enquanto o banco o aceita: desfazer deixaria as duas camadas discordando sem ninguém decidir.
+-- O backup dessas linhas (e a decisão sobre elas) vem primeiro (RUNBOOK-BANCO, Anexo F70C). Este arquivo NÃO apaga linha
+-- nenhuma. Os domínios acrescentados pela tela FICAM em empresa_dominios (o arquivo nunca os toca); a trilha (eventos_admin)
+-- fica.
 --
 -- O que ele faz, do mais novo para o mais velho:
 --   0247  contas_da_plataforma e ids_do_suporte_do_sistema saem;
@@ -26,14 +30,27 @@
 
 set lock_timeout = '2s';
 
--- a guarda de DADO, antes de qualquer efeito: nenhuma linha encerrada (senão, backup primeiro)
+-- a guarda de DADO, antes de qualquer efeito: nenhuma linha encerrada e nenhum domínio fora do seed (senão, backup primeiro)
 do $$
+declare
+  v_encerrados bigint := 0;
+  v_dominios   bigint := 0;
 begin
   if exists (select 1 from information_schema.columns c
               where c.table_schema = 'public' and c.table_name = 'membros' and c.column_name = 'encerrado_em') then
-    if exists (select 1 from public.membros m where m.encerrado_em is not null) then
-      raise exception 'F70C-desfaz: há vínculo encerrado ("Tirar da empresa") em membros — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.';
-    end if;
+    select count(*) into v_encerrados from public.membros m where m.encerrado_em is not null;
+  end if;
+  -- o seed da WAP (0218): os três domínios da empresa legada; qualquer outra linha nasceu depois (pela tela, F70C). Só lê a
+  -- tabela se ela existir (o arquivo roda de novo num banco já desfeito até antes da F69)
+  if to_regclass('public.empresa_dominios') is not null then
+    select count(*) into v_dominios
+      from public.empresa_dominios d
+     where not (d.empresa_id = public.empresa_legada()
+                and d.dominio in ('@wap.ind.br', '@stefanini.com', '@latam.stefanini.com'));
+  end if;
+  if v_encerrados > 0 or v_dominios > 0 then
+    raise exception 'F70C-desfaz: % vínculo(s) encerrado(s) ("Tirar da empresa") em membros e % domínio(s) fora do seed da WAP em empresa_dominios — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.',
+      v_encerrados, v_dominios;
   end if;
 end $$;
 

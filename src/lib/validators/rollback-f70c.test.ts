@@ -140,14 +140,21 @@ describe('o rollback da F70C (supabase/rollback/F70C-desfaz.sql) é COMPLETO con
     for (const nome of novas) expect(CODIGO, nome).toMatch(new RegExp(String.raw`drop function if exists public\.${nome}\(`))
   })
 
-  it('a guarda de DADO vem antes de qualquer efeito e recusa com o texto que manda fazer o backup', () => {
+  it('a guarda de DADO vem antes de qualquer efeito e recusa com as duas contagens e o texto que manda fazer o backup', () => {
     const guarda = CODIGO.indexOf('do $$')
     const primeiroEfeito = CODIGO.search(/^(drop|create|alter|comment|revoke|grant)\b/m)
     expect(guarda).toBeGreaterThan(-1)
     expect(guarda).toBeLessThan(primeiroEfeito)
+    // F70C (ajuste declarado, PLAN-F70C §4): a recusa leva a CONTAGEM dos encerrados e dos domínios fora do seed da WAP
     expect(DESFAZ).toContain(
-      "raise exception 'F70C-desfaz: há vínculo encerrado (\"Tirar da empresa\") em membros — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.';",
+      "raise exception 'F70C-desfaz: % vínculo(s) encerrado(s) (\"Tirar da empresa\") em membros e % domínio(s) fora do seed da WAP em empresa_dominios — faça o backup dessas linhas (RUNBOOK-BANCO, Anexo F70C) e rode de novo.',",
     )
+    const blocoGuarda = trecho(DESFAZ, 'do $$', 'end $$;', 'guarda')
+    expect(blocoGuarda).toContain("d.dominio in ('@wap.ind.br', '@stefanini.com', '@latam.stefanini.com')")
+    expect(blocoGuarda).toContain('d.empresa_id = public.empresa_legada()')
+    expect(blocoGuarda).toContain('if v_encerrados > 0 or v_dominios > 0 then')
+    // idempotente também antes da F69: a tabela de domínios só é lida se existir
+    expect(blocoGuarda).toContain("if to_regclass('public.empresa_dominios') is not null then")
     // idempotente: a guarda só lê a coluna se ela existir (o arquivo roda de novo num banco já desfeito)
     expect(trecho(DESFAZ, 'do $$', 'end $$;', 'guarda')).toContain("c.column_name = 'encerrado_em'")
   })
