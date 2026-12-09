@@ -1,6 +1,7 @@
 # ADR-002 — Cargos, permissões e controle de usuários
 
 **Status:** **aceito** · 29/07/2026 (proposto e aprovado pelo Johnny no mesmo dia; executado pela ordem de serviço [`prompts/F21-papeis-ultracode.md`](prompts/F21-papeis-ultracode.md))
+**Estado em 09/12/2026:** em vigor **com emendas** — as seções §13 a §26 (F22 a F70C), cada uma com o status próprio, mudaram o que o corpo original (§1–§12) e a §13/§14 dizem: o cargo mora por empresa (§15), as policies recortam a leitura pela empresa (§16), a plataforma fica fora de `membros` (§23), e o admin tira a pessoa da empresa encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma (§26). Onde uma emenda contradiz o corpo, vale a emenda mais recente.
 **Sucede:** a emenda de 22/07/2026 da **[ADR-001](ADR-001-rls-por-filial.md)** previu exatamente este passo — *"se um dia surgir a necessidade de um operador com poderes menores, isso é um ADR novo sobre papéis, que a spec §3 hoje proíbe"*. A necessidade surgiu (decisão do Johnny, 29/07/2026); este é o ADR novo. A ADR-001 **continua valendo** no que decidiu sobre **leitura** (operador vê todas as filiais) e sobre o caminho do visualizador por senha.
 **Contexto do plano de dívida técnica:** item **M** de [`DIVIDA-TECNICA.md`](DIVIDA-TECNICA.md) — a migration `0059` registrou que mexer no modelo de acesso "exige ADR". Este é ele.
 
