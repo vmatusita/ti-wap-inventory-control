@@ -187,6 +187,12 @@ export function descreverDetalhe(
 
   const partes: string[] = []
 
+  // F70C — os domínios da empresa (gravados pelo banco, na mesma transação da escrita: 0244). O domínio já é o "Sobre" da
+  // linha (o alvo); repeti-lo no Detalhe só dobraria a célula, e sem este ramo ela viraria o JSON cru `{"dominio":…}`.
+  if ((acao === 'dominio_acrescentado' || acao === 'dominio_retirado') && texto(o.dominio) && Object.keys(o).length === 1) {
+    return null
+  }
+
   if (acao === 'papel_alterado') {
     const de = rotuloDePapel(o.de)
     const para = rotuloDePapel(o.para)
@@ -239,6 +245,10 @@ export function descreverDetalhe(
   // empresa nenhuma; e a resposta do banco que decide isso pode faltar.
   if (o.login_no_auth === 'mantido') partes.push('login da conta mantido (ela tem acesso a outra empresa)')
   if (o.login_no_auth === 'sem-resposta') partes.push('bloqueio de login NÃO alterado (o banco não respondeu)')
+  // F70C — a reconciliação do login (D12): ela relê o estado desejado do banco depois de escrever no Auth. Sem a releitura, ou
+  // sem convergir em 3 passadas, o bloqueio pode não estar certo — a trilha diz qual dos dois, para quem for conferir a conta.
+  if (o.login_no_auth === 'sem-releitura') partes.push('bloqueio de login NÃO conferido (o banco não confirmou o estado da conta)')
+  if (o.login_no_auth === 'nao-convergiu') partes.push('bloqueio de login NÃO confirmado depois de 3 tentativas')
   // F69 — o convite de quem já tinha conta: o acesso liberado SEM link (01/12-1), ou a conta sem vínculo vinculada agora.
   if (o.sem_link === true) partes.push('acesso liberado sem link (a pessoa já tinha conta)')
   if (o.vinculada_agora === true) partes.push('acesso liberado agora')

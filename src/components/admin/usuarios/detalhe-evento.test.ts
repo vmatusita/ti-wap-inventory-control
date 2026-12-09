@@ -110,6 +110,26 @@ describe('descreverDetalhe — gravação parcial (o que mais importa na trilha)
   })
 })
 
+describe('descreverDetalhe — F70C: domínios e a reconciliação do login', () => {
+  it('domínio acrescentado/retirado: o domínio já é o "Sobre" — a célula fica vazia, nunca o JSON cru', () => {
+    expect(descreverDetalhe('dominio_acrescentado', { dominio: '@alfa.example' }, nomeFilial)).toBeNull()
+    expect(descreverDetalhe('dominio_retirado', { dominio: '@alfa.example' }, nomeFilial)).toBeNull()
+  })
+
+  it('domínio com uma forma que esta versão não conhece segue o caminho defensivo (JSON truncado)', () => {
+    expect(descreverDetalhe('dominio_retirado', { dominio: '@alfa.example', extra: 1 }, nomeFilial)).toContain('extra')
+  })
+
+  it('a reconciliação sem releitura e sem convergir vira frase, não some', () => {
+    expect(descreverDetalhe('usuario_tirado', { papel: 'consulta', login_no_auth: 'sem-releitura' }, nomeFilial)).toBe(
+      'Cargo: Consulta · bloqueio de login NÃO conferido (o banco não confirmou o estado da conta)',
+    )
+    expect(descreverDetalhe('usuario_desativado', { papel: 'operador', login_no_auth: 'nao-convergiu' }, nomeFilial)).toBe(
+      'Cargo: Operador · bloqueio de login NÃO confirmado depois de 3 tentativas',
+    )
+  })
+})
+
 describe('descreverDetalhe — formas desconhecidas nunca quebram a tela', () => {
   it('detalhe nulo vira null (a célula mostra o traço)', () => {
     expect(descreverDetalhe('convite_reenviado', null, nomeFilial)).toBeNull()
