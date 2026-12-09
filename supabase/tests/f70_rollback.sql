@@ -145,6 +145,8 @@ select set_config('f70rb.antes', pg_temp.f70_impressao(), true),
 
 -- o rollback
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
@@ -156,6 +158,8 @@ select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
 
 -- de novo (idempotente)
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
@@ -179,6 +183,8 @@ select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
 \ir ../migrations/0245_tirar_e_reconvite.sql
 \ir ../migrations/0246_login_desejado.sql
 \ir ../migrations/0247_suporte_do_sistema.sql
+-- F71 (09/12/2026): e a 0248 por cima — a cadeia inteira, como a do "antes".
+\ir ../migrations/0248_versoes_por_empresa.sql
 select set_config('f70rb.reaplicado', pg_temp.f70_impressao(), true),
        set_config('f70rb.n_reaplicado', pg_temp.f70_objetos()::text, true),
        set_config('f70rb.formas_reaplicado', pg_temp.f70_formas(), true),

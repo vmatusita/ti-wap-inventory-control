@@ -44,6 +44,8 @@ begin;
 
 -- F70C (09/12/2026): este roteiro mede o seu universo SEM a F70C (a governança na tela, 0242–0247): o F70C-desfaz.sql roda
 -- ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f70c_rollback.sql).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -381,6 +383,8 @@ select set_config('f69brb.imp_ciclo_d', pg_temp.f69b_impressao(), true),
 -- F70 (07/12/2026): a F70 é a mais nova da cadeia e sai primeiro; o ciclo acima (F69B reaplicada por cima) segue com a F70 aplicada.
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql

@@ -112,7 +112,10 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
     const sql = lf(readFileSync(join(DIR_TESTES, arquivo), 'utf8'))
     // F70B (08/12/2026): a F70B abre toda cadeia (rollback-f70b.test.ts confere); aqui só a ordem das demais
     // F70C (09/12/2026): e a F70C por cima da F70B (rollback-f70c.test.ts confere a dela)
-    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)].map((m) => m[1]!).filter((x) => x !== 'F70B-desfaz' && x !== 'F70C-desfaz')
+    // F71 (09/12/2026): e a F71 por cima da F70C (rollback-f71.test.ts confere a dela)
+    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)]
+      .map((m) => m[1]!)
+      .filter((x) => x !== 'F70B-desfaz' && x !== 'F70C-desfaz' && x !== 'F71-desfaz')
   }
   const ROTEIROS = readdirSync(DIR_TESTES).filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f69b_rollback.sql').sort()
 

@@ -384,6 +384,9 @@ const DA_F38 = [
   '0245',
   '0246',
   '0247',
+  // F71 (09/12/2026) — as versões por empresa. A `0248` cria `versoes_visiveis_desde` (security definer, `stable`, lê só
+  // `empresas`, devolve só a data). ADITIVA; nenhum intocável, enum ou acervo; nenhuma recriação.
+  '0248',
 ]
 
 /**

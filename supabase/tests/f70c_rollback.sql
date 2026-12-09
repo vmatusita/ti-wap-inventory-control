@@ -27,6 +27,10 @@
 
 begin;
 
+-- F71 (09/12/2026): este roteiro mede o seu universo SEM a F71 (a 0248, versoes_visiveis_desde): o F71-desfaz.sql roda
+-- ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f71_rollback.sql).
+\ir ../rollback/F71-desfaz.sql
+
 create function pg_temp.f70c_impressao() returns text
 language sql as $f$
   with
@@ -189,6 +193,8 @@ end $$;
 select set_config('f70crb.linhas_pos_fixture_dominio', pg_temp.f70c_linhas(), true);
 
 -- o rollback
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 select set_config('f70crb.depois1', pg_temp.f70c_impressao(), true),
        set_config('f70crb.n_depois1', pg_temp.f70c_objetos()::text, true),
@@ -196,6 +202,8 @@ select set_config('f70crb.depois1', pg_temp.f70c_impressao(), true),
        set_config('f70crb.linhas_depois1', pg_temp.f70c_linhas(), true);
 
 -- de novo (idempotente)
+-- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+\ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 select set_config('f70crb.depois2', pg_temp.f70c_impressao(), true),
        set_config('f70crb.linhas_depois2', pg_temp.f70c_linhas(), true);

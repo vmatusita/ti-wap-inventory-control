@@ -148,10 +148,10 @@ describe('os roteiros de rollback das fases anteriores rodam o da F70B primeiro 
   it.each(ROTEIROS)('%s: o F70B-desfaz é o primeiro rollback de toda cadeia (imediatamente antes do v1.80.1-desfaz) e nenhum rollback o antecede', (arquivo) => {
     const inclui = inclusoes(arquivo)
     // F70C (09/12/2026): a F70C fica por cima da F70B — o F70C-desfaz vem antes de todo F70B-desfaz (rollback-f70c.test.ts
-    // confere a dela); aqui, a ordem das demais
+    // confere a dela); aqui, a ordem das demais. F71 (09/12/2026): e a F71 por cima da F70C (rollback-f71.test.ts)
     const rollbacks = inclui
       .flatMap((x, i) => (x.startsWith('rollback/') ? [{ x, i }] : []))
-      .filter((r) => r.x !== 'rollback/F70C-desfaz')
+      .filter((r) => r.x !== 'rollback/F70C-desfaz' && r.x !== 'rollback/F71-desfaz')
     const f70b =inclui.flatMap((x, i) => (x === 'rollback/F70B-desfaz' ? [i] : []))
     const v1801 = inclui.flatMap((x, i) => (x === 'rollback/v1.80.1-desfaz' ? [i] : []))
     expect(f70b.length, `${arquivo}: não roda o F70B-desfaz`).toBeGreaterThan(0)

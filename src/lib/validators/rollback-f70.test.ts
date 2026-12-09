@@ -105,7 +105,8 @@ describe('os roteiros de rollback das fases anteriores rodam o da F70 primeiro (
       .map((m) => m[1]!)
       // F70B (08/12/2026): a F70B abre toda cadeia (rollback-f70b.test.ts confere); aqui só a ordem das demais
       // F70C (09/12/2026): e a F70C por cima da F70B (rollback-f70c.test.ts confere a dela)
-      .filter((x) => x !== 'F70B-desfaz' && x !== 'F70C-desfaz')
+      // F71 (09/12/2026): e a F71 por cima da F70C (rollback-f71.test.ts confere a dela)
+      .filter((x) => x !== 'F70B-desfaz' && x !== 'F70C-desfaz' && x !== 'F71-desfaz')
 
   it('os 13 roteiros são os que o disco tem', () => {
     expect(ROTEIROS).toHaveLength(13)
