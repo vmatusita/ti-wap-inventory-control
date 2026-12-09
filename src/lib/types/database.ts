@@ -878,11 +878,13 @@ export type Database = {
         ]
       }
       // F62 hand-fix (22/09/2026): escrito à mão antes do apply (0152–0158); a geração do MCP o substitui.
+      // F70C hand-fix (09/12/2026): encerrado_em à mão antes do apply (0242); a geração do MCP a substitui.
       membros: {
         Row: {
           ativo: boolean
           created_at: string
           empresa_id: string
+          encerrado_em: string | null
           id: string
           papel: Database["public"]["Enums"]["papel_usuario"]
           profile_id: string
@@ -891,6 +893,7 @@ export type Database = {
           ativo?: boolean
           created_at?: string
           empresa_id: string
+          encerrado_em?: string | null
           id?: string
           papel?: Database["public"]["Enums"]["papel_usuario"]
           profile_id: string
@@ -899,6 +902,7 @@ export type Database = {
           ativo?: boolean
           created_at?: string
           empresa_id?: string
+          encerrado_em?: string | null
           id?: string
           papel?: Database["public"]["Enums"]["papel_usuario"]
           profile_id?: string
@@ -1803,6 +1807,13 @@ export type Database = {
       }
     }
     Functions: {
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      acrescentar_dominio_da_empresa: {
+        Args: { p_dominio: string; p_empresa: string }
+        Returns: {
+          dominio: string
+        }[]
+      }
       // F67 hand-fix (13/11/2026): as assinaturas com p_empresa (0189–0191; a contração 0193 derrubou as antigas)
       // escritas à mão antes do apply; a geração do MCP de produção, depois da contração, as substitui.
       apagar_ativo: {
@@ -1943,6 +1954,18 @@ export type Database = {
           ultimo_acesso: string
         }[]
       }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      contas_da_plataforma: {
+        Args: never
+        Returns: {
+          banido: boolean
+          desde: string
+          email: string
+          id: string
+          nome: string
+          ultimo_acesso: string
+        }[]
+      }
       corrigir_patrimonio_com_anotacao: {
         Args: {
           p_alterar_pendencia: boolean
@@ -2006,6 +2029,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      dev_checagem_login_divergente: {
+        Args: never
+        Returns: {
+          chave: string
+          total: number
+        }[]
+      }
       dev_checagens_integridade: {
         Args: never
         Returns: {
@@ -2035,6 +2066,13 @@ export type Database = {
       // F62 hand-fix (22/09/2026): escrito à mão antes do apply (0152–0158); a geração do MCP o substitui.
       e_plataforma: { Args: never; Returns: boolean }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      dominios_da_empresa: {
+        Args: { p_empresa: string }
+        Returns: {
+          dominio: string
+        }[]
+      }
       email_casa_dominio: {
         Args: { p_dominio: string; p_email: string }
         Returns: boolean
@@ -2112,6 +2150,13 @@ export type Database = {
       }
       hoje_brt: { Args: never; Returns: string }
       import_apagar_acervo_filial: { Args: { p_filial: number }; Returns: Json }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      ids_do_suporte_do_sistema: {
+        Args: never
+        Returns: {
+          id: string
+        }[]
+      }
       import_conferir_resultado: {
         Args: {
           p_criados: number
@@ -2187,6 +2232,12 @@ export type Database = {
           versao: string
         }[]
       }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      login_bloqueado_desejado: {
+        Args: { p_alvo: string; p_empresa: string }
+        Returns: boolean
+      }
+      login_bloqueio_desejado: { Args: { p_conta: string }; Returns: boolean }
       mesmo_escopo_de_gestao: {
         Args: { p_alvo: string; p_empresa: string }
         Returns: boolean
@@ -2451,6 +2502,13 @@ export type Database = {
         }
         Returns: Json
       }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      retirar_dominio_da_empresa: {
+        Args: { p_dominio: string; p_empresa: string }
+        Returns: {
+          dominio: string
+        }[]
+      }
       rotulo_alcance_reset: {
         Args: { p_bloco: string; p_empresa: string; p_filial: number }
         Returns: string
@@ -2507,6 +2565,14 @@ export type Database = {
           ja_cadastrado: boolean
           nome_chave: string
           ocorrencias: number
+        }[]
+      }
+      // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      tirar_da_empresa: {
+        Args: { p_alvo: string; p_empresa: string }
+        Returns: {
+          tem_vinculo_ativo: boolean
+          tinha_vinculo_ativo: boolean
         }[]
       }
       transferir_item: {

@@ -273,6 +273,16 @@ export const MSG_SQL = {
   suporteNaoEMembro: ['não pode ser membro de uma empresa', 'nao pode ser membro de uma empresa'],
   contaDoSuporteDoSistema: ['conta do suporte do sistema'],
   cargoDevNaoSeConcede: ['não se concede a usuários', 'nao se concede a usuarios'],
+  // F70C (0243–0245) — tirar da empresa e os domínios pela tela: recusas com frase PRÓPRIA, que precisam vir ANTES do genérico
+  // de 42501 (o motivo não é o cargo de quem pede) e dos fallbacks de 22023/23505/23514/P0002. A do último administrador AO
+  // TIRAR vem antes de `ultimoAdministrador` (a frase dela também contém "último administrador ativo").
+  pessoaTiradaDaEmpresa: ['foi tirada desta empresa'],
+  tirarUltimoAdministrador: ['antes de tirar este acesso'],
+  soOSuporteMudaDominios: ['só o suporte do sistema muda os domínios', 'so o suporte do sistema muda os dominios'],
+  dominioJaAceito: ['este domínio já é aceito', 'este dominio ja e aceito'],
+  dominioInvalido: ['domínio inválido', 'dominio invalido'],
+  dominioForaDaLista: ['este domínio não está na lista', 'este dominio nao esta na lista'],
+  empresaFicariaSemDominio: ['ficaria sem nenhum domínio', 'ficaria sem nenhum dominio'],
   // raises P0001 da RPC do import
   estadoDaFilialMudou: ['estado da filial mudou'],
   planoVazio: ['plano de import vazio'],

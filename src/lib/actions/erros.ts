@@ -266,6 +266,11 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
   if (casa(m, MSG_SQL.proprioAcesso)) {
     return 'Você não pode fazer isso com o seu próprio acesso. Peça a outro administrador.'
   }
+  // F70C (0245): o último administrador ativo DESTA empresa não sai por "Tirar da empresa" — antes do ramo geral, que
+  // fala em rebaixar/desativar/apagar
+  if (casa(m, MSG_SQL.tirarUltimoAdministrador)) {
+    return 'Este é o último administrador ativo desta empresa. Promova outra pessoa antes de tirar este acesso.'
+  }
   if (casa(m, MSG_SQL.ultimoAdministrador)) {
     return 'Este é o último administrador ativo do sistema. Promova outra pessoa antes de rebaixar, desativar ou apagar este acesso.'
   }
@@ -480,6 +485,28 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
   }
   if (casa(m, MSG_SQL.cargoDevNaoSeConcede)) {
     return 'O cargo Desenvolvedor não se concede a usuários de uma empresa.'
+  }
+
+  // ---- F70C: tirar da empresa (0243/0245) e os domínios pela tela (0244) ----
+  // Recusas com frase própria: 42501 (só o suporte do sistema muda domínio — não é o cargo de quem pede na empresa), 22023
+  // (o vínculo encerrado; a empresa sem domínio), 23505 (domínio repetido), 23514 (forma do domínio), P0002 (fora da lista).
+  if (casa(m, MSG_SQL.pessoaTiradaDaEmpresa)) {
+    return 'Esta pessoa foi tirada desta empresa. Para trazê-la de volta, use "Convidar usuário".'
+  }
+  if (casa(m, MSG_SQL.soOSuporteMudaDominios)) {
+    return 'Só o suporte do sistema muda os domínios de uma empresa.'
+  }
+  if (casa(m, MSG_SQL.dominioJaAceito)) {
+    return 'Este domínio já é aceito por esta empresa.'
+  }
+  if (casa(m, MSG_SQL.dominioInvalido)) {
+    return 'Domínio inválido: use só letras minúsculas, números, hífen e ponto, como @empresa.com.br.'
+  }
+  if (casa(m, MSG_SQL.dominioForaDaLista)) {
+    return 'Este domínio não está na lista desta empresa. Recarregue a página.'
+  }
+  if (casa(m, MSG_SQL.empresaFicariaSemDominio)) {
+    return 'Esta empresa ficaria sem nenhum domínio aceito: acrescente outro antes de retirar este.'
   }
 
   // 42501 = insufficient_privilege: cobre tanto "new row violates row-level security

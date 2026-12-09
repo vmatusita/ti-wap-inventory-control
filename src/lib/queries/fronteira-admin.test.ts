@@ -45,6 +45,9 @@ const RPCS: Record<string, string> = {
   conta_por_email: 'a busca por e-mail sem enumerar o Auth: id, se é membro DESTA empresa, e só o booleano de outra',
   contas_da_empresa: 'e-mail, último acesso e bloqueio de login só dos membros da empresa',
   senhas_acesso_da_empresa: 'as senhas da empresa sem o hash, com o formato',
+  // F70C (0244/0246)
+  dominios_da_empresa: 'os domínios de e-mail aceitos pela empresa (o convite, o link de acesso, a troca de e-mail e a aba Domínios)',
+  login_bloqueado_desejado: 'a releitura do login desejado de um membro DESTA empresa (a reconciliação com o Auth) — só o booleano',
 }
 
 /** `auth.admin.<método>`: o ÚNICO lugar onde o app fala com o Auth administrativo, sempre DEPOIS da resposta do banco. */
@@ -332,6 +335,7 @@ describe('fronteira do Auth administrativo em src/', () => {
     '@/lib/auth/convite': 'RespostaConta, o mapeamento puro respostaDeConta e o erro de busca',
     '@/lib/queries/montar-lista-usuarios': 'a montagem PURA da lista (não lê nada)',
     '@/lib/queries/formas/admin': 'as formas das leituras (zod)',
+    '@/lib/auth/login-desejado': 'só tipo: Releitura (a resposta da releitura do login, F70C)',
   }
 
   it('queries/admin.ts só importa módulos da allow-list (um .from movido para um helper é pego aqui)', () => {
