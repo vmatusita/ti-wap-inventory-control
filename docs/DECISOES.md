@@ -16047,10 +16047,12 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   *Escolha:* os casos que ainda tinham sentido (a lista da WAP no seed e no gatilho) continuam em `espelho-dominios.test.ts`,
   contra a lista explícita dos três literais. *Motivo:* o que o teste apagado provava sobre a lista da WAP não some com o
   arquivo; declarado na trava vermelha.
-- **(b) O teto do `CLAUDE.md` da raiz: 14.298 → 14.269 bytes.** 09/12 · a decisão 10 mandava o número medido. *Escolha:* o
-  arquivo reescrito mediu 14.224 bytes; a conferência da stack (item g) o levou a 14.269, e esse é o teto novo. *Motivo:* o
-  arquivo entra em toda sessão; ele ganhou o modelo por empresa, a porta pública, o fim do default de `empresa_id` e o mapa
-  inteiro, e mesmo assim encolheu 29 bytes.
+- **(b) O teto do `CLAUDE.md` da raiz: 14.298 → 14.220 bytes.** 09/12 · a decisão 10 mandava o número medido. *Escolha:* o
+  arquivo reescrito mediu 14.224 bytes (o primeiro teto); a conferência da stack (item g) chegou a subir o teto para 14.269,
+  o que a ordem proíbe ("subir o teto de bytes do `CLAUDE.md`") — desfeito antes do push do SHA final: a stack corrigida
+  coube enxugando a própria linha, e o teto é o medido de novo, 14.220. *Motivo:* o arquivo entra em toda sessão; ele
+  ganhou o modelo por empresa, a porta pública, o fim do default de `empresa_id` e o mapa inteiro, e mesmo assim encolheu
+  78 bytes.
 - **(c) A frase do visualizador em `src/lib/itens/CLAUDE.md`.** 09/12 · o N15 apontava a raiz, a ARQ §4.5 e esse aninhado.
   *Escolha:* o item diz de onde vem o mapa de tipos em cada caminho — o operador por `listarTiposItem` com o client de
   `resolverAcessoRelatorio()` (só o operador, desde a F68B); a porta pública pelos tipos da própria leitura dela
@@ -16070,8 +16072,8 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   ambiente); a queda é a mesma com e sem a fase.
 - **(g) A stack do `CLAUDE.md` dizia o que o repositório não tem.** 09/12 · dois redatores acharam "ESLint + Prettier" (não há
   Prettier no `package.json` nem config dele no repositório, como a ata da revisão da F39, de 29/08, já dizia) e a falta do `next-themes` (no
-  `package.json` e ligado como tema escuro opt-in desde a ata que revogou "app é tema claro por design"). *Escolha:* "ESLint (sem
-  formatador)" e "**next-themes** (tema escuro opt-in)" na lista. *Motivo:* a decisão 09/12-7 pede o `CLAUDE.md` verdadeiro; a
+  `package.json` e ligado como tema escuro opt-in desde a ata que revogou "app é tema claro por design"). *Escolha:* "ESLint" sem o
+  Prettier e "**next-themes**" na lista, cabendo no teto (item b). *Motivo:* a decisão 09/12-7 pede o `CLAUDE.md` verdadeiro; a
   lista fechada que omite uma dependência em uso convida a "aprovar" de novo o que já está no ar. Nenhuma dependência mudou.
 - **(h) As perguntas 5 e 7 da spec ganharam item no plano.** 09/12 · o §13 da spec manda as perguntas abertas para o §10 do
   `PLANO-MULTIEMPRESA.md`, mas o PDF assinado do termo (pergunta 5) e o segundo administrador (pergunta 7) não tinham item lá, e
@@ -16120,3 +16122,9 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   minúscula. *Escolha:* a sabotagem troca as duas (e exige achar as duas); a saída da 1ª rodada fica como
   `F3-sem-a-prosa-de-tirar.rodada1.txt` e `resumo.rodada1.txt`. *Motivo:* a trava estava certa; o registro honesto é o par
   das duas rodadas.
+- **(m) O SHA de código recongelado.** 09/12 · depois do 1º congelamento () e do push, a releitura dos critérios
+  achou o teto do  subido (item b), o que a ordem proíbe. O conserto mexe numa trava (), e depois
+  do SHA congelado o PR só pode ter documentação. *Escolha:* o conserto é o novo SHA de código congelado (), gravado
+  no , e o CI que vale é o dele; a suíte da área (, 28 casos) rodou na mesa, e a suíte inteira roda
+  no CI. *Motivo:* a regra do SHA congelado existe para o CI provar o código que vai ao ar; recongelar e declarar é o caminho
+  honesto, e o CI do 1º SHA deixa de valer.
