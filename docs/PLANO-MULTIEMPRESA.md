@@ -2135,7 +2135,7 @@ cliente a lê, com o banco como fonte de cada resposta, e **nada muda para quem 
 - **O que a F70 deixou** entrou aqui (a F70 o listou como backlog): trava 8 por consulta (`TETO_DAS_LACUNAS` de 2 para 0, a
   categoria `VIEW_SEM_EMPRESA` saiu, as exceções restantes contadas), views por empresa, exceções da "sem mistura" por arquivo.
 
-**Números medidos** (08/12/2026; mesa e prévia — o que depende de CI, dos dois bancos ou de produção fica `⟨G: a medir⟩`):
+**Números medidos** (08/12/2026; mesa e prévia — o que depende de CI, dos dois bancos ou de produção, preenchido no fecho com o `RELATORIO-F70B.md`):
 
 - **Contraste da moldura:** 168 linhas medidas em 4 empresas × 2 temas, 0 reprovadas (`docs/f70b-evidencias/depois/contraste-moldura.json`).
   A WAP: texto 9,70:1 (hover 8,06:1), acento sobre o cromo 8,73:1 — os de antes. Fictícias: Alfa (`#2a0a6b` no banco, escura demais,
@@ -2152,10 +2152,10 @@ cliente a lê, com o banco como fonte de cada resposta, e **nada muda para quem 
 - **As travas nasceram vermelhas** (`docs/f70b-evidencias/B-travas/`): 17 das 19 nasceram vermelhas antes do código; `sem-mistura` e
   `sem-sessao` nasceram verdes (travam o que já era verdade).
 - **A trava 8 por consulta:** 89 exceções contadas (94 leituras) depois da leitura por AST; as duas de colaboradores foram corrigidas.
-- **Linha de base:** 324 arquivos, 10.002 casos antes; depois ⟨G: a medir⟩.
-- **Os dois bancos depois do apply:** funções 135 → ⟨G: a medir⟩ (esperado 137: `contexto_com_marca` e
-  `textos_de_colaboradores_por_empresa`), `security definer` 83 → ⟨G: a medir⟩ (esperado 84), advisor
-  `authenticated_security_definer_function_executable` 50 → ⟨G: a medir⟩ (esperado 51: cresce pelo desenho), `anon` = as duas da
+- **Linha de base:** 324 arquivos, 10.002 casos antes; depois 340 arquivos, 10.339 casos (`RELATORIO-F70B.md` §10.2).
+- **Os dois bancos depois do apply:** funções 135 → 137 (`contexto_com_marca` e
+  `textos_de_colaboradores_por_empresa`), `security definer` 83 → 84, advisor
+  `authenticated_security_definer_function_executable` 50 → 51 (cresce pelo desenho; 50 de novo depois da contração `0241`), `anon` = as duas da
   porta (igual); a visão conta a conta (divergência 0); as views de colaboradores (contagem e hash iguais às do "antes").
 - **A régua de tempo** (escrita antes de medir): mediana dos p50 logados antes 459,3 ms; depois ≤ 528 ms (1,15×) e nenhuma rota com
   p50 > max(1,30 × o dela, o dela + 150 ms); depois 451,3 ms, nenhuma rota acima do teto (08/12, 14:26–14:28).
@@ -2209,7 +2209,7 @@ linha da empresa, nunca de parâmetro); a UI da trava de termo; a decisão filia
 
 **Dependências.** F70.
 
-### F70C — A governança na tela (v1.82.0, em fechamento)
+### F70C — A governança na tela ✅ (09/12/2026, v1.82.0)
 
 *(Reescrita em 09/12/2026: a ficha de origem fica no fim desta seção, como registro. Plano: `docs/PLAN-F70C.md`; ordem:
 `docs/prompts/F70C-governanca-na-tela-ultracode.md`; ata: `docs/DECISOES.md`, 2026-12-09 · F70C.)*
@@ -2250,14 +2250,16 @@ chega à tela, com o banco como garantia de cada regra, e **nada muda para quem 
 
 **Os números medidos** (o "antes" em `docs/f70c-evidencias/antes/`):
 - os dois bancos antes: 136 funções em `public`, 83 `security definer`, md5 igual; `anon` 2; policies 62 (md5 igual); advisor
-  `authenticated_security_definer_function_executable` 50; depois ⟨G: a medir⟩ (esperado 145 / 91 / 58 pelo desenho; `anon` 2;
-  policies 62, md5 igual);
-- a 14ª pelo SQL de contagem: ensaio 1, produção 0 (antes); depois ⟨G: a medir⟩ (o mesmo número);
+  `authenticated_security_definer_function_executable` 50; depois, nos dois bancos, 145 / 91 / 58, exatamente o esperado pelo
+  desenho; `anon` 2; policies 62, md5 igual; a paridade das funções `ea858af6…`;
+- a 14ª pelo SQL de contagem: ensaio 1, produção 0 (antes); depois, o mesmo número nos dois, também pela função nova;
 - a mesa PGlite com a cadeia até a 0247: os 16 roteiros de rollback, 123 asserções (os 2 vermelhos são as constantes de policy
   F67/F67B que só o CI mede); o recorte de identidade e acesso do injetor, 59 mutações, 0 problema; teto 234 → 243;
 - a mesa de testes: 316 arquivos e 10.335 casos no projeto `puro`, 13 e 56 no `dom`, `tsc` e lint limpos (09/12, antes da
   revisão adversarial);
-- a régua de tempo escrita antes de medir (`docs/f70c-evidencias/antes/regua-de-tempo.md`); depois ⟨G: a medir⟩.
+- a régua de tempo escrita antes de medir (`docs/f70c-evidencias/antes/regua-de-tempo.md`); depois, dentro dela: a mediana
+  dos p50 logados 455,4 → 453,2 ms (teto 523,7), 0 rotas acima do teto;
+- o CI do código: 348 arquivos e 10.544 casos; 85 roteiros, 1.746 asserções; 243/243 mutações.
 
 **Não entra.** A ajuda, a spec e o `CLAUDE.md` da raiz (F71); o piso de leitura (F72); a segunda empresa real, o cadastro público
 e o primeiro administrador de uma empresa nova (F73); apagar linha de `membros`, de `profiles` ou de `empresa_dominios` (o
@@ -2299,7 +2301,17 @@ WAP: o backup dessas linhas vem antes.
 - **F73:** os domínios da empresa nova entram pela aba "Domínios" como plataforma (a empresa escolhida no campo Empresa); o
   primeiro administrador dela continua pelo convite da plataforma; o cadastro público é dela.
 
-**Pronto quando — o estado.** ⟨G: a medir⟩ (o fecho, com o SHA congelado, o CI, os applies, o merge, o deploy, o smoke e o tempo).
+**Pronto quando — o estado.** *Entrega real* (`RELATORIO-F70C.md`, ✅ **fechada em 09/12/2026**):
+- o SHA de código congelado `045aeea2`, com CI verde sobre `3f5d1987` e `5add526e`;
+- as migrations `0242`–`0247` no ensaio (11:53–11:57) e em produção. Produção teve dois ciclos: o 1º (12:02–12:06) foi
+  DESFEITO às 12:10 pelo `F70C-desfaz.sql`, porque o smoke reprovou num marcador do próprio instrumento (ata F70C (n)); o 2º
+  foi das 12:23 às 12:27. A lista conta a conta deu divergência 0 nos dois bancos;
+- o merge do #118 às 12:51:24 (`e550db6c`) e o deploy: `/api/saude` em `1.82.0` · `e550db6` às 12:52:18;
+- o smoke sem a flag deu 0 falha, com os marcadores da Auditoria e da aba Domínios;
+- o tempo dentro da régua (mediana dos p50 logados 455,4 → 453,2 ms);
+- as 13 checagens nos números travados, a 14ª no "antes" (ensaio 1, produção 0) e fora do alarme, e o conferidor com 0
+  recusadas nos dois bancos;
+- a Parte B igual à de antes, só com a deriva até a `0247`.
 
 #### A ficha de origem da F70C (até 09/12/2026)
 
@@ -2764,8 +2776,8 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F69 | Identidade e governança de contas por empresa (domínios por empresa, o vínculo no convite, a conta compartilhada, `queries/admin.ts` por empresa, a leitura de perfis por colega) | virada | 5 migrations de expansão (`0218`–`0222`) + 1 de contração (`0223`) + `handle_new_user` em duas etapas + admin |
 | F69B | A plataforma fora de `membros` (as duas contas dev, `e_plataforma()`, as funções de conjunto, `existe_outro_admin_ativo`, o cargo dev fora da gestão por empresa) | virada | 6 migrations de expansão (`0224`–`0229`) + 1 de contração (`0230`, destrutiva, com backup) + rollback em dois arquivos |
 | F70 | A empresa da sessão (o contexto, o cookie que só seleciona, o recorte da empresa, o seletor e o aviso, os índices de lista) | virada | 4 migrations aditivas (`0231`–`0234`) + código |
-| F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) — **em fechamento** | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
-| F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) — **em fechamento** | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
+| F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
+| F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
 | F71 | Os documentos alcançam o sistema | virada | docs |
 | F72 | A revogação do piso de leitura | virada | **janela combinada** |
 | F73 | O piloto | virada | segundo cliente |

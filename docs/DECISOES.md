@@ -15973,3 +15973,20 @@ Quinze achados: um médio e catorze baixos. As correções vieram num commit dep
   - o merge, o deploy, o smoke sem a flag, o tempo por rota contra a régua e a Parte B do `saude.yml`: no PR de documentação
     (item (o));
   - a tag `v1.82.0` vai no merge dele.
+
+**(o) O pós-deploy (PR de documentação).**
+- **O merge:** o #118 foi mergeado às 12:51:24 (`e550db6c`), com merge normal, depois do CI verde no último commit
+  (`5add526e`, run 48338963917) e do estado CLEAN.
+- **O deploy:** `/api/saude` com `1.82.0` · `e550db6` · banco ok às 12:52:18.
+- **O smoke sem a flag** (da `main`, 12:52:30–12:53:24): 117 OK · 1 aviso (o do kit) · 0 falha. Os marcadores da Auditoria e
+  da aba Domínios estão no HTML de produção.
+- **O tempo por rota** (12:53:40–12:55:38): dentro da régua na primeira medida. A mediana dos p50 logados foi de 455,4 para
+  453,2 ms (teto 523,7), com 0 rotas acima do teto e 0 falhas.
+  - *Limite declarado:* `/admin/usuarios` e `/dev` não estão no conjunto do `medir.mjs`.
+- **A Parte B, disparada à mão** (run 48342504694): saiu igual à de antes do apply (run 48166451723), linha a linha.
+  - A única diferença: a deriva termina na `0247`, com 0 pendentes.
+  - O vermelho é pelos mesmos 2 achados do #84.
+- Evidência: `G-producao/pos-deploy-09-12.txt` e `G-producao/tempo-depois.json`.
+- **A limpeza junto:** as marcas velhas da F70B ("em fechamento" no índice e na tabela do PLANO, "⟨G: a medir⟩" no RUNBOOK)
+  saíram no mesmo PR. *Motivo:* são status de documento de uma fase já entregue, sem efeito no sistema; deixá-las ao lado das
+  da F70C, já corrigidas, seria texto falso.

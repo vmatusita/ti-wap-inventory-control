@@ -1,0 +1,76 @@
+F70C — o PÓS-DEPLOY em PRODUÇÃO, 09/12/2026. Só contagens, tempos, status HTTP e nomes de rota/marcador.
+
+== O merge e o deploy ==
+    gh pr merge 118 --merge (date 12:51:20) → MERGED e550db6cdcc19b706f77bf533e09b0c93c6be08b às 12:51:24 (15:51:24Z),
+    depois do CI verde no último commit do PR (5add526e, run 48338963917: verificar 12:43:44, banco-sem-docker 12:47:33)
+    e do mergeStateStatus CLEAN — merge normal, sem --admin.
+    /api/saude (12:52:18): {"ok":true,"versao":"1.82.0","commit":"e550db6","banco":"ok","ms":137}
+
+== O smoke pós-deploy, SEM a flag, da main em e550db6c (12:52:30–12:53:24) ==
+     node scripts/smoke/smoke-prod.mjs
+  [OK   ] /admin/usuarios — HTTP 307 → /login
+  [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+  [OK   ] /admin/usuarios — HTTP 200 (194156 bytes)
+  [OK   ] /admin/usuarios?aba=auditoria — HTTP 200 (153152 bytes)
+  [OK   ] /admin/usuarios?aba=dominios — HTTP 200 (94831 bytes)
+RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+     → 117 OK (as 115 de antes + as duas rotas da F70C) · 1 aviso (kits_modelos sem kit, o de sempre) · 0 falha.
+     Os marcadores, conferidos no HTML de produção pela própria rota (scripts/smoke/smoke-prod.mjs):
+       /admin/usuarios?aba=auditoria — o texto "(suporte do sistema)" nas linhas do "Quem fez";
+       /admin/usuarios?aba=dominios  — aria-label "Domínios de e-mail aceitos", os três da WAP na ordem do texto de hoje
+                                       (@wap.ind.br, @stefanini.com, @latam.stefanini.com) e SEM "Novo domínio" (a conta
+                                       do smoke não é da plataforma: vê, não escreve).
+
+== O tempo por rota (scripts/perf/medir.mjs, 2 aquecimentos + 11 rodadas round-robin, só GET; 12:53:40–12:55:38) ==
+     node scripts/perf/medir.mjs --rotulo depois-f70c --saida docs/f70c-evidencias/G-producao/tempo-depois.json
+     Contra antes/tempo-antes.json (09:31–09:33, a v1.81.0 no ar) pela régua de antes/regua-de-tempo.md (p50 = ttfb_mediana):
+     inicio 2026-12-09T15:53:40.004Z fim 2026-12-09T15:55:37.938Z
+     mediana dos p50 das 15 logadas: antes 455.4 · depois 453.2 · teto 523.7 → OK
+       ok    /vercel.svg (controle estático)                         14.8 →    13.6  teto —  falhas 0
+       ok    /login                                                    41 →    42.2  teto 191  falhas 0
+       ok    /r/wap/relatorios/acesso                                 152 →   149.5  teto 302  falhas 0
+       ok    /login (com sessão — sonda do getUser do proxy)         76.8 →    70.9  teto 226.8  falhas 0
+       ok    / (dashboard)                                          487.2 →     526  teto 637.2  falhas 0
+       ok    /ativos                                                424.6 →     443  teto 574.6  falhas 0
+       ok    /ativos/[id]                                           434.2 →   474.2  teto 584.2  falhas 0
+       ok    /movimentacoes                                         403.6 →   439.3  teto 553.6  falhas 0
+       ok    /movimentacoes/nova                                    381.5 →   363.5  teto 531.5  falhas 0
+       ok    /itens                                                 502.7 →   477.8  teto 653.5  falhas 0
+       ok    /itens/historico                                       472.1 →     423  teto 622.1  falhas 0
+       ok    /itens/conferencia                                     422.8 →   418.5  teto 572.8  falhas 0
+       ok    /pendencias                                            529.8 →   553.9  teto 688.7  falhas 0
+       ok    /ajuda                                                 429.5 →   428.8  teto 579.5  falhas 0
+       ok    /admin/colaboradores                                   566.2 →   567.9  teto 736.1  falhas 0
+       ok    /relatorios/geral                                      709.4 →   768.8  teto 922.2  falhas 0
+       ok    /relatorios/[filial]                                   680.7 →   678.4  teto 884.9  falhas 0
+       ok    /relatorios/gerados                                    405.6 →     423  teto 555.6  falhas 0
+       ok    /relatorios/gerados/[id]                               455.4 →   453.2  teto 605.4  falhas 0
+     rotas acima do teto delas: 0 · falhas: 0
+     → dentro da régua na PRIMEIRA medida, sem remedição: a mediana dos p50 das 15 logadas 455,4 → 453,2 ms (teto 523,7);
+       0 rotas acima do teto delas; 0 falhas. As rotas que a fase toca de verdade (/admin/usuarios, /dev) não estão no
+       conjunto do medir.mjs (a conta de medida é a mesma do "antes"); o custo delas não foi medido em tempo — o smoke as
+       abriu com HTTP 200.
+
+== A Parte B do saude.yml, disparada à mão (gh workflow run saude.yml -f alvo=producao -f partes=b; date 12:55:43) ==
+     run 48342504694 (workflow_dispatch, 15:55:45Z → 15:57:45Z), job "Parte B · integridade" 148440549201:
+     [OK   ] sessão aberta com a conta de consulta (conta mascarada)
+     [OK   ] leitura de filiais com sessão (1 linha)
+     [OK   ] leitura de ativos com sessão (1 linha)
+     [OK   ] resumo de integridade: 13 chaves
+     [OK   ] releitura: 2 → 2 achado(s)
+     [FALHA] backup_orfao: passou da linha de base (10 → 12)
+     [FALHA] detentor_em_estado_sem_dono: passou da linha de base (0 → 1)
+     [AVISO] conflito_entre_filiais: hoje 54, base 69 — a linha de base pode DESCER
+     [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0247_suporte_do_sistema.sql
+   VEREDITO: VERMELHO (2 achado(s)).
+     O alarme do par (alvo, integridade) atualizou o corpo da issue #84 (estado inalterado, sem comentar) — por isso o run
+     termina "failure", como todos os de antes da fase.
+     × a Parte B de ANTES do apply (run 48166451723, 08/12 21:33Z, a mesma saída linha a linha) — a ÚNICA linha diferente:
+       <   [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0241_contracao_contexto_da_sessao.sql
+       >   [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0247_suporte_do_sistema.sql
+     → a deriva sem pendente (as 12 linhas da fase no ledger casam por nome com os 6 arquivos); as 13 chaves; os mesmos 2
+       achados do #84 (backup_orfao 10 → 12, detentor_em_estado_sem_dono 0 → 1, contra a linha de base do alarme); a 14ª NÃO
+       está na Parte B (fora do alarme) — a medida dela é a do /dev (0 em produção, §7.5 do relatório). Nenhum achado novo.
+
+Resultado do pós-deploy: VERDE no que a fase pode mudar. A v1.82.0 no ar, o smoke 0 falha com os marcadores novos, o tempo
+dentro da régua, a Parte B igual à de antes linha a linha (só a deriva anda para a 0247).

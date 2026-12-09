@@ -2774,8 +2774,8 @@ pedido `marca` de `relatorio_publico_dados`, corpo da `0216` mais o ramo novo) e
 num PR próprio (`f70b-contracao`) depois do deploy. O desenho está nas 22 decisões do `docs/PLAN-F70B.md` §3; o porquê, no ADR-002
 §25; as regras, na emenda F70B de `docs/MATRIZ-REGRAS.md` (R-ACC-199 a R-ACC-206). Esperado depois do apply das quatro: funções de
 `public` 135 → 137; `security definer` 83 → 84; o advisor `authenticated_security_definer_function_executable` 50 → 51 (cresce pelo
-desenho: a função nova é definer para `authenticated`); `anon` = as duas funções da porta, iguais. Os números medidos entram em
-`RELATORIO-F70B.md` ⟨G: a medir⟩.
+desenho: a função nova é definer para `authenticated`); `anon` = as duas funções da porta, iguais. Medidos em 08/12/2026, nos dois
+bancos: `RELATORIO-F70B.md` §7.
 
 ### Receita (a) — a ordem de apply, e a contração depois
 
@@ -2875,7 +2875,7 @@ se a cor mudou.
 - Que a segunda empresa real funcione ponta a ponta (F73): a F70B provou com fixtures desfeitas na mesa, no CI e no ensaio.
 - Que o pixel de produção seja o de antes: a prova é a prévia da WAP antes × depois e os marcadores do smoke no HTML.
 - A governança na tela (F70C).
-- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70B.md` ⟨G: a medir⟩.
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70B.md` (§2 e §7).
 
 ## Anexo F70C — a governança na tela: a ordem de apply, o rollback, os domínios pela tela e a 14ª checagem (09/12/2026)
 
