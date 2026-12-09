@@ -2889,8 +2889,8 @@ suporte do sistema. Seis migrations, todas ADITIVAS: `0242` (a coluna `membros.e
 `docs/PLAN-F70C.md` §2; o porquê, no ADR-002 §26; as regras, na emenda F70C de `docs/MATRIZ-REGRAS.md` (R-ACC-207 a R-ACC-215).
 Esperado depois do apply das seis (PLAN §4): funções de `public` 136 → 145; `security definer` 83 → 91 (a `login_bloqueio_desejado` é
 invoker, sem EXECUTE); o advisor `authenticated_security_definer_function_executable` 50 → 58 (cresce pelo desenho: oito funções
-novas são definer para `authenticated`); `anon` = 2 e `rls_enabled_no_policy` = 8, iguais; policies 62, com o mesmo hash. Os números
-medidos entram em `RELATORIO-F70C.md` ⟨G: a medir⟩.
+novas são definer para `authenticated`); `anon` = 2 e `rls_enabled_no_policy` = 8, iguais; policies 62, com o mesmo hash. Medidos em
+09/12/2026, nos dois bancos, exatamente estes: 145 / 91, 58, 2, 8 e 62 com o mesmo hash (`RELATORIO-F70C.md` §7).
 
 ### Receita (a) — a ordem de apply
 
@@ -3018,4 +3018,4 @@ contas cujo login no Auth difere do que os vínculos dizem (bloqueada com víncu
 - Que a divergência do ensaio (1 conta) esteja corrigida: a decisão é do Johnny.
 - Que a conta tirada de TODAS as empresas apareça em alguma lista: ela não aparece em nenhuma (backlog).
 - Que a ajuda fale do "Tirar da empresa" e da aba Domínios: é da F71.
-- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70C.md` ⟨G: a medir⟩.
+- Os números de apply, de CI e de deploy da fase: estão em `RELATORIO-F70C.md` (§2 e §7; o rollback exercido em produção, §0).

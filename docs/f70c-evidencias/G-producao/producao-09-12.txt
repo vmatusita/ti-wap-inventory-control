@@ -1,0 +1,170 @@
+F70C — PRODUÇÃO (pbtjcalbmepmrqzprusb), 09/12/2026. Só contagens, hashes, nomes de objeto e os três domínios da WAP
+(configuração). Mesmos instrumentos do ensaio (docs/f70c-evidencias/instrumentos.sql e o bloco de catálogo por apply), com
+v_alvo = 'producao' — o BANCO confirma o alvo (rotulo_de_ambiente() NULL em produção). Nenhuma função de escrita rodou em
+produção, nem dentro de transação: as provas com claims são `do` com transaction_read_only que terminam em raise exception.
+
+########################################################################################################################
+## PRIMEIRO CICLO (código congelado 80cdd2dd) — applies verdes, smoke REPROVADO, ROLLBACK
+########################################################################################################################
+
+== O "antes" (12:01) ==
+(1) catálogo: fn_n=136 · fn_secdef=83 · fn_md5=56c31c30259b6a2de1f5b264dc5f7d20 · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+    anon_exec = as 2 portas (relatorio_publico_abrir, relatorio_publico_dados)
+    membros: 6 colunas (sem encerrado_em) · contexto_com_marca 5b079d1e… · porta 8ab767af… · empresa_dominios 3 (WAP) ·
+    plataforma_admins 2 · ledger 225 (último 20261208151409 contracao_contexto_da_sessao) · eventos_admin 132 ·
+    comentário de eventos_admin.acao 57464f2d0dd280d0a6f20e4a7d183cb2
+(2) 13 checagens: backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 ·
+    as outras 9 = 0 (= os números travados)
+(3) a 14ª pelo SQL de contagem: 0 (universo 12 · membros 15: 12 ativos, 3 inativos · perfis arquivados 3)
+(4) conta a conta: 2 administradores ativos da WAP → n=12|at=12|ban=0|out=0|h=8e1a5ad0… (os 2) · md5 posicional
+    ce7ff136720391b7d28abac136aac1af · 2 contas da plataforma → o mesmo vetor (as 2) · 10 membros ativos não-admin → R42501
+    (os 10) — = o antes da manhã (antes/antes-09-12.txt)
+
+== Os applies (apply_migration do MCP, texto LF de 80cdd2dd; md5 LF do arquivo conferido antes de cada um) ==
+    migration                         md5 LF do arquivo    ledger (hora local)   catálogo depois (fn / definer)
+    0242 membros_vinculo_encerrado    9471b0f2…            20261209120209        136 / 83  (7 colunas; CHECK validado; encerrados 0; comentário da coluna 36a4a7c4…)
+    0243 gestao_recusa_encerrado      5178b792…            20261209120251        136 / 83  (exigir_gestao_de 4f481c92… / comentário f27e56b8…)
+    0244 dominios_por_tela            b41b0d33…            20261209120345        139 / 86  (comentário de acao 9dde9c7e…; empresa_dominios 3, 0 policies)
+    0245 tirar_e_reconvite            a81549f4…            20261209120457        140 / 87  (as 8 da fase até aqui = a mesa; assinatura das 3 recriadas 4054c20a… = o antes)
+    0246 login_desejado               56b95af2…            20261209120551        143 / 89
+    0247 suporte_do_sistema           17c8ff44…            20261209120620        145 / 91
+    Depois da 0247: fn_md5 ea858af6e43db9c723b24a2c89bd6713 e as 13 da fase da34da06c3c8ce076cb49c93ef43e928 — IGUAIS ao
+    ensaio (paridade do catálogo) · as 132 FORA da fase 739fcbd1… (= o antes) · policies 62 / 4b479600… (= o antes) ·
+    anon = as 2 portas · 0 policies em plataforma_admins e empresa_dominios · plataforma 2 · membros 15 · empresas 1 ·
+    filiais 6 · perfis 17 · contas 14 · eventos_admin 132 · ledger 231.
+
+== As provas depois da última ==
+(4') conta a conta depois da 0245 (12:05:28): md5 posicional ce7ff136… · admins 2 × n=12|at=12|ban=0|out=0|h=8e1a5ad0… ·
+     plataforma 2 × o mesmo vetor · não-admins 10 × R42501 — divergência 0 contra o antes.
+(5)  prova viva (12:07:02):
+     · dominios_da_empresa(WAP) com os 2 administradores: "@wap.ind.br, @stefanini.com, @latam.stefanini.com" (×2) — a
+       ordem do texto de hoje; com os 10 não-admin: R42501 (×10)
+     · contas_da_plataforma() com as 2 contas da plataforma: n=2 (×2); com os 2 administradores: R42501 (×2)
+     · ids_do_suporte_do_sistema() com os 12 membros ativos: n=2|fora=0 (×12)
+     · dev_checagem_login_divergente() com a plataforma: login_divergente=0 (×2); com um administrador: R42501
+     · login_bloqueado_desejado(WAP, x) com cada administrador, contra a regra lida como o dono: 28 lidas, 0 divergentes
+(8)  13 checagens (12:07:08): iguais às travadas; a 14ª pela função: 0 (= o antes).
+(9)  advisors: segurança 8 / 2 / 58 / 1 (o WARN de authenticated +8 = as 8 definers novas nomeadas, "advisor que cresce
+     pelo desenho"); desempenho 36 / 1 / 6 / 1 (unused_index 6 = o antes). Nenhum nome novo fora dos previstos.
+
+== O smoke a partir da branch (o app no ar = v1.81.0) — REPROVADO ==
+     node scripts/smoke/smoke-prod.mjs --app-antes-da-f70c (12:08)
+     RESUMO · 115 OK · 1 aviso · 0 n/a · 1 falha
+       · [C] /admin/usuarios?aba=auditoria (admin · auditoria — o "Quem fez" do suporte do sistema (F70C)) — HTTP 200 sem
+         o conteúdo esperado ("(suporte do sistema)")
+     (o aviso é o de sempre: kits_modelos sem kit cadastrado — RLS não comprovada)
+
+== O ROLLBACK (G.6: "Algo reprovou? Rollback imediato em produção, antes do diagnóstico"; RUNBOOK-BANCO Anexo F70C) ==
+     O app novo não tinha ido ao ar: sem revert de app. supabase/rollback/F70C-desfaz.sql INTEIRO (git show 80cdd2dd:…,
+     md5 LF bb64b9f966bed5e6639e38574d73862e), pelo execute_sql, ~12:10. A guarda de dado passou (encerrados 0, domínios fora
+     do seed 0). Resultado: sem erro.
+     O catálogo depois (12:11:21) — byte a byte o do antes:
+       fn_n=136 · fn_secdef=83 · fn_md5=56c31c30259b6a2de1f5b264dc5f7d20
+       recriadas: conta_por_email c11c9e6a/b45a32be · contas_da_empresa 234b744d/9d674892 · exigir_gestao_de
+       ad8e85b6/87beee0b · vincular_conta 382b59ca/8cd53d4f (md5 prosrc / md5 comentário) · assinatura 4054c20a…
+       anon = as 2 portas · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+       membros: 6 colunas, constraints sem membros_encerrado_inativo, gatilho membros_guarda_dev
+       comentário de acao 57464f2d0dd280d0a6f20e4a7d183cb2 · membros 15 · empresa_dominios 3 · plataforma 2 · eventos_admin 132
+       ledger 231: as 6 linhas do primeiro apply FICAM (o RUNBOOK: o ledger fica; reescrever schema_migrations é proibido).
+
+== O diagnóstico, DEPOIS do rollback ==
+     O MESMO smoke contra a produção já desfeita (12:12): 115 OK · 1 aviso · 1 falha — a mesma rota, o mesmo marcador. A
+     falha não vinha do banco. Causa: a premissa da ata (m) estava errada — o app v1.81.0 escrevia "(suporte do sistema)" só
+     nas OPÇÕES do filtro de autor do /dev (listarAutoresDaAuditoria, v1.81.0:src/lib/queries/eventos-admin.ts:146), nunca
+     nas linhas da aba Auditoria. O marcador só vale para o app novo.
+     Conserto 045aeea2 (só scripts/smoke/smoke-prod.mjs): --app-antes-da-f70c pula a Auditoria, como já pulava a aba Domínios.
+     O smoke corrigido contra a produção desfeita (12:13): 115 OK · 1 aviso (kits_modelos) · 0 falha. vitest scripts/smoke:
+     4 arquivos, 107 testes verdes; lint limpo. SHA congelado → 045aeea2 (ata F70C (n)). As migrations não mudaram
+     (git diff 80cdd2dd 3f5d1987 -- supabase: vazio; md5 LF iguais).
+
+########################################################################################################################
+## SEGUNDO CICLO (código congelado 045aeea2)
+########################################################################################################################
+
+== O "antes" refeito sobre a produção desfeita (12:15–12:16) ==
+(1) catálogo: o de 12:11:21 acima (= o antes da manhã).
+(2) 13 checagens: backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 ·
+    as outras 9 = 0 (= as travadas) · ledger 231 (cauda: contracao_contexto_da_sessao e as 6 do primeiro ciclo)
+(3) a 14ª pelo SQL de contagem: 0 (universo 12 · membros 15: 12 ativos, 3 inativos · perfis arquivados 3 · perfis sem
+    membership fora da plataforma 0)
+(4) conta a conta (12:15:56): md5 posicional ce7ff136720391b7d28abac136aac1af · admins 2 × n=12|at=12|ban=0|out=0|h=8e1a5ad0…
+    · plataforma 2 × o mesmo vetor · não-admins 10 × R42501 — = o antes da manhã
+
+== CI do código congelado 045aeea2 (o commit 3f5d1987 = 045aeea2 + docs): run 48333874624 · verificar success (12:21:06)
+   · banco-sem-docker success (12:22:33). As migrations são as mesmas do primeiro ciclo (md5 LF 9471b0f2 · 5178b792 ·
+   b41b0d33 · a81549f4 · 56b95af2 · 17c8ff44, conferidos de novo em git show 045aeea2:<arquivo>).
+
+== Os applies do SEGUNDO CICLO (apply_migration do MCP, texto LF de 045aeea2) ==
+    migration                         ledger (hora local)   catálogo depois (fn / definer) — a mesa/o ensaio/o 1º ciclo
+    0242 membros_vinculo_encerrado    20261209122300        136 / 83 · 7 colunas · CHECK membros_encerrado_inativo validado ·
+                                                            encerrados 0 · comentário da coluna 36a4a7c4… · fora 739fcbd1…
+    0243 gestao_recusa_encerrado      20261209122338        136 / 83 · exigir_gestao_de 4f481c92/f27e56b8/t000/s (= a mesa)
+    0244 dominios_por_tela            20261209122511        139 / 86 · acrescentar 9f7bbe37/ccafa36d/t010/v · dominios
+                                                            5ecec1ed/f9261038/t010/s · retirar e437266f/b37e5e46/t010/v ·
+                                                            comentário de acao 9dde9c7e… · empresa_dominios 3, 0 policies
+    0245 tirar_e_reconvite            20261209122623        140 / 87 · conta_por_email 32e2fe74/ee3e228b · contas_da_empresa
+                                                            ed56dbe8/73361b69 · tirar_da_empresa e4e56106/35048798 ·
+                                                            vincular_conta f2bbb8c1/2cb675a3 · assinatura das 3 recriadas
+                                                            4054c20a… (= o antes) · encerrados 0
+    0246 login_desejado               20261209122716        143 / 89 · dev_checagem_login_divergente d2a57be1/2f05555e/t010 ·
+                                                            login_bloqueado_desejado b216ca4b/d59a51ea/t010 ·
+                                                            login_bloqueio_desejado 886dc37f/6d9b9686/f000 (invoker, sem EXECUTE)
+    0247 suporte_do_sistema           20261209122746        145 / 91 · contas_da_plataforma 00d8c02b/1be5929d/t010 ·
+                                                            ids_do_suporte_do_sistema a76a0faa/64d537d7/t010
+    (md5 do prosrc / md5 do comentário / secdef + EXECUTE anon,authenticated,service_role / volatilidade — cada um = o
+    calculado do arquivo na mesa, md5-esperado.txt e coment-esperado.txt)
+
+== O catálogo depois da última (12:28:04) — a PARIDADE ensaio × produção ==
+    fn_n=145 · fn_secdef=91 · fn_md5=ea858af6e43db9c723b24a2c89bd6713 (= o ensaio) · as 13 da fase
+    da34da06c3c8ce076cb49c93ef43e928 (= o ensaio) · as 132 FORA da fase 739fcbd175a9455c20ec45436df0c6c7 (= o antes)
+    anon = as 2 portas · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8 (= o antes) · 0 policies em plataforma_admins e
+    empresa_dominios · plataforma 2 · empresa_dominios 3 · membros 15 · encerrados 0 · empresas 1 · filiais 6 · perfis 17 ·
+    contas 14 · eventos_admin 132 · comentário de acao 9dde9c7e… · comentário de encerrado_em 36a4a7c4…
+    ledger 237: as 6 linhas do 1º ciclo (12:02–12:06) e as 6 do 2º (12:23–12:27), mesmos nomes — a deriva é por NOME
+    (scripts/smoke/deriva-migrations.mjs), então nada fica pendente e nenhuma linha fica sem arquivo.
+
+== As provas depois da última ==
+(4') conta a conta (depois da 0245, 12:26:50): md5 posicional ce7ff136720391b7d28abac136aac1af · admins 2 ×
+     n=12|at=12|ban=0|out=0|h=8e1a5ad0… · plataforma 2 × o mesmo vetor · não-admins 10 × R42501 — DIVERGÊNCIA 0 contra o antes.
+(5)  prova viva (12:28:26):
+     · dominios_da_empresa(WAP) com os 2 administradores: "@wap.ind.br, @stefanini.com, @latam.stefanini.com" (×2) — os três
+       de hoje, na ordem do texto de hoje; com os 10 membros ativos não-admin: R42501 (×10)
+     · contas_da_plataforma() com as 2 contas da plataforma: n=2 (×2); com os 2 administradores: R42501 (×2)
+     · ids_do_suporte_do_sistema() com os 12 membros ativos: n=2|fora=0 (×12) — as contas da plataforma, e só elas
+     · dev_checagem_login_divergente() com a plataforma: login_divergente_do_vinculo=0 (×2) — a 14ª = o antes (0);
+       com um administrador: R42501
+     · login_bloqueado_desejado(WAP, x) com cada administrador × cada membro da WAP, contra a regra lida como o dono:
+       28 lidas, 0 divergentes
+(8)  13 checagens (12:28:32): backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+     detentor_em_estado_sem_dono 1 · as outras 9 = 0 — iguais às travadas.
+(9)  advisors (15:28:33 UTC): segurança rls_enabled_no_policy 8 · anon_security_definer 2 (as 2 portas) ·
+     authenticated_security_definer 58 (50 do antes + as 8 definer novas nomeadas: acrescentar_dominio_da_empresa,
+     contas_da_plataforma, dev_checagem_login_divergente, dominios_da_empresa, ids_do_suporte_do_sistema,
+     login_bloqueado_desejado, retirar_dominio_da_empresa, tirar_da_empresa — "advisor que cresce pelo desenho") ·
+     leaked_password 1; desempenho unindexed_foreign_keys 36 · no_primary_key 1 · unused_index 6 (= o antes) ·
+     multiple_permissive_policies 1 (pendencias_item, o de sempre). Iguais ao 1º ciclo e ao ensaio no que a fase toca.
+
+== O smoke a partir da branch, o app no ar = v1.81.0 (12:28:40–12:29:19) ==
+     node scripts/smoke/smoke-prod.mjs --app-antes-da-f70c
+     RESUMO · 115 OK · 1 aviso · 0 n/a · 0 falha   (o aviso: kits_modelos sem kit cadastrado — o de sempre)
+     → o banco novo não quebra o app velho.
+
+== O conferidor contra PRODUÇÃO (12:29:23–12:30:07; a conta do smoke, só contagens; em série com o smoke) ==
+     NODE_OPTIONS=--conditions=react-server npx tsx --env-file=.env.local scripts/formas/conferir.mts --alvo=producao
+       --saida=docs/f70c-evidencias/G-producao/conferidor-producao.json
+     [conferir] alvo PRODUCAO · HEAD 3f5d1987 · só leitura · login ok
+     276 pontos · 115757 linhas · 0 recusadas · 0 reprovados
+     os da fase: admin.contas-da-empresa 12 · admin.dominios-da-empresa 3 · admin.ids-do-suporte-do-sistema 2 (recusadas 0)
+     2 descritores sem linha no alvo (forma não exercitada): kits.ativos, kits.admin — sem kit cadastrado em produção.
+     O JSON não tem UUID, e-mail nem patrimônio (varrido).
+
+== Os tipos (generate_typescript_types de produção, 12:31) contra src/lib/types/database.ts ==
+     O arquivo inteiro não bate (esperado desde a v1.71.2; e o gerador do MCP escreve "Args: Record<PropertyKey, never>" e
+     "ComputedFields: never", onde o do repositório escreve "Args: never" e nada). Normalizados os dois estilos do gerador,
+     os blocos que a fase mudou são IGUAIS: as 13 funções da fase (acrescentar_dominio_da_empresa, conta_por_email,
+     contas_da_empresa, contas_da_plataforma, dev_checagem_login_divergente, dominios_da_empresa, exigir_gestao_de,
+     ids_do_suporte_do_sistema, login_bloqueado_desejado, login_bloqueio_desejado, retirar_dominio_da_empresa,
+     tirar_da_empresa, vincular_conta) e a tabela membros (Row/Insert/Update com encerrado_em). Nenhuma escrita em
+     database.ts depois do apply.
+
+Resultado de produção: VERDE no segundo ciclo. Nenhuma função de escrita rodou em produção. Liberado o merge (G.7).

@@ -350,7 +350,7 @@ mostra a lista que a empresa aceita no convite e, só para o suporte do sistema,
 troca de e-mail validam pela lista da EMPRESA (o espelho TS da WAP ficou só para a ajuda até a F71); o login do Auth é reconciliado com o
 banco depois de cada escrita; o `/dev` ganha a lista das contas do suporte do sistema e a 14ª checagem (fora do alarme); e o
 "(suporte do sistema)" vem de um conjunto, não de heurística. Porquê: ADR-002 §26; regras: emenda F70C da `MATRIZ-REGRAS.md`
-(R-ACC-207 a R-ACC-215); plano `PLAN-F70C.md`; relatório `RELATORIO-F70C.md` (a escrever no fechamento).
+(R-ACC-207 a R-ACC-215); plano `PLAN-F70C.md`; relatório `RELATORIO-F70C.md`.
 
 | se você vai… | leia | a trava |
 |---|---|---|

@@ -15940,4 +15940,36 @@ Quinze achados: um médio e catorze baixos. As correções vieram num commit dep
     em voo (corrida estreita: exige o Auth recusar o delete e uma ação concorrente); a 14ª checagem não o vê (perfil arquivado);
   - o injetor cobre as nove classes do D18, não toda trava SQL nova (os roteiros cobrem o resto).
 
-**O fecho**: ⟨G: preencher com o SHA congelado, o CI, os applies do ensaio e de produção, o merge, o deploy, o smoke e o tempo⟩.
+**O fecho (até o merge do PR de código).**
+- **SHA congelado:** `045aeea2` (o último de `scripts/**`; depois dele, só `docs/**`). Era `80cdd2dd`. Andou pela correção do
+  smoke (item (n)).
+- **CI:**
+  - sobre `52b6f1ab` (= `80cdd2dd` + docs): run 48327662665 verde;
+  - sobre `3f5d1987` (= `045aeea2` + docs): run 48333874624, `verificar` e `banco-sem-docker` verdes (12:22).
+- **Ensaio (11:40–12:00, código `80cdd2dd`):** os seis applies, cada catálogo igual à mesa. A lista conta a conta igual ao
+  antes. A prova viva; a fixture desfeita (0 chaves fictícias restantes). As 13 checagens iguais; a 14ª = 1, fora do alarme. Os
+  advisors só com o declarado. Conferidor: 0 recusadas. Detalhe: `G-ensaio/ensaio-09-12.txt`.
+- **Produção, 1º ciclo (12:01–12:12):**
+  - os seis applies e todas as provas, verdes;
+  - o smoke reprovou num marcador do próprio instrumento;
+  - rollback às 12:10, com o `F70C-desfaz.sql` exato; catálogo de volta ao antes byte a byte; diagnóstico depois (item (n)).
+- **Produção, 2º ciclo (12:15–12:31, código `045aeea2`):**
+  - o antes refeito: igual ao da manhã;
+  - os seis applies de novo (ledger 12:23:00–12:27:46), cada catálogo igual à mesa;
+  - a paridade com o ensaio: `fn_md5 ea858af6…`, as 13 da fase `da34da06…`;
+  - a lista conta a conta com divergência 0 (`ce7ff136…`);
+  - os domínios na ordem do texto de hoje com os 2 administradores, 42501 com os 10 não-admin;
+  - a lista da plataforma: n=2 com a plataforma, 42501 com o administrador;
+  - o rótulo: n=2 e fora=0 com os 12 membros;
+  - a 14ª = 0, igual ao antes;
+  - a releitura: 28 lidas, 0 divergentes;
+  - as 13 checagens iguais às travadas; os advisors iguais aos do ensaio;
+  - o smoke com o app velho: 115 OK · 1 aviso · 0 falha;
+  - o conferidor: 276 pontos · 0 recusadas · 0 reprovados;
+  - os tipos: as 13 funções e `membros` iguais aos gerados de produção.
+  - O ledger tem as 12 linhas, 6 por ciclo, com os mesmos nomes. A deriva é por nome: nada pendente, nada sem arquivo.
+  - Detalhe: `G-producao/producao-09-12.txt`.
+- **Depois deste ponto:**
+  - o merge, o deploy, o smoke sem a flag, o tempo por rota contra a régua e a Parte B do `saude.yml`: no PR de documentação
+    (item (o));
+  - a tag `v1.82.0` vai no merge dele.
