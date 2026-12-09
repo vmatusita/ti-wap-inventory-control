@@ -326,7 +326,7 @@ emenda F70 da `MATRIZ-REGRAS.md` (R-ACC-189 a R-ACC-198); plano `PLAN-F70.md`; r
 
 ## A cara da empresa (F70B — a sigla, a cor, a régua e o termo da empresa escolhida)
 
-Desde a F70B (v1.81.0, em fechamento) a tela mostra a cara da EMPRESA ESCOLHIDA: a sigla, o nome e a cor no topo e na aba, o exemplo de
+Desde a F70B (v1.81.0) a tela mostra a cara da EMPRESA ESCOLHIDA: a sigla, o nome e a cor no topo e na aba, o exemplo de
 patrimônio na régua dela, o aviso no lugar do botão "Gerar termo" quando ela não tem modelo, e a marca do endereço na porta pública.
 A marca só descreve (nunca autoriza); a cor veste só a moldura e passa por uma derivação que garante o contraste; o nome do sistema e o
 crédito são do produto; as telas sem sessão ficam com a WAP até a F73. Porquê: ADR-002 §25; regras: emenda F70B da `MATRIZ-REGRAS.md`
@@ -344,7 +344,7 @@ crédito são do produto; as telas sem sessão ficam com a WAP até a F73. Porqu
 
 ## A governança na tela (F70C — tirar da empresa, os domínios, o login reconciliado e as contas do suporte)
 
-Desde a F70C (v1.82.0, em fechamento) a administração da empresa tem na tela o que era migration ou impossível: "Tirar da empresa" encerra o
+Desde a F70C (v1.82.0) a administração da empresa tem na tela o que era migration ou impossível: "Tirar da empresa" encerra o
 vínculo sem apagar a linha nem o nome no histórico (e um convite novo reabre a mesma linha); a aba "Domínios" de Administração › Usuários
 mostra a lista que a empresa aceita no convite e, só para o suporte do sistema, acrescenta e retira domínios, com trilha; o convite e a
 troca de e-mail validam pela lista da EMPRESA (o espelho TS da WAP ficou só para a ajuda até a F71); o login do Auth é reconciliado com o

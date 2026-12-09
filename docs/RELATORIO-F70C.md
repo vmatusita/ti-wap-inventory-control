@@ -5,10 +5,9 @@
 `f70c-governanca-na-tela` · PR de código [#118](https://github.com/vmatusita/ti-wap-inventory-control/pull/118) · migrations
 `0242`–`0247` (todas ADITIVAS, sem contração) · evidências: [`f70c-evidencias/`](f70c-evidencias/).*
 
-> **Estado neste commit: as seis migrations estão aplicadas e provadas nos dois bancos; falta o merge do PR de código.**
-> Depois do merge, o PR de documentação traz a parte que só existe com o app novo no ar: o deploy, o `/api/saude`, o smoke
-> sem a flag, o tempo por rota contra a régua e a Parte B do `saude.yml`. A tag `v1.82.0` vai no merge desse PR, e é ele que
-> fecha este relatório.
+> **Estado: ENTREGUE em 09/12, v1.82.0 no ar** (`/api/saude`: `1.82.0` · `e550db6` · ok, às 12:52:18). As seis migrations
+> estão aplicadas e provadas nos dois bancos. Não há contração. A tag `v1.82.0` vai no merge do PR de documentação que traz
+> este relatório.
 > - **O código:** congelado em `045aeea2`. CI verde em `3f5d1987` (o código congelado + docs), run 48333874624, com
 >   `verificar` e `banco-sem-docker` verdes.
 > - **O ensaio** (11:40–12:00): os seis applies, cada catálogo igual ao da mesa. A lista conta a conta igual ao "antes". A
@@ -20,6 +19,14 @@
 >   - **2º ciclo** (12:15–12:31): os seis applies de novo, a paridade com o ensaio e a lista conta a conta com divergência 0.
 >     As leituras novas com as claims deram os números esperados; as 13 checagens ficaram iguais às travadas e a 14ª = 0.
 >     O smoke deu 0 falha, o conferidor 0 recusadas, e os tipos bateram.
+> - **O merge e o deploy:** o merge normal do #118 às 12:51:24 (`e550db6c`), com o CI do último commit verde
+>   (run 48338963917). Depois do deploy:
+>   - o smoke sem a flag deu 117 OK · 1 aviso (o do kit) · 0 falha, com os marcadores da Auditoria e da aba Domínios no HTML
+>     de produção;
+>   - o tempo ficou dentro da régua na primeira medida: a mediana dos p50 logados foi de 455,4 para 453,2 ms, com 0 rotas
+>     acima do teto;
+>   - a Parte B (run 48342504694) saiu igual à de antes do apply, linha a linha. Só a deriva anda para a `0247`, sem
+>     pendente; o vermelho é pelos mesmos 2 achados do #84.
 
 A gestão de quem entra numa empresa deixou de depender de SQL e do espelho da WAP no código:
 - **Tirar da empresa** encerra o vínculo sem apagar a linha. O nome continua no histórico, e o convite reabre a mesma linha
@@ -183,17 +190,22 @@ evidência ou do run do CI.
 | Produção, 2º ciclo: os seis applies (ledger 12:23:00–12:27:46), cada um com o catálogo; a lista conta a conta (12:26:50) | 12:22 | 12:27 |
 | Produção, 2º ciclo: o catálogo final e a paridade (12:28:04), a prova viva (12:28:26), as 13 checagens (12:28:32), os advisors (12:28:33) | 12:28 | 12:28 |
 | Produção, 2º ciclo: o smoke (`date` 12:28:40–12:29:19) e depois o conferidor (12:29:23–12:30:07), em série; os tipos gerados (12:31) | 12:28 | 12:31 |
-| A evidência de produção, a ata "O fecho" e este relatório | 12:31 | o horário do commit |
-| O PR #118 fora de rascunho, o CI do commit de documentação, o merge normal | — | no PR de documentação |
-| O deploy, `/api/saude`, o smoke sem a flag, o tempo por rota, a Parte B, o PR de documentação e a tag `v1.82.0` | — | no PR de documentação |
+| A evidência de produção, a ata "O fecho" e este relatório (`5add526e`), o push e o #118 fora de rascunho | 12:31 | 12:39 |
+| O CI sobre `5add526e`: verde, run 48338963917 (`verificar` 12:43:44, `banco-sem-docker` 12:47:33); o #118 CLEAN | 12:39 | 12:47 |
+| O merge normal do #118 (`date` 12:51:20; `e550db6c` às 12:51:24) e o deploy (`/api/saude` `1.82.0` · `e550db6` às 12:52:18) | 12:51 | 12:52 |
+| O smoke sem a flag, da `main` (`date` 12:52:30–12:53:24: 0 falha) e depois o tempo por rota (`date` 12:53:39–12:55:38: dentro da régua), em série | 12:52 | 12:55 |
+| A Parte B disparada à mão (`date` 12:55:43; run 48342504694, 15:55:45Z–15:57:45Z) | 12:55 | 12:57 |
+| A evidência do pós-deploy, a ficha, os índices, o fecho deste relatório e o PR de documentação | 12:57 | o horário do merge está no PR |
+| O CI do PR de documentação, o merge normal e a tag anotada `v1.82.0` no commit do merge | — | no PR de documentação |
 
 **Quantas vezes:**
 - **a suíte completa na mesa:** 2 vezes. Às 11:14 (316 + 13 arquivos, typecheck e lint) e às 11:36 (o mesmo, com a `1.82.0`
   e o `next build`).
-- **o CI na branch:** 5 runs até aqui:
+- **o CI na branch do código:** 6 runs:
   - `af0a84c4`: vermelho (o injetor);
   - `818849a4` e `4e4d086f`: cancelados pelo push seguinte;
-  - `52b6f1ab` e `3f5d1987`: verdes.
+  - `52b6f1ab`, `3f5d1987` e `5add526e`: verdes.
+- **depois:** o CI do PR de documentação e a Parte B disparada uma vez.
 - **a mesa PGlite:** a cadeia inteira e o injetor no recorte de identidade (59 mutações), mais uma passada por sabotagem.
 
 ---
@@ -492,7 +504,29 @@ no ar. A régua:
 - uma remedição antes de bloquear;
 - a régua não sobe.
 
-**O "depois" só existe com a v1.82.0 no ar.** Ele é medido logo depois do deploy e entra aqui no PR de documentação.
+O "depois" foi medido com a v1.82.0 no ar, das 12:53:40 às 12:55:38, logo depois do smoke
+([`G-producao/tempo-depois.json`](f70c-evidencias/G-producao/tempo-depois.json); a comparação, linha a linha, em
+[`G-producao/pos-deploy-09-12.txt`](f70c-evidencias/G-producao/pos-deploy-09-12.txt)). p50 = `ttfb_mediana`, o mesmo campo
+da F70B.
+
+| Medida | Antes | Depois | Teto | |
+|---|---|---|---|---|
+| mediana dos p50 das 15 rotas logadas | 455,4 ms | **453,2 ms** | 523,7 ms | ✅ |
+| rotas acima do teto delas: max(1,30 × o antes, o antes + 150 ms) | — | **0** | 0 | ✅ |
+| a maior subida: `/relatorios/geral` | 709,4 ms | 768,8 ms | 922,2 ms | ✅ |
+| `/ (dashboard)` | 487,2 ms | 526,0 ms | 637,2 ms | ✅ |
+| `/ativos/[id]` | 434,2 ms | 474,2 ms | 584,2 ms | ✅ |
+| `/pendencias` | 529,8 ms | 553,9 ms | 688,7 ms | ✅ |
+| a porta `/r/wap/relatorios/acesso` | 152,0 ms | 149,5 ms | 302,0 ms | ✅ |
+| `/login` | 41,0 ms | 42,2 ms | 191,0 ms | ✅ |
+| falhas | 0 | 0 | 0 | ✅ |
+
+Ficou dentro da régua na primeira medida, sem remedição. O custo que a fase pôs em todo request logado é o conjunto do rótulo:
+uma RPC `stable`, lida uma vez por request por `cache()`, só onde há "Quem fez". Ele não aparece acima do ruído.
+
+**O limite:** as rotas que a fase mais toca (`/admin/usuarios` com as abas e `/dev`) não estão no conjunto do
+`medir.mjs`, que é o mesmo do "antes". O tempo delas não foi medido. O smoke as abriu com HTTP 200: `/admin/usuarios`
+194 kB, a Auditoria 153 kB e Domínios 95 kB.
 
 ---
 
@@ -526,8 +560,18 @@ O aviso é o de sempre: produção não tem kit, então a RLS de `kits_modelos` 
 
 Smoke e conferidor rodaram em série, nunca juntos: o `signOut()` do conferidor derrubaria a sessão do smoke.
 
-**O smoke pós-deploy** roda sem a flag, com os marcadores da Auditoria ("(suporte do sistema)") e da aba Domínios (os três da
-WAP na ordem, sem "Novo domínio" para o administrador). Ele entra aqui no PR de documentação.
+**O smoke pós-deploy** rodou da `main` em `e550db6c`, sem a flag, com a v1.82.0 no ar, das 12:52:30 às 12:53:24.
+Resultado: **117 OK · 1 aviso (o do kit) · 0 falha**, as 115 de antes mais as duas rotas da fase. Os marcadores da fase estão
+no HTML de produção:
+- `/admin/usuarios?aba=auditoria`: o "(suporte do sistema)" nas linhas do "Quem fez";
+- `/admin/usuarios?aba=dominios`: a lista "Domínios de e-mail aceitos" com os três da WAP na ordem do texto de hoje, e SEM
+  "Novo domínio". A conta do smoke não é da plataforma: vê, não escreve.
+
+**A Parte B do `saude.yml`**, disparada à mão às 12:55:43 (run 48342504694), saiu linha a linha igual à de antes do apply
+(run 48166451723), com uma única diferença: a deriva agora termina na `0247_suporte_do_sistema.sql`, sem pendente. Ela continua
+com 13 chaves e os mesmos 2 achados do #84 (`backup_orfao` 10 → 12, `detentor_em_estado_sem_dono` 0 → 1, contra a linha de
+base do alarme). A 14ª não está nela (fora do alarme). Nenhum achado novo
+([`G-producao/pos-deploy-09-12.txt`](f70c-evidencias/G-producao/pos-deploy-09-12.txt)).
 
 ---
 
@@ -587,7 +631,9 @@ As nove mutações da F70C (decisão 18) morreram:
 | as 13 checagens | produção `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1`; ensaio `operador_sem_filial 1` | iguais |
 | a 14ª (fora do alarme) | ensaio 1; produção 0 | iguais |
 | conferidor | — | ensaio 252/88.238/0 recusadas; produção 276/115.757/0 recusadas, 0 reprovados |
-| tempo por rota | o "antes" de 09:31 | no PR de documentação |
+| tempo por rota | mediana dos p50 logados 455,4 ms | 453,2 ms, 0 rotas acima do teto (§8) |
+| smoke | 115 OK · 1 aviso · 0 falha (app velho) | 117 OK · 1 aviso · 0 falha (app novo, sem a flag) |
+| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0241` | 13 chaves · os mesmos 2 achados · deriva até a `0247`, 0 pendentes |
 
 ---
 
@@ -635,15 +681,15 @@ que deixou o vermelho escapar). Conserto em `414d8c86` (o T5 desfaz o próprio e
 | 7 | os domínios | ✅ | `dominios_por_tela.sql` D1–D13 (a ordem do D7 provada no D13); a prova viva (os três da WAP na ordem do texto de hoje com os 2 administradores, 42501 com os 10 não-admin); a escrita só da plataforma (fixture); a aba e o convite pela lista da empresa (`governanca-f70c.test.ts`, `convidar-usuario-dominios.dom.test.tsx`); as sabotagens D, E, F |
 | 8 | o login | ✅ | `login-desejado.test.ts`: E1–E9 com E7b, E7c e E8b, e a busca exaustiva estrita (27 + 27 + 2 + 6 + 27 ordens, 0 divergentes; o contraste com o app de antes acha a divergência) (§7.4); a releitura em produção: 28 lidas, 0 divergentes; a 14ª = o "antes" nos dois bancos (§7.5); as sabotagens G, H, I |
 | 9 | a plataforma no `/dev` | ✅ | `contas-da-plataforma.tsx` (só leitura, sem botão); S1–S2; a prova viva (n=2 com a plataforma, 42501 com o administrador); a sabotagem J |
-| 10 | o "(suporte do sistema)" | ✅ | `autoria.test.ts`, `leitores-de-gestao-por-empresa.test.ts`, S3–S4; a prova viva (o conjunto = as 2 da plataforma para os 12 membros, `fora=0`); a sabotagem K. O marcador do smoke na Auditoria vale só depois do deploy (no PR de documentação) |
-| 11 | para a WAP, nada muda além do declarado | ✅ até o merge | a lista conta a conta com divergência 0 nos dois bancos; os textos do convite e da troca de e-mail byte a byte (testes); as 13 checagens iguais; o smoke com o app velho, 0 falha; o conferidor, 0 recusadas; as fotos. O tempo por rota e o smoke pós-deploy ficam no PR de documentação |
+| 10 | o "(suporte do sistema)" | ✅ | `autoria.test.ts`, `leitores-de-gestao-por-empresa.test.ts`, S3–S4; a prova viva (o conjunto = as 2 da plataforma para os 12 membros, `fora=0`); a sabotagem K; o marcador no HTML de produção depois do deploy (o smoke sem a flag, §9) |
+| 11 | para a WAP, nada muda além do declarado | ✅ | a lista conta a conta com divergência 0 nos dois bancos; os textos do convite e da troca de e-mail byte a byte (testes); as 13 checagens iguais; o smoke com o app velho, 0 falha; o conferidor, 0 recusadas; as fotos; o smoke pós-deploy com os domínios da WAP na ordem de hoje (0 falha); o tempo por rota dentro da régua (§8); a Parte B igual à de antes |
 | 12 | os advisors só com o declarado; a paridade | ✅ | §7.6: `authenticated_security_definer` 50 → 58 pelas oito definer novas, nomeadas; nenhum advisor novo por nome; a paridade ensaio × produção `ea858af6…` / `da34da06…` (§7.2) |
 | 13 | o rollback ensaiado, com a recusa e a ordem; F62 a F70B medidos | ✅ | `f70c_rollback.sql` no CI (9 asserções, 0 falhas) e os roteiros de rollback F62 a F70B com o `F70C-desfaz.sql` à frente, verdes no CI; a sabotagem L (a impressão igual, a recusa com as duas contagens). **E o rollback EXERCIDO em produção** (§0): o catálogo de volta ao "antes" byte a byte |
 | 14 | o injetor: a decisão na ata, as mutações detectadas, o teto exato, a quarentena | ✅ | D18; [`E-injetor/mesa-mutacoes.txt`](f70c-evidencias/E-injetor/mesa-mutacoes.txt); o CI: 243/243 detectadas pelo cenário nomeado; o teto 234 → 243 no número exato (`mutacoes.test.mts`); as 2 em quarentena, inalteradas |
 | 15 | `database.ts` só no que a fase mudou; `db:types:diff` verde | ✅ | §7.7: os blocos da fase iguais aos gerados de produção; `db:types:diff` verde no CI |
 | 16 | os documentos | ✅ | `818849a4`: a ficha, as notas, a MATRIZ (R-ACC-207..215), o ADR-002 §26, a ARQUITETURA §4.6 e §10, o RUNBOOK (Anexo F70C), o aninhado de `src/lib/auth`, os índices, a ata |
 | 17 | nenhuma dependência nova; os intocáveis intocados; nenhuma linha de base subiu | ✅ | `git diff --name-only v1.81.0 HEAD` (235 arquivos): nenhum `package-lock.json`, `.github/`, `CLAUDE.md` da raiz, `src/lib/ajuda/conteudo/**`, `src/components/ui/**`, linha de base ou migration antiga; no `package.json`, só o campo `version`; as 132 funções fora da fase e as policies com o md5 de antes (as funções de conjunto intocadas) |
-| 18 | `1.82.0`, CHANGELOG, registry; a tag | ✅ até o merge | `af0a84c4` (`package.json`, `registry.ts`, `CHANGELOG.md`); a tag `v1.82.0` vai no merge do PR de documentação |
+| 18 | `1.82.0`, CHANGELOG, registry; a tag | ✅ | `af0a84c4` (`package.json`, `registry.ts`, `CHANGELOG.md`); `/api/saude` `1.82.0`; a tag anotada `v1.82.0` no commit do merge do PR de documentação, publicada |
 | 19 | as sabotagens A a L com saída real | ✅ | [`H-sabotagens/`](f70c-evidencias/H-sabotagens/), A–L (§10.1) |
 | 20 | nenhum dado real | ✅ | fixtures fictícias; de produção, só números, nomes de esquema e hashes (o conferidor varrido: nenhum UUID, e-mail ou patrimônio); ninguém abriu o `.env.local` (as credenciais entram por `--env-file`) |
 | 21 | o relatório no padrão | ✅ | este arquivo |
