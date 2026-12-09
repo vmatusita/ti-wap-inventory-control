@@ -40,7 +40,11 @@ vi.mock('@/lib/empresa/contexto', () => ({
     contexto: { escolhida: { id: h.EMPRESA_A, slug: 'alfa', nome: 'Empresa Alfa', papel: 'dev' }, alcancaveis: [] },
   }),
 }))
-vi.mock('@/lib/supabase/rpc', () => ({ chamarRpc: async () => ({ data: '0231_x', error: null }) }))
+// F70C (ajuste declarado): `ids_do_suporte_do_sistema` devolve o CONJUNTO da plataforma; as demais RPCs, o texto de antes
+vi.mock('@/lib/supabase/rpc', () => ({
+  chamarRpc: async (_c: unknown, nome: string) =>
+    nome === 'ids_do_suporte_do_sistema' ? { data: [{ id: 'p-suporte' }], error: null } : { data: '0231_x', error: null },
+}))
 
 import { listarEventosAdmin, listarAutoresDaAuditoria } from '@/lib/queries/eventos-admin'
 import { listarImportLogs } from '@/lib/queries/import-logs'
@@ -100,7 +104,7 @@ describe('/dev — o diagnóstico e o filtro "Quem fez"', () => {
     expect(h.cadeias.find((c) => c.tabela === 'profiles')!.filtros.some((f) => f[0] === 'eq')).toBe(false)
   })
 
-  it('listarAutoresDaAuditoria: os membros da escolhida e as contas sem empresa (suporte do sistema); o de outra empresa fica fora', async () => {
+  it('listarAutoresDaAuditoria: os membros da escolhida e as contas do suporte do sistema (pelo CONJUNTO); o de outra empresa e o perfil sem empresa ficam fora', async () => {
     h.dados.membros = [
       { profile_id: 'p-alfa', empresa_id: h.EMPRESA_A },
       { profile_id: 'p-beta', empresa_id: h.EMPRESA_B },
@@ -109,6 +113,8 @@ describe('/dev — o diagnóstico e o filtro "Quem fez"', () => {
       { id: 'p-alfa', nome: 'Fulano Alfa' },
       { id: 'p-beta', nome: 'Beltrano Beta' },
       { id: 'p-suporte', nome: 'Suporte Ficticio' },
+      // F70C: perfil sem membership e fora do conjunto (o auto-cadastro) — a heurística da F70 o rotulava "suporte"
+      { id: 'p-auto', nome: 'Auto Cadastro Ficticio' },
     ]
     const autores = await listarAutoresDaAuditoria(h.EMPRESA_A)
     expect(autores).toEqual([

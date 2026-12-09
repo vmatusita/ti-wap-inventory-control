@@ -1,5 +1,7 @@
 'use server'
 
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { TETOS_COLUNA } from '@/lib/validators/tetos-coluna'
@@ -211,7 +213,7 @@ type LeituraVersao =
       ok: true
       // F58 — `relatorios_gerados.gerado_por` é not null (migration 0010): o embed `autor`
       // sai OBJETO NÃO-NULO. O tipo à mão de antes dizia `{ nome } | null`.
-      ultima: { versao: number; gerado_em: string; autor: { nome: string | null } } | null
+      ultima: { versao: number; gerado_em: string; autor: { id: string; nome: string | null } } | null
     }
   | { ok: false }
 
@@ -282,7 +284,7 @@ export async function consultarVersaoDoPeriodo(input: {
   if (!leitura.ok || !leitura.ultima) return null
   return {
     versao: leitura.ultima.versao,
-    autorNome: leitura.ultima.autor?.nome ?? null,
+    autorNome: rotularAutor(leitura.ultima.autor?.nome, leitura.ultima.autor?.id, await suporteDoSistema()),
     geradoEm: leitura.ultima.gerado_em,
   }
 }

@@ -303,7 +303,7 @@ export const FORMA_SNAPSHOT = z.union([SNAPSHOT_V2, SNAPSHOT_V1])
 const FILIAL_EMBED = 'filial:filiais!relatorios_gerados_filial_id_fkey(nome, slug)'
 // `relatorios_gerados.gerado_por` é not null (migration 0003) → embed NÃO-nulo, como em
 // `LEITURA_TERMOS_DO_ATIVO` (`formas/termos.ts`) para o mesmo par tabela/FK.
-const AUTOR_EMBED = 'autor:profiles!relatorios_gerados_gerado_por_fkey(nome)'
+const AUTOR_EMBED = 'autor:profiles!relatorios_gerados_gerado_por_fkey(id, nome)'
 
 export const LEITURA_LISTA_RELATORIOS_GERADOS = leituraDeRelacao({
   rotulo: 'gerados.lista',
@@ -318,7 +318,7 @@ export const LEITURA_LISTA_RELATORIOS_GERADOS = leituraDeRelacao({
     gerado_em: s,
     observacao: sn,
     filial: z.strictObject({ nome: s, slug: s }).nullable(),
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
   }),
   ordem: ['id'],
 })
@@ -335,7 +335,7 @@ export const LEITURA_DETALHE_RELATORIO_GERADO = leituraDeRelacao({
     versao: n,
     gerado_em: s,
     dados: FORMA_SNAPSHOT,
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
   }),
   ordem: ['id'],
 })

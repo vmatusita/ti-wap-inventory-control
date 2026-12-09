@@ -29,7 +29,10 @@ import type { Checagem } from '@/lib/queries/dev'
 /** Quantos identificadores a amostra mostra por checagem (o resto fica no banco). */
 const MAX_AMOSTRA = 5
 
-function LinhaChecagem({ c }: { c: Checagem }) {
+/** F70C — a marca das checagens do diagnóstico, que não entram no alarme (PLAN-F70C D13). */
+const MARCA_FORA_DO_ALARME = 'fora do alarme'
+
+function LinhaChecagem({ c, foraDoAlarme = false }: { c: Checagem; foraDoAlarme?: boolean }) {
   const ok = c.erro === null && c.achados === 0
   const achou = c.erro === null && c.achados !== null && c.achados > 0
 
@@ -37,7 +40,14 @@ function LinhaChecagem({ c }: { c: Checagem }) {
     <li className="rounded-lg border p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{c.nome}</p>
+          <p className="text-sm font-medium">
+            {c.nome}
+            {foraDoAlarme && (
+              <span className="ml-2 rounded border px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                {MARCA_FORA_DO_ALARME}
+              </span>
+            )}
+          </p>
           <p className="text-xs text-muted-foreground">{c.descricao}</p>
         </div>
 
@@ -91,13 +101,20 @@ function LinhaChecagem({ c }: { c: Checagem }) {
 
 export function IntegridadePainel({
   catalogo,
+  diagnostico = [],
 }: {
   /** Nome e descrição de cada checagem, para a tela dizer o que VAI conferir antes de rodar. */
   catalogo: readonly { chave: string; nome: string; descricao: string }[]
+  /**
+   * F70C — as checagens do DIAGNÓSTICO (`CHECAGENS_DE_DIAGNOSTICO`): rodam junto, aparecem à parte com a marca "fora do
+   * alarme" e não entram no total nem no aviso de "checagens com achados".
+   */
+  diagnostico?: readonly { chave: string; nome: string; descricao: string }[]
 }) {
   const total = catalogo.length
   const [pending, start] = useTransition()
   const [checagens, setChecagens] = useState<Checagem[] | null>(null)
+  const [doDiagnostico, setDoDiagnostico] = useState<Checagem[] | null>(null)
 
   function rodar() {
     start(async () => {
@@ -108,6 +125,7 @@ export function IntegridadePainel({
           return
         }
         setChecagens(res.checagens)
+        setDoDiagnostico(res.diagnostico)
         const comAchado = res.checagens.filter(
           (c) => c.erro === null && c.achados !== null && c.achados > 0,
         ).length
@@ -178,6 +196,30 @@ export function IntegridadePainel({
             <LinhaChecagem key={c.chave} c={c} />
           ))}
         </ul>
+      )}
+
+      {diagnostico.length > 0 && (
+        <div className="space-y-2 border-t pt-4">
+          <p className="max-w-prose text-xs text-muted-foreground">
+            <strong>Fora do alarme.</strong> Estas rodam junto, mas não entram no total acima nem no aviso diário de
+            integridade: mostram só a contagem, para acompanhar.
+          </p>
+          <ul className="space-y-2">
+            {doDiagnostico === null
+              ? diagnostico.map((c) => (
+                  <li key={c.chave} className="rounded-lg border border-dashed p-3">
+                    <p className="text-sm font-medium">
+                      {c.nome}
+                      <span className="ml-2 rounded border px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                        {MARCA_FORA_DO_ALARME}
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{c.descricao}</p>
+                  </li>
+                ))
+              : doDiagnostico.map((c) => <LinhaChecagem key={c.chave} c={c} foraDoAlarme />)}
+          </ul>
+        </div>
       )}
     </div>
   )

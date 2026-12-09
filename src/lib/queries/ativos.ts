@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import { createClient } from '@/lib/supabase/server'
 import type {
   CategoriaAtivo,
@@ -371,10 +373,11 @@ export async function listarAnotacoesDoAtivo(
     .eq('ativo_id', ativoId)
     .order('created_at', { ascending: false })
   if (error) throw new Error(`Falha ao carregar anotações: ${error.message}`)
+  const suporte = await suporteDoSistema()
   return linhasDe(data, LEITURA_ANOTACOES_ATIVO.forma, LEITURA_ANOTACOES_ATIVO.rotulo).map((r) => ({
     id: r.id,
     texto: r.texto,
-    autor_nome: r.autor.nome,
+    autor_nome: rotularAutor(r.autor.nome, r.autor.id, suporte),
     created_at: r.created_at,
   }))
 }

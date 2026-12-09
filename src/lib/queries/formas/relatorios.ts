@@ -195,11 +195,11 @@ export const LEITURA_MOV_ITENS_DO_PERIODO = leituraDeRelacao({
 export const LEITURA_ULTIMA_VERSAO_RELATORIO = leituraDeRelacao({
   rotulo: 'relatorios.ultima-versao',
   origem: 'relatorios_gerados',
-  select: 'versao, gerado_em, autor:profiles!relatorios_gerados_gerado_por_fkey(nome)',
+  select: 'versao, gerado_em, autor:profiles!relatorios_gerados_gerado_por_fkey(id, nome)',
   forma: z.strictObject({
     versao: n,
     gerado_em: s,
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
   }),
   ordem: ['id'],
 })

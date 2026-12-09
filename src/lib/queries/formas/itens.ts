@@ -54,7 +54,7 @@ export const LEITURA_ITENS_ADMIN = leituraDeRelacao({
 const LANC_COLS = 'id, data, tipo, quantidade, chamado, colaborador, observacao, estorna_id, created_at'
 const LANC_ITEM_EMBED = 'item:itens!lancamentos_item_item_id_fkey(nome, grupo)'
 const LANC_FILIAL_EMBED = 'filial:filiais!lancamentos_item_filial_id_fkey(nome)'
-const LANC_AUTOR_EMBED = 'autor:profiles!lancamentos_item_criado_por_fkey(nome)'
+const LANC_AUTOR_EMBED = 'autor:profiles!lancamentos_item_criado_por_fkey(id, nome)'
 
 // Um template SÓ (sem `+`) — é o texto EXATO de antes, só a forma de montar que muda: `+` sempre
 // alarga para `string` (mesmo entre literais), um template com `${...}` de outras CONSTS
@@ -73,7 +73,7 @@ const FORMA_LANCAMENTO_HISTORICO = z.strictObject({
   created_at: s,
   item: z.strictObject({ nome: s, grupo: ENUM.grupoItem }),
   filial: z.strictObject({ nome: s }),
-  autor: z.strictObject({ nome: sn }),
+  autor: z.strictObject({ id: s, nome: sn }),
 })
 
 export const LEITURA_HISTORICO_LANCAMENTOS = leituraDeRelacao({

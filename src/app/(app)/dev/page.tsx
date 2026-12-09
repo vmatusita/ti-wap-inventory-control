@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { getDiagnostico, CHECAGENS } from '@/lib/queries/dev'
+import { getDiagnostico, CHECAGENS, CHECAGENS_DE_DIAGNOSTICO, contasDaPlataforma } from '@/lib/queries/dev'
 import { listarFiliaisParaVinculo } from '@/lib/queries/admin'
 import { listarAutoresDaAuditoria, listarEventosAdmin } from '@/lib/queries/eventos-admin'
 import { paginaNumerica } from '@/lib/url-params'
@@ -16,6 +16,7 @@ import { DiagnosticoPainel } from '@/components/dev/diagnostico-painel'
 import { IntegridadePainel } from '@/components/dev/integridade-painel'
 import { AuditoriaPainel } from '@/components/dev/auditoria-painel'
 import { ManutencaoPainel } from '@/components/dev/manutencao-painel'
+import { ContasDaPlataforma } from '@/components/dev/contas-da-plataforma'
 import { exportarAuditoriaCSV } from './acoes-export'
 import { empresaDaSessao } from '@/lib/empresa/contexto'
 
@@ -96,11 +97,13 @@ export default async function DevPage({
 
   // F70: o diagnóstico (7 contagens), a trilha, as filiais e os autores são os da empresa ESCOLHIDA da sessão.
   const empresa = await empresaDaSessao()
-  const [diagnostico, eventos, filiais, autores] = await Promise.all([
+  // F70C: as contas do suporte do sistema (a plataforma) são do SISTEMA, não da escolhida — só leitura.
+  const [diagnostico, eventos, filiais, autores, contas] = await Promise.all([
     getDiagnostico(ultimaMigrationDoRepo()),
     listarEventosAdmin({ empresaId: empresa, acao, autor, de, ate, alvo, page, pageSize: DEV_PAGE_SIZE }),
     listarFiliaisParaVinculo(empresa),
     listarAutoresDaAuditoria(empresa),
+    contasDaPlataforma(),
   ])
 
   return (
@@ -125,7 +128,20 @@ export default async function DevPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <IntegridadePainel catalogo={CHECAGENS} />
+          <IntegridadePainel catalogo={CHECAGENS} diagnostico={CHECAGENS_DE_DIAGNOSTICO} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Contas do suporte do sistema</CardTitle>
+          <CardDescription>
+            Quem tem o acesso do suporte do sistema — o que entra em todas as empresas e aparece como
+            &quot;(suporte do sistema)&quot; no &quot;Quem fez&quot;.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ContasDaPlataforma resultado={contas} />
         </CardContent>
       </Card>
 

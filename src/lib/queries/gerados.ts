@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import type { DbClient } from '@/lib/queries/relatorios'
 import type { AnySnapshot } from '@/lib/relatorios/tipos'
 import { ehUuid } from '@/lib/url-params'
@@ -194,6 +196,7 @@ export async function listarRelatoriosGerados(
   const chaveDaLinha = (r: (typeof rows)[number]) =>
     versoesLidas ? chaveVersao(empresaId, r.periodo_de, r.periodo_ate, r.filial_id) : null
 
+  const suporte = await suporteDoSistema()
   const linhas = rows.map((r) => ({
     id: r.id,
     periodo_de: r.periodo_de,
@@ -202,7 +205,7 @@ export async function listarRelatoriosGerados(
     gerado_em: r.gerado_em,
     filialNome: r.filial?.nome ?? 'Consolidado',
     filialSlug: r.filial?.slug ?? null,
-    autorNome: r.autor.nome,
+    autorNome: rotularAutor(r.autor.nome, r.autor.id, suporte),
     temObservacao: !!(r.observacao && r.observacao.trim()),
     superada: (() => {
       const k = chaveDaLinha(r)
@@ -329,7 +332,7 @@ export async function buscarRelatorioGerado(
     gerado_em: r.gerado_em,
     filialId: r.filial_id,
     empresaId,
-    autorNome: r.autor.nome,
+    autorNome: rotularAutor(r.autor.nome, r.autor.id, await suporteDoSistema()),
     snapshot: r.dados,
     versaoMaisNova: novas ? { id: novas.id, versao: novas.versao } : null,
   }

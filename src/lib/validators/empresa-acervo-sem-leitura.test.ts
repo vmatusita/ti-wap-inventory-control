@@ -412,7 +412,8 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
   },
   'src/lib/queries/admin.ts': {
     trechos: [
-      ".from('membros').select('profile_id, papel, ativo').eq('empresa_id",
+      // F70C: a lista de usuários pede encerrado_em e corta o vínculo encerrado no banco (`.is('encerrado_em', null)`)
+      ".from('membros').select('profile_id, papel, ativo, encerrado_em').eq('empresa_id",
       ".from('operador_filiais').select('usuario_id, filial_id').eq('empresa_id",
       ".from('membros') .select('profile_id') .eq('empresa_id",
       ".from('membros').select('papel, ativo').eq('profile_id', id).eq('empresa_id",
@@ -528,7 +529,8 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
   'src/lib/queries/eventos-admin.ts': {
     trechos: [
       ".from('membros').select('profile_id, empresa_id",
-      ".from('profiles').select('id, nome').order('nome', { ascending: true }), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() const comEmpresa = new Set<string>() for (const m of membros ?? []) { comEmpresa.add(m.profile_id) if (m.empresa_id",
+      // F70C: o conjunto do suporte do sistema entra no mesmo Promise.all e a heurística (`comEmpresa`) saiu (PLAN-F70C D15)
+      ".from('profiles').select('id, nome').order('nome', { ascending: true }), suporteDoSistema(), ]) if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`) if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`) const daEscolhida = new Set<string>() for (const m of membros ?? []) { if (m.empresa_id",
     ],
     motivo: 'F70 (§2.4): os autores da auditoria são os membros da escolhida + a plataforma (membros e profiles ficam fora das dezenove)',
   },

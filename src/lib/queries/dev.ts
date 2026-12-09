@@ -7,7 +7,11 @@ import { chamarRpc } from '@/lib/supabase/rpc'
 import { registrarFalha } from '@/lib/observabilidade'
 import type { DbClient } from '@/lib/auth/acesso'
 import { linhasOuFalha } from '@/lib/supabase/linhas'
-import { LEITURA_CHECAGENS_INTEGRIDADE } from '@/lib/queries/formas/dev'
+import {
+  LEITURA_CHECAGEM_LOGIN_DIVERGENTE,
+  LEITURA_CHECAGENS_INTEGRIDADE,
+  LEITURA_CONTAS_DA_PLATAFORMA,
+} from '@/lib/queries/formas/dev'
 import {
   juntarCatalogoComResultados,
   type ChecagemResolvida,
@@ -320,4 +324,76 @@ export async function rodarChecagens(): Promise<Checagem[]> {
   // própria chave (REDE PERMANENTE — ver o comentário acima de `CHECAGENS`). Assim um
   // descompasso entre este arquivo e a migration fica sempre visível, nunca silencioso.
   return juntarCatalogoComResultados(CHECAGENS, r.linhas)
+}
+
+// ---------------------------------------------------------------------------
+// 2b. O DIAGNÓSTICO fora do alarme (F70C, 09/12/2026 — PLAN-F70C D13)
+// ---------------------------------------------------------------------------
+// A 14ª chave, `login_divergente_do_vinculo`, mediu 1 no "antes" do ensaio (produção 0). Pela ordem da F70C ela NÃO entra
+// no alarme (`checagens_integridade_nucleo`, o resumo, a linha de base, `CHECAGENS`): o alarme trata chave sem base como
+// achado, e pôr a base no número medido seria aceitar o achado sem o Johnny. Ela mora AQUI, no diagnóstico do /dev, que não
+// alarma — a decisão de pô-la no alarme (o molde F64 inteiro num commit só) ou de corrigir as contas antes é dele.
+// ⚠ Este bloco vem DEPOIS de `CHECAGENS`: `scripts/smoke/cobertura.test.mts` acha o catálogo do alarme pelo PRIMEIRO
+// `export const CHECAGENS` do arquivo, e um prefixo igual antes dele o enganaria.
+export const CHECAGENS_DE_DIAGNOSTICO: { chave: string; nome: string; descricao: string }[] = [
+  {
+    chave: 'login_divergente_do_vinculo',
+    nome: 'Login que não bate com os acessos da pessoa',
+    descricao:
+      'Conta com perfil e com acesso registrado em alguma empresa cujo login está bloqueado quando devia estar liberado, ou liberado quando devia estar bloqueado (bloqueado = nenhum acesso ativo em empresa nenhuma). Fora do alarme desde a F70C (09/12/2026): mostra a contagem, sem amostra. Não corrige nada — a correção é decidir conta a conta, com o histórico do vínculo.',
+  },
+]
+
+export async function rodarChecagensDeDiagnostico(): Promise<Checagem[]> {
+  const { supabase } = await sessaoDeDev()
+  const { data, error } = await chamarRpc(supabase, 'dev_checagem_login_divergente')
+  if (error) {
+    registrarFalha({ escopo: 'dev.checagem-login-divergente', erro: error })
+    return CHECAGENS_DE_DIAGNOSTICO.map((c) => ({ ...c, achados: null, amostra: [], erro: error.message }))
+  }
+  const r = linhasOuFalha(data, LEITURA_CHECAGEM_LOGIN_DIVERGENTE.forma, LEITURA_CHECAGEM_LOGIN_DIVERGENTE.rotulo)
+  if (!r.ok) {
+    return CHECAGENS_DE_DIAGNOSTICO.map((c) => ({ ...c, achados: null, amostra: [], erro: r.erro.message }))
+  }
+  // sem amostra, de propósito: a função do banco devolve só (chave, total)
+  return juntarCatalogoComResultados(
+    CHECAGENS_DE_DIAGNOSTICO,
+    r.linhas.map((l) => ({ chave: l.chave, total: l.total, amostra: [] })),
+  )
+}
+
+// ---------------------------------------------------------------------------
+// 2c. As contas do suporte do sistema (F70C, 09/12/2026 — PLAN-F70C D14)
+// ---------------------------------------------------------------------------
+// SÓ LEITURA: conceder ou tirar o acesso da plataforma é por migration (RUNBOOK-BANCO, Anexo F69B), nunca por tela — não há
+// botão nem RPC de escrita. `contas_da_plataforma()` (0247) recusa quem não é a plataforma (42501) por conta própria.
+export type ContaDaPlataforma = {
+  id: string
+  nome: string | null
+  email: string | null
+  ultimoAcesso: string | null
+  banido: boolean
+  desde: string
+}
+
+export async function contasDaPlataforma(): Promise<{ ok: true; contas: ContaDaPlataforma[] } | { ok: false; erro: string }> {
+  const { supabase } = await sessaoDeDev()
+  const { data, error } = await chamarRpc(supabase, 'contas_da_plataforma')
+  if (error) {
+    registrarFalha({ escopo: 'dev.contas-da-plataforma', erro: error })
+    return { ok: false, erro: 'Não foi possível ler as contas do suporte do sistema agora.' }
+  }
+  const r = linhasOuFalha(data, LEITURA_CONTAS_DA_PLATAFORMA.forma, LEITURA_CONTAS_DA_PLATAFORMA.rotulo)
+  if (!r.ok) return { ok: false, erro: 'Não foi possível conferir a lista das contas do suporte do sistema.' }
+  return {
+    ok: true,
+    contas: r.linhas.map((l) => ({
+      id: l.id,
+      nome: l.nome,
+      email: l.email,
+      ultimoAcesso: l.ultimo_acesso,
+      banido: l.banido,
+      desde: l.desde,
+    })),
+  }
 }

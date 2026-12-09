@@ -1,4 +1,6 @@
 import 'server-only'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 import { createClient } from '@/lib/supabase/server'
 import type {
   CategoriaAtivo,
@@ -113,6 +115,7 @@ export async function listarMovimentacoesDoAtivo(
     CAP_MOVIMENTACOES_DO_ATIVO,
   )
   const rows = linhasDe(brutas, LEITURA_LINHA_DO_TEMPO.forma, LEITURA_LINHA_DO_TEMPO.rotulo)
+  const suporte = await suporteDoSistema()
   return rows.map((r) => {
     const autor = r.autor
     const origem = r.origem
@@ -142,7 +145,7 @@ export async function listarMovimentacoesDoAtivo(
         : null,
       created_at: r.created_at,
       forcado: r.forcado === true,
-      autor_nome: autor?.nome ?? null,
+      autor_nome: rotularAutor(autor?.nome, autor?.id, suporte),
       filial_origem_nome: origem?.nome ?? null,
       filial_destino_nome: destino?.nome ?? null,
     }
@@ -792,6 +795,7 @@ export async function listarMovimentacoes(
     })),
   )
 
+  const suporte = await suporteDoSistema()
   return {
     rows: rows.map((r) => ({
       id: r.id,
@@ -811,7 +815,7 @@ export async function listarMovimentacoes(
       marca: r.ativos?.marca ?? null,
       modelo: r.ativos?.modelo ?? null,
       filial_nome: r.filial?.nome ?? null,
-      autor_nome: r.autor?.nome ?? null,
+      autor_nome: rotularAutor(r.autor?.nome, r.autor?.id, suporte),
       ehEstorno: r.tipo === 'estorno',
       estornada: estornadas.has(r.id),
     })),

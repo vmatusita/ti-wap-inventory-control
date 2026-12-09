@@ -110,12 +110,12 @@ export const LEITURA_VINCULO_ATIVO = leituraDeRelacao({
 export const LEITURA_ANOTACOES_ATIVO = leituraDeRelacao({
   rotulo: 'ativos.anotacoes',
   origem: 'anotacoes',
-  select: 'id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(nome)',
+  select: 'id, texto, created_at, autor:profiles!anotacoes_criado_por_fkey(id, nome)',
   forma: z.strictObject({
     id: s,
     texto: s,
     created_at: s,
-    autor: z.strictObject({ nome: sn }),
+    autor: z.strictObject({ id: s, nome: sn }),
   }),
   ordem: ['id'],
 })

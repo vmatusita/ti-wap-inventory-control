@@ -6,6 +6,8 @@ import { diaSeguinteISO, inicioDoDiaSP } from '@/lib/format'
 import type { Json } from '@/lib/types/database'
 import { linhasDe } from '@/lib/supabase/linhas'
 import { LEITURA_EVENTOS_ADMIN } from '@/lib/queries/formas/eventos-admin'
+import { rotularAutor } from '@/lib/autoria'
+import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 
 // Leitura da TRILHA de auditoria (F21 — tabela `eventos_admin`, migration 0065). Serve a
 // aba "Auditoria" de /admin/usuarios.
@@ -114,36 +116,36 @@ function query(
 // "(suporte do sistema)" — a conta de suporte não é membro de empresa nenhuma (0228/0230) e é quem aparece como autora em
 // toda trilha. Antes eram todos os perfis do sistema: com duas empresas, o filtro oferecia gente de outra empresa.
 //
+// F70C (PLAN-F70C D15): a conta da plataforma sai do CONJUNTO `suporteDoSistema()` (`ids_do_suporte_do_sistema()`, 0247) e
+// o rótulo de `rotularAutor` (`src/lib/autoria.ts`). Até a F70B era a heurística "sem membership em empresa nenhuma = suporte",
+// que rotularia também o perfil de auto-cadastro que nunca entrou numa empresa (0 perfis hoje nos dois bancos — o defeito era
+// latente). O perfil fora da escolhida e fora do conjunto não entra.
+//
 // Lê `membros` e `profiles` (dezenas de linhas) e NÃO os autores distintos de `eventos_admin`: a tabela de eventos cresce
-// sem teto, e o PostgREST não expressa DISTINCT. `membros` vem uma vez só, sem recorte, porque a partição (membro da
-// escolhida / membro de outra / sem empresa nenhuma = suporte) precisa dos três conjuntos.
+// sem teto, e o PostgREST não expressa DISTINCT.
 //
 // ⚠ SEM o filtro `excluido_em is null`, de propósito — ao contrário de `listarUsuarios`. Quem foi APAGADO continua sendo
 // autor de eventos antigos (a trilha sobrevive à exclusão, migration 0065), e sumir do filtro seria perder de vista o que
 // essa pessoa fez.
-export const ROTULO_SUPORTE_DO_SISTEMA = '(suporte do sistema)'
-
 export async function listarAutoresDaAuditoria(empresaId: string): Promise<{ id: string; nome: string }[]> {
   const supabase = await createClient()
-  const [{ data: membros, error: erroMembros }, { data: perfis, error: erroPerfis }] = await Promise.all([
+  const [{ data: membros, error: erroMembros }, { data: perfis, error: erroPerfis }, suporte] = await Promise.all([
     supabase.from('membros').select('profile_id, empresa_id'),
     supabase.from('profiles').select('id, nome').order('nome', { ascending: true }),
+    suporteDoSistema(),
   ])
   if (erroMembros) throw new Error(`Falha ao listar os autores da auditoria: ${erroMembros.message}`)
   if (erroPerfis) throw new Error(`Falha ao listar os autores da auditoria: ${erroPerfis.message}`)
 
   const daEscolhida = new Set<string>()
-  const comEmpresa = new Set<string>()
   for (const m of membros ?? []) {
-    comEmpresa.add(m.profile_id)
     if (m.empresa_id === empresaId) daEscolhida.add(m.profile_id)
   }
   const autores: { id: string; nome: string }[] = []
   for (const p of perfis ?? []) {
     const nome = p.nome?.trim() || 'sem nome'
-    if (daEscolhida.has(p.id)) autores.push({ id: p.id, nome })
-    // sem membership em empresa nenhuma = a conta de suporte (plataforma): autora possível de qualquer trilha
-    else if (!comEmpresa.has(p.id)) autores.push({ id: p.id, nome: `${nome} ${ROTULO_SUPORTE_DO_SISTEMA}` })
+    // membro da escolhida (qualquer situação) ou conta do suporte do sistema (pelo CONJUNTO): autores possíveis desta trilha
+    if (daEscolhida.has(p.id) || suporte.has(p.id)) autores.push({ id: p.id, nome: rotularAutor(nome, p.id, suporte) ?? nome })
   }
   return autores
 }
@@ -175,13 +177,14 @@ export async function listarEventosAdmin(
 
   if (error) throw new Error(`Falha ao listar a auditoria: ${error.message}`)
 
+  const suporte = await suporteDoSistema()
   const linhas = linhasDe(data, LEITURA_EVENTOS_ADMIN.forma, LEITURA_EVENTOS_ADMIN.rotulo).map((l) => ({
     id: l.id,
     quando: l.quando,
     acao: l.acao,
     alvo: l.alvo,
     detalhe: l.detalhe,
-    autorNome: l.autor?.nome ?? null,
+    autorNome: rotularAutor(l.autor?.nome, l.autor?.id, suporte),
   }))
 
   return { linhas, page, pageSize, total: count ?? 0 }
