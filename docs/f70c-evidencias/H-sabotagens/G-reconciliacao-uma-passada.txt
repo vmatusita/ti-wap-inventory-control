@@ -1,0 +1,239 @@
+# SABOTAGEM G — a reconciliação de uma passada (09/12/2026)
+# A quebra: reconciliarLogin (src/lib/auth/login-desejado.ts) escreve UMA vez e sai — sem a releitura do desejado depois do
+# commit. Trava: login-desejado.test.ts (os entrelaçamentos escritos E1–E9 e a busca exaustiva de TODA ordem dos passos de duas
+# ações). RESULTADO: ACUSOU — 13 testes vermelhos: os entrelaçamentos E1, E2, E4–E8b e as três buscas exaustivas, com o desfecho
+# divergente (o Auth termina diferente do desejado depois do último commit, p. ex. a ordem "0,0,1,0").
+Onde: um git worktree DESCARTÁVEL no scratchpad, no SHA congelado 80cdd2dd (node_modules por junção), removido no fim;
+a árvore principal não foi tocada. A quebra é o diff abaixo; o arquivo foi restaurado (git checkout no worktree) depois.
+
+== A quebra (git diff no worktree) ==
+diff --git a/src/lib/auth/login-desejado.ts b/src/lib/auth/login-desejado.ts
+index f85b0798..940905c7 100644
+--- a/src/lib/auth/login-desejado.ts
++++ b/src/lib/auth/login-desejado.ts
+@@ -67,26 +67,8 @@ export async function reconciliarLogin(
+   // o commit não mudou o "tem algum vínculo ativo": o Auth não é desta ação
+   if (decisao.acao === 'nada') return 'mantido'
+ 
+-  let bloquear = decisao.acao === 'banir'
+-  let escreveu = false
+-  for (let n = 1; n <= MAX_ESCRITAS_LOGIN; n++) {
+-    escreveu = await deps.escrever(bloquear)
+-    if (!escreveu) deps.registrarFalha(ESCOPO_LOGIN_BAN)
+-
+-    const lido = await deps.reler()
+-    if (!lido.ok) {
+-      deps.registrarFalha(ESCOPO_LOGIN_SEM_RELEITURA)
+-      // a escrita desta passada também falhou: nada foi escrito — o desfecho é "falhou", não "escrito e não conferido"
+-      // (revisão adversarial da F70C: a trilha e o aviso diziam "foi escrito" quando nada foi)
+-      return escreveu ? 'sem-releitura' : 'falhou'
+-    }
+-    // a conta saiu da regra (arquivada, plataforma, sem vínculo): para aqui
+-    if (lido.desejado === null) return escreveu ? 'ok' : 'falhou'
+-    // o escrito é o desejado do commitado — e a escrita respondeu: convergiu
+-    if (escreveu && lido.desejado === bloquear) return 'ok'
+-    bloquear = lido.desejado
+-  }
+-  if (!escreveu) return 'falhou'
+-  deps.registrarFalha(ESCOPO_LOGIN_NAO_CONVERGIU)
+-  return 'nao-convergiu'
++  // SABOTAGEM G: uma passada, sem a releitura — aplica e sai
++  const escreveu = await deps.escrever(decisao.acao === 'banir')
++  if (!escreveu) { deps.registrarFalha(ESCOPO_LOGIN_BAN); return 'falhou' }
++  return 'ok'
+ }
+
+== npx vitest run src/lib/auth/login-desejado.test.ts ==
+RUN  v4.1.11 <scratchpad>/wt-sab
+
+ ❯ |puro| src/lib/auth/login-desejado.test.ts (22 tests | 13 failed) 29ms
+     × E1: cT1 aT1(ban) cT2 rT1 … — T1 relê depois do commit de T2 e desfaz o próprio ban 5ms
+     × E2: cT1 cT2 aT2(unban) aT1(ban) — o caso que trancava a pessoa fora de B; T1 relê, vê "liberada" e reescreve 4ms
+     × E4: tudo em série (cT1 aT1 rT1 cT2 aT2 rT2) — cada uma escreve uma vez e confirma 1ms
+     × E5: cT1 cT2 aT1 rT1 aT2 rT2 — certo por acaso antes; agora T1 desfaz o próprio ban (2ª escrita) 1ms
+     × E6: três ações (A desativa; B reativa e logo desativa) — a última escrita é relida contra o último commit 1ms
+     × E7: a escrita dá erro (timeout) e o Auth a aplica depois — T1 registra a falha e tenta de novo; o resíduo fica avisado 1ms
+     × E7b: toda escrita falha — para em MAX_ESCRITAS_LOGIN, com a falha registrada 2ms
+     × E7c: o desejado não para de mudar — "nao-convergiu" depois de MAX_ESCRITAS_LOGIN, registrado 2ms
+     × E8: a releitura não responde — "sem-releitura": nada mais no Auth, a falha registrada 1ms
+     × E8b: a escrita falha E a releitura não responde — "falhou" (nada foi escrito), as duas falhas registradas 1ms
+     × A desativa × B reativa: o Auth termina = o desejado depois do último commit, em toda ordem 2ms
+     × A desativa × A reativa (a mesma empresa, dois administradores): o Auth termina = o desejado depois do último commit, em toda ordem 1ms
+     × tirar de A × reconvidar em B (encerrada → ativa): o Auth termina = o desejado depois do último commit, em toda ordem 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E1: cT1 aT1(ban) cT2 rT1 … — T1 relê depois do commit de T2 e desfaz o próprio ban
+Error: o passo rT1#1 não chegou (pendentes: aT2#1)
+ ❯ Agenda.liberar src/lib/auth/login-desejado.test.ts:74:19
+     72|     await assentar()
+     73|     const f = this.paradas.get(rotulo)
+     74|     if (!f) throw new Error(`o passo ${rotulo} não chegou (pendentes: …
+       |                   ^
+     75|     this.paradas.delete(rotulo)
+     76|     f()
+ ❯ src/lib/auth/login-desejado.test.ts:221:55
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E2: cT1 cT2 aT2(unban) aT1(ban) — o caso que trancava a pessoa fora de B; T1 relê, vê "liberada" e reescreve
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/lib/auth/login-desejado.test.ts:236:29
+    234|     expect(m.authBloqueada).toBe(true) // o instante da divergência
+    235|     const r = await drenar(ag, [t1, t2])
+    236|     expect(m.authBloqueada).toBe(false)
+       |                             ^
+    237|     expect(r).toEqual(['ok', 'ok'])
+    238|     expect(t1.escritas()).toBe(2)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E4: tudo em série (cT1 aT1 rT1 cT2 aT2 rT2) — cada uma escreve uma vez e confirma
+Error: o passo rT1#1 não chegou (pendentes: cT2)
+ ❯ Agenda.liberar src/lib/auth/login-desejado.test.ts:74:19
+     72|     await assentar()
+     73|     const f = this.paradas.get(rotulo)
+     74|     if (!f) throw new Error(`o passo ${rotulo} não chegou (pendentes: …
+       |                   ^
+     75|     this.paradas.delete(rotulo)
+     76|     f()
+ ❯ src/lib/auth/login-desejado.test.ts:258:73
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E5: cT1 cT2 aT1 rT1 aT2 rT2 — certo por acaso antes; agora T1 desfaz o próprio ban (2ª escrita)
+Error: o passo rT1#1 não chegou (pendentes: aT2#1)
+ ❯ Agenda.liberar src/lib/auth/login-desejado.test.ts:74:19
+     72|     await assentar()
+     73|     const f = this.paradas.get(rotulo)
+     74|     if (!f) throw new Error(`o passo ${rotulo} não chegou (pendentes: …
+       |                   ^
+     75|     this.paradas.delete(rotulo)
+     76|     f()
+ ❯ src/lib/auth/login-desejado.test.ts:270:73
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E6: três ações (A desativa; B reativa e logo desativa) — a última escrita é relida contra o último commit
+Error: o passo rT2#1 não chegou (pendentes: nenhum)
+ ❯ Agenda.liberar src/lib/auth/login-desejado.test.ts:74:19
+     72|     await assentar()
+     73|     const f = this.paradas.get(rotulo)
+     74|     if (!f) throw new Error(`o passo ${rotulo} não chegou (pendentes: …
+       |                   ^
+     75|     this.paradas.delete(rotulo)
+     76|     f()
+ ❯ src/lib/auth/login-desejado.test.ts:289:30
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E7: a escrita dá erro (timeout) e o Auth a aplica depois — T1 registra a falha e tenta de novo; o resíduo fica avisado
+Error: o passo rT1#1 não chegou (pendentes: cT2, atrasoT1#1)
+ ❯ Agenda.liberar src/lib/auth/login-desejado.test.ts:74:19
+     72|     await assentar()
+     73|     const f = this.paradas.get(rotulo)
+     74|     if (!f) throw new Error(`o passo ${rotulo} não chegou (pendentes: …
+       |                   ^
+     75|     this.paradas.delete(rotulo)
+     76|     f()
+ ❯ src/lib/auth/login-desejado.test.ts:302:91
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E7b: toda escrita falha — para em MAX_ESCRITAS_LOGIN, com a falha registrada
+AssertionError: expected 1 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 1
+
+ ❯ src/lib/auth/login-desejado.test.ts:318:27
+    316|     expect(MAX_ESCRITAS_LOGIN).toBe(3)
+    317|     expect(r).toBe('falhou')
+    318|     expect(t1.escritas()).toBe(MAX_ESCRITAS_LOGIN)
+       |                           ^
+    319|     expect(t1.registros.filter((e) => e === 'admin.usuarios-ban')).toH…
+    320|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E7c: o desejado não para de mudar — "nao-convergiu" depois de MAX_ESCRITAS_LOGIN, registrado
+AssertionError: expected 'ok' to be 'nao-convergiu' // Object.is equality
+
+Expected: "nao-convergiu"
+Received: "ok"
+
+ ❯ src/lib/auth/login-desejado.test.ts:327:15
+    325|     const t1 = iniciarAcao('T1', m, ag, DESATIVA_A, { relerForcado: (u…
+    326|     const [r] = await drenar(ag, [t1])
+    327|     expect(r).toBe('nao-convergiu')
+       |               ^
+    328|     expect(t1.escritas()).toBe(MAX_ESCRITAS_LOGIN)
+    329|     expect(t1.registros).toContain(ESCOPO_LOGIN_NAO_CONVERGIU)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E8: a releitura não responde — "sem-releitura": nada mais no Auth, a falha registrada
+AssertionError: expected 'ok' to be 'sem-releitura' // Object.is equality
+
+Expected: "sem-releitura"
+Received: "ok"
+
+ ❯ src/lib/auth/login-desejado.test.ts:337:15
+    335|     const t1 = iniciarAcao('T1', m, ag, DESATIVA_A, { relerSemResposta…
+    336|     const [r] = await drenar(ag, [t1])
+    337|     expect(r).toBe('sem-releitura')
+       |               ^
+    338|     expect(t1.escritas()).toBe(1)
+    339|     expect(t1.registros).toContain(ESCOPO_LOGIN_SEM_RELEITURA)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E8b: a escrita falha E a releitura não responde — "falhou" (nada foi escrito), as duas falhas registradas
+AssertionError: expected [ 'admin.usuarios-ban' ] to include 'admin.usuarios-login-sem-releitura'
+ ❯ src/lib/auth/login-desejado.test.ts:349:26
+    347|     expect(r).toBe('falhou')
+    348|     expect(t1.escritas()).toBe(1)
+    349|     expect(t1.registros).toContain(ESCOPO_LOGIN_SEM_RELEITURA)
+       |                          ^
+    350|     expect(m.authBloqueada).toBe(false)
+    351|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a busca exaustiva: TODA ordem dos passos de duas ações > A desativa × B reativa: o Auth termina = o desejado depois do último commit, em toda ordem
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a busca exaustiva: TODA ordem dos passos de duas ações > A desativa × A reativa (a mesma empresa, dois administradores): o Auth termina = o desejado depois do último commit, em toda ordem
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a busca exaustiva: TODA ordem dos passos de duas ações > tirar de A × reconvidar em B (encerrada → ativa): o Auth termina = o desejado depois do último commit, em toda ordem
+AssertionError: expected [ '0,0,1,0' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "0,0,1,0",
++ ]
+
+ ❯ src/lib/auth/login-desejado.test.ts:466:29
+    464|       const r = await explorar(cfg, reconciliarLogin)
+    465|       expect(r.problemas).toEqual([])
+    466|       expect(r.divergentes).toEqual([])
+       |                             ^
+    467|       // a busca não é vazia: há ordens de verdade a percorrer (o núme…
+    468|       // na ata da F70C): em "as duas ativas" só UMA das ações escreve…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 9 passed (22)
+   Start at  11:53:22
+   Duration  445ms (transform 84ms, setup 0ms, import 118ms, tests 29ms, environment 0ms)

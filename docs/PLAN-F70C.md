@@ -5,7 +5,7 @@
 > (`v1.81.0`). Versão **1.82.0**; migrations a partir da **0242**. Escrito em 09/12/2026, 09:45, antes do primeiro commit da
 > fase que toca `supabase/`, `src/` ou `scripts/`. É o gabarito da revisão adversarial.
 >
-> **SHA de código congelado:** `80cdd2dd26b042d732f6298cc320dd7af0fb70d5` (09/12/2026; `test(f70c): o smoke confere a governança no HTML de produção` — o último de `scripts/**`, depois da correção do injetor `414d8c86`; ata F70C (l) e (m)). Depois dele, neste PR, só `docs/**` e `CHANGELOG.md`.
+> **SHA de código congelado:** `045aeea260ba0c87de2dce81cae076661381fc35` (09/12/2026; `fix(f70c): o smoke pula a Auditoria antes do deploy — o app v1.81.0 não rotula a trilha` — o último de `scripts/**`, depois do rollback em produção do smoke reprovado; ata F70C (l), (m) e (n)). Depois dele, neste PR, só `docs/**` e `CHANGELOG.md`.
 
 ## 0. O que esta fase entrega, em uma tela
 

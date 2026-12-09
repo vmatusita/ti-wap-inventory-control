@@ -1,0 +1,22 @@
+# SABOTAGEM J — a lista da plataforma sem a guarda (09/12/2026)
+# A quebra: a mutação f70c-lista-da-plataforma-sem-guarda — o "if not e_plataforma()" de contas_da_plataforma vira "if false".
+# Trava: suporte_do_sistema.sql, S2 (com as claims de um administrador, e sem sessão, 42501). RESULTADO: ACUSOU — S2 vermelho:
+# "admin leu, sem sessão leu"; o roteiro chegou ao FIM.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro suporte_do_sistema.sql
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== node rodar.mjs mutar --ids f70c-lista-da-plataforma-sem-guarda (o veredito do motor do injetor) ==
+✓ f70c-lista-da-plataforma-sem-guarda — DETECTADA (S2 vermelho)
+
+== node sabotar.mjs sabotar --mutacao f70c-lista-da-plataforma-sem-guarda (a saída do roteiro) ==
+=== f70c-lista-da-plataforma-sem-guarda
+quebra: mutação f70c-lista-da-plataforma-sem-guarda (guarda-de-plataforma-perdida) · roteiro suporte_do_sistema.sql · deve derrubar: S2
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ S2 a lista da plataforma vazou (admin leu, sem sessão leu)
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 1 falhas
+o roteiro chegou ao FIM

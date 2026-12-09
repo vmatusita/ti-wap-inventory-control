@@ -1,0 +1,123 @@
+F70C — o ENSAIO (sgmvldiizsrjbxzzpmhh), 09/12/2026. Só contagens, hashes, nomes de objeto e os três domínios da WAP
+(configuração). Instrumentos: docs/f70c-evidencias/instrumentos.sql (blocos 1–4, o "antes"; 5, a prova viva; 6 e 6b, a
+fixture e as contagens) e o bloco de catálogo por apply (scratchpad cat-f70c.sql, transcrito abaixo como (7)). Código
+congelado: 80cdd2dd (PLAN-F70C.md). As migrations aplicadas pelo apply_migration do MCP com o texto LF do arquivo
+(git show HEAD:<arquivo>).
+
+== O "antes" refeito, logo antes dos applies (11:40–11:41) ==
+(0) list_projects: os dois ACTIVE_HEALTHY (produção PG 17.6, ensaio PG 17.11).
+(1) catálogo: fn_n=136 · fn_secdef=83 · fn_md5=56c31c30259b6a2de1f5b264dc5f7d20 · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+    anon_exec = relatorio_publico_abrir(p_slug text, p_senha text, p_origem text), relatorio_publico_dados(p_sessao text,
+    p_slug text, p_pedido text, p_args jsonb)
+    membros: 6 colunas (sem encerrado_em) · constraints membros_empresa_id_fkey, membros_empresa_id_uidx,
+    membros_empresa_profile_uidx, membros_pkey, membros_profile_id_fkey, membros_sem_cargo_dev · gatilho membros_guarda_dev
+    contexto_com_marca 5b079d1ec23aca8dcc6935983c1f0b24 · porta 8ab767af121198ae794d79ad22bcf141
+    empresa_dominios 3 (WAP, desc: @wap.ind.br, @stefanini.com, @latam.stefanini.com; 1 created_at distinto) ·
+    plataforma_admins 0 · empresas 1 · ledger 238 (último contracao_contexto_da_sessao) · PG 17.11
+    = o antes-09-12.txt da manhã (catálogo, policies, porta, ledger)
+(7) as funções FORA da fase (o TSV do bloco (1) sem as 13 que a F70C cria ou recria): 132 · md5 739fcbd175a9455c20ec45436df0c6c7
+    as 4 que a fase recria, como estão: conta_por_email c11c9e6a… · contas_da_empresa 234b744d… · exigir_gestao_de
+    ad8e85b6… · vincular_conta 382b59ca… · comentário de eventos_admin.acao 57464f2d0dd280d0a6f20e4a7d183cb2
+(2) 13 checagens: operador_sem_filial=1, as outras 12 = 0
+(3) a 14ª pelo SQL de contagem: 1 (liberada sem vínculo ativo 1 · bloqueada com vínculo ativo 0 · universo 5)
+    contagens: membros 5 (3 ativos) · empresas 1 · filiais 6 · empresa_dominios 3 · profiles 5 · auth.users 5 ·
+    plataforma_admins 0 · eventos_admin 11
+(4) conta a conta (contas_da_empresa(WAP) com as claims de cada conta): 1 administrador ativo da WAP →
+    n=5|at=3|ban=1|out=0|h=4a6b2a30ffb3cc744d52c01bf1e650f3 · md5 posicional 064d755a302db9eb11df652a6c151426 ·
+    0 contas da plataforma · 2 membros ativos não-admin → R42501 os 2 — = o antes da manhã
+
+== Os applies (apply_migration do MCP, texto LF de 80cdd2dd; md5 LF do arquivo conferido antes de cada um) ==
+    migration                         md5 LF do arquivo    ledger (hora local)   catálogo depois (fn / definer)
+    0242 membros_vinculo_encerrado    9471b0f2…            20261209115321        136 / 83  (coluna encerrado_em + CHECK membros_encerrado_inativo; 0 funções)
+    0243 gestao_recusa_encerrado      5178b792…            20261209115401        136 / 83  (recria exigir_gestao_de; fora da fase 739fcbd1… inalterado)
+    0244 dominios_por_tela            b41b0d33…            20261209115458        139 / 86
+    0245 tirar_e_reconvite            a81549f4…            20261209115613        140 / 87
+    0246 login_desejado               56b95af2…            20261209115726        143 / 89
+    0247 suporte_do_sistema           17c8ff44…            20261209115757        145 / 91
+    Depois de cada apply: as 132 funções FORA da fase md5 739fcbd175a9455c20ec45436df0c6c7 (= o antes) · policies 62 ·
+    4b47960002a1d5c030801e850a5af8e8 (= o antes) · anon_exec = as 2 portas (= o antes) · membros 5 · encerrados 0 ·
+    empresa_dominios 3 com 0 policies · plataforma_admins 0 com 0 policies · eventos_admin 11.
+    A assinatura das 3 recriadas com resultado novo (vincular_conta, conta_por_email, contas_da_empresa):
+    md5 4054c20a8924ebaa37cdde8f9a6a53fa.
+
+(7) depois da 0247 (11:58:13):
+    fn_n=145 · fn_secdef=91 · fn_md5=ea858af6e43db9c723b24a2c89bd6713 · fase 13 funções, md5 (nome=prosrc/comentário/
+    secdef+exec anon,auth,service/volatilidade/config) da34da06c3c8ce076cb49c93ef43e928
+    as 5 das duas últimas (md5 prosrc / md5 comentário / secdef·anon·auth·service / volatilidade):
+      contas_da_plataforma          00d8c02b… / 1be5929d… / t010 / s
+      dev_checagem_login_divergente d2a57be1… / 2f05555e… / t010 / s
+      ids_do_suporte_do_sistema     a76a0faa… / 64d537d7… / t010 / s
+      login_bloqueado_desejado      b216ca4b… / d59a51ea… / t010 / s
+      login_bloqueio_desejado       886dc37f… / 6d9b9686… / f000 / s   (interna: invoker, EXECUTE para ninguém)
+    = a mesa (PGlite, base 0241 + 0242..0247) nas 13 funções da fase.
+    coluna membros.encerrado_em: comentário 36a4a7c4… · eventos_admin.acao: comentário 9dde9c7e… (= a mesa)
+    checagens_integridade_nucleo: 13 chaves (a 14ª NÃO entrou) · ledger 244
+
+(4') conta a conta logo depois da 0245 (11:56:59): 1 administrador → n=5|at=3|ban=1|out=0|h=4a6b2a30ffb3cc744d52c01bf1e650f3 ·
+    md5 posicional 064d755a302db9eb11df652a6c151426 · 0 da plataforma · 2 não-admin R42501 os 2 — IGUAL ao antes.
+
+(5) A PROVA VIVA, só leitura (transaction_read_only; termina em raise), depois da 0247 (11:58:35):
+    dominios_da_empresa(WAP) com o administrador: "@wap.ind.br, @stefanini.com, @latam.stefanini.com" (a ordem da tela) ×1
+    dominios_da_empresa(WAP) com os 2 não-admin: R42501 ×2
+    contas_da_plataforma com o administrador: R42501 · dev_checagem_login_divergente com o administrador: R42501
+    ids_do_suporte_do_sistema com os 3 membros ativos: n=0|fora=0 ×3 (o ensaio não tem conta da plataforma)
+    login_bloqueado_desejado(WAP, x) do administrador para os outros 4 membros: 4 lidas, 0 divergentes da regra
+    (login_bloqueio_desejado como o dono)
+    contas da plataforma no ensaio: 0 → a lista e a 14ª pela PLATAFORMA vêm da fixture (6)
+
+(6b) contagens antes da fixture (11:58:42): empresas 1 · filiais 6 · membros 5 · empresa_dominios 3 · profiles 5 ·
+    auth.users 5 · plataforma_admins 0 · eventos_admin 11 · operador_filiais 5
+
+(6) A FIXTURE (só no ensaio; um do que termina SEMPRE em raise — nada persiste), 11:59:16. Chaves fictícias
+    00000000-0000-4000-a000-0000000f70c1..c4; empresa Alfa fictícia (@alfa.example):
+    PLATAFORMA   p1_k14=1 (a conta do ensaio do "antes") · p1_lista_plataforma=1 · acrescentou @beta.alfa.example ·
+                 repetido R23505 · retirou @beta.alfa.example · o último domínio R22023
+    ADMIN ALFA   a2_dominios "@alfa.example" · acrescentar R42501 · dominios_da_empresa(WAP) R42501 ·
+                 releitura antes false · tirar → tinha=true tem=true (ainda ativa na WAP) · releitura depois false ·
+                 legível pelo colega true · na lista false · tirar de novo R22023 · tirar a si R42501
+    DONO         a conta desativada TAMBÉM na WAP: d3 linha encerrada true
+    ADMIN ALFA   a3 releitura sem vínculo ativo true (bloqueada) · PLATAFORMA p3_k14=2 (a do antes + a fixture)
+    RECONVITE    conta_por_email: membro_aqui false, ativo_aqui null (a encerrada não é "membro aqui") ·
+                 vincular_conta → tinha=false tem=true outra=true · releitura reaberta false · na lista true ·
+                 d4 MESMA linha true · reaberta como consulta true · 1 filial · trilha de domínio 2 eventos
+    PLATAFORMA   p4_k14=1 (voltou)
+(6b) contagens depois da fixture (11:59:23): IGUAIS (empresas 1 · filiais 6 · membros 5 · empresa_dominios 3 ·
+    profiles 5 · auth.users 5 · plataforma_admins 0 · eventos_admin 11 · operador_filiais 5) · chaves da fixture
+    em auth.users: 0
+
+(8) notify pgrst, 'reload schema' (11:59:24) · as 13 checagens (11:59:24): operador_sem_filial=1, as outras 12 = 0
+    — IGUAIS ao antes.
+(3') a 14ª depois (11:59:44): pelo SQL de contagem 1 (liberada sem vínculo ativo 1 · bloqueada com vínculo ativo 0 ·
+    universo 5) · pela função nova (login_bloqueio_desejado, como o dono) 1 — o mesmo número. FORA do alarme.
+
+(9) OS ADVISORS depois (11:59:27 / 11:59:35)
+  segurança                                antes   depois
+    rls_enabled_no_policy (INFO)           8       8
+    anon_security_definer (WARN)           2       2     (as 2 portas)
+    authenticated_security_definer (WARN)  50      58    +8 = as 8 definer novas com EXECUTE para authenticated:
+                                                         acrescentar_dominio_da_empresa, retirar_dominio_da_empresa,
+                                                         dominios_da_empresa, tirar_da_empresa, login_bloqueado_desejado,
+                                                         dev_checagem_login_divergente, contas_da_plataforma,
+                                                         ids_do_suporte_do_sistema (pelo desenho; ficha: 50 → 58)
+    auth_leaked_password (WARN)            1       1
+  performance
+    unindexed_foreign_keys (INFO)          36      36
+    no_primary_key (INFO)                  1       1
+    unused_index (INFO)                    36      34    (‑2: estatística de uso de índice das provas; o rollback não
+                                                         desfaz pg_stat — nenhum índice criado ou removido)
+    multiple_permissive_policies (WARN)    1       1
+  Nenhum advisor novo por nome.
+
+(10) O CONFERIDOR contra o ensaio (scripts/formas/conferir.mts --alvo=ensaio, persona de consulta do seed fictício, HEAD
+    52b6f1ab = o código congelado 80cdd2dd + só docs; src/scripts limpos), ~12:00 — conferidor-ensaio.json:
+    252 pontos · 88238 linhas · 0 RECUSADAS · 4 reprovados, todos de ambiente:
+      admin.senhas-acesso, admin.contas-da-empresa, admin.dominios-da-empresa → 42501/HTTP 403: a persona do ensaio é
+        consulta, e as três leituras são só de administrador (a guarda e_admin_na funcionando; a 3ª é a forma nova
+        da F70C, por isso 3 → 4 em relação à F70B);
+      itens.saldo-colaborador → sem célula (o ensaio não tem colaborador com saldo) — o mesmo da F70B.
+    admin.ids-do-suporte-do-sistema: sem linha no alvo (o ensaio tem 0 contas da plataforma) — não reprova.
+
+== Resultado do ensaio: VERDE. As seis migrations aplicadas na ordem, cada catálogo igual à mesa, a lista conta a
+   conta igual ao antes, a prova viva e a fixture com os valores da ficha, a fixture desfeita (contagens iguais, 0
+   chaves restantes), as 13 checagens iguais, a 14ª = 1 (fora do alarme), advisors sem nome novo, conferidor 0 recusadas.
+   CI do código congelado (80cdd2dd): verde, run 48327662665. → produção liberada (caminho A).

@@ -1,0 +1,130 @@
+# SABOTAGEM H — o bloqueio às cegas (09/12/2026), nas duas camadas
+# (1) reconciliarLogin, com o commit sem resposta do banco, BANE "por segurança" (escreve bloquear e devolve 'ok') em vez de não
+#     tocar o Auth ('sem-resposta'); (2) decidirLoginNoAuth (conta-compartilhada.ts), sem a resposta do banco, decide 'banir'
+#     em vez de 'nada' com a falha marcada. Travas: login-desejado.test.ts (E9) e conta-compartilhada.test.ts. RESULTADO: ACUSOU
+#     as duas — (1) E9 vermelho ('ok' em vez de 'sem-resposta'); (2) dois testes vermelhos (sem resposta e linha malformada →
+#     'banir' em vez de 'nada' com falha).
+Onde: um git worktree DESCARTÁVEL no scratchpad, no SHA congelado 80cdd2dd (node_modules por junção), removido no fim;
+a árvore principal não foi tocada. A quebra é o diff abaixo; o arquivo foi restaurado (git checkout no worktree) depois.
+
+== (1) A quebra (git diff no worktree) ==
+diff --git a/src/lib/auth/login-desejado.ts b/src/lib/auth/login-desejado.ts
+index f85b0798..20c3bf57 100644
+--- a/src/lib/auth/login-desejado.ts
++++ b/src/lib/auth/login-desejado.ts
+@@ -61,8 +61,9 @@ export async function reconciliarLogin(
+ ): Promise<ResultadoReconciliacao> {
+   // o commit não respondeu: não se sabe o estado — nada no Auth, nem releitura (falha fechada, F69)
+   if (decisao.falha) {
+-    deps.registrarFalha(ESCOPO_LOGIN_SEM_RESPOSTA)
+-    return 'sem-resposta'
++    // SABOTAGEM H: sem a resposta do banco, bane às cegas ("por segurança")
++    await deps.escrever(true)
++    return 'ok'
+   }
+   // o commit não mudou o "tem algum vínculo ativo": o Auth não é desta ação
+   if (decisao.acao === 'nada') return 'mantido'
+
+== (1) npx vitest run src/lib/auth/login-desejado.test.ts ==
+RUN  v4.1.11 <scratchpad>/wt-sab
+
+ ❯ |puro| src/lib/auth/login-desejado.test.ts (22 tests | 1 failed) 33ms
+     × E9: o commit sem resposta do banco — nada no Auth, nem releitura (fail closed, intocado) 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/login-desejado.test.ts > reconciliarLogin — a tabela E1–E9 do PLAN, cada uma numa ordem fixa > E9: o commit sem resposta do banco — nada no Auth, nem releitura (fail closed, intocado)
+AssertionError: expected 'ok' to be 'sem-resposta' // Object.is equality
+
+Expected: "sem-resposta"
+Received: "ok"
+
+ ❯ src/lib/auth/login-desejado.test.ts:358:15
+    356|     const t1 = iniciarAcao('T1', m, ag, { acao: 'nada', falha: true })
+    357|     const [r] = await drenar(ag, [t1])
+    358|     expect(r).toBe('sem-resposta')
+       |               ^
+    359|     expect(t1.escritas() + t1.releituras()).toBe(0)
+    360|     expect(t1.registros).toContain('admin.usuarios-vinculos-sem-respos…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 21 passed (22)
+   Start at  11:53:34
+   Duration  415ms (transform 78ms, setup 0ms, import 112ms, tests 33ms, environment 0ms)
+
+== (2) A quebra (git diff no worktree) ==
+diff --git a/src/lib/auth/conta-compartilhada.ts b/src/lib/auth/conta-compartilhada.ts
+index be237905..e101772b 100644
+--- a/src/lib/auth/conta-compartilhada.ts
++++ b/src/lib/auth/conta-compartilhada.ts
+@@ -49,7 +49,7 @@ export type DecisaoLogin = {
+ export const BAN_INDEFINIDO = '876000h'
+ 
+ export function decidirLoginNoAuth(evento: EventoDeConta, resposta: RespostaVinculos | null): DecisaoLogin {
+-  if (!resposta) return { acao: 'nada', falha: true }
++  if (!resposta) return { acao: 'banir', falha: false } // SABOTAGEM H (2ª forma): sem resposta do banco, decide banir
+   if (evento === 'desativou') {
+     return { acao: resposta.temVinculoAtivo ? 'nada' : 'banir', falha: false }
+   }
+
+== (2) npx vitest run src/lib/auth/conta-compartilhada.test.ts src/lib/auth/login-desejado.test.ts ==
+RUN  v4.1.11 <scratchpad>/wt-sab
+
+ ❯ |puro| src/lib/auth/conta-compartilhada.test.ts (18 tests | 2 failed) 697ms
+     × sem a resposta do banco → nada, e marca a falha (nunca bane às cegas) 12ms
+     × linha malformada → a decisão falha FECHADA (nada, com falha), nunca banir 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/auth/conta-compartilhada.test.ts > decidirLoginNoAuth — banir só sem vínculo ativo; desbanir só quem não tinha nenhum > sem a resposta do banco → nada, e marca a falha (nunca bane às cegas)
+AssertionError: expected { acao: 'banir', falha: false } to match object { acao: 'nada', falha: true }
+
+- Expected
++ Received
+
+  {
+-   "acao": "nada",
+-   "falha": true,
++   "acao": "banir",
++   "falha": false,
+  }
+
+ ❯ src/lib/auth/conta-compartilhada.test.ts:34:44
+     32|   it('sem a resposta do banco → nada, e marca a falha (nunca bane às c…
+     33|     for (const ev of ['desativou', 'reativou', 'vinculou'] as const) {
+     34|       expect(decidirLoginNoAuth(ev, null)).toMatchObject({ acao: 'nada…
+       |                                            ^
+     35|     }
+     36|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |puro| src/lib/auth/conta-compartilhada.test.ts > respostaDeVinculos — a linha do banco → a resposta (estrita; falta de booleano NUNCA vira ban) > linha malformada → a decisão falha FECHADA (nada, com falha), nunca banir
+AssertionError: expected { acao: 'banir', falha: false } to deeply equal { acao: 'nada', falha: true }
+
+- Expected
++ Received
+
+  {
+-   "acao": "nada",
+-   "falha": true,
++   "acao": "banir",
++   "falha": false,
+  }
+
+ ❯ src/lib/auth/conta-compartilhada.test.ts:71:99
+     69|   })
+     70|   it('linha malformada → a decisão falha FECHADA (nada, com falha), nu…
+     71|     expect(decidirLoginNoAuth('desativou', respostaDeVinculos({ tem_vi…
+       |                                                                                                   ^
+     72|   })
+     73| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 38 passed (40)
+   Start at  11:53:47
+   Duration  1.14s (transform 171ms, setup 0ms, import 258ms, tests 737ms, environment 0ms)

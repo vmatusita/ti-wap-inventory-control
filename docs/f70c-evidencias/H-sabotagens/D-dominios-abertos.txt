@@ -1,0 +1,22 @@
+# SABOTAGEM D — a leitura dos domínios sem a guarda (09/12/2026)
+# A quebra: a mutação f70c-dominios-sem-guarda — o "if not e_admin_na(p_empresa)" de dominios_da_empresa vira "if false".
+# Trava: dominios_por_tela.sql, D2 (o operador, o administrador de OUTRA empresa e quem não tem sessão recebem 42501).
+# RESULTADO: ACUSOU — D2 vermelho: "operador leu, admin de B leu, sem sessão leu"; o roteiro chegou ao FIM.
+Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+
+== O controle ==
+CONTROLE: nenhuma quebra · roteiro dominios_por_tela.sql
+NOTICE:  FIM dominios_por_tela: 13 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== node rodar.mjs mutar --ids f70c-dominios-sem-guarda (o veredito do motor do injetor) ==
+✓ f70c-dominios-sem-guarda — DETECTADA (D2 vermelho)
+
+== node sabotar.mjs sabotar --mutacao f70c-dominios-sem-guarda (a saída do roteiro) ==
+=== f70c-dominios-sem-guarda
+quebra: mutação f70c-dominios-sem-guarda (guarda-de-empresa-perdida) · roteiro dominios_por_tela.sql · deve derrubar: D2
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ D2 a leitura dos domínios vazou (operador leu, admin de B leu, sem sessão leu)
+NOTICE:  FIM dominios_por_tela: 13 asserções, 1 falhas
+o roteiro chegou ao FIM

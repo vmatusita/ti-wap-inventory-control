@@ -15854,6 +15854,26 @@ base no número medido, ou corrigir as contas antes e entrar com base 0.
   do smoke é administradora, não a plataforma); `--app-antes-da-f70c` pula a aba (o app no ar entre o apply e o deploy). A
   função da ordem provada contra HTML sintético (a ordem certa passa; fora de ordem, faltando e sem lista reprovam). Motivo de
   entrar ANTES do ensaio: é `scripts/**`, e depois do SHA congelado só entra `docs/**`. O SHA congelado é o deste commit.
+- **(n) O smoke do apply em produção reprovou num marcador do próprio instrumento: rollback em produção, conserto, o ciclo de
+  novo.** 09/12 · Os seis applies em produção (ledger 12:02:09–12:06:20) passaram em todas as provas de catálogo (iguais à mesa e
+  ao ensaio: `fn_md5 ea858af6…`, as 13 da fase `da34da06…`), a lista conta a conta igual à do antes (`ce7ff136…`), a prova viva
+  (os três domínios na ordem; a lista da plataforma n=2 com a plataforma e 42501 com o administrador; o rótulo n=2|fora=0 com os
+  12 membros; a 14ª = 0; a releitura 28 lidas, 0 divergentes), as 13 checagens iguais às travadas e os advisors iguais aos do
+  ensaio. O smoke a partir da branch (`--app-antes-da-f70c`) deu 115 OK · 1 aviso · **1 falha**: `/admin/usuarios?aba=auditoria`
+  sem "(suporte do sistema)". Pela ordem (G.6: "Algo reprovou? Rollback imediato em produção, antes do diagnóstico") e pelo
+  RUNBOOK (Anexo F70C, "Quando: o smoke reprovou"): `F70C-desfaz.sql` inteiro, pelo `execute_sql`, às 12:10–12:11 — o app novo
+  não tinha ido ao ar, então não havia revert de app. O catálogo de produção voltou ao do antes byte a byte (136/83 · `56c31c30…`
+  · as quatro recriadas nos md5 de origem · a assinatura delas `4054c20a…` · `membros` com 6 colunas e sem o CHECK · o comentário
+  de `acao` `57464f2d…` · policies `4b479600…` · `anon` = as 2 portas). As seis linhas do ledger ficam (o RUNBOOK: "o ledger
+  fica"; o contrato da deriva é por NOME, e a reaplicação soma linhas com os mesmos nomes). **Diagnóstico, depois do rollback:** o
+  MESMO smoke contra a produção já desfeita reprovou igual — a falha não era do banco. Causa: a premissa da ata (m) estava errada.
+  O app v1.81.0 rotulava só as OPÇÕES do filtro de autor do /dev (`listarAutoresDaAuditoria`), nunca as linhas da aba Auditoria;
+  o marcador só vale para o app novo. **Conserto** (`045aeea2`, só `scripts/smoke/smoke-prod.mjs`): `--app-antes-da-f70c` pula
+  também a Auditoria. O smoke corrigido contra a produção desfeita: 115 OK · 1 aviso (o de `kits_modelos`, de sempre) · 0 falha.
+  O SHA congelado passa a `045aeea2`; o CI roda de novo. O ensaio NÃO se refaz: as migrations são as mesmas (md5 LF iguais), só
+  o smoke mudou, e o ensaio não roda smoke. A produção é reaplicada dentro das 24 h do commit das migrations, com todas as provas
+  de novo. **A lição de processo:** o smoke "de antes do deploy" roda contra o app no ar ANTES do apply também — o que falha ali
+  é do instrumento, não do banco, e não custa um rollback. No topo do relatório.
 
 **As mudanças de asserção, declaradas** (nenhum teste desligado ou pulado; cada uma com o motivo):
 - `login-desejado.test.ts`: "toda ordem de duas ações" exige `ordens ≥ 2` (o cenário "as duas ativas" tem exatamente duas ordens);

@@ -1,0 +1,112 @@
+# SABOTAGEM K — o rótulo "(suporte do sistema)" pela AUSÊNCIA de membership (09/12/2026), no TypeScript e no SQL
+# (TS) listarAutoresDaAuditoria (src/lib/queries/eventos-admin.ts) volta à heurística da F70 — "sem membership em empresa
+# nenhuma = suporte" — no lugar do conjunto do banco. Travas: o caso do perfil de AUTO-CADASTRO (sem membership e fora do
+# conjunto) em leitores-de-gestao-por-empresa.test.ts e a trava de fonte de autoria.test.ts. RESULTADO: ACUSOU — os dois
+# vermelhos; o auto-cadastro fictício aparece rotulado "(suporte do sistema)".
+# (SQL) a forma do banco: ids_do_suporte_do_sistema sem a régua (a mutação f70c-rotulo-para-quem-nao-e-membro: o conjunto sai
+# para qualquer um, sem membership). Trava: suporte_do_sistema.sql, S4. RESULTADO: ACUSOU — S4 vermelho; o roteiro chegou ao FIM.
+Onde: um git worktree DESCARTÁVEL no scratchpad, no SHA congelado 80cdd2dd (node_modules por junção), removido no fim;
+a árvore principal não foi tocada. A quebra é o diff abaixo; o arquivo foi restaurado (git checkout no worktree) depois.
+
+== (TS) A quebra (git diff no worktree) ==
+diff --git a/src/lib/queries/eventos-admin.ts b/src/lib/queries/eventos-admin.ts
+index 72f2012f..7567762a 100644
+--- a/src/lib/queries/eventos-admin.ts
++++ b/src/lib/queries/eventos-admin.ts
+@@ -145,7 +145,10 @@ export async function listarAutoresDaAuditoria(empresaId: string): Promise<{ id:
+   for (const p of perfis ?? []) {
+     const nome = p.nome?.trim() || 'sem nome'
+     // membro da escolhida (qualquer situação) ou conta do suporte do sistema (pelo CONJUNTO): autores possíveis desta trilha
+-    if (daEscolhida.has(p.id) || suporte.has(p.id)) autores.push({ id: p.id, nome: rotularAutor(nome, p.id, suporte) ?? nome })
++    // SABOTAGEM K: a heurística de volta — "sem membership em empresa nenhuma = suporte" no lugar do conjunto do banco
++    const comEmpresa = new Set((membros ?? []).map((m) => m.profile_id))
++    const semEmpresa = new Set((perfis ?? []).filter((x) => !comEmpresa.has(x.id)).map((x) => x.id))
++    if (daEscolhida.has(p.id) || !comEmpresa.has(p.id)) autores.push({ id: p.id, nome: rotularAutor(nome, p.id, semEmpresa) ?? nome })
+   }
+   return autores
+ }
+
+== (TS) npx vitest run src/lib/queries/leitores-de-gestao-por-empresa.test.ts src/lib/autoria.test.ts ==
+RUN  v4.1.11 <scratchpad>/wt-sab
+
+ ❯ |puro| src/lib/autoria.test.ts (7 tests | 1 failed) 54ms
+     × a heurística "sem membership = suporte" saiu de listarAutoresDaAuditoria 9ms
+ ❯ |puro| src/lib/queries/leitores-de-gestao-por-empresa.test.ts (5 tests | 1 failed) 20ms
+     × listarAutoresDaAuditoria: os membros da escolhida e as contas do suporte do sistema (pelo CONJUNTO); o de outra empresa e o perfil sem empresa ficam fora 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| src/lib/autoria.test.ts > a fonte única do rótulo e o fim da heurística > a heurística "sem membership = suporte" saiu de listarAutoresDaAuditoria
+AssertionError: expected 'import \'server-only\'\nimport { crea…' not to match /!\s*comEmpresa\.has\(/
+
+- Expected:
+/!\s*comEmpresa\.has\(/
+
++ Received:
+"import 'server-only'
+import { createClient } from '@/lib/supabase/server'
+import { daEmpresa } from '@/lib/empresa/igualdade'
+import { sanearFiltrosAuditoria } from '@/lib/auditoria'
+import { diaSeguinteISO, inicioDoDiaSP } from '@/lib/format'
+import type { Json } from '@/lib/types/database'
+[… 183 linhas do texto-fonte do arquivo sob teste cortadas — é o "Received" de um toMatch …]
+ ❯ src/lib/autoria.test.ts:52:23
+     50|   it('a heurística "sem membership = suporte" saiu de listarAutoresDaA…
+     51|     const fonte = semComentario(SRC.find((a) => a.rel === 'src/lib/que…
+     52|     expect(fonte).not.toMatch(/!\s*comEmpresa\.has\(/)
+       |                       ^
+     53|     expect(fonte).toMatch(/suporteDoSistema\(\)/)
+     54|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |puro| src/lib/queries/leitores-de-gestao-por-empresa.test.ts > /dev — o diagnóstico e o filtro "Quem fez" > listarAutoresDaAuditoria: os membros da escolhida e as contas do suporte do sistema (pelo CONJUNTO); o de outra empresa e o perfil sem empresa ficam fora
+AssertionError: expected [ { id: 'p-alfa', …(1) }, …(2) ] to deeply equal [ { id: 'p-alfa', …(1) }, …(1) ]
+
+- Expected
++ Received
+
+@@ -5,6 +5,10 @@
+    },
+    {
+      "id": "p-suporte",
+      "nome": "Suporte Ficticio (suporte do sistema)",
+    },
++   {
++     "id": "p-auto",
++     "nome": "Auto Cadastro Ficticio (suporte do sistema)",
++   },
+  ]
+
+ ❯ src/lib/queries/leitores-de-gestao-por-empresa.test.ts:120:21
+    118|     ]
+    119|     const autores = await listarAutoresDaAuditoria(h.EMPRESA_A)
+    120|     expect(autores).toEqual([
+       |                     ^
+    121|       { id: 'p-alfa', nome: 'Fulano Alfa' },
+    122|       { id: 'p-suporte', nome: 'Suporte Ficticio (suporte do sistema)'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 10 passed (12)
+   Start at  11:54:18
+   Duration  3.22s (transform 684ms, setup 0ms, import 4.63s, tests 74ms, environment 0ms)
+
+== (SQL) Mesa: PGlite (PG 17.5/WASM) no scratchpad, a cadeia de migrations até a 0247 (base-0247.tgz), banco descartável por
+execução, sem banco vivo e sem .env; dados 100% fictícios (os do próprio roteiro). Código: o SHA congelado 80cdd2dd.
+== (SQL) o controle ==
+CONTROLE: nenhuma quebra · roteiro suporte_do_sistema.sql
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 0 falhas
+o roteiro chegou ao FIM
+
+== (SQL) node rodar.mjs mutar --ids f70c-rotulo-para-quem-nao-e-membro ==
+✓ f70c-rotulo-para-quem-nao-e-membro — DETECTADA (S4 vermelho)
+
+== (SQL) sabotar.mjs --mutacao f70c-rotulo-para-quem-nao-e-membro ==
+=== f70c-rotulo-para-quem-nao-e-membro
+quebra: mutação f70c-rotulo-para-quem-nao-e-membro (conjunto-sem-regua) · roteiro suporte_do_sistema.sql · deve derrubar: S4
+prova de que a quebra pegou: true (espera t)
+WARNING:  ✗ S4 o conjunto do rótulo vazou ou deu erro (plataforma 2, vazios somam 6, erro nenhum)
+NOTICE:  FIM suporte_do_sistema: 12 asserções, 1 falhas
+o roteiro chegou ao FIM
