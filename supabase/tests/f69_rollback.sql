@@ -110,9 +110,11 @@ language sql as $f$
 $f$;
 
 -- as linhas de identidade: membros e profiles (o rollback não toca dado)
+-- F70C (09/12/2026): membros SEM a coluna encerrado_em — o F70C-desfaz (o primeiro da cadeia) tira a COLUNA (nenhuma linha
+-- muda); a linha inteira como texto mudaria de forma só por isso. A régua continua sendo "nenhum valor muda".
 create function pg_temp.f69_linhas() returns text
 language sql as $f$
-  select md5(coalesce((select string_agg(md5(t::text), '' order by t.id) from public.membros t), '') || '#' ||
+  select md5(coalesce((select string_agg(md5((to_jsonb(t) - 'encerrado_em'::text)::text), '' order by t.id) from public.membros t), '') || '#' ||
              coalesce((select string_agg(md5(t::text), '' order by t.id) from public.profiles t), ''))
 $f$;
 
@@ -135,6 +137,7 @@ select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
 -- o rollback
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
@@ -221,6 +224,13 @@ select set_config('f69rb.ate_0217', pg_temp.f69_impressao(), true);
 \ir ../migrations/0240_colaboradores_por_empresa.sql
 -- F70B (contração 0241, 08/12/2026): e a contração por último — a cadeia inteira termina SEM a contexto_da_sessao, como a do "antes".
 \ir ../migrations/0241_contracao_contexto_da_sessao.sql
+-- F70C (09/12/2026): a governança na tela (0242–0247) por cima — a cadeia inteira, como a do "antes".
+\ir ../migrations/0242_membros_vinculo_encerrado.sql
+\ir ../migrations/0243_gestao_recusa_encerrado.sql
+\ir ../migrations/0244_dominios_por_tela.sql
+\ir ../migrations/0245_tirar_e_reconvite.sql
+\ir ../migrations/0246_login_desejado.sql
+\ir ../migrations/0247_suporte_do_sistema.sql
 select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_reaplicado', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.linhas_reaplicado', pg_temp.f69_linhas(), true),
@@ -229,6 +239,7 @@ select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
 -- o estado SÓ A EXPANSÃO (rb7): 0218–0222 sem a 0223 (o handle_new_user ainda cria a membership); o desfaz devolve a mesma impressão
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql
@@ -243,6 +254,7 @@ select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
 select set_config('f69rb.n_so_expansao', pg_temp.f69_objetos()::text, true);
 -- v1.80.1 (08/12/2026): a 0235 e a 0236 por cima de tudo — o desfaz delas sai PRIMEIRO (a view da mesa volta ao corpo da 0191).
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
+\ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
 \ir ../rollback/v1.80.1-desfaz.sql
 \ir ../rollback/F70-desfaz.sql

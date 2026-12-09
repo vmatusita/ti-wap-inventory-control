@@ -205,6 +205,12 @@ declare
   --                                   (`c.empresa_id = g.emp`). É `security invoker` (quem recorta é a RLS) e é FUNÇÃO, não
   --                                   view, porque a 7c recusa view que leia a coluna — `v_colaboradores_textos` passa a
   --                                   ler dela, com as mesmas 7 colunas.
+  -- F70C (09/12/2026) — DUAS, a classe da F69 (o recorte da security definer pela empresa INFORMADA): a escrita de domínio da
+  -- plataforma (0244) lê empresa_dominios — infraestrutura, deny-all — pela empresa informada (o duplicado, o "último domínio"
+  -- e a retirada); a trilha em eventos_admin só ESCREVE a coluna (não é lê-la). A leitura (dominios_da_empresa) não toca
+  -- nenhuma das vinte e fica fora deste universo.
+  --   · acrescentar_dominio_da_empresa (0244) — empresa_dominios;
+  --   · retirar_dominio_da_empresa     (0244) — empresa_dominios.
   k_leitura_tenant text[] := array[
     'guarda_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
     'termo_da_empresa:termos_gerados,movimentacoes,ativos',
@@ -235,7 +241,9 @@ declare
     'relatorio_publico_ler_movimentacoes:movimentacoes,ativos,filiais,motivos',
     'relatorio_publico_ler_itens:itens,lancamentos_item,filiais',
     'senhas_acesso_da_empresa:senhas_acesso',
-    'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores'
+    'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores',
+    'acrescentar_dominio_da_empresa:empresa_dominios',
+    'retirar_dominio_da_empresa:empresa_dominios'
   ];
 
   -- =======================================================================

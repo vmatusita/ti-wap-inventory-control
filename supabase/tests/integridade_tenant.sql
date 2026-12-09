@@ -624,7 +624,13 @@ begin
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
                           -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
-                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa');
+                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa',
+                          -- F70C (0244–0247): as NOVE novas — os domínios pela tela, o "Tirar da empresa", o login desejado (a
+                          -- regra, a releitura e a 14ª fora do alarme) e o suporte do sistema na tela; as QUATRO que a F70C recria
+                          -- (exigir_gestao_de, vincular_conta, conta_por_email, contas_da_empresa) já estão acima
+                          'dominios_da_empresa', 'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa', 'tirar_da_empresa',
+                          'login_bloqueio_desejado', 'login_bloqueado_desejado', 'dev_checagem_login_divergente',
+                          'contas_da_plataforma', 'ids_do_suporte_do_sistema');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -671,7 +677,13 @@ begin
                           'e_plataforma', 'empresas_do_membro', 'empresas_de_escrita', 'empresas_de_admin', 'unidades_de_escrita',
                           'membros_guarda_dev', 'profiles_guarda_dev', 'plataforma_admins_fora_de_membros',
                           -- F70B (0238/0240): as DUAS novas — o contexto com a marca e a partição das views de colaboradores
-                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa'));
+                          'contexto_com_marca', 'textos_de_colaboradores_por_empresa',
+                          -- F70C (0244–0247): as NOVE novas — os domínios pela tela, o "Tirar da empresa", o login desejado (a
+                          -- regra, a releitura e a 14ª fora do alarme) e o suporte do sistema na tela; as QUATRO que a F70C recria
+                          -- (exigir_gestao_de, vincular_conta, conta_por_email, contas_da_empresa) já estão acima
+                          'dominios_da_empresa', 'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa', 'tirar_da_empresa',
+                          'login_bloqueio_desejado', 'login_bloqueado_desejado', 'dev_checagem_login_divergente',
+                          'contas_da_plataforma', 'ids_do_suporte_do_sistema'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

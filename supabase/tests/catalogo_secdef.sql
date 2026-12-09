@@ -241,7 +241,26 @@ declare
     -- marca, a régua e o termo de cada empresa alcançável. O corpo da 0231 (as mesmas CTEs, a mesma escolha) mais quatro colunas
     -- lidas da MESMA linha de `public.empresas` (deny-all) e `emite_termo` de empresas_com_modelo_de_termo(). search_path vazio,
     -- `stable`, SQL fixo; EXECUTE SÓ de authenticated. A `contexto_da_sessao` saiu na contração (0241).
-    'contexto_com_marca'
+    'contexto_com_marca',
+    -- F70C (09/12/2026, 0244–0247) — OITO, 91 no total: a governança na tela. Todas search_path vazio, SQL fixo, EXECUTE SÓ de
+    -- authenticated; a guarda corre ANTES de qualquer leitura ou efeito (PLAN-F70C, decisões 5, 2, 12–15):
+    --   · dominios_da_empresa                                  — lê empresa_dominios (deny-all) da empresa informada;
+    --                                                            guarda e_admin_na(p_empresa) (em definer_sem_tenant.sql);
+    --   · acrescentar_dominio_da_empresa, retirar_dominio_da_empresa — escrevem empresa_dominios e a trilha (eventos_admin, sem
+    --                                                            policy de INSERT) na MESMA transação; só a plataforma
+    --                                                            (e_plataforma), a empresa informada conferida;
+    --   · tirar_da_empresa                                     — encerra a membership (membros, deny-all para escrita) pela
+    --                                                            guarda comum exigir_gestao_de, sob a trava por conta;
+    --   · login_bloqueado_desejado                             — a releitura do login desejado: lê membros/profiles/
+    --                                                            plataforma_admins (fora da RLS); guarda e_admin_na(p_empresa);
+    --   · dev_checagem_login_divergente                        — a 14ª checagem (fora do alarme): lê auth.users inteira; só a
+    --                                                            plataforma; devolve (chave, total), nunca amostra;
+    --   · contas_da_plataforma                                 — lê plataforma_admins (deny-all) e auth.users; só a plataforma;
+    --   · ids_do_suporte_do_sistema (sem parâmetro)            — os ids de plataforma_admins (deny-all) para o rótulo do
+    --                                                            "Quem fez"; a régua do 3º ramo de perfis_de_colegas.
+    -- A regra do login, login_bloqueio_desejado, é INVOKER e sem EXECUTE para ninguém (só as duas definer acima a chamam).
+    'dominios_da_empresa', 'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa', 'tirar_da_empresa',
+    'login_bloqueado_desejado', 'dev_checagem_login_divergente', 'contas_da_plataforma', 'ids_do_suporte_do_sistema'
   ];
 
   -- -----------------------------------------------------------------------

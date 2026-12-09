@@ -1020,6 +1020,9 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
     // a prévia, o rótulo do "tudo", a mesa e a guarda dela recortam pela empresa INFORMADA e gravam a empresa na trilha;
     // o gatilho da trava do termo lê `new.empresa_id`. Em ordem alfabética (o `lista` ordena).
     expect(tenant.map((e) => e.split(':')[0])).toEqual([
+      // F70C (09/12/2026): + DUAS da classe da F69 (o recorte da security definer pela empresa INFORMADA) — a escrita de
+      // domínio da plataforma (0244) lê empresa_dominios pela empresa informada (catalogo_policies.sql, k_leitura_tenant)
+      'acrescentar_dominio_da_empresa',
       'apagar_ativo',
       'apagar_ativos_conflito_filiais',
       'apagar_item',
@@ -1043,6 +1046,7 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       'relatorio_publico_ler_movimentacoes',
       'resetar_acervo',
       'resetar_itens',
+      'retirar_dominio_da_empresa',
       'rotulo_alcance_reset',
       'senha_acesso_conferir',
       'senha_acesso_criar',

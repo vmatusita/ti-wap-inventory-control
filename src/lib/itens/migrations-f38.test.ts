@@ -371,6 +371,19 @@ const DA_F38 = [
   // F70B, contração (08/12/2026) — a `0241` derruba a `contexto_da_sessao` (a F70 a criou; a `contexto_com_marca` a substituiu e o app
   // só chama a nova). DESTRUTIVA só no sentido de apagar código do banco; nenhum intocável, enum ou acervo (REMOCOES_AUTORIZADAS, abaixo).
   '0241',
+  // F70C (09/12/2026) — a governança na tela. A `0242` acrescenta a coluna nula `membros.encerrado_em` + CHECK (ADITIVA, sem
+  // `update`); a `0243` recria a guarda comum `exigir_gestao_de` (a recusa do encerrado no fim); a `0244` cria as três funções
+  // dos domínios por tela (a escrita só da plataforma, com a trilha na mesma transação) e reemite o comentário de
+  // `eventos_admin.acao`; a `0245` cria `tirar_da_empresa` e recria `vincular_conta`, `conta_por_email` e `contas_da_empresa`
+  // (o encerrado reaberto pelo convite, fora da busca e da lista); a `0246` cria o login desejado (a regra interna, a releitura e
+  // a 14ª checagem fora do alarme) e a `0247` as duas do suporte do sistema na tela. Nenhuma toca intocável, enum ou acervo; as
+  // recriações entram em RECRIACOES_AUTORIZADAS para que a lista seja EXAUSTIVA (como a 0228).
+  '0242',
+  '0243',
+  '0244',
+  '0245',
+  '0246',
+  '0247',
 ]
 
 /**
@@ -883,6 +896,14 @@ describe('migrations da F38 — o critério 9, provado no disco', () => {
     // A prova é porta_marca.sql (M1–M7) e o isolamento_viewer.sql de sempre. Não é intocável — está aqui para a exceção
     // ser EXAUSTIVA, como a da 0216.
     '0239': ['relatorio_publico_dados'],
+    // F70C (docs/PLAN-F70C.md §2 e §5) — a governança na tela. Nenhuma é intocável; estão aqui para a exceção ser EXAUSTIVA,
+    // como a da 0228. A 0243 recria SÓ a guarda comum (o corpo da 0228 byte a byte + a recusa do encerrado no fim, gerado por
+    // trocarNoCorpo). A 0245 cria `tirar_da_empresa` (nova: a leitura da guarda vê o `create`, então ela entra ao lado das
+    // recriações, como a da 0230) e recria as três que precisam saber do encerrado — `vincular_conta` (reabre a linha),
+    // `conta_por_email` e `contas_da_empresa` (o encerrado fora da busca e da lista); os corpos são os vigentes (0228/0219) com
+    // o trecho trocado. A prova é `tirar_e_reconvite.sql` (T1–T11, R1–R6) e o `f70c_rollback.sql` (o corpo de antes de volta).
+    '0243': ['exigir_gestao_de'],
+    '0245': ['tirar_da_empresa', 'vincular_conta', 'conta_por_email', 'contas_da_empresa'],
   }
 
   // A MESMA doutrina para o `drop` (F60): exceção NOMINAL, por migration, exaustiva. A `0145`

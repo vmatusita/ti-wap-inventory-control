@@ -154,7 +154,12 @@ declare
     -- mesmo contrato.
     -- F70B (08/12/2026, 0238): o mesmo contrato com a marca, a régua e o termo (as colunas novas vêm da MESMA linha de empresas que o
     -- conjunto alcançável já escolheu; `p_empresa` só seleciona, como na 0231).
-    'contexto_com_marca'
+    'contexto_com_marca',
+    -- F70C (09/12/2026, 0244–0246): as TRÊS com parâmetro da governança na tela que guardam a empresa INFORMADA por uma
+    -- primitiva por empresa antes de qualquer efeito — dominios_da_empresa e login_bloqueado_desejado por e_admin_na(p_empresa);
+    -- tirar_da_empresa pela guarda comum exigir_gestao_de (que chama e_admin_na/e_dev_na). As duas ESCRITAS de domínio são da
+    -- plataforma e moram em k_escopo_excecao (a guarda não é por empresa).
+    'dominios_da_empresa', 'login_bloqueado_desejado', 'tirar_da_empresa'
   ];
 
   -- -----------------------------------------------------------------------
@@ -163,9 +168,10 @@ declare
   -- o próprio arquivo `.sql`).
   -- -----------------------------------------------------------------------
   k_escopo_excecao          text[] := array[
-    'estorno_item_coerente', 'termo_ancora_coerente', 'registrar_limpeza_termos_sem_linha'
+    'estorno_item_coerente', 'termo_ancora_coerente', 'registrar_limpeza_termos_sem_linha',
+    'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa'
   ];
-  k_escopo_excecao_migracao text[] := array['0068', '0069', '0196'];
+  k_escopo_excecao_migracao text[] := array['0068', '0069', '0196', '0244', '0244'];
   k_escopo_excecao_motivo   text[] := array[
     --   · estorno_item_coerente (0068) — recebe id do cliente e é alcançável, mas SOZINHA
     --     não protege nada: a autorização real está ANDada ao lado, na MESMA expressão da
@@ -186,7 +192,14 @@ declare
     --     PLATAFORMA (e_plataforma(), decisão 13/11-1 "dev sou só eu"), não uma primitiva por
     --     empresa; a raiz é conferida por forma fechada (orfao/<carimbo>) e a lista é medida no
     --     banco, nunca vinda do cliente.
-    'recebe text (a raiz, a confirmação, a justificativa) e é alcançável, mas o objeto que trata NÃO TEM EMPRESA: um .docx sem linha de termos_gerados não pertence a ninguém. A guarda é a PLATAFORMA (e_plataforma(), decisão 13/11-1 do Johnny), não uma primitiva por empresa; a raiz é conferida por forma fechada e a lista dos arquivos é medida no banco, nunca vinda do cliente (F67B).'
+    'recebe text (a raiz, a confirmação, a justificativa) e é alcançável, mas o objeto que trata NÃO TEM EMPRESA: um .docx sem linha de termos_gerados não pertence a ninguém. A guarda é a PLATAFORMA (e_plataforma(), decisão 13/11-1 do Johnny), não uma primitiva por empresa; a raiz é conferida por forma fechada e a lista dos arquivos é medida no banco, nunca vinda do cliente (F67B).',
+    --   · acrescentar_dominio_da_empresa (0244, F70C) — recebe a empresa (uuid) e o domínio (text) e é alcançável, mas a
+    --     escrita de domínio é SÓ da PLATAFORMA (decisão 09/12-2 do Johnny: o administrador da empresa lê, nunca escreve); a
+    --     guarda é e_plataforma(), não uma primitiva por empresa — a plataforma alcança toda empresa. A empresa informada é
+    --     conferida contra public.empresas (P0002) e a trilha vai na mesma transação, na empresa ALVO.
+    'recebe a empresa (uuid) e o domínio (text) e é alcançável, mas a escrita de domínio é SÓ da PLATAFORMA (decisão 09/12-2 do Johnny: o administrador da empresa lê, nunca escreve). A guarda é e_plataforma(), não uma primitiva por empresa — a plataforma alcança toda empresa; a empresa informada é conferida contra public.empresas (P0002), a forma é o CHECK da tabela e a trilha vai na mesma transação, na empresa alvo (F70C).',
+    --   · retirar_dominio_da_empresa (0244, F70C) — idem: só a plataforma; o último domínio da empresa não sai (22023).
+    'idem acrescentar_dominio_da_empresa: recebe a empresa (uuid) e o domínio (text), mas só a PLATAFORMA retira domínio (e_plataforma(), decisão 09/12-2 do Johnny); a empresa informada é conferida contra public.empresas, o último domínio da empresa não sai (22023) sob a trava por empresa, e a trilha vai na mesma transação (F70C).'
     --   · pode_ler_arquivo_termo (0186) SAIU daqui na F67B (16/11/2026): era a exceção que
     --     ignorava o nome ("papel_na_empresa(empresa_legada()) is not null"); agora decide
     --     pelo JOIN com termos_gerados e está em k_escopo_ok — e a 4b recusa a legada no corpo.

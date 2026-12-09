@@ -4343,7 +4343,8 @@ const F69_IDENTIDADE = [
     derruba: ['I6'],
     porque:
       'A busca por e-mail deixa de exigir o administrador DA EMPRESA informada: o admin de B pergunta pela empresa A e descobre quem é membro de A, com o cargo e a situação de lá.',
-    sql: mutarFuncaoSemReplace(
+    // F70C (0245): recriada por `create or replace` — a mutação passa a `mutarFuncao`.
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `  if not public.e_admin_na(p_empresa) then
     raise exception 'Esta ação é restrita a administradores da empresa.' using errcode = '42501';
@@ -4364,7 +4365,7 @@ const F69_IDENTIDADE = [
     derruba: ['I4'],
     porque:
       'A busca por e-mail de B lê a membership da conta em QUALQUER empresa (sabotagem I): para quem é só de A, ela devolve o cargo e a situação de A ao admin de B — mais do que o booleano "tem vínculo em outra empresa".',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `   where m.empresa_id = p_empresa and m.profile_id = v_id;`,
       `   where m.profile_id = v_id;  ${MARCA}`,
@@ -4411,7 +4412,8 @@ const F69_IDENTIDADE = [
     derruba: ['I2'],
     porque:
       'A lista de contas da empresa perde o filtro de empresa: o admin de B passa a ver e-mail, último acesso e bloqueio de login de todo mundo de todas as empresas — a enumeração do Auth de volta, por dentro do banco.',
-    sql: mutarFuncaoSemReplace(
+    // F70C (0245): recriada por `create or replace` — a mutação passa a `mutarFuncao`.
+    sql: mutarFuncao(
       'public.contas_da_empresa(uuid)',
       `     where m.empresa_id = p_empresa
        and p.excluido_em is null;`,
@@ -4453,7 +4455,7 @@ const F69_IDENTIDADE = [
     derruba: ['I4'],
     porque:
       'A busca por e-mail esconde que a conta é também de outra empresa (o lado de banco da sabotagem E): o convite em B de uma conta de A deixa de vincular sem link, e o link de recuperação de uma conta compartilhada passa a ser gerado.',
-    sql: mutarFuncaoSemReplace(
+    sql: mutarFuncao(
       'public.conta_por_email(uuid, text)',
       `           exists (select 1 from public.membros o where o.profile_id = v_id and o.empresa_id <> p_empresa),`,
       `           false,  ${MARCA}`,
@@ -4857,6 +4859,7 @@ const F70B_MARCA = [
     prova: provaMarca('public.textos_de_colaboradores_por_empresa()'),
   },
 ]
+
 
 export const MUTACOES = [
 
