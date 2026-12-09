@@ -1,0 +1,13 @@
+# Frente B — os roteiros novos da F70C rodados na mesa PGlite (PG 17.5) sobre a cadeia até a 0241 (antes da F70C), 09/12/2026
+
+## tirar_e_reconvite
+✗ tirar_e_reconvite — erro: column m.encerrado_em does not exist ; sem linha FIM
+1 roteiro(s), 0 asserções; 1 com problema
+
+## dominios_por_tela
+✗ dominios_por_tela — erro: function public.dominios_da_empresa(uuid) does not exist ; sem linha FIM ; 2 ✗: ✗ D1 a leitura dos domínios de A veio errada (erro 42883 function public.dominios_da_empresa(uuid) does not exist; lista <NULL>) | ✗ D2 a leitura dos domínios vazou (operador 42883, admin de B 42883, sem sessão 42883)
+1 roteiro(s), 0 asserções; 1 com problema
+
+## suporte_do_sistema
+✗ suporte_do_sistema — erro: column "encerrado_em" of relation "membros" does not exist ; sem linha FIM
+1 roteiro(s), 0 asserções; 1 com problema

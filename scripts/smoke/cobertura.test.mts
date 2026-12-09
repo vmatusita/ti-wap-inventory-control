@@ -214,3 +214,32 @@ describe('a chave da F64 (kit_motivo_orfao) está nos TRÊS lugares', () => {
     expect(politica.alvos[alvo][CHAVE_F64]).toBe(0)
   })
 })
+
+// F70C (09/12/2026) — A 14ª CHAVE FICA FORA DO ALARME (PLAN-F70C §2.3, D13). `login_divergente_do_vinculo` mediu 1 no
+// ensaio no "antes" (produção 0): entrar no alarme com a base no número medido seria aceitar o achado sem o Johnny, e
+// entrar com 0 derrubaria a Parte B do ensaio todo dia. A chave mora no DIAGNÓSTICO do /dev (`dev_checagem_login_divergente()`,
+// `CHECAGENS_DE_DIAGNOSTICO`), que não alarma. A trava é a CONTRÁRIA da F64: a chave NÃO está em nenhum dos três lugares
+// do alarme — quando o Johnny decidir, ela entra pelo molde F64 inteiro, num commit só, e esta asserção vira a da F64.
+describe('a 14ª chave (login_divergente_do_vinculo) está FORA dos três lugares do alarme', () => {
+  const CHAVE_F70C = 'login_divergente_do_vinculo'
+  const fonteDev = readFileSync(join(RAIZ, 'src', 'lib', 'queries', 'dev.ts'), 'utf8')
+  const politica = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'smoke', 'linha-de-base.json'), 'utf8'))
+
+  it('fora do SQL vigente de checagens_integridade_nucleo()', () => {
+    expect(chavesDoNucleo(corpoVigente('public.checagens_integridade_nucleo()', RAIZ).sql)).not.toContain(CHAVE_F70C)
+  })
+  it('fora do catálogo CHECAGENS — e DENTRO de CHECAGENS_DE_DIAGNOSTICO, com nome e descrição', () => {
+    expect(chavesDoCatalogo(fonteDev)).not.toContain(CHAVE_F70C)
+    const bloco = /export const CHECAGENS_DE_DIAGNOSTICO[\s\S]*?\n\]/.exec(fonteDev)
+    expect(bloco, 'não achei `export const CHECAGENS_DE_DIAGNOSTICO` em src/lib/queries/dev.ts').not.toBeNull()
+    expect(bloco![0]).toContain(`chave: '${CHAVE_F70C}'`)
+  })
+  it.each(Object.keys(politica.alvos))('fora da linha de base do alvo `%s`', (alvo) => {
+    expect(Object.keys(politica.alvos[alvo])).not.toContain(CHAVE_F70C)
+  })
+  it('a função do diagnóstico existe na cadeia e não é a das treze', () => {
+    const { arquivo, sql } = corpoVigente('public.dev_checagem_login_divergente()', RAIZ)
+    expect(arquivo).toMatch(/^02\d\d_/)
+    expect(sql).toContain(`'${CHAVE_F70C}'`)
+  })
+})
