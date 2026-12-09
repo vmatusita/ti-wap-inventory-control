@@ -6,6 +6,23 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 09/12/2026 — F70C · A governança na tela ✅
+
+Fase **F70C** (**v1.82.0**) · **com migrations `0242` (a coluna `membros.encerrado_em` e o CHECK do vínculo encerrado),
+`0243` (a guarda comum recusa o vínculo encerrado), `0244` (os domínios da empresa: a leitura do administrador e a escrita só
+da plataforma, com a trilha), `0245` (`tirar_da_empresa` e o reconvite que reabre a mesma linha), `0246` (o login desejado e a
+14ª checagem, fora do alarme) e `0247` (a lista e o conjunto do suporte do sistema)** — **todas ADITIVAS: nenhuma linha de
+negócio muda, nenhuma policy muda de texto, nenhuma função `anon` nova; os domínios da WAP ficam como estão** · sem contração
+(nenhuma forma de retorno mudou) · sem dependência nova. "Tirar da empresa" encerra o vínculo sem apagar linha nem nome, e o
+convite o reabre; os domínios aceitos no convite passam a ser os da empresa da sessão, com uma aba própria; o login de quem tem
+mais de uma empresa é reconciliado com o banco depois de cada escrita; o `/dev` ganha a lista das contas do suporte do
+sistema e a 14ª checagem (`login_divergente_do_vinculo`) fora do alarme; o "Quem fez" marca o suporte do sistema pelo conjunto,
+não por heurística. Para a WAP, as telas e os textos continuam os mesmos. Plano em [`docs/PLAN-F70C.md`](docs/PLAN-F70C.md),
+ata em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-09 · F70C), relatório em
+[`docs/RELATORIO-F70C.md`](docs/RELATORIO-F70C.md), evidências em [`docs/f70c-evidencias/`](docs/f70c-evidencias/).
+
+---
+
 ## 08/12/2026 — F70B · A cara da empresa ✅
 
 Fase **F70B** (**v1.81.0**) · **com migrations `0237` (a coluna `empresas.sigla`, a WAP com `WAP`), `0238` (a função
