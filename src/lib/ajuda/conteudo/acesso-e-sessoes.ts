@@ -53,7 +53,7 @@ export const acessoESessoes: PaginaAjuda = {
     { tipo: 'titulo', id: 'acesso-cargos', texto: 'Os cargos' },
     {
       tipo: 'paragrafo',
-      texto: `O cargo é escolhido no convite e pode ser mudado depois, sem refazer nada: um ${PAPEL_ROTULO.admin} cuida disso na tela de usuários. O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema e não se concede a usuários da empresa. O cargo não muda o que a pessoa VÊ — as cinco filiais, todas as telas fora da Administração, os relatórios e esta documentação estão abertos aos cargos da empresa. Ele muda o que a pessoa REGISTRA.`,
+      texto: `O cargo é escolhido no convite e pode ser mudado depois, sem refazer nada: um ${PAPEL_ROTULO.admin} cuida disso na tela de usuários. O cargo ${PAPEL_ROTULO.dev} é do suporte do sistema e não se concede a usuários da empresa. O cargo não muda o que a pessoa VÊ — todas as filiais da empresa, todas as telas fora da Administração, os relatórios e esta documentação estão abertos aos cargos da empresa. Ele muda o que a pessoa REGISTRA.`,
     },
     { tipo: 'glossario', badge: 'neutro', itens: verbetesCargo() },
     {

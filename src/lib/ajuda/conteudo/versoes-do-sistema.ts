@@ -28,7 +28,7 @@ export const versoesDoSistema: PaginaAjuda = {
     {
       tipo: 'paragrafo',
       texto:
-        'O sistema tem um número de versão, e ele muda toda vez que algo novo entra no ar. O número da versão em uso agora aparece no pé do menu lateral; clicar nele abre a tela Versões, com a lista inteira, da mais recente para a mais antiga.',
+        'O sistema tem um número de versão, e ele muda toda vez que algo novo entra no ar. O número da versão em uso agora aparece no pé do menu lateral; clicar nele abre a tela Versões, com as versões da mais recente para a mais antiga.',
     },
     { tipo: 'titulo', id: 'versoes-onde-ver', texto: 'Onde encontrar' },
     {
@@ -57,7 +57,7 @@ export const versoesDoSistema: PaginaAjuda = {
     { tipo: 'titulo', id: 'versoes-como-ler', texto: 'Como ler o número' },
     {
       tipo: 'paragrafo',
-      texto: `O número tem três partes, separadas por ponto — por exemplo, ${versaoAtual().versao}. A do meio sobe a cada entrega planejada, com recursos ou melhorias; a última sobe em correções e ajustes avulsos entre uma entrega e outra. A primeira parte virou 1 no dia em que os dados reais das cinco filiais entraram no sistema, em 15/07/2026.`,
+      texto: `O número tem três partes, separadas por ponto — por exemplo, ${versaoAtual().versao}. A do meio sobe a cada entrega planejada, com recursos ou melhorias; a última sobe em correções e ajustes avulsos entre uma entrega e outra. A primeira parte virou 1 no dia em que o sistema entrou em produção, em 15/07/2026.`,
     },
     {
       tipo: 'tabela',
