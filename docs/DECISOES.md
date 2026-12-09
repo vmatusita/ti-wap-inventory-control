@@ -16122,9 +16122,9 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   minúscula. *Escolha:* a sabotagem troca as duas (e exige achar as duas); a saída da 1ª rodada fica como
   `F3-sem-a-prosa-de-tirar.rodada1.txt` e `resumo.rodada1.txt`. *Motivo:* a trava estava certa; o registro honesto é o par
   das duas rodadas.
-- **(m) O SHA de código recongelado.** 09/12 · depois do 1º congelamento () e do push, a releitura dos critérios
-  achou o teto do  subido (item b), o que a ordem proíbe. O conserto mexe numa trava (), e depois
-  do SHA congelado o PR só pode ter documentação. *Escolha:* o conserto é o novo SHA de código congelado (), gravado
-  no , e o CI que vale é o dele; a suíte da área (, 28 casos) rodou na mesa, e a suíte inteira roda
-  no CI. *Motivo:* a regra do SHA congelado existe para o CI provar o código que vai ao ar; recongelar e declarar é o caminho
+- **(m) O SHA de código recongelado.** 09/12 · depois do 1º congelamento (`a965a160`) e do push, a releitura dos critérios
+  achou o teto do `CLAUDE.md` subido (item b), o que a ordem proíbe. O conserto mexe numa trava (`scripts/docs/`), e depois
+  do SHA congelado o PR só pode ter documentação. *Escolha:* o conserto é o novo SHA de código congelado (`f5cf1055`), gravado
+  no `PLAN-F71.md`, e o CI que vale é o dele; a suíte da área (`scripts/docs`, 28 casos) rodou na mesa, e a suíte inteira roda
+  no CI. (O primeiro texto deste item saiu sem os trechos entre crases, comidos pela shell; corrigido no commit seguinte.) *Motivo:* a regra do SHA congelado existe para o CI provar o código que vai ao ar; recongelar e declarar é o caminho
   honesto, e o CI do 1º SHA deixa de valer.
