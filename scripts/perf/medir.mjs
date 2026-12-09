@@ -289,6 +289,12 @@ function montarRotas(ctx) {
     add('/itens/conferencia', '/itens/conferencia', 'operador', cookieOperador)
     add('/pendencias', '/pendencias', 'operador', cookieOperador)
     add('/ajuda', '/ajuda', 'operador', cookieOperador)
+    // F71 (09/12/2026): as três rotas que a fase toca e que o harness não media — `/versoes` (passa a ler, por request, a
+    // data de entrada da empresa) e duas páginas de ajuda que a fase reescreve. Entram ANTES do "antes", para o "antes" e o
+    // "depois" cobrirem as mesmas rotas.
+    add('/versoes', '/versoes', 'operador', cookieOperador)
+    add('/ajuda/usuarios-e-senhas', '/ajuda/usuarios-e-senhas', 'operador', cookieOperador)
+    add('/ajuda/acesso-e-sessoes', '/ajuda/acesso-e-sessoes', 'operador', cookieOperador)
     add('/admin/colaboradores', '/admin/colaboradores', 'operador', cookieOperador)
     add('/relatorios/geral', '/relatorios/geral', 'operador', cookieOperador)
     if (ctx.filialSlug)

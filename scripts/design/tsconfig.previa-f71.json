@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.previa.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../../src/*"],
+      "server-only": ["./vazio-servidor.ts"],
+      "@/lib/auth/acesso": ["./duble-acesso-f71.ts"],
+      "@/lib/empresa/identidade": ["./duble-identidade-f71.ts"]
+    }
+  }
+}
