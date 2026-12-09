@@ -35,7 +35,9 @@ select (select count(*) from public.checagens_integridade_nucleo()) as n_checage
 
 -- (3) O CATÁLOGO DA FUNÇÃO NOVA (depois do apply): definer, volatilidade, search_path, retorno, linguagem, o md5 do corpo e
 --     do comentário (contra os calculados do ARQUIVO: corpo 4fdf9fc4e9a95656571d3cf39ba908dd, 554 caracteres; comentário
---     6f0397bd9586151e85560808314a3f7a, 448) e o ACL (só authenticated, além do dono). E o ledger: a linha nova.
+--     08df08ad90c61d15ba743d9f6342bbfc, 447 caracteres / 460 bytes) e o ACL (só authenticated, além do dono). E o ledger.
+--     (Corrigido às 15:54: a 1ª anotação do comentário, 6f0397bd…/448, era uma conta local errada — um caractere a mais; o
+--     recálculo do arquivo, `'…'` sem as aspas e com '' → ', dá 08df08ad…/447, igual ao do banco.)
 select p.proname, pg_get_function_identity_arguments(p.oid) as args, p.prosecdef as definer, p.provolatile as volatil,
        p.proconfig, format_type(p.prorettype, null) as retorno, l.lanname as linguagem,
        md5(p.prosrc) as corpo_md5, length(p.prosrc) as corpo_len,

@@ -1,0 +1,67 @@
+F71 — o ENSAIO (sgmvldiizsrjbxzzpmhh), 09/12/2026. Só contagens, hashes, datas de configuração (a criação das empresas) e
+nomes de objeto. Instrumentos: docs/f71-evidencias/instrumentos.sql — (1) o catálogo numa linha, (2) as 13 checagens e a 14ª,
+(3) o catálogo da função nova, (4) a prova viva (v_alvo = 'ensaio'), (5) a fixture e (6) as contagens. Código congelado:
+f5cf1055 (PLAN-F71.md). A 0248 aplicada pelo apply_migration do MCP, name = versoes_por_empresa, com o texto LF do arquivo.
+
+== O "antes" (15:43:55–15:43:57, e refeito logo antes do apply) ==
+(1) fn_n=145 · fn_secdef=91 · fn_md5=67819b61d53dd2a5f9327616e33f6871 · pol_n=62 · pol_md5=4b47960002a1d5c030801e850a5af8e8
+    empresas=1 (criada em 2026-09-22, SP) · filiais=6 (6 ativas) · membros=5 · profiles=5 · versoes_visiveis_desde: 0
+    ledger=244 (a última: suporte_do_sistema) · anon_exec = relatorio_publico_abrir, relatorio_publico_dados · PG 17.11
+(2) 13 checagens: operador_sem_filial=1, as outras 12 = 0 · a 14ª (login divergente) = 1 (fora do alarme)
+    advisors de segurança: authenticated_security_definer_function_executable 58 · anon_security_definer_function_executable 2
+    · rls_enabled_no_policy 8 (INFO) · auth_leaked_password_protection 1
+    O "antes" refeito às 15:53:47 (bloco 1 + contagens): idêntico — fn 145 · secdef 91 · fn_md5 67819b61… · pol 62 ·
+    pol_md5 4b479600… · empresas 1 · filiais 6 · membros 5 · profiles 5 · auth.users 5 · empresa_dominios 3 · a função: 0 ·
+    ledger 244 · rotulo_de_ambiente() = 'desenvolvimento'.
+
+== O gate: o CI do PR #120 verde sobre 50d82a23 (= o código congelado f5cf1055 + docs), run 48377732017 ==
+    verificar ✓ (lint, 355 arquivos / 10.662 casos, typecheck, contraste, build, verificar:actions)
+    banco-sem-docker ✓ (db:types:diff 133 funções VERDE · 87 roteiros / 1.763 asserções · injetor 245/245 pelo cenário nomeado)
+
+== O apply (apply_migration, name = versoes_por_empresa) — {"success":true}; ledger 20261209155402 ==
+
+(3) o catálogo da função (15:54:09):
+    versoes_visiveis_desde(p_empresa uuid) · definer=true · volátil=s (stable) · proconfig={search_path=""} · retorno date ·
+    plpgsql · corpo md5 4fdf9fc4e9a95656571d3cf39ba908dd / 554 = o do ARQUIVO · comentário md5
+    08df08ad90c61d15ba743d9f6342bbfc / 447 caracteres, 460 bytes = o do ARQUIVO (recalculado às 15:54 — a anotação de
+    antes, 6f0397bd…/448, era uma conta local errada; instrumentos.sql corrigido) · ACL postgres:EXECUTE,
+    authenticated:EXECUTE (nada para anon, public ou service_role) · ledger 245, a última = versoes_por_empresa.
+(1) depois (15:54:43): fn 146 · secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25 · as 145 de antes, sem a nova:
+    67819b61d53dd2a5f9327616e33f6871 = o "antes" BYTE A BYTE · pol 62 · pol_md5 4b47960002a1d5c030801e850a5af8e8 = o "antes"
+    · empresas 1 · filiais 6 · membros 5 · profiles 5 · auth.users 5 · empresa_dominios 3 · anon_exec =
+    relatorio_publico_abrir, relatorio_publico_dados (o mesmo conjunto).
+
+(4) a prova viva, só leitura (v_alvo = 'ensaio', transaction_read_only, termina em raise) — 15:55:03:
+    F71_PROVA_VIVA {"alvo": "ensaio", "plataforma": 0, "sem_sessao": "R42501", "sem_vinculo": 2, "admins_origem": 1,
+    "outros_membros": 2, "admins_resultado": {"NULL": 1}, "outros_resultado": {"NULL": 2}, "admin_empresa_nula": "R42501",
+    "plataforma_resultado": null, "sem_vinculo_resultado": {"R42501": 2}, "admin_empresa_inexistente": "R42501"}
+    → o administrador da origem e os 2 outros membros ativos: NULL (a lista inteira); as 2 contas sem vínculo ativo na
+      origem: 42501; sem sessão, empresa nula e empresa inexistente: 42501. O ensaio não tem conta de plataforma viva (0).
+
+(5) a fixture (o "rollback" da ordem: o `do` termina SEMPRE em raise) — 15:55:2x:
+    F71_FIXTURE {"hoje_sp": "2026-12-09", "alfa_recebe": "2026-12-09", "alfa_recebe_hoje_sp": true,
+    "alfa_pede_origem": "R42501", "origem_recebe_null": true, "origem_pede_alfa": "R42501", "origem_continua": true,
+    "fuso_recebe": "2026-12-08", "fuso_e_ontem_sp": true, "fuso_dia_utc_seria_hoje": true}
+    → a Empresa Alfa fictícia (criada agora) recebe HOJE no fuso de São Paulo e 42501 quando pede a origem; um administrador
+      da origem recebe NULL e 42501 quando pede a Alfa; criada às 23h30 de São Paulo de ontem (02h30 UTC de hoje), a Alfa
+      recebe ONTEM — o dia de São Paulo, não o do UTC.
+(6) as contagens depois da fixture (15:55:40): empresas 1 · filiais 6 · membros 5 · profiles 5 · auth.users 5 ·
+    empresa_dominios 3 = as de antes; a empresa, a conta e o domínio fictícios: 0, 0, 0.
+
+(2) as 13 checagens (15:55:41): operador_sem_filial=1, as outras 12 = 0 — iguais ao "antes"; a 14ª = 1 (fora do alarme).
+    O notify pgrst está na própria migration (o conferidor leu a função pela API logo depois: versoes.visiveis-desde ok).
+
+advisors de segurança (18:55:31Z): authenticated_security_definer_function_executable 58 → 59 — a única entrada nova é
+    public.versoes_visiveis_desde(p_empresa uuid), PELO DESENHO (decisão 1; PLAN §6) · anon_security_definer_function_executable
+    2 (as duas portas, iguais) · rls_enabled_no_policy 8 (INFO, iguais) · auth_leaked_password_protection 1 (igual).
+    Nenhum advisor novo.
+
+o conferidor (15:55:50–15:56:20), `--alvo=ensaio`, sha 05464215 (árvore limpa em src/ e scripts/):
+    253 pontos · 88.239 linhas · 0 RECUSADAS · 3 com erro · 4 reprovados → conferidor-ensaio.json
+    Os 4 reprovados são os MESMOS da F70C no ensaio (252 pontos · 88.238 linhas · 0 recusadas · 3 com erro · 4 reprovados):
+    admin.senhas-acesso, admin.contas-da-empresa e admin.dominios-da-empresa com 42501 (a conta do conferidor não é
+    administradora no ensaio) e itens.saldo-colaborador sem célula (o ensaio não tem colaborador). O ponto NOVO,
+    versoes.visiveis-desde · empresa legada: lidas 1 · count 1 · aceitas 1 · recusadas 0.
+
+VEREDITO DO ENSAIO: o catálogo é o do arquivo, nada fora da fase mudou, a prova viva e a fixture deram o esperado, as
+contagens e as 13 checagens são as de antes, os advisors só cresceram pelo desenho, o conferidor 0 recusadas. Libera produção.
