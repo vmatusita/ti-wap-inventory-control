@@ -419,6 +419,21 @@ begin
     v_falhas := v_falhas + 1;
   end if;
 
+  -- 1e — F72B (10/12/2026, a revisão adversarial, sec-1): o número de TODAS as funções de `public` (`prokind = 'f'`, definer
+  -- ou não), escrito: 143 (146 até a F72B; a 0258 tirou três). A 1d só vê definer; uma INVOKER nova nasceria calada. Como na
+  -- 1d, a fase que criar ou derrubar uma função de `public` diz o número novo aqui.
+  select count(*) into v_cnt
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f';
+  if pg_temp.assert_zero_de(
+       '1e o número de funções de public é 143 (F72B: 146 − papel_atual, e_admin, pode_escrever)' ||
+       case when v_cnt <> 143 then ' — medido: ' || v_cnt else '' end,
+       case when v_cnt = 143 then 0 else 1 end, 1) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
   -- ---------------------------------------------------------------
   -- 2 — NENHUM OVERLOAD ESCONDIDO.
   --     A classificação é por NOME (ver o cabeçalho). Ela só é honesta enquanto um
