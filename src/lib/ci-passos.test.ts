@@ -733,3 +733,114 @@ describe('9. as duas ferramentas da F47 rodam de verdade no CI', () => {
     expect(motor, 'a inversão do código de saída tem de estar escrita').toMatch(/INVERSÃO/)
   })
 })
+
+// ---------------------------------------------------------------------------
+// F72 — o isolamento entre empresas tem passo PRÓPRIO no CI
+// ---------------------------------------------------------------------------
+// A F72 revoga o piso de leitura (`papel_atual() is not null`) das 19 policies de SELECT
+// "leitura operador": dali em diante o que separa uma empresa da outra, na leitura, é o
+// recorte `empresa_id = any (empresas_do_membro())` e mais nada. O roteiro que prova isso
+// é `isolamento_tenant.sql` — e ele já rodava no passo cheio, enterrado entre dezenas de
+// outros. Um vermelho ali se perdia no meio do log. O passo próprio, ANTES do cheio, põe o
+// nome "Isolamento entre empresas" no topo do que reprova.
+//
+// ⚠ O passo cheio continua rodando o roteiro também (é `begin; … rollback;`, rodar duas vezes
+// é inócuo) — o passo novo é ADIÇÃO, não recorte. Por isso a última asserção cobra que nada
+// no runner tire o roteiro da lista.
+describe('10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável', () => {
+  const NOME_NOVO = 'Isolamento entre empresas'
+  const NOME_CHEIO = 'Rodar os roteiros de teste SQL (falha o CI em ✗ ou em roteiro que abortou)'
+  const COMANDO_NOVO = 'bash scripts/db/rodar-roteiros.sh supabase/tests/isolamento_tenant.sql'
+
+  /** Os passos do job, sem comentário, cada um do `- name:`/`- uses:` até o seguinte. */
+  function passosDoJob(): string[] {
+    const linhas = semComentarios(BANCO_SEM_DOCKER).split('\n')
+    const passos: string[] = []
+    let atual: string[] | null = null
+    for (const l of linhas) {
+      if (/^ {6}- /.test(l)) {
+        if (atual) passos.push(atual.join('\n'))
+        atual = [l]
+      } else if (atual) {
+        atual.push(l)
+      }
+    }
+    if (atual) passos.push(atual.join('\n'))
+    return passos
+  }
+
+  const PASSOS_DO_JOB = passosDoJob()
+  const indiceDe = (nome: string) =>
+    PASSOS_DO_JOB.findIndex((p) => new RegExp(`^ {6}- name: ${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(p))
+
+  const NOVO = PASSOS_DO_JOB[indiceDe(NOME_NOVO)] ?? ''
+  const CHEIO = PASSOS_DO_JOB[indiceDe(NOME_CHEIO)] ?? ''
+
+  const URL_DO_BANCO = 'DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/estoque'
+
+  it('(guarda do próprio teste) o recorte de passos achou os passos conhecidos', () => {
+    expect(PASSOS_DO_JOB.length).toBeGreaterThanOrEqual(8)
+    expect(indiceDe(NOME_CHEIO), 'sumiu o passo cheio dos roteiros').toBeGreaterThan(-1)
+  })
+
+  it('existe, no job `banco-sem-docker`, um passo com o nome EXATO "Isolamento entre empresas"', () => {
+    expect(indiceDe(NOME_NOVO), `o passo "${NOME_NOVO}" não existe no job banco-sem-docker`).toBeGreaterThan(-1)
+    expect(
+      PASSOS_DO_JOB.filter((p) => p.includes(`- name: ${NOME_NOVO}\n`)).length,
+      'o passo existe mais de uma vez',
+    ).toBe(1)
+  })
+
+  it('ele roda exatamente `rodar-roteiros.sh supabase/tests/isolamento_tenant.sql`', () => {
+    const runs = NOVO.split('\n').filter((l) => /^\s+run:/.test(l))
+    expect(runs, 'o passo tem de ter UM run').toHaveLength(1)
+    expect(runs[0].replace(/^\s+run:\s*/, '').trim()).toBe(COMANDO_NOVO)
+  })
+
+  it('ele usa o mesmo `DATABASE_URL` do passo cheio', () => {
+    expect(NOVO, 'o passo novo sem DATABASE_URL cairia no banco local do Supabase CLI').toContain(URL_DO_BANCO)
+    expect(CHEIO).toContain(URL_DO_BANCO)
+  })
+
+  it('vem DEPOIS das migrations e ANTES do passo cheio e do injetor', () => {
+    const iNovo = indiceDe(NOME_NOVO)
+    const iCheio = indiceDe(NOME_CHEIO)
+    const iMigra = PASSOS_DO_JOB.findIndex((p) => p.includes('supabase/migrations/*.sql') && p.includes('Aplicar TODAS'))
+    const iInjetor = PASSOS_DO_JOB.findIndex((p) => p.includes('npm run db:test:mutations'))
+    expect(iNovo).toBeGreaterThan(-1)
+    expect(iMigra, 'sumiu o passo que aplica as migrations').toBeGreaterThan(-1)
+    expect(iInjetor, 'sumiu o passo do injetor').toBeGreaterThan(-1)
+    expect(iNovo, 'antes das migrations ele mediria um banco vazio').toBeGreaterThan(iMigra)
+    expect(iNovo, 'tem de vir ANTES do passo cheio dos roteiros').toBeLessThan(iCheio)
+    expect(iNovo, 'tem de vir ANTES do injetor').toBeLessThan(iInjetor)
+  })
+
+  it('não é condicional e não mascara erro (passo pulado por `if:` reporta SUCESSO)', () => {
+    expect(NOVO).toContain(`- name: ${NOME_NOVO}`)
+    expect(NOVO, 'virou condicional').not.toMatch(/^\s*if:/m)
+    expect(NOVO, 'continue-on-error esconde o vermelho').not.toContain('continue-on-error')
+    expect(NOVO, '`|| true` esconde o vermelho').not.toContain('|| true')
+  })
+
+  it('o passo cheio continua chamando o runner SEM argumento — o roteiro não foi excluído', () => {
+    const runs = CHEIO.split('\n').filter((l) => /^\s+run:/.test(l))
+    expect(runs).toHaveLength(1)
+    expect(runs[0].replace(/^\s+run:\s*/, '').trim()).toBe('bash scripts/db/rodar-roteiros.sh')
+  })
+
+  it('o runner não tem filtro que tire `isolamento_tenant.sql` da lista', () => {
+    const runner = readFileSync(join(RAIZ, 'scripts', 'db', 'rodar-roteiros.sh'), 'utf8')
+      .split('\n')
+      .filter((l) => !l.trimStart().startsWith('#'))
+      .join('\n')
+    expect(runner).not.toContain('isolamento_tenant')
+    expect(runner, 'um `grep -v` na lista de roteiros poderia excluir o isolamento').not.toMatch(/grep\s+-[a-zA-Z]*v/)
+    // O único `case` sobre nome de arquivo é o que pula `_*.sql`.
+    const cases = [...runner.matchAll(/case\s+"\$\(basename[^)]*\)"\s+in([\s\S]*?)esac/g)].map((m) => m[1])
+    for (const c of cases) {
+      const padroes = [...c.matchAll(/^\s*([^\s)]+)\)\s*continue/gm)].map((m) => m[1])
+      expect(padroes, 'só `_*` pode ser pulado').toEqual(['_*'])
+    }
+    expect(existsSync(join(RAIZ, 'supabase', 'tests', 'isolamento_tenant.sql'))).toBe(true)
+  })
+})

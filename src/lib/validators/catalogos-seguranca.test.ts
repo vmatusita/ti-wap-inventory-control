@@ -257,7 +257,7 @@ describe('4. cada catálogo lê a superfície que promete ler', () => {
         "'storage'", // o outro schema
         'supabase_realtime',
         'relforcerowsecurity', // R-ACC-29, o par executável da regra
-        'papel_atual', // o piso congelado
+        'papel_atual', // o piso revogado — a 6a, invertida na F72, reprova a policy que o cite
         'bucket_id', // a forma proibida de Storage
       ],
     },
@@ -1123,14 +1123,30 @@ describe('15. o recorte nas policies (F66): a tabela-verdade, os pares e as exce
   }
   const lista = (nome: string) => [...bruto(nome).matchAll(/'([^']+)'/g)].map((x) => x[1])
 
-  it('k_recorte_classe: o piso de hoje → a função de conjunto, na ordem da precedência (admin antes da unidade)', () => {
+  it('k_recorte_classe: o piso de cargo → a função de conjunto, na ordem da precedência (admin antes da unidade); a leitura pelo próprio recorte desde a F72', () => {
     expect(lista('k_recorte_classe')).toEqual([
       'e_admin:empresas_de_admin',
       'pode_escrever_termo:empresas_de_escrita',
       'pode_escrever:empresas_de_escrita',
       'unidades_de_escrita:empresas_de_escrita',
-      'papel_atual:empresas_do_membro',
+      'empresas_do_membro:empresas_do_membro',
     ])
+    // F72: o piso saiu da tabela-verdade — a classe da leitura não é mais reconhecida por `papel_atual`
+    expect(lista('k_recorte_classe').some((e) => e.startsWith('papel_atual:'))).toBe(false)
+  })
+
+  it('F72: a lista da leitura pelo recorte são as 19 tabelas cuja policy de SELECT perdeu o piso (0249–0253)', () => {
+    expect(lista('k_leitura_recorte')).toEqual([
+      'anotacoes', 'ativos', 'colaboradores', 'filiais', 'import_prefixos_patrimonio',
+      'import_termos_categoria', 'import_termos_estado', 'itens', 'kits_modelos',
+      'lancamentos_item', 'membros', 'motivos', 'movimentacoes', 'operador_filiais',
+      'pendencias_item', 'relatorios_gerados', 'termos_gerados', 'tipos_item',
+      'unidades_apelidos',
+    ])
+    // a lista antiga não volta: o nome dela era a afirmação "o piso está aqui"
+    expect(/\bk_piso_papel\b/.test(cat)).toBe(false)
+    // `papel_atual` saiu das funções de acesso do Storage (a asserção 7): a 6a reprova a policy de storage que o cite
+    expect(lista('k_funcoes_acesso')).not.toContain('papel_atual')
   })
 
   it('k_recorte_unidade: as seis que eram pode_escrever_filial, com os pares de cada árvore (dois no snapshot de movimentacoes)', () => {

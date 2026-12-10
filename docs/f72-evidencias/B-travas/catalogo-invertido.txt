@@ -1,0 +1,22 @@
+# F72 · B-travas · catalogo_policies.sql invertido, na mesa PGlite (PG 17.5 WASM; o CI é a autoridade)
+# 10/12/2026 10:58:08 -0300 · roteiro da árvore de trabalho; dumps com a cadeia até a 0248 (antes) e até a 0253 (depois)
+
+## ANTES — base-0248 (as 19 ainda com o piso): a trava tem de dar VERMELHO em 6a e 6a-quater, e só nelas
+✗ 6a nenhuma policy de public ou de storage cita o piso papel_atual() (a F72 o revogou) — cita o piso: public.anotacoes / leitura operador, public.ativos / leitura operador, public.colaboradores / leitura operador, public.filiais / leitura operador, public.import_prefixos_patrimonio / leitura operador, public.import_termos_c
+✗ 6a-quater as 19 policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro())) — fora da forma: anotacoes, ativos, colaboradores, filiais, import_prefixos_patrimonio, import_termos_categoria, import_termos_estado, itens, kits_modelos, lancamentos_item, membros, motivos, movim
+FIM catalogo_policies: 50 asserções, 2 falhas
+
+## DEPOIS — base-0253 (0249–0253 aplicadas): verde
+✓ 6a nenhuma policy de public ou de storage cita o piso papel_atual() (a F72 o revogou) (0 de 62 conferidos)
+✓ 6a-quater as 19 policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro())) (0 de 19 conferidos)
+✓ 6a-bis nenhuma policy de SELECT de public lê pela empresa legada explícita (k_piso_legada está vazia) (0 de 23 conferidos)
+✓ 6a-ter as policies de SELECT por colegas (1) leem por perfis_de_colegas, sem o piso papel_atual e sem a legada (0 de 1 conferidos)
+✓ 6b as 3 que decidem por CARGO não afrouxaram para o piso (0 de 3 conferidos)
+✓ 6c toda policy de SELECT de public está numa das listas da leitura (recorte, cargo, legada vazia, colegas) (0 de 23 conferidos)
+✓ 7 nenhuma policy de storage.objects decide só por `bucket_id` (0 de 8 conferidos)
+✓ 11b toda exceção da doutrina ainda descreve uma ocorrência viva (0 de 17 conferidos)
+✓ 16a toda policy de public em tabela com empresa_id cita o termo empresa_id = any (array (select public.<fn>())) da CLASSE dela, em cada árvore, na conjunção de cima (0 de 61 conferidos)
+✓ 16b toda função da tabela-verdade do recorte (k_recorte_classe) existe em public (0 de 7 conferidos)
+✓ 16c as policies de escrita por unidade (k_recorte_unidade) têm os pares sobre unidades_de_escrita() em toda árvore, na conjunção de cima, e só elas (0 de 65 conferidos)
+✓ 16e toda policy de public em tabela sem empresa_id é exceção nominal (k_recorte_excecoes), e toda exceção ainda descreve o banco (0 de 57 conferidos)
+FIM catalogo_policies: 50 asserções, 0 falhas
