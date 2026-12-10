@@ -6,7 +6,9 @@
 migrations `0254`–`0257` (ADITIVAS, quatro lotes de `alter policy`) e `0258` (a contração: `drop function` das três) ·
 evidências: [`f72b-evidencias/`](f72b-evidencias/).*
 
-> **Estado: EM FECHAMENTO** (escrito antes do merge do PR de código; o PR de documentação completa as seções marcadas ⏳).
+> **Estado: ENTREGUE em 10/12, v1.85.0 no ar** (`/api/saude`: `1.85.0` · `2f5442b` · ok, às 17:52:46). Os quatro lotes estão no
+> ar no ensaio e em produção, e a contração `0258` também: no ensaio na ordem da cadeia, em produção às 18:26:06, por último. A
+> tag `v1.85.0` vai no merge do PR de documentação que traz este fecho.
 > - **O código:** congelado em `42f82f5b` (PLAN §10). CI verde em `1d34aa0a` (o código congelado + docs), run 48631511182:
 >   `verificar` (359 arquivos, 10.966 casos) e `banco-sem-docker` (90 roteiros, 1.815 asserções; injetor 258/258; o passo
 >   "Isolamento entre empresas" com 53 asserções em 0,2 s; `db:types:diff` com 130 funções) —
@@ -22,11 +24,26 @@ evidências: [`f72b-evidencias/`](f72b-evidencias/).*
 >   OK · 1 aviso · 0 falha (o mesmo de antes do apply); o conferidor com 277 pontos e **0 recusadas, 0 com erro, 0
 >   reprovados**; o tempo por rota **dentro da régua** (mediana dos p50 logados 406,8 → 407,3 ms; teto 467,8); o custo das duas
 >   leituras de auditoria medido (o `InitPlan` do piso saiu; ~0,6–0,8 ms a menos por consulta do admin).
-> - ⏳ **Falta, nesta ordem:** o merge do #124 → o deploy (`/api/saude` com `1.85.0`) → o smoke e o tempo → a janela do
->   `pg_stat_statements` (T0 depois do deploy, ≥ 30 min, T1, Δ = 0) com a prova estática no SHA do merge → a **`0258` em
->   produção** → os checks → a Parte B → o PR de documentação e a tag `v1.85.0`. Os comandos estão no §1.0.
-> - **Nenhum rollback nesta run até aqui.** Nenhuma função de escrita rodou em produção. O `F72B-desfaz.sql` só rodou no CI e na
->   mesa.
+> - **O merge e o deploy:** o #124 saiu do rascunho com o CI do último commit verde (`5731812b`, run 48642810126: `verificar` e
+>   `banco-sem-docker`) e o estado CLEAN; merge normal às 17:51:48 (`2f5442b2`). Depois do deploy, em série: o smoke da `main`
+>   com 117 OK · 1 aviso (o do kit) · 0 falha; o tempo dentro da régua na primeira medida (mediana dos p50 logados 406,8 → 439,8
+>   ms; razão 1,081; teto 467,8; 0 rotas acima — a medida começou 1 min depois do deploy, ver §8).
+> - **A janela e a contração:** a prova estática no SHA do merge (11 linhas, todas comentário histórico; o censo de chamadores
+>   no banco igual ao da tarde); T0 às 17:54:05 e T1 às 18:24:32 com **Δ = 0** das três em `authenticated`, `service_role` e
+>   `anon` (o `papel_atual` de `authenticated` parado no histórico 7.761), `dealloc` 9 e `stats_reset` iguais; a releitura às
+>   18:25:31 igual. A janela não teve uso real: o gateway não registrou pedido entre 17:56:10 e 18:27:35 — o Δ = 0 cumpre o
+>   critério, e o que sustentou a decisão foi o estático (§7.5). A **`0258` em produção às 18:26:06**, na primeira tentativa, com o texto exato do arquivo (md5 do ledger =
+>   o do arquivo). Depois: as três ausentes, **143 funções e 89 `security definer`** (o `fn_md5` = o da mesa e do ensaio), as
+>   policies byte a byte iguais às de depois da `0257`, as 13 checagens iguais, o `authenticated_security_definer` de **59
+>   para 56** (nada novo), o smoke com 0 falha, o conferidor com **0 recusadas, 0 com erro, 0 reprovados** (277 pontos,
+>   115.990 linhas — iguais aos de depois dos lotes), o tempo dentro da régua (406,8 → 414,6 ms) e os tipos gerados do banco
+>   com o mesmo conteúdo do `database.ts` no bloco `Functions`, sem as três. Nas `edge_logs`, do deploy até 18:38: 0 pedidos
+>   às três e nenhuma resposta 4xx/5xx.
+> - **A Parte B** (run 48652388295): igual à última de antes dos applies (run 48586675815), linha a linha, salvo a deriva, que
+>   termina na `0258` sem pendente. O vermelho é pelos mesmos 2 achados de dados do #84.
+> - **Nenhum rollback nesta run.** Fora os cinco applies, produção só foi lida: o smoke, o conferidor e o `medir.mjs` só leem
+>   (além do login das sessões deles), e os blocos de prova terminam em `raise exception`. O `F72B-desfaz.sql` só rodou no CI e
+>   na mesa.
 
 A fase muda o texto de 24 regras de escrita e de `/admin` do banco e apaga três funções:
 - **Antes:** cada uma das 24 lia `(select public.e_admin()) and empresa_id = any (array (select public.empresas_de_admin()))`
@@ -46,70 +63,6 @@ travados, as 38 policies de fora e as 143 funções que ficam byte a byte, o tem
 
 # 1. O ROTEIRO DO JOHNNY — o que ficou com você
 
-## 1.0 ⏳ O que ainda falta rodar (se esta run parar antes do fecho)
-
-Nada disto é seu se o PR de documentação estiver mergeado e a tag `v1.85.0` publicada. Se a run parou no meio, os passos, nesta
-ordem — o resumo da Receita (b) do RUNBOOK-BANCO, Anexo F72B, que manda se os dois divergirem:
-
-1. **O merge do #124**, normal (nunca `--admin`), com `verificar` e `banco-sem-docker` verdes no último commit.
-2. **O deploy:** `READY` na Vercel e `https://ti-wap-inventory-control.vercel.app/api/saude` com `1.85.0` e o commit do merge. Peça a
-   quem estiver com o sistema aberto que **recarregue a página** (uma aba de antes do deploy segue presa ao código velho — Skew
-   Protection).
-3. **O smoke e o tempo, em série** (nunca os dois ao mesmo tempo):
-
-   ```powershell
-   node --env-file=.env.local scripts/smoke/smoke-prod.mjs
-   ```
-
-   ```powershell
-   node scripts/perf/medir.mjs --rotulo f72b-depois-deploy --saida docs/f72b-evidencias/H-janela/tempo-depois-deploy.json
-   ```
-
-   O smoke com 0 falha; o tempo pela régua de [`antes/regua-de-tempo.md`](f72b-evidencias/antes/regua-de-tempo.md).
-4. **A prova estática no SHA do merge** — sai VAZIO ou só com comentário histórico (confira linha a linha; no código da branch são 11
-   linhas, todas comentário datado). A fronteira de palavra `\b` é obrigatória (sem ela, `e_admin()` casa dentro de
-   `empresas_de_admin()`):
-
-   ```powershell
-   git grep -nE "\b(e_admin|pode_escrever|papel_atual)\(\)|['\`"](e_admin|pode_escrever|papel_atual)['\`"]" <sha-do-merge> -- 'src/**/*.ts' 'src/**/*.tsx' 'scripts/**/*.mjs' 'scripts/**/*.mts' 'scripts/**/*.ts' '.github/**' ':!**/*.test.*' ':!scripts/perf/**' ':!scripts/db/mutacoes.mjs'
-   ```
-
-5. **A janela:** o bloco (6) de [`instrumentos.sql`](f72b-evidencias/instrumentos.sql) no SQL do painel de PRODUÇÃO (T0, **só depois
-   do deploy**), esperar **30 minutos** com o app novo no ar, de novo (T1). Fecha se: as chamadas a `e_admin`, `pode_escrever` e
-   `papel_atual` de `authenticated`, `service_role` e `anon` forem IGUAIS em T0 e T1 (o `papel_atual` de `authenticated` é o contador
-   histórico, 7.761); `dealloc` e `stats_reset` iguais; a prova estática do passo 4 limpa; os advisors sem achado novo.
-6. **Releia o bloco (6) IMEDIATAMENTE antes do apply** (uma aba velha pode aparecer minutos depois, como na F70B). Mudou algo? Não aplique.
-7. **A `0258` em produção:** o conteúdo EXATO de `supabase/migrations/0258_contracao_cargo_sem_empresa.sql` pelo `apply_migration`
-   do conector, com o name `contracao_cargo_sem_empresa` (pelo SQL do painel o ledger não ganha a linha e a Parte B passa a acusar a
-   `0258` como pendente — registre). Se der `55P03` (lock), repita no máximo 3 vezes em 30 minutos; não suba o timeout nem derrube
-   sessão.
-8. **Os checks depois da `0258`:** o bloco (4) com `fn 143/89 f443b20af0a1dfefdb66189feeeb2af6 · tres 0`; as 13 checagens (bloco (2))
-   nos números travados; os advisors (`authenticated_security_definer` 59 → 56, nada novo); e, em série, o smoke (0 falha), o conferidor
-   (0 recusadas) e o tempo por rota:
-
-   ```powershell
-   $env:NODE_OPTIONS='--conditions=react-server'; npx tsx --env-file=.env.local scripts/formas/conferir.mts --alvo=producao --saida=docs/f72b-evidencias/H-janela/conferidor-depois-0258.json
-   ```
-
-   E os tipos gerados pelo conector (`generate_typescript_types`) sem as três, com o bloco `Functions` igual ao do `database.ts`.
-9. **A Parte B:**
-
-   ```powershell
-   gh workflow run saude.yml -f alvo=producao -f partes=b
-   ```
-
-   Igual à execução agendada de antes, salvo a deriva terminando na `0258` com 0 pendentes (o vermelho segue pelos 2 achados do #84).
-10. **O PR de documentação** (só `docs/`: a evidência de `H-janela/`, o fecho deste relatório, o ✅ de volta na ficha e no §11 do
-    PLANO, no título do CHANGELOG, no ADR-002 §28 e no `docs/README.md`), o merge normal e a **tag anotada no commit do merge**:
-
-    ```powershell
-    git tag -a v1.85.0 <sha-do-merge-do-PR-de-documentação> -m "v1.85.0 — F72B: os pisos de cargo saem, e o cargo sem empresa acaba"
-    ```
-
-    ```powershell
-    git push origin v1.85.0
-    ```
-
 ## 1.1 A sua conferência
 
 1. **Entre com a conta do dia a dia e use o sistema.** Abra Ativos, Movimentações, Itens e um relatório: as mesmas linhas de
@@ -120,7 +73,10 @@ ordem — o resumo da Receita (b) do RUNBOOK-BANCO, Anexo F72B, que manda se os 
 3. **No dia seguinte**, confira a execução agendada da Parte B do `saude.yml`: a deriva sem pendente (a `0258` como a mais nova
    no ledger) e as 13 checagens nos números travados (`backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
    detentor_em_estado_sem_dono 1`, as outras 0). A Parte B segue vermelha pelos 2 achados de dados do #84, como antes da fase.
-4. **`git diff v1.84.0 v1.85.0 --stat`** (no código até aqui: 177 arquivos; o PR de documentação acrescenta o fecho).
+   Se quiser uma prova a mais: no painel do Supabase, Logs → API Gateway, filtre por `rpc/papel_atual`, `rpc/e_admin` e
+   `rpc/pode_escrever` — nenhum pedido desde o deploy. A janela da fase rodou num fim de tarde sem uso (§7.5), então o primeiro
+   dia de uso normal é a prova dinâmica que faltou.
+4. **`git diff v1.84.0 v1.85.0 --stat`** (até o merge do #124: 183 arquivos; o PR de documentação acrescenta o fecho).
    - **Devem aparecer:** `supabase/migrations/0254`–`0258` com o `migrations.lock.json`; `supabase/rollback/F72B-desfaz.sql`;
      `supabase/tests/` — `catalogo_policies.sql` e `catalogo_secdef.sql` invertidos, `cargo_por_conjunto.sql` e
      `f72b_rollback.sql` novos, os roteiros de cargo reescritos pela família por empresa (`cargo_dev`, `cargo_equivalencia`,
@@ -138,7 +94,8 @@ ordem — o resumo da Receita (b) do RUNBOOK-BANCO, Anexo F72B, que manda se os 
    os chamadores, os comentários, as frases, as travas), `B-travas/` (os vermelhos e as sabotagens A, B, C, E, F, H), `C-mesa/`
    (o catálogo por parada, o conta a conta da mesa, o desfaz), `D-injetor/` (a mesa do injetor), `E-ensaio/` e `F-producao/` (os
    lotes, as provas, o conta a conta, o smoke, o conferidor, o tempo e o custo), `G-rollback/` (a sabotagem G), `depois/` (o
-   build e a prova de só comentário) e ⏳ `H-janela/` (a janela e a `0258` em produção).
+   build, a prova de só comentário, os comentários por arquivo e o CI #1) e `H-janela/` (a prova estática no SHA do merge, o
+   censo de chamadores, a janela, a `0258` em produção com os checks, o pós-deploy, os tipos e a Parte B).
 
 ## 1.2 O rollback, se precisar
 
@@ -207,27 +164,35 @@ minuto vêm do commit ou do arquivo de evidência.
 | PRODUÇÃO, lote `0257`: apply (ledger 17:09:42), prova (17:09:46–17:10:25), conta a conta real, `notify` (17:11:19) | 17:09:42 | 17:11:19 |
 | PRODUÇÃO, depois dos lotes: as 13 checagens e o `pg_stat_statements` (17:11:23), os advisors de segurança (17:11:27) | 17:11:23 | 17:11:27 |
 | PRODUÇÃO, em série: o smoke da branch (17:11:50–17:12:29), o conferidor (17:12:43–17:13:28), o tempo por rota (17:16:46–17:18:47), o custo das 2 leituras de auditoria (17:19:52) (`31cee31e`) | 17:11 | 17:20 |
-| A tabela das asserções trocadas (um agente de leitura sobre o diff), o build sobre o código congelado (17:23:07–17:23:30), a prova de só comentário, este relatório, a ata do fecho | 17:20 | ⏳ |
-| ⏳ O CI do último commit, o #124 fora de rascunho, o merge normal e o deploy | | |
-| ⏳ O smoke da `main` e o tempo por rota, em série | | |
-| ⏳ A janela: a prova estática no SHA do merge, T0, ≥ 30 min, T1 | | |
-| ⏳ A `0258` em PRODUÇÃO e os checks (smoke, conferidor, 13 checagens, advisors, tempo, tipos gerados) | | |
-| ⏳ A Parte B disparada à mão | | |
-| ⏳ O PR de documentação, o CI, o merge normal e a tag anotada `v1.85.0` | | |
+| A tabela das asserções trocadas (um agente de leitura sobre o diff), o build sobre o código congelado (17:23:07–17:23:30), a prova de só comentário, este relatório conferido por seis leituras, a ata do fecho; os quatro commits (17:41:01–17:41:04, `ec94b084` … `5731812b`) | 17:20 | 17:41 |
+| O push, o #124 fora de rascunho (17:41:17), o CI do último commit verde (`5731812b`, run 48642810126: `verificar` 17:41:20–17:46:28, `banco-sem-docker` 17:41:20–17:48:32), o estado CLEAN e o merge normal (17:51:48, `2f5442b2`) | 17:41 | 17:51:48 |
+| O deploy: `/api/saude` com `1.85.0` · `2f5442b` · ok | 17:51:48 | 17:52:46 |
+| A prova estática no SHA do merge (17:52:06) e o censo de chamadores no banco de produção (17:52:23) | 17:52:06 | 17:52:23 |
+| Em série com o app novo: o smoke da `main` (17:52:54–17:53:48) e o tempo por rota (17:53:56–17:56:10) | 17:52:54 | 17:56:10 |
+| A janela: T0 (17:54:05), os advisors de segurança (17:54:19), a espera de 30 min em segundo plano, T1 (18:24:32), a releitura imediatamente antes do apply (18:25:31) | 17:54:05 | 18:25:31 |
+| A `0258` em PRODUÇÃO (ledger 18:26:06) e as provas: ledger, ausência e 143/89 (18:26:18), bloco (4) (18:27:05), 13 checagens (18:27:15), advisors (18:27:18) | 18:26:06 | 18:27:18 |
+| Em série depois da `0258`: o smoke (18:27:34–18:28:14), o conferidor (18:28:18–18:29:00), o tempo por rota (18:29:13–18:31:20); os tipos gerados do banco (18:29) | 18:27:34 | 18:31:20 |
+| A Parte B disparada à mão (run 48652388295) | 18:31:55 | 18:33:47 |
+| As `edge_logs` do gateway (só contagens): 0 pedidos às três e 0 respostas 4xx/5xx desde o deploy; o tráfego por bloco de 5 min | 18:38:15 | 18:4x |
+| A evidência de `H-janela/`, a ficha, os índices, o fecho deste relatório e o PR de documentação | 18:34 | o horário do merge está no PR |
+| O PR de documentação, o CI, o merge normal e a tag anotada `v1.85.0` no commit do merge | — | no PR de documentação |
 
 As migrations foram commitadas às 15:52:18–15:52:39 e o último lote de produção foi às 17:09:42: **1 h 17 min**, dentro das 24 h
 da ordem (prazo 11/12 15:52).
 
-**Quantas vezes (até aqui):**
-- **`npm run test` cheio na mesa:** 4 — 2 vermelhas durante a escrita das Frentes D/E (início 15:33:30: 4 arquivos e 6 casos falhos
+**Quantas vezes:**
+- **`npm run test` cheio na mesa:** 5 — 2 vermelhas durante a escrita das Frentes D/E (início 15:33:30: 4 arquivos e 6 casos falhos
   de 10.922; início 15:38:45: 3 arquivos e 5 casos de 10.923 — o `migrations-lock`, o `diff-tipos` e o `mutacoes` ainda em
-  edição) e 2 verdes (início 16:05:23, 10.942 casos; início 16:40:25, 10.966 casos, com as correções da revisão), todas de 359 arquivos;
+  edição) e 3 verdes (início 16:05:23, 10.942 casos; início 16:40:25, 10.966 casos, com as correções da revisão; início 18:41:14, 10.966
+  casos, na branch do PR de documentação), todas de 359 arquivos;
 - **o build:** 2 (15:5x, antes da revisão; 17:23 sobre `42f82f5b`, colado no §10.3);
-- **o CI na branch do código:** 1 run, verde — `1d34aa0a` (run 48631511182); ⏳ o do último commit, o do PR de documentação e a
-  Parte B;
+- **o CI na branch do código:** 2 runs, os dois verdes — `1d34aa0a` (run 48631511182) e `5731812b` (run 48642810126, o do
+  merge); depois, o CI do PR de documentação e a Parte B disparada uma vez (run 48652388295);
 - **a mesa PGlite:** a cadeia até cada parada (`0253` … `0258`), a suíte completa nas paradas, os 19 roteiros de rollback, o injetor
   da fase e da revisão;
-- **os applies:** 9 até aqui (5 no ensaio, 4 em produção), nenhum repetido, nenhum `55P03`; ⏳ a `0258` em produção;
+- **os applies:** 10 (5 no ensaio, 5 em produção — a `0258` por último, às 18:26:06), nenhum repetido, nenhum `55P03`;
+- **a janela:** 1 (T0 → T1 com 30 min 27 s), fechada na primeira, sem uso real dentro dela (§7.5); o tempo por rota: 3 medidas em produção (depois dos lotes, do
+  deploy e da `0258`), todas dentro da régua na primeira;
 - **o conta a conta real:** 8 (um por lote por banco) + 1 sabotado no ensaio; o emulado: 3 (ensaio, ensaio sabotado, produção).
 
 ---
@@ -275,7 +240,9 @@ da ordem (prazo 11/12 15:52).
   `src/lib/supabase/linhas-tipos.test.ts` ((17) e (17b)), `src/lib/itens/migrations-f38.test.ts` (`DA_F38` + `0254`–`0258`).
 
 **Os tipos.** `src/lib/types/database.ts` sem as três (à mão, molde F67) e a entrada `papel_atual` fora do `ESCALARES_ANULAVEIS` de
-`src/lib/supabase/rpc.ts`; `db:types:diff` 133 → 130 no CI. ⏳ A geração do conector depois da `0258` em produção confere o bloco.
+`src/lib/supabase/rpc.ts`; `db:types:diff` 133 → 130 no CI. A geração do conector depois da `0258` em produção (18:29) tem o mesmo
+conteúdo no bloco `Functions`: 130 nomes iguais, as três ausentes, e as 40 entradas com texto diferente são todas forma do gerador
+(16) ou comentário de hand-fix (24) — [`H-janela/tipos-depois-0258.txt`](f72b-evidencias/H-janela/tipos-depois-0258.txt).
 
 **Os comentários (decisão 10/12-5).** 29 arquivos de código (`src/lib/actions/**`, `src/lib/auth/**`, `src/lib/queries/**`,
 `src/lib/storage/**`, `src/app/**`, `src/components/**`, `scripts/smoke/checagens.ts`) e os `CLAUDE.md` de `supabase/` e
@@ -479,10 +446,14 @@ rodadas houve corrida (`corrida 0`) e o universo deu 24/31 em todas.
   §7.2 e §9 (16:49–17:01). ✅
 - **Portão 3** (produção com os quatro lotes, a conta a conta real, o smoke da branch e o conferidor limpos liberam o merge):
   §7.2 e §9 (17:02–17:13); o tempo dentro da régua (§8). ✅
-- ⏳ **Portão 4** (o deploy com o smoke e o tempo por rota na régua libera a janela).
-- ⏳ **Portão 5** (a janela com Δ = 0 e a prova estática liberam a `0258` em produção).
-- ⏳ **Portão 6** (a `0258` com o smoke, o conferidor e as checagens limpos libera a Parte B).
-- ⏳ **Portão 7** (a Parte B limpa libera o fechamento).
+- **Portão 4** (o deploy com o smoke e o tempo por rota na régua libera a janela): `/api/saude` com `1.85.0` · `2f5442b`
+  (17:52:46); o smoke da `main` com 0 falha; o tempo 406,8 → 439,8 ms, dentro da régua (§8, §9). ✅
+- **Portão 5** (a janela com Δ = 0 e a prova estática liberam a `0258` em produção): a prova estática no SHA do merge só com
+  comentário histórico; T0 17:54:05 → T1 18:24:32 com Δ = 0 nos três papéis e `dealloc`/`stats_reset` iguais; a releitura às
+  18:25:31 igual (§7.5). ✅
+- **Portão 6** (a `0258` com o smoke, o conferidor e as checagens limpos libera a Parte B): §7.2–§7.4 e §9 (18:26–18:31). ✅
+- **Portão 7** (a Parte B sem achado novo libera o fechamento): igual à última de antes dos applies, salvo a deriva, que termina
+  na `0258` sem pendente; o vermelho é o dos 2 achados de dados do #84, como antes da fase (§9). ✅
 
 ## 7.2 Lote a lote
 
@@ -497,17 +468,18 @@ catálogo (`instrumentos.sql`, bloco 4), o conta a conta real e o `notify pgrst`
 | `0255` | 16:54:20 | 17:06:00 | 13 / 11 | 11 | `fbe693aa…` | `f49a7921…` |
 | `0256` | 16:56:17 | 17:07:49 | 17 / 7 | 7 | `b3658fb2…` | `60c78329…` |
 | `0257` | 16:58:11 | 17:09:42 | **24 / 0** | **0** | **`a18abe7a3f7d870dea3d4abe12e4bf89`** | `e5a9c2ef…` |
-| `0258` | 17:00:12 | ⏳ | 24 / 0 | 0 | `a18abe7a…` (igual) | `5d9e9929…` |
+| `0258` | 17:00:12 | **18:26:06** | 24 / 0 | 0 | `a18abe7a…` (igual) | `5d9e9929…` |
 
 Em todos os lotes: `resto_md5` `2a1b7f4d…` (as 38 de fora) e, até a `0257`, `fn` 146/92 `9bf73623…` iguais ao "antes"; 62
-policies. Depois da `0258` no ensaio: `fn` **143/89 `f443b20af0a1dfefdb66189feeeb2af6`** — o valor ESPERADO, medido nos dois bancos
+policies. Depois da `0258`, no ensaio (17:00) e em produção (18:26): `fn` **143/89 `f443b20af0a1dfefdb66189feeeb2af6`** — o valor ESPERADO, medido nos dois bancos
 antes de qualquer lote pela fórmula do bloco 4 sem as três — e `to_regprocedure` das três NULL, nenhuma função com esses nomes em
 esquema algum. Os detalhes: [`E-ensaio/lotes/catalogo-por-lote.txt`](f72b-evidencias/E-ensaio/lotes/catalogo-por-lote.txt) e
-[`F-producao/lotes/catalogo-por-lote.txt`](f72b-evidencias/F-producao/lotes/catalogo-por-lote.txt).
+[`F-producao/lotes/catalogo-por-lote.txt`](f72b-evidencias/F-producao/lotes/catalogo-por-lote.txt); a `0258` em produção:
+[`H-janela/0258-producao.txt`](f72b-evidencias/H-janela/0258-producao.txt).
 
 ## 7.3 O catálogo, antes × depois
 
-| | Antes (os dois bancos) | Depois dos lotes (os dois) | Depois da `0258` (ensaio; ⏳ produção) |
+| | Antes (os dois bancos) | Depois dos lotes (os dois) | Depois da `0258` (os dois) |
 |---|---|---|---|
 | policies | 62 (public 54 · storage 8) | iguais | iguais |
 | por comando, `public` | DELETE 6 · INSERT 14 · SELECT 23 · UPDATE 11 | iguais | iguais |
@@ -518,20 +490,20 @@ esquema algum. Os detalhes: [`E-ensaio/lotes/catalogo-por-lote.txt`](f72b-eviden
 | funções · `security definer` | 146 · 92 | iguais | **143 · 89** |
 | `fn_md5` | `9bf73623657d015e6a6a6181b69a6c25` | igual | `f443b20af0a1dfefdb66189feeeb2af6` (= o esperado) |
 | as três existem | 3 | 3 | **0** |
-| ledger | ensaio 250 · produção 243 | ensaio 254 · produção 247 | ensaio 255 · ⏳ produção 248 |
+| ledger | ensaio 250 · produção 243 | ensaio 254 · produção 247 | ensaio 255 · produção **248** |
 
 ## 7.4 As 13 checagens e os advisors
 
 - **As 13 checagens** (só lidas, antes e depois de cada etapa): produção `backup_orfao 12 · arquivo_termo_orfao 3 ·
   conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1`, as outras 9 em 0, a 14ª (fora do alarme) 0; ensaio
-  `operador_sem_filial 1`, as outras 12 em 0, a 14ª 1. **Iguais ao "antes" nos dois bancos**, depois dos lotes e (no ensaio)
-  depois da `0258`. Produção foi lida no "antes" (17:02:32), depois dos quatro lotes (17:11:23); o ensaio, no "antes" (16:43–16:44) e
+  `operador_sem_filial 1`, as outras 12 em 0, a 14ª 1. **Iguais ao "antes" nos dois bancos**, depois dos lotes e depois da
+  `0258`. Produção foi lida no "antes" (17:02:32), depois dos quatro lotes (17:11:23) e depois da `0258` (18:27:15); o ensaio, no "antes" (16:43–16:44) e
   depois da `0258` (17:01) — no ensaio não houve leitura entre o último lote e a contração.
 - **Advisors de segurança:** produção no "antes" (17:03:41) e depois dos lotes (17:11:27); ensaio no "antes" e depois da `0258`
   (17:01:03). Antes, nos dois bancos, `rls_enabled_no_policy` 8 · `anon_security_definer_function_executable`
   2 · `authenticated_security_definer_function_executable` 59 · `auth_leaked_password_protection` 1. Depois da `0258` no ensaio:
-  **59 → 56** (saíram `e_admin`, `papel_atual`, `pode_escrever`; nenhum novo). Produção depois dos lotes: 8 · 2 · 59 · 1, igual. ⏳ Produção
-  depois da `0258`. **Nenhum achado novo,
+  **59 → 56** (saíram `e_admin`, `papel_atual`, `pode_escrever`; nenhum novo). Produção depois dos lotes: 8 · 2 · 59 · 1, igual; antes da
+  `0258` (17:54:19), igual; depois dela (18:27:18), **59 → 56**, as mesmas três a menos. **Nenhum achado novo,
   nenhum que cite uma das 24.**
 - **Advisors de desempenho, produção** (17:25, depois dos lotes): `unindexed_foreign_keys` 36 · `no_primary_key` 1 · `unused_index`
   6 · `multiple_permissive_policies` 1 — iguais aos que a F72 registrou no "depois" dela (o estado de partida desta fase). O
@@ -541,8 +513,32 @@ esquema algum. Os detalhes: [`E-ensaio/lotes/catalogo-por-lote.txt`](f72b-eviden
 
 ## 7.5 A janela da contração
 
-⏳ (no PR de documentação: a prova estática no SHA do merge; T0 e T1 por papel, com `dealloc` e `stats_reset`; a releitura logo antes
-do apply; o apply da `0258` em produção; o tempo de cada etapa).
+**A janela, como rodou** ([`H-janela/janela.txt`](f72b-evidencias/H-janela/janela.txt)):
+- **a prova estática no SHA do merge** (`2f5442b2`, 17:52:06, o comando do RUNBOOK): 11 linhas, 0 fora de comentário, cada uma
+  lida — comentário histórico datado ou JSDoc de exemplo ([`H-janela/prova-estatica.txt`](f72b-evidencias/H-janela/prova-estatica.txt));
+  o censo de chamadores refeito no banco de produção depois do merge (17:52:23): o mesmo da tarde, com os mesmos md5
+  ([`H-janela/censo-chamadores-producao.txt`](f72b-evidencias/H-janela/censo-chamadores-producao.txt));
+- **T0 às 17:54:05**, 1 min 19 s depois do `/api/saude` com a versão nova: em `authenticated`, só o histórico `papel_atual`
+  7.761; `service_role` e `anon` sem entrada; `dealloc` 9; `stats_reset` 09/07 12:30:38. Os advisors de segurança às 17:54:19,
+  iguais (8 · 2 · 59 · 1);
+- **a espera:** `sleep 1810` em segundo plano. **T1 às 18:24:32** (30 min 27 s): todas as linhas iguais ao T0 — **Δ = 0** em
+  `authenticated`, `service_role` e `anon`; `dealloc` e `stats_reset` iguais. A janela fechou na primeira tentativa;
+- **o tráfego — o limite da janela, medido depois:** o `medir.mjs` atravessou o T0 (cerca de 2 min dentro da janela; sintético,
+  com a sessão de operador); o smoke rodou antes. Lidas às 18:38, as `edge_logs` do gateway (só contagens) mostram que **de 17:56:10
+  a 18:27:35 nenhum pedido chegou ao Supabase**: ninguém usou o sistema durante a janela. O Δ = 0 cumpre o critério do RUNBOOK, mas
+  como prova dinâmica cobriu ~2 min de tráfego meu. **Dois desvios da receita (RUNBOOK, Anexo F72B), declarados:** o passo 4 pede o
+  tráfego sintético para a janela não ficar vazia, e eu o rodei logo depois do deploy, quase todo antes do T0; o passo 1 (pedir a quem
+  estiver com o sistema aberto que recarregue a página) não teve canal nesta run autônoma. A decisão de aplicar se apoiou, de fato, no estático — a prova no SHA do merge, o
+  censo de chamadores do banco e as versões anteriores sem chamada às três (o item seguinte). Depois do drop, as mesmas `edge_logs`:
+  **0 pedidos às três e 0 respostas 4xx/5xx** em qualquer rota de 17:52:46 a 18:38:15 (9.836 pedidos, todos do smoke, do conferidor
+  e do `medir.mjs`) — [`H-janela/edge-logs-as-tres.txt`](f72b-evidencias/H-janela/edge-logs-as-tres.txt). Ata (am);
+- **a Skew Protection:** na F70B, uma aba presa à versão anterior chamou a função 37–48 min depois do deploy. Aqui a versão
+  anterior não chama nenhuma das três: `rpc('…')` às três dá 0 em `v1.84.0`, `v1.83.0`, `v1.82.0` e `v1.81.0` (de 08/12 a hoje,
+  mais que o teto de 12 h), e a única linha fora de `//`/`*` nelas é a continuação de um comentário JSX
+  (`checklist-faltantes.tsx:248`, lido). As 24 policies moram no banco e valem para qualquer versão do app;
+- **a releitura imediatamente antes do apply** (18:25:31): igual ao T1; ledger 247; as três presentes; 146/92;
+- **o apply** às 18:26:06, na primeira tentativa (`lock_timeout` 2 s, sem `55P03`), com o texto exato do arquivo: o md5 do
+  ledger = o do arquivo (`5d9e9929…`), ledger 248 ([`H-janela/0258-producao.txt`](f72b-evidencias/H-janela/0258-producao.txt)).
 
 **O censo de chamadores** ([`A-censo/chamadores.md`](f72b-evidencias/A-censo/chamadores.md), nos dois bancos, 14:4x, e no repositório):
 - **no banco:** fora de comentário, só `e_admin()` e `pode_escrever()` chamam `papel_atual()` (e saem juntas na `0258`); as 24 policies
@@ -551,7 +547,7 @@ do apply; o apply da `0258` em produção; o tempo de cada etapa).
   `supabase_functions.hooks` não existem; nenhuma Edge Function nos dois projetos. Universo: 255 funções em 8 esquemas, 13 views, 67
   gatilhos. O Postgres não registra dependência de corpo de função, então a busca é por texto com fronteira de palavra; a de policy
   ele registra (o `drop` recusaria com `2BP01` — a `0258` não aplica sobre a `0253` na mesa);
-- **no repositório:** nenhum chamador fora de comentário (a prova estática, §1.0 passo 4: 11 linhas, todas comentário datado).
+- **no repositório:** nenhum chamador fora de comentário (a prova estática no SHA do merge, acima: 11 linhas, todas comentário).
 
 O que já se sabe, de hoje: o `pg_stat_statements` de produção mostra, para as três, só o contador histórico de `papel_atual` em
 `authenticated` (7.761, forma RPC, do `lerPapel()` de antes da F67), **Δ 0** entre 14:48, 17:02 e 17:11 com a v1.84.0 no ar e os
@@ -559,7 +555,8 @@ lotes aplicados; `service_role` e `anon` 0; `dealloc` 9 e `stats_reset` 09/07 ig
 só o papel `postgres` (os instrumentos).
 
 **O lock:** cada `alter policy` pede `ACCESS EXCLUSIVE` na tabela; cada lote rodou numa transação curta com `lock_timeout` de 2 s.
-Em produção, os quatro applies na 1ª tentativa, sem `55P03` (registrado em `F-producao/lotes/catalogo-por-lote.txt`); no ensaio, uma
+Em produção, os cinco applies (os quatro lotes e a `0258`) na 1ª tentativa, sem `55P03` (registrado em
+`F-producao/lotes/catalogo-por-lote.txt` e `H-janela/0258-producao.txt`); no ensaio, uma
 linha de ledger por lote (251 a 255), sem registro escrito de erro ou de tentativa repetida. O tempo de lock em si não foi medido (o
 conector não o devolve).
 
@@ -595,7 +592,16 @@ piso. **Depois dos lotes**, com a v1.84.0 ainda no ar (17:16:46–17:18:47):
 
 A tabela rota a rota: [`F-producao/tempo-depois-lotes-leitura.md`](f72b-evidencias/F-producao/tempo-depois-lotes-leitura.md).
 
-⏳ **Depois do deploy e da `0258`** (`F-producao/tempo-depois.json`), no PR de documentação.
+**Depois do deploy** (a v1.85.0 no ar, 17:53:56–17:56:10): mediana **406,8 → 439,8 ms** (razão 1,081; teto 467,8), **0 rotas
+acima do teto**, na primeira medida. É mais que os 407,3 de depois dos lotes, com o mesmo código executável e o mesmo banco: a medida
+começou 1 min 10 s depois do `/api/saude` mostrar a versão nova, e atribuo a alta a instâncias recém-criadas (é
+uma leitura, não uma medida); as três rotas públicas ficaram iguais
+([`H-janela/tempo-depois-deploy-leitura.md`](f72b-evidencias/H-janela/tempo-depois-deploy-leitura.md)).
+
+**Depois da `0258`** (18:29:13–18:31:20): mediana **406,8 → 414,6 ms** (razão 1,019), **0 rotas acima do teto**; a maior alta,
+`/movimentacoes` +36,8 ms; a maior queda, `/movimentacoes/nova` −46,9 ms
+([`H-janela/tempo-depois-0258-leitura.md`](f72b-evidencias/H-janela/tempo-depois-0258-leitura.md)). A volta para perto do
+antes, com o mesmo código e as mesmas policies, apoia a leitura do pós-deploy.
 
 ---
 
@@ -606,9 +612,12 @@ A tabela rota a rota: [`F-producao/tempo-depois-lotes-leitura.md`](f72b-evidenci
 - depois dos quatro lotes (17:11:50–17:12:29): **117 OK · 1 aviso · 0 n/a · 0 falha** — o mesmo aviso (`kits_modelos` sem kit
   cadastrado em produção, a policy de anon não provada), linha a linha igual ao de antes salvo o volume do dia (termos 367 → 368 e
   tamanhos de página);
-- ⏳ depois do deploy, da `main`; ⏳ depois da `0258`.
+- depois do deploy, a `main` (17:52:54–17:53:48): **117 OK · 1 aviso · 0 n/a · 0 falha**, o mesmo aviso;
+- depois da `0258` (18:27:34–18:28:14): **117 OK · 1 aviso · 0 n/a · 0 falha**, o mesmo aviso.
 - Evidência: [`F-producao/smoke-antes-do-apply.txt`](f72b-evidencias/F-producao/smoke-antes-do-apply.txt) e
-  [`F-producao/smoke-depois-dos-lotes.txt`](f72b-evidencias/F-producao/smoke-depois-dos-lotes.txt).
+  [`F-producao/smoke-depois-dos-lotes.txt`](f72b-evidencias/F-producao/smoke-depois-dos-lotes.txt); depois do deploy e da `0258`:
+  [`H-janela/smoke-depois-deploy.txt`](f72b-evidencias/H-janela/smoke-depois-deploy.txt) e
+  [`H-janela/smoke-depois-0258.txt`](f72b-evidencias/H-janela/smoke-depois-0258.txt).
 
 **O conferidor** (`scripts/formas/conferir.mts`, toda forma de leitura do app, com a sessão do smoke):
 
@@ -616,6 +625,7 @@ A tabela rota a rota: [`F-producao/tempo-depois-lotes-leitura.md`](f72b-evidenci
 |---|---|---|---|
 | ensaio, depois da `0258` (17:01:18–17:01:51) | 253 pontos · 88.243 linhas · 0 recusadas · 3 com erro · 4 reprovados | 253 · 88.243 · **0 recusadas** · 3 · 4 | **253/253 idênticos** |
 | produção, depois dos quatro lotes (17:12:43–17:13:28) | 277 · 115.912 · 0 · 0 · 0 | 277 · 115.990 · **0 recusadas · 0 com erro · 0 reprovados** | 247/277 idênticos; os 30 diferentes são o volume do dia (movimentações 4.090 → 4.093, termos 365 → 368, anotações 69 → 70, as sugestões +1); em todos, lidas = count |
+| produção, depois da `0258` (18:28:18–18:29:00) | — | 277 · 115.990 · **0 recusadas · 0 com erro · 0 reprovados** | **277/277 idênticos** aos de depois dos lotes; lidas = count em todos |
 
 Os 4 reprovados do ensaio são os mesmos da F71 e da F72, e nenhum é das 24 (três RPCs de administrador com a conta do conferidor
 sem cargo de administrador no ensaio, `42501`; e `itens.saldo-colaborador` sem colaborador no ensaio). A leitura de cada
@@ -623,7 +633,13 @@ diferença: [`F-producao/conferidor-producao-leitura.txt`](f72b-evidencias/F-pro
 da auditoria (`eventos-admin.listar`, 132 linhas) está entre os idênticos; o histórico de imports não é ponto do conferidor — a
 prova dele é o conta a conta e o smoke (`/admin/importar` 200).
 
-⏳ **O conferidor depois da `0258` em produção** e **a Parte B do `saude.yml`**, no PR de documentação.
+O conferidor depois da `0258`: [`H-janela/conferidor-depois-0258.json`](f72b-evidencias/H-janela/conferidor-depois-0258.json).
+
+**A Parte B do `saude.yml`** (run 48652388295, 18:31:55–18:33:47, disparada à mão): comparada com a última Parte B de antes dos
+applies (run 48586675815, 12:57 — a agendada de hoje cedo, 48516293338, rodou só a Parte A), **uma linha muda: a deriva, que
+termina na `0258` com 0 pendente** (antes, na `0253`). Os mesmos 2 achados de dados do #84 (`backup_orfao` 12 > base 10;
+`detentor_em_estado_sem_dono` 1 > base 0), o mesmo aviso de `conflito_entre_filiais` (54, base 69), a releitura de 90 s 2 → 2.
+Nenhuma linha de base mexida ([`H-janela/parte-b.txt`](f72b-evidencias/H-janela/parte-b.txt)).
 
 ---
 
@@ -653,14 +669,14 @@ E o injetor: as 5 mutações da F72B detectadas pelo cenário nomeado no CI (258
 | o passo "Isolamento entre empresas" | 1 roteiro · 53 asserções | igual (0,2 s) |
 | mutações (teto) | 253/253 | **258/258** (209 s no injetor) |
 | `db:types:diff` | 41 relações · 379 colunas · 133 funções | 41 · 379 · **130** |
-| funções em `public` · `security definer` | 146 · 92 | **143 · 89** (ensaio; ⏳ produção depois da `0258`) |
+| funções em `public` · `security definer` | 146 · 92 | **143 · 89** (os dois bancos) |
 | policies (`public` · `storage`) | 62 (54 · 8) | iguais |
 | por comando em `public` | DELETE 6 · INSERT 14 · SELECT 23 · UPDATE 11 | iguais |
 | policies que citam as três | **24** | **0** (os dois bancos) |
 | `pol_md5` | `5cfcce34…` | `a18abe7a…` (ensaio = produção = mesa) |
 | executáveis por `anon` | as 2 portas | iguais |
-| grants a `authenticated` das três | EXECUTE em `e_admin`, `pode_escrever`, `papel_atual` | as funções não existem (ensaio; ⏳ produção) |
-| advisors de segurança (`rls_enabled_no_policy` · `anon_security_definer` · `authenticated_security_definer` · senha vazada) | 8 · 2 · 59 · 1 | 8 · 2 · **56** · 1 (ensaio, depois da `0258`); produção 8 · 2 · 59 · 1 depois dos lotes, ⏳ 56 depois da `0258` |
+| grants a `authenticated` das três | EXECUTE em `e_admin`, `pode_escrever`, `papel_atual` | as funções não existem (os dois bancos) |
+| advisors de segurança (`rls_enabled_no_policy` · `anon_security_definer` · `authenticated_security_definer` · senha vazada) | 8 · 2 · 59 · 1 | 8 · 2 · **56** · 1 (ensaio, depois da `0258`); produção 8 · 2 · 59 · 1 depois dos lotes e 8 · 2 · **56** · 1 depois da `0258` (18:27:18) |
 | advisors de desempenho, produção | 36 · 1 · 6 · 1 (o "depois" da F72) | iguais, depois dos lotes (`F-producao/advisors-desempenho.txt`) |
 | frases revogadas por documento vivo (descrição de hoje × citação contada) | `pisos de cargo`/`24 pisos` descrevendo hoje em `ARQUITETURA.md:121`, `src/lib/auth/CLAUDE.md:136`, `supabase/CLAUDE.md:25` | 0 descrevendo hoje; 7 entradas novas em `CITACOES`, 14 ocorrências datadas contadas (`ARQUITETURA` 2+1, `RUNBOOK` 2, `MATRIZ` 4+2, `prompts/README` 2+1) |
 | `REVOGADAS` · `CITACOES` em `docs-vivos.test.ts` | 17 · 20 | **19 · 27** |
@@ -668,14 +684,14 @@ E o injetor: as 5 mutações da F72B detectadas pelo cenário nomeado no CI (258
 | as 13 checagens | produção `backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1`; ensaio `operador_sem_filial 1` | iguais |
 | a 14ª (fora do alarme) | ensaio 1; produção 0 | iguais |
 | conta a conta (contas · policies/expressões · divergências) | emulado: ensaio 5+1 · 24/31 · 0; produção 14+1 · 24/31 · 0 | real, a cada lote: ensaio 5+1 · 24/31 · 0 (×4); produção 14+1 · 24/31 · 0 (×4) |
-| a janela | — | ⏳ (T0, T1, Δ por papel, `dealloc`, `stats_reset`) |
-| conferidor | ensaio 253/88.243/0 recusadas; produção 277/115.912/0 | ensaio 253/88.243/**0**; produção 277/115.990/**0** recusadas, 0 reprovados |
-| smoke | 117 OK · 1 aviso · 0 falha | 117 OK · 1 aviso · 0 falha (o app de antes com o banco novo); ⏳ depois do deploy e da `0258` |
+| a janela | — | T0 17:54:05 → T1 18:24:32: Δ = 0 em `authenticated` · `service_role` · `anon`; `dealloc` 9 e `stats_reset` iguais; sem uso real dentro dela (o gateway sem pedido de 17:56:10 a 18:27:35) |
+| conferidor | ensaio 253/88.243/0 recusadas; produção 277/115.912/0 | ensaio 253/88.243/**0**; produção 277/115.990/**0** recusadas, 0 reprovados, depois dos lotes e (277/277 idênticos) depois da `0258` |
+| smoke | 117 OK · 1 aviso · 0 falha | 117 OK · 1 aviso · 0 falha (o app de antes com o banco novo), depois do deploy e depois da `0258` |
 | custo das 2 leituras de auditoria (admin, exec mediana) | com o piso: 1,437 · 1,273 ms | **0,643 · 0,645 ms** (§8) |
-| tempo por rota (mediana dos p50 logados) | 406,8 ms | 407,3 ms depois dos lotes, 0 rotas acima do teto; ⏳ depois do deploy e da `0258` |
+| tempo por rota (mediana dos p50 logados) | 406,8 ms | 407,3 depois dos lotes · 439,8 depois do deploy · 414,6 depois da `0258`; 0 rotas acima do teto nas três |
 | entradas do registry | 126 | 127 (`1.85.0`) |
-| ledger | ensaio 250 · produção 243 | ensaio 255 · produção 247 (⏳ 248) |
-| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0253` | ⏳ |
+| ledger | ensaio 250 · produção 243 | ensaio 255 · produção **248** |
+| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0253` | 13 chaves · os mesmos 2 achados · deriva até a `0258`, 0 pendente |
 
 ## 10.3 O `npm run build`, colado por inteiro
 
@@ -798,17 +814,17 @@ congelado em `42f82f5b`; o CI #1 verde sobre `1d34aa0a` (o código congelado + d
 | 2 | o `PLAN-F72B.md` antes do primeiro commit que toca `supabase/`, `src/`, `scripts/` ou `.github/`, com os 16 fatos, a tabela das 24 dos dois bancos, a equivalência, os censos, a regra de substituição, as treze decisões, a ordem das migrations e do rollback | ✅ | `0293e6a9` (15:04) antes de `96c3e5d2` (15:46); PLAN §1–§10 |
 | 3 | a conta a conta EMULADA nos dois bancos antes do primeiro apply, 0 divergência; a sabotagem acusou no ensaio; só contagens | ✅ | §6; `E-ensaio/conta-f72b-antes*.json`, `F-producao/conta-f72b-antes.json` |
 | 4 | as `0254`–`0258` são as únicas migrations: quatro lotes só de `alter policy` das 24 e a contração só com os três `drop`, classes validadas, `lock_timeout` 2 s, rollback no rodapé, `db:lock` no mesmo commit | ✅ | `ae6cfc8e` … `176fd167`; `rollback-f72b.test.ts` (o texto no disco); o classificador no CI |
-| 5 | nos dois bancos, no fim: nenhuma policy cita as três (catálogo); as 24 na forma da classe; as 38 de fora byte a byte; as três ausentes; os outros corpos byte a byte; 143 e 89; a conta a conta REAL com 0 divergência depois de CADA lote | ✅ ensaio · ⏳ produção (as três ausentes, 143/89, depois da `0258`) | §7.2, §7.3, §6 |
-| 6 | em produção, a `0258` depois do deploy e da janela com Δ = 0, a prova estática registrada | ⏳ | §7.5, no PR de documentação |
+| 5 | nos dois bancos, no fim: nenhuma policy cita as três (catálogo); as 24 na forma da classe; as 38 de fora byte a byte; as três ausentes; os outros corpos byte a byte; 143 e 89; a conta a conta REAL com 0 divergência depois de CADA lote | ✅ | §7.2, §7.3, §6; `H-janela/0258-producao.txt` |
+| 6 | em produção, a `0258` depois do deploy e da janela com Δ = 0, a prova estática registrada | ✅ | §7.5; `H-janela/` |
 | 7 | `catalogo_policies.sql` e `catalogo_secdef.sql` invertidos e verdes no CI; o piso de volta, a função recriada e a escrita pelo recorte de leitura derrubam pelo menos um | ✅ | o CI; sabotagens A, B, C; as mutações `f72b-e-admin-volta`, `f72b-e-admin-volta-funcao`, `f72b-admin-com-membro`, `f72-escrita-so-com-o-recorte-da-leitura` |
 | 8 | a trava "o cargo sem empresa não volta" verde, recusa a sabotagem, não acusa comentário | ✅ | `cargo-sem-empresa-f72b.test.ts`; sabotagem C |
 | 9 | o rollback idempotente, ensaiado no CI do estado final, de um intermediário e do de antes, antes do `F72-desfaz.sql`, com F62–F72 medidos | ✅ | `f72b_rollback.sql` rb0–rb6 e os 18 anteriores no CI; sabotagem G |
 | 10 | as mutações novas pelo cenário nomeado; as que dependiam das três com o destino declarado; o teto exato | ✅ | 5 novas, 258/258 no CI; §4.2; teto 258 |
 | 11 | nenhuma asserção mais fraca; cada troca declarada com o antes e o depois | ✅ | §4.2 (com os três limites declarados: a emulação de `cargo_equivalencia`, o carimbo de 9a/9o, o lookahead compensado) |
-| 12 | para a WAP nada mudou: smoke 0 falha antes do merge, depois do deploy e depois da `0258`; conferidor 0 recusadas; 13 checagens travadas; tempo na régua | ✅ antes do merge · ⏳ depois do deploy e da `0258` | §9, §7.4, §8 |
+| 12 | para a WAP nada mudou: smoke 0 falha antes do merge, depois do deploy e depois da `0258`; conferidor 0 recusadas; 13 checagens travadas; tempo na régua | ✅ | §9, §7.4, §8 |
 | 13 | comentários e documentos vivos sem as três como coisa de hoje (`docs-vivos.test.ts` verde); nenhum token executável mudou nos arquivos só de comentário; a emenda F72B da MATRIZ, o Anexo F72B do RUNBOOK, a ficha reescrita e a nota na F73 | ✅ | `docs-vivos` verde; `depois/so-comentario.txt` (29 arquivos, 0); `b27affdb`, `75295af6`, `e7b00e93`; sabotagem F |
 | 14 | as decisões em `DECISOES.md`; o índice regenerado | ✅ | `c57b9479`, `949d39ea` e o fecho; `indice-decisoes.test.ts` |
-| 15 | `1.85.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.85.0` publicada no merge do PR de documentação | ✅ versão · ⏳ tag | `d5e31e15`; a tag no PR de documentação |
+| 15 | `1.85.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.85.0` publicada no merge do PR de documentação | ✅ versão · a tag no merge do PR de documentação | `d5e31e15`; a tag anotada vai no commit do merge do PR que traz este fecho |
 | 16 | as sabotagens A a H com saída real | ✅ | §10.1 |
 | 17 | nenhum dado real em migration, teste, roteiro, evidência ou log; ninguém abriu o `.env.local` | ✅ | as fixtures fictícias; as provas vivas devolvem só contagens, hashes e nomes de objeto (a identidade fica dentro do banco); a varredura de uuid/e-mail nas evidências de produção deu 0; o `.env.local` só entrou por `--env-file` |
 | 18 | o relatório no padrão da F45 à F72: o roteiro no topo, a tabela de tempo, o estado de repouso, o "não prova" | ✅ | este arquivo, §1, §2, §13, §14 |
@@ -818,11 +834,11 @@ congelado em `42f82f5b`; o CI #1 verde sobre `1d34aa0a` (o código congelado + d
 # 13. O estado de repouso
 
 Se o projeto parar aqui por dois meses:
-- **as 24 policies de escrita e de `/admin` decidem só pelo conjunto do cargo**, nos dois bancos, e o app (a v1.84.0, ou a v1.85.0
-  depois do deploy — que só muda o registro de versões) escreve e lê como antes. Nenhuma policy cita `e_admin()`, `pode_escrever()`
+- **as 24 policies de escrita e de `/admin` decidem só pelo conjunto do cargo**, nos dois bancos, e o app (a v1.85.0 — que só muda o
+  registro de versões) escreve e lê como antes. Nenhuma policy cita `e_admin()`, `pode_escrever()`
   ou `papel_atual()`;
-- **se a run parou antes da `0258` em produção**, o estado é válido: as três existem e não são chamadas por nenhuma policy nem pelo
-  app (o contador histórico de `papel_atual` não anda). A sonda de deriva da Parte B acusa a `0258` como pendente até ela rodar;
+- **as três funções não existem** nos dois bancos (143 funções, 89 `security definer`); a sonda de deriva da Parte B termina na
+  `0258`, sem pendente;
 - **as travas seguram o estado:** a 6a reprova as três de volta em qualquer policy; a 6a-quinquies congela o texto exato das 24; a
   1c reprova as funções de volta; a trava de mesa recusa a migration que as recrie; a matriz `cargo_por_conjunto.sql` falha o CI se
   um cargo passar a escrever onde não devia; o injetor com 258 mutações;
@@ -839,7 +855,10 @@ Se o projeto parar aqui por dois meses:
   fixtures fictícias de duas empresas (a matriz M7, `isolamento_tenant.sql`, `plataforma_sem_membership.sql`, no CI) e o conta a
   conta mediu cada conta real contra os dois oráculos, inclusive numa empresa ausente — mas sem uma segunda empresa real para
   cruzar. O canário com dois tenants reais é da F73.
-- **Que nenhum cliente fora do app chamaria as três depois da janela.** A janela prova só o que chamou nela (⏳ T0 → T1).
+- **Que nenhum cliente fora do app chamaria as três depois da janela.** A janela prova só o que chamou nela (T0 17:54:05 → T1 18:24:32),
+  e nela não houve uso real: o gateway não registrou pedido entre 17:56:10 e 18:27:35 (§7.5). As `edge_logs` mostram 0 pedidos às
+  três e 0 erros até 18:38:15; um cliente que chamasse `rpc/papel_atual` depois disso recebe 404 do PostgREST (`PGRST202`), que o
+  `pg_stat_statements` não vê — as `edge_logs` sim.
 - **Quanto tempo cada `alter policy` e cada `drop` segurou o lock.** O conector não devolve; a prova é que nenhum apply esbarrou no
   `lock_timeout` de 2 s.
 - **Que as classes vazias em produção se comportam como no CI.** Produção não tem conta desativada, tirada nem arquivada hoje; o

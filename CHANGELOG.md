@@ -6,7 +6,7 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
-## 10/12/2026 — F72B · Os pisos de cargo saem, e o cargo sem empresa acaba 🚧
+## 10/12/2026 — F72B · Os pisos de cargo saem, e o cargo sem empresa acaba ✅
 
 Fase **F72B** (**v1.85.0**) · **com as migrations `0254`–`0257` (o piso de cargo — `(select public.e_admin())` ou `(select
 public.pode_escrever())` em AND com o conjunto da empresa — sai das 24 policies de escrita e de `/admin`, em quatro lotes: o

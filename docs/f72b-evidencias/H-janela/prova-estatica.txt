@@ -1,0 +1,18 @@
+# F72B — a prova estática no SHA do merge (RUNBOOK-BANCO, Anexo F72B, Receita (b) passo 2)
+# 10/12/2026 17:52:06 · merge do #124 = 2f5442b2bdf6212862004d09ee2b1b03207f0eb7
+# comando:
+#   git grep -nE "\b(e_admin|pode_escrever|papel_atual)\(\)|['\"](e_admin|pode_escrever|papel_atual)['\"]" <sha> -- 'src/**/*.ts' 'src/**/*.tsx' 'scripts/**/*.mjs' 'scripts/**/*.mts' 'scripts/**/*.ts' '.github/**' ':!**/*.test.*' ':!scripts/perf/**' ':!scripts/db/mutacoes.mjs'
+# resultado: 11 linhas; fora de comentário (linha que não começa por //, * ou /*): 0
+# cada linha lida: comentário histórico datado ("até a F72B", "derrubou na 0258", "era … 0070", "0077 era") ou JSDoc de exemplo — nenhum chamador.
+
+scripts/db/corpo-vigente.mjs:253: * @param {string} assinatura `public.pode_escrever_filial(smallint)`, `pode_escrever()`
+scripts/smoke/checagens.ts:10:// `papel_atual() is not null`, função que saiu do banco na 0258, F72B) — qualquer logado
+src/lib/auth/acesso.ts:115:// explícita (`empresaDaOperacao()`, que saiu). O cargo SEM empresa (`papel_atual()`) foi só piso de policy (F67); saiu das policies de leitura na F72 e das 24 de escrita e de `/admin` na F72B (0254–0257), e a 0258 derrubou a função.
+src/lib/auth/papeis.ts:12:// policies desde a F72B, 0254–0258, que derrubou `papel_atual()` / `e_admin()` / `pode_escrever()`), a rede `profiles_guarda_dev`
+src/lib/auth/papeis.ts:101:// `e_admin()` (desde a F72B nenhuma: decidem pelo conjunto, e a 0258 derrubou a função), e este arquivo o recusaria antes — a action falharia com "restrita a
+src/lib/auth/recorte-leitura.ts:20:// modo leitura a todo logado ativo (o piso era `papel_atual() is not null` no banco, migrations
+src/lib/itens/chave.ts:5:// movimentação (a policy de INSERT de `itens` passou de `e_admin()` para
+src/lib/itens/chave.ts:6:// `pode_escrever()`, 0125). Cadastro aberto sem deduplicação vira catálogo com
+src/lib/queries/dev.ts:39:// 0077 era `e_dev()` → `papel_atual()`; desde a 0229 é `e_plataforma()`). O SERVICE ROLE não carrega identidade: `auth.uid()` é
+src/lib/queries/relatorios/recorte-filiais.ts:28: * empresas_do_membro())))`, 0250; até a F72 era `papel_atual() is not null`, 0070), e o client administrativo do visualizador por senha não passa por RLS: a lista é a
+src/lib/supabase/rpc.ts:21://    `rotulo_de_ambiente()` devolve NULL em produção (até a F72B, o exemplo era `papel_atual()`, que a

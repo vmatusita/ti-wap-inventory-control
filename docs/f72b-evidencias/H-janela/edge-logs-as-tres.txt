@@ -1,0 +1,59 @@
+# F72B — PRODUÇÃO: os pedidos HTTP às três pelo gateway (edge_logs), do deploy da v1.85.0 até depois da 0258 — lido 10/12/2026 18:38
+# Fonte: query_logs do conector (ClickHouse, source = 'edge_logs'), janela 2026-12-10T20:52:46Z (o /api/saude com 1.85.0) → 21:38:15Z.
+# Só contagens: nenhum caminho além do agrupamento, nenhum cabeçalho, nenhum usuário, nenhum IP.
+# Por que esta leitura: o pg_stat_statements só vê o que chega ao Postgres; um POST /rest/v1/rpc/<função apagada> morre no PostgREST
+# (404, PGRST202) antes de virar SQL. O gateway vê os dois casos.
+
+Agrupamento: fase (antes/depois de 21:26:06Z, o apply da 0258) × alvo × status.
+  alvo "as_tres"    = request.path casa '/rest/v1/rpc/(e_admin|pode_escrever|papel_atual)$'
+  alvo "outras_rpc" = request.path começa com '/rest/v1/rpc/'
+  alvo "resto"      = o resto (tabelas, auth, storage)
+
+fase            alvo         status   n
+antes_do_drop   as_tres      —        0      (nenhuma linha)
+antes_do_drop   outras_rpc   200      759
+antes_do_drop   resto        200      3767
+antes_do_drop   resto        204      2
+antes_do_drop   resto        206      71
+depois_do_drop  as_tres      —        0      (nenhuma linha)
+depois_do_drop  outras_rpc   200      1017
+depois_do_drop  outras_rpc   206      121
+depois_do_drop  resto        200      3992
+depois_do_drop  resto        204      4
+depois_do_drop  resto        206      103
+
+Leitura:
+- 0 pedidos às três em 45 min 29 s com a v1.85.0 no ar — 33 min 20 s antes do drop e 12 min 9 s depois —, com 9.836 pedidos no
+  total (o controle: o gateway registrou o smoke, o conferidor e o medir.mjs, nos horários deles — tabela abaixo).
+- Nenhuma resposta 4xx ou 5xx em rota alguma, antes ou depois do drop: nenhum cliente (aba velha pela Skew Protection, script,
+  integração) esbarrou numa função que não existe.
+- Não prova o que vier depois de 21:38:15Z (ver RELATORIO-F72B §14).
+
+## O tráfego por bloco de 5 min (todas as rotas do gateway, só contagem), 19:30Z → 21:38:15Z
+(o horário de Brasília é UTC − 3; "—" = bloco sem pedido algum)
+
+bloco (UTC)   n       o que era (pelos horários das evidências)
+19:30         253     —(não atribuído)
+19:35         175     —(não atribuído)
+19:40         417     —(não atribuído)
+19:45         4772    o smoke da branch antes do apply e o medir.mjs "antes" (16:45:53–16:47:56)
+19:50         66      —(não atribuído)
+19:55–20:05   —       nenhum pedido
+20:10         2093    o smoke e o conferidor depois dos lotes (17:11:50–17:13:28)
+20:15         6845    o medir.mjs depois dos lotes (17:16:46–17:18:47)
+20:20–20:45   —       nenhum pedido (o merge às 17:51:48)
+20:50         2568    o smoke da main depois do deploy (17:52:54–17:53:48) e o início do medir.mjs
+20:55         2034    o medir.mjs depois do deploy, até 20:56:10Z (17:56:10)
+21:00–21:20   —       nenhum pedido
+21:25         2664    o smoke e o conferidor depois da 0258 (18:27:34–18:29:00), o início do medir.mjs
+21:30         2573    o medir.mjs depois da 0258 (até 18:31:20) e, pelo horário, a Parte B (o último pedido às 21:33:42Z)
+21:35         —       nenhum pedido até 21:38:15Z
+
+## A leitura que isto muda
+A janela T0 (20:54:05Z) → T1 (21:24:32Z) teve tráfego só até 20:56:10Z — o fim do medir.mjs, sintético, com a sessão de operador,
+que não chama as três. De 20:56:10Z a 21:27:35Z o gateway não registrou PEDIDO NENHUM: nenhum uso do sistema
+chegou ao banco durante a janela.
+O Δ = 0 do pg_stat_statements cumpre o critério do RUNBOOK (Anexo F72B, passo 6), mas, como prova dinâmica, cobriu ~2 min de
+tráfego meu. O que segurou a decisão foi o estático: a prova no SHA do merge, o censo de chamadores no banco, e as versões
+v1.81.0–v1.84.0 sem chamada às três (o caso da aba velha pela Skew Protection). Depois do drop, 12 min com tráfego só sintético:
+0 pedidos às três, 0 respostas de erro.

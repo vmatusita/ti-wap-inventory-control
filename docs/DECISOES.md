@@ -16504,3 +16504,31 @@ todos tratados:
   RUNBOOK, seções que a ordem exige e faltavam — a ficha × o medido, o censo de chamadores, o que a ordem muda na ficha, os achados da
   revisão um a um, os comentários por arquivo). Todos tratados no relatório, com `depois/ci-1d34aa0a.txt`,
   `depois/comentarios-por-arquivo.md` e `F-producao/advisors-desempenho.txt` gravados. Nenhum muda o resultado de uma prova.
+- **(ai) A Skew Protection não pede espera maior que a janela.** 10/12 · na F70B, uma aba presa à versão anterior chamou a função
+  37–48 min depois do deploy, e a regra da memória empurra o T1 para 12 h quando a versão anterior chama o que cai. Aqui a versão
+  anterior não chama: `rpc('…')` às três dá 0 em `v1.84.0`, `v1.83.0`, `v1.82.0` e `v1.81.0` (de 08/12 a hoje, mais que as 12 h), e a
+  única linha fora de `//`/`*` nelas é a continuação de um comentário JSX (`checklist-faltantes.tsx:248`, lido). As 24 policies moram
+  no banco e valem para qualquer versão do app. *Escolha:* a janela de 30 min do RUNBOOK, sem estender. `H-janela/janela.txt`.
+- **(aj) Os tipos depois da `0258` comparados por conjunto, não por byte.** 10/12 · o `database.ts` é formatado, fixado na CLI 2.109.1
+  e tem comentários de hand-fix; o texto do conector nunca bate byte a byte. *Escolha:* os conjuntos pelo parser do projeto
+  (`scripts/db/tipos-conjuntos.mjs`) — 41 relações, 379 colunas, 130 funções, o md5 dos nomes igual dos dois lados, as três e `e_dev`
+  ausentes — e cada entrada de `Functions` com texto diferente classificada: 16 forma do gerador (`Record<PropertyKey, never>`,
+  `Omit<…ComputedFields>`), 24 comentário de hand-fix, 0 outra. Nenhuma correção. `H-janela/tipos-depois-0258.txt`.
+- **(ak) A Parte B comparada com a última que rodou B.** 10/12 · a execução agendada de hoje cedo (48516293338) rodou só a Parte A.
+  *Escolha:* a base é o disparo das 12:57 (48586675815), a última Parte B antes dos applies. A de depois (48652388295) muda uma linha
+  só, a deriva (`0253` → `0258`, 0 pendente); os mesmos 2 achados do #84. `H-janela/parte-b.txt`.
+- **(al) O tempo logo depois do deploy, mais alto e dentro da régua.** 10/12 · 406,8 → 439,8 ms (razão 1,081; teto 467,8; 0 rotas
+  acima), contra 407,3 depois dos lotes e 414,6 depois da `0258` — o mesmo código executável e o mesmo catálogo de policies. A medida
+  começou 1 min 10 s depois do `/api/saude` com a versão nova. *Leitura, não medida:* instâncias recém-criadas. Não houve remedição:
+  a régua passou na primeira; a medida seguinte (depois da `0258`) é a que confirma.
+- **(am) A janela não teve uso real; o que sustentou a contração foi o estático.** 10/12 · lidas depois (18:38), as `edge_logs` do
+  gateway de produção (só contagens) mostram que de 17:56:10 a 18:27:35 nenhum pedido chegou ao Supabase: dentro da janela T0 17:54:05
+  → T1 18:24:32 só houve os ~2 min finais do `medir.mjs` (sintético, sessão de operador). O Δ = 0 cumpre o critério do RUNBOOK (Anexo
+  F72B, passo 6), mas como prova dinâmica cobriu quase nada. **Dois desvios da receita:** o passo 4 pede o tráfego sintético "para a
+  janela não ser um fim de tarde vazio", e eu rodei o smoke e o `medir.mjs` logo depois do deploy, com o T0 1 min 19 s depois — só ~2
+  min ficaram dentro; o passo 1 (pedir a quem estiver com o sistema aberto que recarregue) não teve canal nesta run autônoma, e o risco
+  que ele cobre, a aba velha, é o do item (ai). O que sustentou a decisão: a prova estática no SHA do merge, o censo de
+  chamadores do banco e o item (ai). Depois do drop, as mesmas `edge_logs`: 0 pedidos às três e 0 respostas 4xx/5xx em qualquer rota
+  até 18:38:15. *Motivo do registro:* o relatório dizia que a janela "prova o que chamou nela" sem dizer que nada chamou; a primeira
+  manhã de uso normal é a prova dinâmica que faltou, e ficou no roteiro do Johnny (§1.1, passo 3). *Para as próximas contrações:*
+  rodar o tráfego sintético DEPOIS do T0 e ler o tráfego do gateway no T1, junto com o `pg_stat_statements`, antes de declarar a janela. `H-janela/edge-logs-as-tres.txt`.
