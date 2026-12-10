@@ -42,8 +42,8 @@ declare
   v_cnt    int;
 begin
   -- F38: perfil ATIVO e escolha DETERMINÍSTICA. O `limit 1` sem `order by` e sem
-  -- filtro podia cair num perfil DESATIVADO (`papel_atual()` devolve null para ele
-  -- desde a 0070, e a leitura das 19 — só o recorte `empresas_do_membro()`, vazio para o
+  -- filtro podia cair num perfil DESATIVADO (sem membership ativa: `papel_na_empresa(<empresa>)` devolve null
+  -- para ele — até a F72B (0254–0258) o `papel_atual()` também —, e a leitura das 19 — só o recorte `empresas_do_membro()`, vazio para o
   -- desativado, desde a F72 — também dá zero) — e aí toda guarda de cargo recusava com 42501, num roteiro que
   -- passava verde ontem. É a mesma classe de não-determinismo da pendência nº 5 da
   -- F37, só que em quem o roteiro escolhe como autor.

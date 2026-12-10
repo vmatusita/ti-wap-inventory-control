@@ -19,11 +19,11 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   como 1º argumento, sem default, e recusam linha/filial/alvo de outra empresa (42501). Uma assinatura nova com o MESMO
   nome nasce ao lado da antiga e a antiga só sai na contração, depois da janela (RUNBOOK, Anexo F67) — nenhuma sobrecarga
   pode ter default que colapse a aridade (o PostgREST resolve pelo conjunto de argumentos nomeados). O cargo dentro das
-  `security definer` é o POR EMPRESA (`papel_na_empresa` e as derivadas, `pode_escrever_unidade`); o `papel_atual()`
-  **não está em policy de leitura nenhuma desde a F72** (`0249`–`0253`: as 19 leem só pelo recorte da empresa; a 6a de
-  `catalogo_policies.sql` reprova qualquer policy de `public` ou de `storage` que o cite). Ele só vive dentro de `e_admin()` e
-  `pode_escrever()`, nos 24 pisos de CARGO das policies de escrita e de `/admin`, e ali só vale pareado com o recorte do mesmo cargo
-  (`cargo_por_empresa.sql`, Qa/Qb).
+  `security definer` é o POR EMPRESA (`papel_na_empresa` e as derivadas, `pode_escrever_unidade`). **O banco não tem mais cargo sem empresa** (F72B, `0254`–`0258`): as 19 policies de leitura leem só pelo
+  recorte da empresa desde a F72 (`0249`–`0253`) e as 24 de escrita e de `/admin` decidem só pelo conjunto (`empresas_de_admin()`,
+  `empresas_de_escrita()`) desde a F72B (`0254`–`0257`); a `0258` derrubou `e_admin()`, `pode_escrever()` e `papel_atual()` (a 6a de
+  `catalogo_policies.sql` reprova policy de `public` ou de `storage` que as cite; o rollback `F72B-desfaz.sql` as recria). Cargo novo
+  na policy ou na função é SEMPRE por empresa: `papel_na_empresa(uuid)`, `e_admin_na(uuid)`, `pode_escrever_na(uuid)` (`cargo_por_empresa.sql`).
 - **A RPC `apagar_ativos_conflito_filiais`** trava o grupo inteiro em dois tempos e serializa
   por `pg_advisory_xact_lock` (`0100`) — não simplifique para um lock único sem reler por que
   (deadlock entre duas sessões travando as mesmas linhas em ordens opostas; ver
@@ -150,9 +150,9 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   `profile_id` de conta de plataforma, com e sem a janela) e o gatilho `plataforma_admins_fora_de_membros` (o simétrico), os dois sob
   `pg_advisory_xact_lock(hashtext('plataforma_membership'), …)`. Roteiro que precisa de uma plataforma planta `pg_temp.plantar_plataforma(pessoa)`
   (`_asserts.sql`); `plantar_cargo(x,'dev')` só funciona dentro de um roteiro que rodou antes o `F69B-1` (o estado de expansão).
-- **O ramo da plataforma.** `papel_atual()`, `empresas_do_membro()`, `empresas_de_escrita()`, `empresas_de_admin()`, `unidades_de_escrita()`
-  e `perfis_de_colegas()` têm um ramo `where public.e_plataforma()` (todas as empresas, todas as filiais, todos os perfis; `papel_atual` dá
-  `'dev'` ANTES da membership). **Quem RECRIAR qualquer das seis (a F72B, a F73 — a F72 só trocou texto de policy, nenhuma função) precisa MANTER o ramo**, e parte do corpo VIVO, não do
+- **O ramo da plataforma.** `empresas_do_membro()`, `empresas_de_escrita()`, `empresas_de_admin()`, `unidades_de_escrita()`
+  e `perfis_de_colegas()` têm um ramo `where public.e_plataforma()` (todas as empresas, todas as filiais, todos os perfis; `papel_na_empresa` dá
+  `'dev'` ANTES da membership, em toda empresa que existe; até a F72B (`0258`) o `papel_atual()` também tinha o ramo). **Quem RECRIAR qualquer das cinco (a F73, por exemplo; a F72 e a F72B só trocaram texto de policy e derrubaram funções) precisa MANTER o ramo**, e parte do corpo VIVO, não do
   arquivo. É `union`, nunca `union all`; os ramos de membership ficam como estão. As 62 policies NÃO mudam de texto (`catalogo_policies.sql`).
 - **A trava do último administrador** (`0227`): `existe_outro_admin_ativo(uuid, uuid)` **sem default**, conta só `admin` ativo na empresa; escopo
   NULL dá `false` (falha fechada). Uma assinatura nova com o mesmo nome continua pedindo `drop` antes (R-ACC-50).

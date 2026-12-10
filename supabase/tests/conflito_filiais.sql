@@ -74,7 +74,7 @@ create temp table _conflito_resumo (ok int, falhas int, detalhe text);
 -- eventos_admin", abortando o roteiro inteiro na metade. O privilégio reproduz o hospedado:
 -- em ensaio E produção, `authenticated` tem SELECT nessa tabela (medido em
 -- information_schema.role_table_grants, 30/07/2026); quem fecha a leitura é a RLS da 0065
--- ("admin le auditoria", `e_admin()`), não a ausência de grant.
+-- ("admin le auditoria", pelo conjunto `empresas_de_admin()`; até a F72B com o piso `e_admin()` por cima), não a ausência de grant.
 grant select on
   public.ativos, public.movimentacoes, public.filiais, public.termos_gerados,
   public.v_conflitos_filiais, public.v_conflitos_filiais_grupos, public.eventos_admin

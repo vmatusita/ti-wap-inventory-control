@@ -263,7 +263,7 @@ begin
   end if;
 
   -- Sessão sem identidade (o `anon` da anon key). Nenhuma das quatro policies do
-  -- bucket o inclui nos roles, e a função devolve false por `papel_atual()` nulo —
+  -- bucket o inclui nos roles, e a função devolve false porque `papel_na_empresa(t.empresa_id)` é nulo (e nenhuma linha) —
   -- duas camadas, e as duas conferidas.
   set local role anon;
   perform set_config('request.jwt.claims', NULL, true);

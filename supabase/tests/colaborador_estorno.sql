@@ -10,7 +10,7 @@
 --         `saida` vira `retorno`, mesmo colaborador);
 --   (ii)  cadastro inline e o formulário abandonado (o INSERT do clique, e mais nada).
 -- O cadastro inline é o INSERT do botão "Cadastrar" (`criarColaboradorInline`), feito com a sessão do OPERADOR sob a
--- RLS (policy de INSERT por `pode_escrever()`); a movimentação e o estorno, como no `f38_itens_com_ativo.sql`, como
+-- RLS (policy de INSERT pelo conjunto `empresas_de_escrita()`); a movimentação e o estorno, como no `f38_itens_com_ativo.sql`, como
 -- dono com a sessão simulada — aqui se mede o efeito, não a permissão.
 --
 -- Depois de cada caminho: `colaboradores.ativo` segue true; o `colaborador_id` da movimentação original; a linha do

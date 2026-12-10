@@ -14,7 +14,7 @@
 -- `f31.*@wap.ind.br` de fantasia. Nenhum dado real da WAP.
 --
 -- COMO ELE SIMULA UM USUÁRIO. `postgres` (o papel com que o psql e o MCP conectam) é
--- superusuário e ignora RLS; e, sem claims, `auth.uid()` é NULL, `papel_atual()` é NULL
+-- superusuário e ignora RLS; e, sem claims, `auth.uid()` é NULL, `papel_na_empresa(<empresa>)` é NULL
 -- e a guarda de vínculo da própria RPC recusaria tudo. Então os cenários fazem
 -- `set_config('request.jwt.claims', …)` — que é o que o PostgREST monta a cada request —
 -- e o cenário 8, que mede RLS de verdade, faz também `set local role authenticated`.
