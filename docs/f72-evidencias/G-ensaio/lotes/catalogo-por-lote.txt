@@ -1,0 +1,41 @@
+# ENSAIO (sgmvldiizsrjbxzzpmhh, rotulo 'desenvolvimento') — a prova de cada lote, só catálogo (instrumentos.sql bloco 4 +
+# pol_md5 inteiro + md5 do texto que o ledger guardou). Esperado: pol_md5_resto 6bfbf8ab… e fn_md5 9bf73623… iguais ao
+# "antes"; pol_md5 = o calculado na mesa PGlite com o ARQUIVO aplicado (scratchpad pol-esperado: 0249 894985dc… · 0250
+# 8fa41898… · 0251 c53360f2… · 0252 7d56d5b4… · 0253 5cfcce34…); ledger_md5_texto = md5 do arquivo (LF).
+# A conta a conta REAL depois de cada lote: <lote>-conta-f72-depois.json (0 divergência); a sabotagem do instrumento, no lote 1.
+
+0249 — apply 12:12:57→12:13:17 (ledger 20261210121317) · prova 12:13:31
+  as_19_existem 19 · na_forma_do_recorte 4 · com_o_piso 15 · citam_papel_atual 15 · pol_n 62
+  tabelas_sem_piso import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 894985dc42ee7e5c68010dc5c18f9bb1 (= mesa) · ledger_n 246 · ledger_md5_texto 8f46b4dcc314127e587abffebc908cdd (= arquivo)
+  conta a conta real: 0 divergência · corrida 0 · 5 contas + sem conta · 19 tabelas (15 com piso) · 114 leituras
+  SABOTAGEM D (instrumento, +1 na 1ª leitura): 3 divergências → acusou
+
+0250 — apply ~12:14:50→12:15:01 (ledger 20261210121501) · prova 12:15:10
+  as_19_existem 19 · na_forma_do_recorte 8 · com_o_piso 11 · citam_papel_atual 11 · pol_n 62
+  tabelas_sem_piso filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,kits_modelos,motivos,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 8fa41898e8b6a007deb454269da0cee7 (= mesa) · ledger_n 247 · ledger_md5_texto e12a9b4dd42bc77f43fb3d529914953f (= arquivo)
+  conta a conta real: 0 divergência · corrida 0 · 5 contas + sem conta · 19 tabelas (11 com piso) · 114 leituras
+
+0251 — apply ~12:15:55→12:16:03 (ledger 20261210121603) · prova 12:16:18
+  as_19_existem 19 · na_forma_do_recorte 11 · com_o_piso 8 · citam_papel_atual 8 · pol_n 62
+  tabelas_sem_piso filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,kits_modelos,membros,motivos,operador_filiais,relatorios_gerados,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 c53360f25e7e3add188602b08b95dea5 (= mesa) · ledger_n 248 · ledger_md5_texto 233b6320effd872d638c61feafa34aae (= arquivo)
+  conta a conta real: 0 divergência · corrida 0 · 5 contas + sem conta · 19 tabelas (8 com piso) · 114 leituras
+
+0252 — apply ~12:16:55→12:17:04 (ledger 20261210121704) · prova 12:17:17
+  as_19_existem 19 · na_forma_do_recorte 15 · com_o_piso 4 · citam_papel_atual 4 · pol_n 62
+  tabelas_sem_piso anotacoes,colaboradores,filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,membros,motivos,operador_filiais,relatorios_gerados,termos_gerados,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 7d56d5b4dbf2a867ab499dcf423dd968 (= mesa) · ledger_n 249 · ledger_md5_texto ef7362f85a9f19572e9cae63f467525c (= arquivo)
+  conta a conta real: 0 divergência · corrida 0 · 5 contas + sem conta · 19 tabelas (4 com piso) · 114 leituras
+
+0253 — apply ~12:17:55→12:18:05 (ledger 20261210121805) · prova 12:18:19
+  as_19_existem 19 · na_forma_do_recorte 19 · com_o_piso 0 · citam_papel_atual 0 · pol_n 62
+  por esquema/comando: public.DELETE 6 · INSERT 14 · SELECT 23 · UPDATE 11 · storage.DELETE 2 · INSERT 2 · SELECT 2 · UPDATE 2
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=) · funções 146 · definer 92 (=)
+  pol_md5 5cfcce34089520eb66d61b5541bb08b1 (= mesa, o estado final) · ledger_n 250 · ledger_md5_texto 5f580070a91d304d795d07bc7e741417 (= arquivo)
+  conta a conta real (12:18:53): 0 divergência · corrida 0 · 5 contas + sem conta · 19 tabelas (0 com piso) · 114 leituras

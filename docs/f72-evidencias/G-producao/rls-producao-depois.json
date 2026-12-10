@@ -1,0 +1,998 @@
+{
+  "rotulo": "f72-rls-producao-depois",
+  "alvo": "producao",
+  "canal": "MCP da Supabase (execute_sql), bloco do … raise exception",
+  "sha_codigo": "c2c24ada92243975694bec4641e8dfee297d1978",
+  "gerado_em": "2026-12-10T15:35:30.410Z",
+  "metodo": "explain (analyze, buffers, verbose, format json), 1 aquecimento por forma, N=9 repetições intercaladas F0→F4; como authenticated com request.jwt.claims da identidade escolhida no banco; transaction_read_only = on; o bloco termina em raise exception; mediana e p95 por posto mais próximo (com N=9 o p95 é a maior amostra); buffers do nó raiz.",
+  "postgres": "17.6",
+  "celulas": [
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "forma": "F0",
+      "descricao": "a leitura com a RLS de hoje (piso papel_atual)",
+      "execucao_ms": {
+        "mediana": 2.415,
+        "p95": 2.93,
+        "min": 1.741,
+        "max": 2.93,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.117,
+        "p95": 0.426,
+        "min": 0.093,
+        "max": 0.426,
+        "n": 9
+      },
+      "custo_total_estimado": 149.03,
+      "buffers_raiz": {
+        "hit_mediana": 111,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "forma": "F1",
+      "descricao": "por linha: fn(coluna)",
+      "execucao_ms": {
+        "mediana": 574.047,
+        "p95": 616.017,
+        "min": 549.114,
+        "max": 616.017,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.121,
+        "p95": 0.305,
+        "min": 0.079,
+        "max": 0.305,
+        "n": 9
+      },
+      "custo_total_estimado": 557.53,
+      "buffers_raiz": {
+        "hit_mediana": 9915,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "ativos"
+        ]
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "forma": "F2",
+      "descricao": "falso içamento: (select fn(coluna))",
+      "execucao_ms": {
+        "mediana": 578.345,
+        "p95": 637.477,
+        "min": 529.326,
+        "max": 637.477,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.103,
+        "p95": 0.15,
+        "min": 0.097,
+        "max": 0.15,
+        "n": 9
+      },
+      "custo_total_estimado": 573.87,
+      "buffers_raiz": {
+        "hit_mediana": 9915,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "SubPlan 1"
+        ],
+        "loops_subplanos": [
+          1,
+          1634
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": true,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "forma": "F3",
+      "descricao": "içada: col = any (array (select … conjunto …))",
+      "execucao_ms": {
+        "mediana": 5.664,
+        "p95": 11.345,
+        "min": 5.091,
+        "max": 11.345,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.146,
+        "p95": 0.466,
+        "min": 0.137,
+        "max": 0.466,
+        "n": 9
+      },
+      "custo_total_estimado": 177.35,
+      "buffers_raiz": {
+        "hit_mediana": 152,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "InitPlan 1",
+          "InitPlan 3"
+        ],
+        "loops_subplanos": [
+          1,
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "filiais"
+        ]
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "forma": "F4",
+      "descricao": "a conjunção da F66: RLS de hoje ∧ empresa_id = any (array (select public.empresas_do_membro()))",
+      "execucao_ms": {
+        "mediana": 3.288,
+        "p95": 4.093,
+        "min": 2.805,
+        "max": 4.093,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.13,
+        "p95": 0.583,
+        "min": 0.1,
+        "max": 0.583,
+        "n": 9
+      },
+      "custo_total_estimado": 167.34,
+      "buffers_raiz": {
+        "hit_mediana": 1609,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Index Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1",
+          "InitPlan 2"
+        ],
+        "loops_subplanos": [
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "forma": "F0",
+      "descricao": "a leitura com a RLS de hoje (piso papel_atual)",
+      "execucao_ms": {
+        "mediana": 2.501,
+        "p95": 3.035,
+        "min": 1.996,
+        "max": 3.035,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.139,
+        "p95": 0.242,
+        "min": 0.11,
+        "max": 0.242,
+        "n": 9
+      },
+      "custo_total_estimado": 149.03,
+      "buffers_raiz": {
+        "hit_mediana": 111,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "forma": "F1",
+      "descricao": "por linha: fn(coluna)",
+      "execucao_ms": {
+        "mediana": 777.972,
+        "p95": 851.566,
+        "min": 658.714,
+        "max": 851.566,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.125,
+        "p95": 0.166,
+        "min": 0.108,
+        "max": 0.166,
+        "n": 9
+      },
+      "custo_total_estimado": 557.53,
+      "buffers_raiz": {
+        "hit_mediana": 14817,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1159,
+      "linhas_esperadas": 1159,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "ativos"
+        ]
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "forma": "F2",
+      "descricao": "falso içamento: (select fn(coluna))",
+      "execucao_ms": {
+        "mediana": 785.214,
+        "p95": 820.865,
+        "min": 661.742,
+        "max": 820.865,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.124,
+        "p95": 0.16,
+        "min": 0.096,
+        "max": 0.16,
+        "n": 9
+      },
+      "custo_total_estimado": 573.87,
+      "buffers_raiz": {
+        "hit_mediana": 14817,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1159,
+      "linhas_esperadas": 1159,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "SubPlan 1"
+        ],
+        "loops_subplanos": [
+          1,
+          1634
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": true,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "forma": "F3",
+      "descricao": "içada: col = any (array (select … conjunto …))",
+      "execucao_ms": {
+        "mediana": 6.67,
+        "p95": 10.421,
+        "min": 5.808,
+        "max": 10.421,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.18,
+        "p95": 0.265,
+        "min": 0.141,
+        "max": 0.265,
+        "n": 9
+      },
+      "custo_total_estimado": 177.35,
+      "buffers_raiz": {
+        "hit_mediana": 170,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1159,
+      "linhas_esperadas": 1159,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "InitPlan 1",
+          "InitPlan 3"
+        ],
+        "loops_subplanos": [
+          1,
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "filiais"
+        ]
+      }
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "forma": "F4",
+      "descricao": "a conjunção da F66: RLS de hoje ∧ empresa_id = any (array (select public.empresas_do_membro()))",
+      "execucao_ms": {
+        "mediana": 3.811,
+        "p95": 4.311,
+        "min": 3.042,
+        "max": 4.311,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.151,
+        "p95": 0.185,
+        "min": 0.133,
+        "max": 0.185,
+        "n": 9
+      },
+      "custo_total_estimado": 167.34,
+      "buffers_raiz": {
+        "hit_mediana": 1609,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 1634,
+      "linhas_esperadas": 1634,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Index Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1",
+          "InitPlan 2"
+        ],
+        "loops_subplanos": [
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "forma": "F0",
+      "descricao": "a leitura com a RLS de hoje (piso papel_atual)",
+      "execucao_ms": {
+        "mediana": 3.652,
+        "p95": 4.752,
+        "min": 3.025,
+        "max": 4.752,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.156,
+        "p95": 0.337,
+        "min": 0.119,
+        "max": 0.337,
+        "n": 9
+      },
+      "custo_total_estimado": 380,
+      "buffers_raiz": {
+        "hit_mediana": 287,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "forma": "F1",
+      "descricao": "por linha: fn(coluna)",
+      "execucao_ms": {
+        "mediana": 1512.552,
+        "p95": 1671.189,
+        "min": 1379.57,
+        "max": 1671.189,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.134,
+        "p95": 0.167,
+        "min": 0.126,
+        "max": 0.167,
+        "n": 9
+      },
+      "custo_total_estimado": 1399.25,
+      "buffers_raiz": {
+        "hit_mediana": 24827,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "movimentacoes"
+        ]
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "forma": "F2",
+      "descricao": "falso içamento: (select fn(coluna))",
+      "execucao_ms": {
+        "mediana": 1470.587,
+        "p95": 1689.462,
+        "min": 1385.653,
+        "max": 1689.462,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.121,
+        "p95": 0.227,
+        "min": 0.103,
+        "max": 0.227,
+        "n": 9
+      },
+      "custo_total_estimado": 1440.02,
+      "buffers_raiz": {
+        "hit_mediana": 24827,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "SubPlan 1"
+        ],
+        "loops_subplanos": [
+          1,
+          4090
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": true,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "forma": "F3",
+      "descricao": "içada: col = any (array (select … conjunto …))",
+      "execucao_ms": {
+        "mediana": 7.628,
+        "p95": 9.995,
+        "min": 6.121,
+        "max": 9.995,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.163,
+        "p95": 0.372,
+        "min": 0.146,
+        "max": 0.372,
+        "n": 9
+      },
+      "custo_total_estimado": 438.86,
+      "buffers_raiz": {
+        "hit_mediana": 328,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "InitPlan 1",
+          "InitPlan 3"
+        ],
+        "loops_subplanos": [
+          1,
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "filiais"
+        ]
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "forma": "F4",
+      "descricao": "a conjunção da F66: RLS de hoje ∧ empresa_id = any (array (select public.empresas_do_membro()))",
+      "execucao_ms": {
+        "mediana": 4.009,
+        "p95": 4.63,
+        "min": 3.599,
+        "max": 4.63,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.147,
+        "p95": 0.488,
+        "min": 0.138,
+        "max": 0.488,
+        "n": 9
+      },
+      "custo_total_estimado": 409.83,
+      "buffers_raiz": {
+        "hit_mediana": 710,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Index Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1",
+          "InitPlan 2"
+        ],
+        "loops_subplanos": [
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "forma": "F0",
+      "descricao": "a leitura com a RLS de hoje (piso papel_atual)",
+      "execucao_ms": {
+        "mediana": 3.303,
+        "p95": 4.294,
+        "min": 2.893,
+        "max": 4.294,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.127,
+        "p95": 0.149,
+        "min": 0.105,
+        "max": 0.149,
+        "n": 9
+      },
+      "custo_total_estimado": 380,
+      "buffers_raiz": {
+        "hit_mediana": 287,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "forma": "F1",
+      "descricao": "por linha: fn(coluna)",
+      "execucao_ms": {
+        "mediana": 1652.022,
+        "p95": 1740.18,
+        "min": 1520.984,
+        "max": 1740.18,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.133,
+        "p95": 0.211,
+        "min": 0.123,
+        "max": 0.211,
+        "n": 9
+      },
+      "custo_total_estimado": 1399.25,
+      "buffers_raiz": {
+        "hit_mediana": 37097,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 2943,
+      "linhas_esperadas": 2943,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1"
+        ],
+        "loops_subplanos": [
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "movimentacoes"
+        ]
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "forma": "F2",
+      "descricao": "falso içamento: (select fn(coluna))",
+      "execucao_ms": {
+        "mediana": 1664.641,
+        "p95": 1850.97,
+        "min": 1493.546,
+        "max": 1850.97,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.104,
+        "p95": 0.222,
+        "min": 0.099,
+        "max": 0.222,
+        "n": 9
+      },
+      "custo_total_estimado": 1440.02,
+      "buffers_raiz": {
+        "hit_mediana": 37097,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 2943,
+      "linhas_esperadas": 2943,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "SubPlan 1"
+        ],
+        "loops_subplanos": [
+          1,
+          4090
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": true,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "forma": "F3",
+      "descricao": "içada: col = any (array (select … conjunto …))",
+      "execucao_ms": {
+        "mediana": 6.884,
+        "p95": 10.333,
+        "min": 6.148,
+        "max": 10.333,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.166,
+        "p95": 0.304,
+        "min": 0.143,
+        "max": 0.304,
+        "n": 9
+      },
+      "custo_total_estimado": 438.86,
+      "buffers_raiz": {
+        "hit_mediana": 346,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 2943,
+      "linhas_esperadas": 2943,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Seq Scan",
+          "Seq Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 2",
+          "InitPlan 1",
+          "InitPlan 3"
+        ],
+        "loops_subplanos": [
+          1,
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": [
+          "filiais"
+        ]
+      }
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "forma": "F4",
+      "descricao": "a conjunção da F66: RLS de hoje ∧ empresa_id = any (array (select public.empresas_do_membro()))",
+      "execucao_ms": {
+        "mediana": 3.736,
+        "p95": 4.901,
+        "min": 3.458,
+        "max": 4.901,
+        "n": 9
+      },
+      "planejamento_ms": {
+        "mediana": 0.141,
+        "p95": 0.161,
+        "min": 0.135,
+        "max": 0.161,
+        "n": 9
+      },
+      "custo_total_estimado": 409.83,
+      "buffers_raiz": {
+        "hit_mediana": 710,
+        "read_mediana": 0
+      },
+      "linhas_devolvidas": 4090,
+      "linhas_esperadas": 4090,
+      "linhas_conferem": true,
+      "nos": {
+        "tipos": [
+          "Index Scan",
+          "ProjectSet",
+          "Result",
+          "ProjectSet",
+          "Result"
+        ],
+        "subplanos": [
+          "InitPlan 1",
+          "InitPlan 2"
+        ],
+        "loops_subplanos": [
+          1,
+          1
+        ],
+        "piso_rls_no_plano": false,
+        "filtro_por_subplano": false,
+        "relacoes_com_a_funcao_no_filtro": []
+      }
+    }
+  ],
+  "rls": [
+    {
+      "tabela": "ativos",
+      "identidade": "admin",
+      "papel_na_medicao": "authenticated",
+      "controle_negativo_linhas": 0,
+      "piso_no_plano_em_todas_as_formas": false,
+      "vale": true
+    },
+    {
+      "tabela": "ativos",
+      "identidade": "operador",
+      "papel_na_medicao": "authenticated",
+      "controle_negativo_linhas": 0,
+      "piso_no_plano_em_todas_as_formas": false,
+      "vale": true
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "admin",
+      "papel_na_medicao": "authenticated",
+      "controle_negativo_linhas": 0,
+      "piso_no_plano_em_todas_as_formas": false,
+      "vale": true
+    },
+    {
+      "tabela": "movimentacoes",
+      "identidade": "operador",
+      "papel_na_medicao": "authenticated",
+      "controle_negativo_linhas": 0,
+      "piso_no_plano_em_todas_as_formas": false,
+      "vale": true
+    }
+  ],
+  "pendencias": []
+}

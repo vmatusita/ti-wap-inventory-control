@@ -1,0 +1,19 @@
+# Conferidor contra PRODUÇÃO, depois dos cinco lotes — a leitura (10/12/2026 12:28:19–12:29:02, HEAD c2c24ada, código = b71f4ab5)
+# Comando: NODE_OPTIONS=--conditions=react-server npx tsx --env-file=.env.local scripts/formas/conferir.mts --alvo=producao
+#          --saida=docs/f72-evidencias/G-producao/conferidor-producao.json
+# Em série: depois do smoke (12:27:25–12:28:02) e antes do medir.mjs (12:29:22) — nunca juntos (o signOut do conferidor).
+
+277 pontos · 115912 linhas · 0 recusadas · 0 com erro · 0 reprovados (saída 0)
+2 descritores sem linha no alvo (forma não exercitada): kits.ativos, kits.admin — os mesmos da F71 (produção não tem kit).
+
+Ponto a ponto contra a F71 (docs/f71-evidencias/G-producao/conferidor-producao.json: 277 pontos, 115817 linhas, 0 recusadas,
+0 com erro, 0 reprovados): 235 dos 277 pontos idênticos (lidas, count, recusadas, erros, problemas). Os 42 que diferem:
+  - 31 pontos que leem movimentações, termos ou colaboradores: +4 movimentações (4086 → 4090), +2 termos (363 → 365),
+    +2 colaboradores (150 → 152, e as filas que derivam deles: 979 → 980, 1648 → 1651, 564 → 567) — o uso real do
+    sistema entre 09/12 (a F71) e hoje;
+  - 2 pontos de relatorios.rel-estoque-asof "data 3" (377 → 379, 312 → 314): a data relativa ao dia da run andou;
+  - 9 pontos de itens.saldo-colaborador · pessoa #15 a #25: a grade amostra pessoas pela ORDEM do conjunto de hoje; com
+    2 colaboradores novos, a pessoa #N de hoje não é a #N de ontem (os mesmos valores 5, 1, 4, 1, 0 aparecem deslocados).
+Em todos os 42: recusadas 0, erros 0, problemas 0, e lidas = count. Nenhum ponto perdeu linha por regra, nenhum passou a
+recusar. Nenhum dos 42 diferiria se o piso estivesse de volta: a contagem é a mesma pelas duas formas (a conta a conta real
+de cada lote, nesta mesma tarde, deu 0 divergência em 285 leituras).

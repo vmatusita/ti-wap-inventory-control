@@ -1,0 +1,16 @@
+# PRODUÇÃO (pbtjcalbmepmrqzprusb, rotulo NULL) — o "antes" refeito logo antes do lote 1 (instrumentos.sql, blocos 1, 2 e 3)
+# 10/12/2026 12:21:03 (-03), pelo execute_sql do MCP; só contagem, hash e nome de objeto.
+
+(1) fn_n 146 · fn_secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25
+    pol_n 62 (public 54 · storage 8) · pol_md5 4b47960002a1d5c030801e850a5af8e8
+    pol_piso 19 · textos distintos 1 · pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f · SELECT de public 23
+    empresas 1 · membros 15 · profiles 17 · ledger 238 (último 20261209155800 versoes_por_empresa) · PG 17.6
+
+(2) 13 checagens: backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 ·
+    as outras 9 em 0 · 14ª (login divergente) 0
+
+(3) corpos: e_admin 29f6697f… · e_plataforma 99785673… · empresas_de_admin 8b8aaadf… · empresas_de_escrita 5e3026b2… ·
+    empresas_do_membro ad30c2d1… · papel_atual 2ae86edc… · papel_na_empresa cc7e9733… · pode_escrever 16ce537b…
+
+= o "antes" de 10:27–10:33 (antes/antes-10-12.txt), byte a byte nos hashes e igual nas contagens; = o ensaio de antes nos
+  hashes de catálogo e de função (paridade).

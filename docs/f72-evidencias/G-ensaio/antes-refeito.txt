@@ -1,0 +1,11 @@
+# ENSAIO (sgmvldiizsrjbxzzpmhh, rotulo 'desenvolvimento') — o "antes" refeito logo antes do lote 1 (instrumentos.sql, blocos 1 e 2)
+# 10/12/2026 12:11:06 (-03), pelo execute_sql do MCP; só contagem, hash e nome de objeto.
+
+(1) fn_n 146 · fn_secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25
+    pol_n 62 (public 54 · storage 8) · pol_md5 4b47960002a1d5c030801e850a5af8e8
+    pol_piso 19 · textos distintos 1 · pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f · SELECT de public 23
+    empresas 1 · membros 5 · profiles 5 · ledger 245 (último 20261209155402 versoes_por_empresa) · PG 17.11
+
+(2) 13 checagens: operador_sem_filial 1, as outras 12 em 0 · 14ª (login divergente) 1  — 12:11:08
+
+= o "antes" de 10:26 (antes/antes-10-12.txt), byte a byte nos hashes e igual nas contagens.
