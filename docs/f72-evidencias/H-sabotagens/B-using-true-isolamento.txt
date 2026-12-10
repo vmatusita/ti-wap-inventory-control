@@ -1,0 +1,9 @@
+# F72 · sabotagem B (using (true) numa das 19) · isolamento_tenant.sql na mesa PGlite sobre base-0253 + sab/B-using-true.sql
+# 10/12/2026 10:58:33 -0300
+```sql
+alter policy "leitura operador" on public.tipos_item using (true);
+```
+✗ isolamento_tenant — 3 falha(s) ; 3 ✗: ✗ 10a direção A: o admin só da A não vê NENHUMA linha da B, em nenhuma tabela com empresa_id (as policies reais) — viu: tipos_item(1 da B): 1 de 24 fora da regr
+✗ 10c direção B, com as policies reais: o admin só da B não vê NENHUMA linha da A — viu: tipos_item(8 da A): 8 de 96 fora da regra
+✗ 10e quem é só da B vê o que é dela: o operador da B vê toda linha da B nas tabelas de leitura pelo piso, nenhuma nas de cargo, e nenhuma da A (as policies rea
+1 roteiro(s), 53 asserções; 1 com problema

@@ -362,6 +362,17 @@ jobs:
           fi
           echo "as duas aplicações produziram schemas idênticos"
 
+      # F72 — o ISOLAMENTO ENTRE EMPRESAS com passo PRÓPRIO. Depois da revogação do piso de
+      # leitura, o que separa uma empresa da outra na leitura é só o recorte `empresa_id`; o
+      # roteiro que prova isso roda aqui, ANTES do passo cheio, para o vermelho vir com o nome
+      # certo no topo. O passo cheio abaixo continua rodando o roteiro também (é `begin; …
+      # rollback;`, rodar duas vezes é inócuo). Sem `if:`, sem `continue-on-error`: passo pulado
+      # reporta SUCESSO. `src/lib/ci-passos.test.ts` (describe 10) cobra tudo isso.
+      - name: Isolamento entre empresas
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/estoque
+        run: bash scripts/db/rodar-roteiros.sh supabase/tests/isolamento_tenant.sql
+
       # O MESMO arquivo que o job `banco` chama, e o mesmo que `npm run db:test` chama
       # na mesa. É esse compartilhamento que faz os dois jobs poderem ser comparados: se
       # os vereditos divergirem, a diferença está no bootstrap, nunca no runner.

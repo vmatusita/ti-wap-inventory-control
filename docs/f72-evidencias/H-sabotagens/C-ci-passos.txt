@@ -1,0 +1,27 @@
+SABOTAGEM C — o describe 10 de src/lib/ci-passos.test.ts tem de ficar vermelho em cada sabotagem do ci.yml (uma por vez, desfeita depois).
+Gerado em: 2026-12-10 10:53:46
+Comando: npx vitest run src/lib/ci-passos.test.ts --reporter=verbose (cortado em '×', '→' e totais)
+
+(i) acrescentado 'if: always()' logo abaixo do name
+=== i ===
+ × 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > não é condicional e não mascara erro (passo pulado por `if:` reporta SUCESSO) 5ms
+   → virou condicional: expected '      - name: Isolamento entre empres…' not to match /^\s*if:/m
+ Test Files  1 failed (1)
+      Tests  1 failed | 170 passed (171)
+
+(ii) acrescentado 'continue-on-error: true'
+=== ii ===
+ × 9. as duas ferramentas da F47 rodam de verdade no CI > nenhum dos dois mascara erro 11ms
+   → expected 'CO" -v ON_ERROR_STOP=1 -q -f "$f" || …' not to contain 'continue-on-error'
+ × 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > não é condicional e não mascara erro (passo pulado por `if:` reporta SUCESSO) 1ms
+   → continue-on-error esconde o vermelho: expected '      - name: Isolamento entre empres…' not to contain 'continue-on-error'
+ Test Files  1 failed (1)
+      Tests  2 failed | 169 passed (171)
+
+(iii) passo novo movido para DEPOIS do passo cheio (antes do injetor)
+=== iii ===
+ × 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > vem DEPOIS das migrations e ANTES do passo cheio e do injetor 4ms
+   → tem de vir ANTES do passo cheio dos roteiros: expected 10 to be less than 9
+ Test Files  1 failed (1)
+      Tests  1 failed | 170 passed (171)
+
