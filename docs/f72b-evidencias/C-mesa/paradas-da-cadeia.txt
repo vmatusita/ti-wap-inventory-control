@@ -1,0 +1,53 @@
+# F72B — os roteiros de isolamento em cada parada da cadeia (mesa PGlite, PG 17.5)
+# data: 2026-12-10 16:02:13 -0300 · HEAD 907ed067
+# comando: node rodar.mjs roteiros --repo <raiz> --carregar base-02NN.tgz <roteiro>  (um processo por parada)
+# O catálogo invertido (catalogo_policies/catalogo_secdef) vale só para o estado final (base-0258) e fica fora daqui.
+
+## parada 0253
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+
+## parada 0254
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+
+## parada 0255
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+
+## parada 0256
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+
+## parada 0257
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+
+## parada 0258
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+✓ cargo_por_conjunto — 13 asserções
+5 roteiro(s), 253 asserções; 0 com problema
+

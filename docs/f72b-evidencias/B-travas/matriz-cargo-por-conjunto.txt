@@ -1,0 +1,131 @@
+matriz cargo_por_conjunto.sql — 2026-12-10 16:03:42 -0300 · HEAD 907ed067 + rótulos M0a–M0e
+comando: node rodar.mjs sql --repo <raiz> --carregar <dump> --arquivo matriz-wrap.sql (\ir _asserts.sql + \ir cargo_por_conjunto.sql); só as linhas ✓/✗/FIM
+sab-a: o piso de volta em motivos / admin apaga, com um e_admin() de mentira (select false) — a base 0258 não tem a função; sab-b: filiais / admin atualiza com empresas_de_escrita() e eventos_admin / admin le auditoria com empresas_do_membro()
+
+=== base-0253.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== base-0254.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== base-0255.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== base-0256.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== base-0257.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== base-0258.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 0 falhas
+
+=== sab-a.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✗ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo — células erradas: #7 motivos / admin apaga: esperado PERMITIU, obtido RECUSOU: 1 de 24 fora da regra
+✓ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) (0 de 24 conferidos)
+✓ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) (0 de 24 conferidos)
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✗ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies — células erradas: #7 motivos / admin apaga: esperado PERMITIU, obtido RECUSOU: 1 de 24 fora da regra
+FIM cargo_por_conjunto: 13 asserções, 2 falhas
+
+=== sab-b.tgz ===
+✓ M0a as 24 policies existem em public, cada uma por tabela e nome (a lista nominal da F72B) (0 de 24 conferidos)
+✓ M0b cada uma das 12 tabelas tem a linha plantada de A (o que o UPDATE/DELETE/SELECT da matriz alcança) (0 de 12 conferidos)
+✓ M0c os estados das contas montaram (desativado, tirado, arquivado, operador vinculado, plataforma sem membership) (0 de 5 conferidos)
+✓ M0d a matriz tem as 24 células (uma por policy; 20 de admin e 4 de escrita) (0 de 1 conferidos)
+✓ M0e a matriz mediu as 192 células (8 contas × 24 policies), nenhuma ficou sem resultado (0 de 192 conferidos)
+✓ M1 admin da empresa A: PERMITE nas 24 policies (as 20 de admin e as 4 de escrita) — controle de toda recusa abaixo (0 de 24 conferidos)
+✗ M2 operador de A (vinculado à filial): PERMITE nas 4 de escrita e RECUSA nas 20 de admin (filiais, auditoria, atualizar/apagar…) — células erradas: #12 filiais / admin atualiza: esperado RECUSOU, obtido PERMITIU; #17 eventos_admin / admin le auditoria: esperado RECUSOU, obtido PERMITIU: 2 de 24 fora da regra
+✗ M3 consulta de A: RECUSA nas 24 policies (não escreve e não vê a auditoria) — células erradas: #17 eventos_admin / admin le auditoria: esperado RECUSOU, obtido PERMITIU: 1 de 24 fora da regra
+✓ M4 desativado (era admin de A; ativo = false): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M5 tirado (era admin de A; ativo = false e encerrado_em preenchido): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M6 arquivado (admin de A com o perfil arquivado e a membership ainda ativa): RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M7 admin de OUTRA empresa (B) agindo sobre linhas de A: RECUSA nas 24 policies (0 de 24 conferidos)
+✓ M8 a plataforma (plataforma_admins, sem membership): PERMITE nas 24 policies (0 de 24 conferidos)
+FIM cargo_por_conjunto: 13 asserções, 2 falhas
