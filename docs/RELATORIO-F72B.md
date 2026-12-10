@@ -181,9 +181,10 @@ As migrations foram commitadas às 15:52:18–15:52:39 e o último lote de produ
 da ordem (prazo 11/12 15:52).
 
 **Quantas vezes:**
-- **`npm run test` cheio na mesa:** 4 — 2 vermelhas durante a escrita das Frentes D/E (início 15:33:30: 4 arquivos e 6 casos falhos
+- **`npm run test` cheio na mesa:** 5 — 2 vermelhas durante a escrita das Frentes D/E (início 15:33:30: 4 arquivos e 6 casos falhos
   de 10.922; início 15:38:45: 3 arquivos e 5 casos de 10.923 — o `migrations-lock`, o `diff-tipos` e o `mutacoes` ainda em
-  edição) e 2 verdes (início 16:05:23, 10.942 casos; início 16:40:25, 10.966 casos, com as correções da revisão), todas de 359 arquivos;
+  edição) e 3 verdes (início 16:05:23, 10.942 casos; início 16:40:25, 10.966 casos, com as correções da revisão; início 18:41:14, 10.966
+  casos, na branch do PR de documentação), todas de 359 arquivos;
 - **o build:** 2 (15:5x, antes da revisão; 17:23 sobre `42f82f5b`, colado no §10.3);
 - **o CI na branch do código:** 2 runs, os dois verdes — `1d34aa0a` (run 48631511182) e `5731812b` (run 48642810126, o do
   merge); depois, o CI do PR de documentação e a Parte B disparada uma vez (run 48652388295);
