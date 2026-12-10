@@ -21,7 +21,7 @@ import { definirStatusUsuario } from '@/lib/actions/admin'
 // reativar é um clique.
 //
 // O que "desativar" faz, e por que são duas coisas: `profiles.ativo = false` fecha toda
-// escrita no REQUEST SEGUINTE (papel_atual() devolve NULL e as policies da 0063 fecham), e o
+// escrita no REQUEST SEGUINTE (`papel_na_empresa()` devolve NULL e os conjuntos das policies — `empresas_de_escrita()`, `empresas_de_admin()` — deixam de incluir a empresa), e o
 // ban no Supabase Auth impede LOGIN novo. Sem o primeiro, quem já está com a tela aberta
 // continuaria registrando movimentação; sem o segundo, bastaria relogar.
 export function StatusUsuarioAcoes({

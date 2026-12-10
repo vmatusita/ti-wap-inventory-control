@@ -43,7 +43,7 @@
 --        vez está neste universo (ou não precisa estar, se ele mesmo for INVOKER — outra
 --        história, de `catalogo_secdef.sql` §6).
 --   (ii) esse universo é comparado, nos DOIS SENTIDOS (`1a`/`1b`), contra duas listas
---        NOMINAIS: `k_escopo_ok` (as que se defendem sozinhas — chamam `e_admin`/`e_dev`/
+--        NOMINAIS: `k_escopo_ok` (as que se defendem sozinhas — chamam `e_admin_na`/`e_dev_na`/
 --        `pode_escrever_filial`/`pode_escrever_termo`/`exigir_gestao_de`/
 --        `exigir_dev_para_destruir` por dentro, OU DELEGAM para uma que chama) e
 --        `k_escopo_excecao` (as exceções, UMA POR FUNÇÃO, com o MOTIVO e a MIGRATION que a
@@ -123,7 +123,7 @@ declare
     'apagar_usuario', 'definir_papel_usuario', 'definir_status_usuario',
     'definir_vinculos_usuario', 'encerrar_sessoes_usuario',
     -- Termo (0069): `pode_escrever_arquivo_termo` DELEGA para `pode_escrever_termo()`, que
-    -- por sua vez chama `e_admin()` ou `pode_escrever_filial(a.filial_id)` — a filial REAL
+    -- por sua vez chama `e_admin_na(p_empresa)` ou `pode_escrever_filial(a.filial_id)` — a filial REAL
     -- do ativo lida em `ativos`, nunca a que o cliente declarasse.
     -- F67B (16/11/2026): o degenerado passa a decidir pela empresa DA LINHA —
     -- `pode_escrever_termo(p_empresa, p_ativo_ids)` chama `e_admin_na(p_empresa)` —, e
@@ -213,7 +213,7 @@ declare
   -- que respondem pelo cargo NUMA EMPRESA (0185). Conferidas por NOME INTEIRO na chamada
   -- (`\m<nome>\s*\(`), nunca por prefixo: `e_admin_na_qualquer(` não casa `e_admin_na`. O
   -- cargo SEM empresa (`papel_atual()`, `e_admin()`, `e_dev()`, `pode_escrever()`) NÃO
-  -- está aqui — ele é só piso de policy desde a F67.
+  -- está aqui — era só piso de policy desde a F67 e caiu na F72B (0258).
   -- -----------------------------------------------------------------------
   k_primitivas_por_empresa text[] := array[
     'papel_na_empresa', 'e_admin_na', 'e_dev_na', 'pode_escrever_na', 'pode_escrever_unidade'
@@ -343,7 +343,7 @@ begin
   -- função chama uma das seis primitivas de escopo) as marcaria "ok" por coincidência de
   -- prefixo, sem checar se a chamada é para uma primitiva REAL. A prova de que essa
   -- substituição estaria ERRADA: `pode_escrever_termo` TAMBÉM está em `k_escopo_ok`
-  -- (defende-se por `e_admin()`/`pode_escrever_filial()`), mas seu corpo NÃO contém
+  -- (defende-se por `e_admin_na()`/`pode_escrever_filial()`), mas seu corpo NÃO contém
   -- `exigir_` em lugar nenhum — um critério de prefixo a reprovaria por engano (falso
   -- negativo). É por isso que a classificação aqui é NOMINAL, nunca um `like`/`~` sobre
   -- o corpo ou o nome da função.
@@ -508,7 +508,7 @@ begin
   -- SABOTAGEM C1 e C2 — a asserção 4 SABE reprovar (F67). Duas `security definer`
   -- fictícias, alcançáveis e com `uuid`, CLASSIFICADAS como "ok" numa cópia local da lista
   -- (o erro que a asserção existe para pegar: classificar sem conferir o corpo):
-  --   C1 chama SÓ o cargo sem empresa (`e_admin()`);
+  --   C1 chama SÓ uma guarda que não é por empresa (`e_plataforma()` — o cargo sem empresa, `e_admin()`, caiu na F72B);
   --   C2 chama uma função cujo nome só COMEÇA como uma primitiva (`e_admin_na_falso(`).
   -- A MESMA consulta da 4, aplicada à cópia, tem de acusar as DUAS. Nascem e morrem neste
   -- begin/rollback.
@@ -516,7 +516,7 @@ begin
   execute
     'create function public._f67_sabotagem_so_piso(p_alvo uuid) ' ||
     'returns boolean language sql stable security definer set search_path = public ' ||
-    'as $sabo_c1$ select public.e_admin() $sabo_c1$';
+    'as $sabo_c1$ select public.e_plataforma() $sabo_c1$';
   execute
     'create function public.e_admin_na_falso(p_empresa uuid) ' ||
     'returns boolean language sql stable security definer set search_path = public ' ||

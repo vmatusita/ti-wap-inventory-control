@@ -37,7 +37,7 @@ export const maxDuration = 60
 //
 // O gate de ADMIN está em admin/layout.tsx (rota) e em cada action (`exigirAdmin`), e as
 // leituras sensíveis são fechadas pelo próprio Postgres (`eventos_admin` só é legível por
-// `e_admin()`). Esta página não repete o gate — repete só o "tem sessão?", porque precisa do
+// quem é admin da empresa: `empresas_de_admin()`). Esta página não repete o gate — repete só o "tem sessão?", porque precisa do
 // id do admin logado para as travas de autoproteção da UI.
 
 type SearchParams = { [key: string]: string | string[] | undefined }

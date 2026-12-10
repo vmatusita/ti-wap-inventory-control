@@ -9,21 +9,26 @@
 --   P — AS PRIMITIVAS POR EMPRESA (0185): `papel_na_empresa`, `e_admin_na`, `e_dev_na`, `pode_escrever_na` e
 --       `pode_escrever_unidade` — a grade pessoa × empresa (× filial), com o argumento nulo fechando, a empresa testada
 --       ANTES do cargo (o admin da A NÃO passa na filial da B), o dev = dev membro OU a plataforma, o admin alcançando a
---       filial desativada; `pode_escrever_filial` respondendo pela empresa DA FILIAL; e o PISO (`papel_atual()`) como "o
---       cargo mais forte entre as memberships ativas" (0188).
+--       filial desativada; `pode_escrever_filial` respondendo pela empresa DA FILIAL; e, até a F72B (0254–0258), o PISO
+--       (`papel_atual()`) como "o cargo mais forte entre as memberships ativas" (0188) — a F72B o derrubou: o P6 e o P7
+--       passaram a provar o MESMO cargo pela família por empresa (`papel_na_empresa`, `e_admin_na`, `pode_escrever_na`).
 --   Q — A TRAVA DO PISO (decisões 2 e 3): (a) nenhum corpo de função de `public` chama o cargo SEM empresa
---       (`papel_atual()`, `e_admin()`, `e_dev()`, `pode_escrever()`) fora da própria família, por nome; (b) toda policy de
+--       (`papel_atual()`, `e_admin()`, `e_dev()`, `pode_escrever()`) fora da própria família, por nome (a família existe até
+--       a 0258; depois dela a lista nominal não casa com função nenhuma e a trava acusa QUALQUER chamada); (b) toda policy de
 --       QUALQUER esquema que o cita o tem na CONJUNÇÃO DE CIMA, junto com o recorte do MESMO cargo, também na conjunção
 --       de cima (`papel_atual` ↔ `empresas_do_membro`, `e_admin` ↔ `empresas_de_admin`, `pode_escrever` ↔
 --       `empresas_de_escrita`/`unidades_de_escrita`) — lida da expressão DESPARSEADA pelo Postgres (`pg_get_expr`),
 --       partida no AND do topo com a profundidade de parênteses; um piso dentro de OR, ou sem o par, ou com o par de
---       cargo mais fraco, reprova; (c) a sabotagem B prova os quatro jeitos de errar.
+--       cargo mais fraco, reprova; (c) a sabotagem B prova os quatro jeitos de errar. F72B: depois da 0258 as funções do
+--       piso não existem; a sabotagem B planta `e_admin()` como fixture (só quando falta), dentro da transação do roteiro,
+--       para ter o que a trava acusar, e a desfaz no fim.
 --       F72 (10/12/2026): as 19 policies de SELECT por empresa NÃO citam mais `papel_atual()` (a leitura é o recorte
---       `empresas_do_membro()` sozinho — a 6a/6a-quater de `catalogo_policies.sql` a recusam de volta). A Qb segue valendo
---       para o que ainda cita o piso: o de CARGO (`e_admin()`, `pode_escrever()`) das policies de escrita e de /admin, e
---       `papel_atual()` onde restar; o par `papel_atual ↔ empresas_do_membro` fica na lista de pares da Qb (a regra de FORMA), sem
---       policy de leitura que o exercite. A equivalência em DADOS — o recorte não vazio ⇔ o piso não nulo, conta a conta — é a P7
---       da grade (revisão adversarial da F72), com a 4n de `papeis_rls.sql` (o arquivado com membership ativa lê zero nas 19).
+--       `empresas_do_membro()` sozinho — a 6a/6a-quater de `catalogo_policies.sql` a recusam de volta). F72B (0254–0257): as
+--       24 policies de escrita e de /admin também saíram do piso (ficam só com o conjunto) e a 0258 derrubou `papel_atual()`,
+--       `e_admin()` e `pode_escrever()`. A Qb segue como a trava de FORMA (a lista de pares fica; nenhuma policy viva a
+--       exercita, a sabotagem B sim). A equivalência em DADOS — o recorte não vazio ⇔ cargo em ALGUMA empresa, conta a conta —
+--       é a P7 da grade (revisão adversarial da F72; reescrita na F72B com `papel_na_empresa`), com a 4n de `papeis_rls.sql`
+--       (o arquivado com membership ativa lê zero nas 19).
 --   D — A TRAVA DAS DESTRUTIVAS (decisão 5), no catálogo: toda função da lista nominal tem `p_empresa uuid` como 1º
 --       argumento e SEM default; `rotulo_alcance_reset` conta (`count(`); nenhum comando de uma destrutiva tem
 --       `p_filial is null` sem `empresa_id = p_empresa` NO MESMO COMANDO (o código partido por `;`); e a sentinela do
@@ -32,8 +37,8 @@
 -- F69B (04/12/2026; PLAN-F69B §5) — A PLATAFORMA SAIU DE `membros`. `k_plataforma` é SÓ uma linha em `plataforma_admins`
 -- (`pg_temp.plantar_plataforma`, sem membership: o CHECK `membros_sem_cargo_dev` da 0230 recusa o cargo dev), e o
 -- "dev membro" deixou de existir: `k_dev_a` virou ADMIN da A (as células P2/P3 dele passaram a esperar 'admin' e
--- false). O cargo da plataforma vem do ramo `e_plataforma()` de `papel_atual()` e dos conjuntos (0225): células novas provam
--- `papel_atual()` = 'dev', a plataforma ARQUIVADA = ∅ e a empresa que não existe = ∅/false. O rótulo P3 trocou a
+-- false). O cargo da plataforma vem do ramo `e_plataforma()` de `papel_na_empresa` e dos conjuntos (0225): células novas provam
+-- o 'dev' em toda empresa que existe, a plataforma ARQUIVADA = ∅ e a empresa que não existe = ∅/false. O rótulo P3 trocou a
 -- frase "dev = membro dev OU plataforma" por "dev = a plataforma" (o sentido mudou; as células de P1–P6 seguem).
 --
 -- ANTES DA F67 ESTE ROTEIRO É VERMELHO (regra 4 da §4 do plano): as primitivas não existem (P0) e o piso tem consumidor
@@ -103,7 +108,8 @@ $fn$;
 
 -- NULL se a expressão de uma policy não cita o piso, ou o cita SÓ na conjunção de cima e com o recorte do MESMO cargo
 -- também na conjunção de cima; senão, o motivo. O piso é a CHAMADA sem argumento de papel_atual/e_admin/e_dev/
--- pode_escrever; o termo do piso, na conjunção de cima, é a chamada sozinha (com o embrulho do select e o is not null).
+-- pode_escrever (funções que a 0258 derrubou; a trava segue valendo contra a volta delas); o termo do piso, na conjunção de
+-- cima, é a chamada sozinha (com o embrulho do select e o is not null).
 create or replace function pg_temp.f67_piso_sem_par(p_expr text)
 returns text
 language plpgsql
@@ -196,6 +202,7 @@ declare
   v_rot     text;
   v_res     text;
   v_txt     text;
+  v_plantou boolean := false;   -- F72B: a sabotagem B plantou e_admin() (a 0258 a derrubou)
   r         record;
 
   v_emp_a   uuid;
@@ -218,7 +225,9 @@ declare
   k_plat_arq   constant uuid := '00000000-f67c-4000-8000-0000000000d2';   -- F69B: plataforma com o perfil ARQUIVADO
 
   -- A FAMÍLIA DO PISO: as únicas funções de public cujo corpo pode chamar o cargo SEM empresa (elas derivam umas das
-  -- outras). Lista nominal — uma função nova que precise do piso no corpo é decisão, não descuido.
+  -- outras). Lista nominal — uma função nova que precise do piso no corpo é decisão, não descuido. F72B: a 0258 derrubou as
+  -- três; a lista fica (entre a 0254 e a 0257 elas ainda existem; depois da 0258 a lista não casa com nada e a Qa acusa
+  -- qualquer corpo que chame o cargo sem empresa).
   k_familia_piso constant text[] := array['papel_atual', 'e_admin', 'pode_escrever'];
   -- O PAR de cada piso: o recorte do MESMO cargo (a doutrina da F66, k_recorte_classe de catalogo_policies.sql).
   k_pares constant text[] := array[
@@ -374,35 +383,43 @@ begin
       ('P5', k_consultor,  format('public.pode_escrever_filial(%s::smallint)', v_fb),    'false'),
       ('P5', k_plataforma, format('public.pode_escrever_filial(%s::smallint)', v_fa1),   'true'),   -- F69B
       ('P5', k_plat_arq,   format('public.pode_escrever_filial(%s::smallint)', v_fb),    'false'),  -- F69B
-      -- P6 — o PISO: o cargo MAIS FORTE entre as memberships ativas (só pareado em policy)
-      ('P6', k_admin_a,    'public.papel_atual()',   'admin'),
-      ('P6', k_oper_b,     'public.papel_atual()',   'operador'),
-      ('P6', k_consultor,  'public.papel_atual()',   'admin'),
-      ('P6', k_plataforma, 'public.papel_atual()',   'dev'),   -- F69B: pelo ramo da plataforma, sem membership
-      ('P6', k_plataforma, 'public.e_admin()',       'true'),
-      ('P6', k_plataforma, 'public.pode_escrever()', 'true'),
-      ('P6', k_dev_a,      'public.papel_atual()',   'admin'),   -- F69B: era dev
-      ('P6', k_plat_arq,   'public.papel_atual()',   '∅'),
-      ('P6', k_plat_arq,   'public.e_admin()',       'false'),
-      ('P6', k_plat_arq,   'public.pode_escrever()', 'false'),
-      ('P6', k_inativo,    'public.papel_atual()',   '∅'),
-      ('P6', k_arquivado,  'public.papel_atual()',   '∅'),
-      ('P6', k_admin_b,    'public.e_admin()',       'true'),
-      ('P6', k_oper_b,     'public.e_admin()',       'false'),
-      ('P6', k_oper_b,     'public.pode_escrever()', 'true'),
+      -- P6 — o cargo MAIS FORTE da conta, agora POR EMPRESA (F72B: papel_atual()/e_admin()/pode_escrever() caíram na 0258; a célula que
+      -- perguntava ao piso pergunta à família por empresa, e o "∅/false em toda parte" é provado nas DUAS empresas da fixture)
+      ('P6', k_admin_a, format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'admin'),
+      ('P6', k_oper_b, format('public.papel_na_empresa(%L::uuid)', v_emp_b), 'operador'),
+      ('P6', k_consultor, format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'admin'),
+      ('P6', k_consultor, format('public.papel_na_empresa(%L::uuid)', v_emp_b), 'consulta'),
+      ('P6', k_plataforma, format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'dev'),
+      ('P6', k_plataforma, format('public.papel_na_empresa(%L::uuid)', v_emp_b), 'dev'),
+      ('P6', k_plataforma, format('public.e_admin_na(%L::uuid)', v_emp_a), 'true'),
+      ('P6', k_plataforma, format('public.pode_escrever_na(%L::uuid)', v_emp_a), 'true'),
+      ('P6', k_dev_a, format('public.papel_na_empresa(%L::uuid)', v_emp_a), 'admin'),
+      ('P6', k_plat_arq, format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
+      ('P6', k_plat_arq, format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
+      ('P6', k_inativo, format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
+      ('P6', k_inativo, format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
+      ('P6', k_arquivado, format('public.papel_na_empresa(%L::uuid)', v_emp_a), '∅'),
+      ('P6', k_arquivado, format('public.papel_na_empresa(%L::uuid)', v_emp_b), '∅'),
+      ('P6', k_plat_arq, format('public.e_admin_na(%L::uuid)', v_emp_a), 'false'),
+      ('P6', k_plat_arq, format('public.pode_escrever_na(%L::uuid)', v_emp_a), 'false'),
+      ('P6', k_plat_arq, format('public.e_admin_na(%L::uuid)', v_emp_b), 'false'),
+      ('P6', k_plat_arq, format('public.pode_escrever_na(%L::uuid)', v_emp_b), 'false'),
+      ('P6', k_admin_b, format('public.e_admin_na(%L::uuid)', v_emp_b), 'true'),
+      ('P6', k_oper_b, format('public.e_admin_na(%L::uuid)', v_emp_b), 'false'),
+      ('P6', k_oper_b, format('public.pode_escrever_na(%L::uuid)', v_emp_b), 'true'),
       -- P7 — F72 (10/12/2026, revisão adversarial): a EQUIVALÊNCIA que tirou o piso das 19 policies de leitura, em DADOS e conta a
-      -- conta — o recorte não vazio ⇔ o piso não nulo (a mesma membership ativa com o perfil vivo, ou a plataforma viva) — e o recorte
+      -- conta — o recorte não vazio ⇔ cargo não nulo em ALGUMA empresa [F72B: era `papel_atual() is not null`; é `papel_na_empresa` não nulo em alguma empresa que existe] (a mesma membership ativa com o perfil vivo, ou a plataforma viva) — e o recorte
       -- VAZIO de quem não pode ler (o desativado, o arquivado com membership ativa, a plataforma arquivada).
-      ('P7', k_admin_a,     '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_oper_a,      '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_dev_a,       '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_admin_b,     '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_oper_b,      '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_consultor,   '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_plataforma,  '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_inativo,     '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_arquivado,   '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
-      ('P7', k_plat_arq,    '(exists (select 1 from public.empresas_do_membro())) = (public.papel_atual() is not null)', 'true'),
+      ('P7', k_admin_a,     '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_oper_a,      '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_dev_a,       '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_admin_b,     '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_oper_b,      '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_consultor,   '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_plataforma,  '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_inativo,     '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_arquivado,   '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
+      ('P7', k_plat_arq,    '(exists (select 1 from public.empresas_do_membro())) = (exists (select 1 from public.empresas e where public.papel_na_empresa(e.id) is not null))', 'true'),
       ('P7', k_admin_a,     'exists (select 1 from public.empresas_do_membro())', 'true'),
       ('P7', k_consultor,   'exists (select 1 from public.empresas_do_membro())', 'true'),
       ('P7', k_plataforma,  'exists (select 1 from public.empresas_do_membro())', 'true'),
@@ -464,7 +481,7 @@ begin
          coalesce(string_agg(right(pessoa::text, 2) || ':' || expr || '=' || obtido || '(esperado ' || esperado || ')', ' ')
                     filter (where obtido is distinct from esperado), '')
     into v_cnt, v_univ, v_lista from f67_grade where rot = 'P6';
-  if pg_temp.assert_zero_de('P6 o piso papel_atual() é o cargo mais forte entre as memberships ativas' ||
+  if pg_temp.assert_zero_de('P6 o cargo de quem chama, POR EMPRESA (papel_na_empresa, e_admin_na, pode_escrever_na), é o da membership ativa dela; nulo/false em toda empresa para o desativado, o arquivado e a plataforma arquivada' ||
        case when v_cnt > 0 then ' — fora: ' || v_lista else '' end, v_cnt, v_univ) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
@@ -472,7 +489,7 @@ begin
          coalesce(string_agg(right(pessoa::text, 2) || ':' || expr || '=' || obtido || '(esperado ' || esperado || ')', ' ')
                     filter (where obtido is distinct from esperado), '')
     into v_cnt, v_univ, v_lista from f67_grade where rot = 'P7';
-  if pg_temp.assert_zero_de('P7 o recorte da leitura (empresas_do_membro) é não vazio exatamente quando o piso papel_atual() não é nulo, conta a conta, e vazio para o desativado, o arquivado e a plataforma arquivada (a equivalência da F72)' ||
+  if pg_temp.assert_zero_de('P7 o recorte da leitura (empresas_do_membro) é não vazio exatamente quando papel_na_empresa não é nulo em alguma empresa, conta a conta, e vazio para o desativado, o arquivado e a plataforma arquivada (a equivalência da F72)' ||
        case when v_cnt > 0 then ' — fora: ' || v_lista else '' end, v_cnt, v_univ) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
   end if;  -- P0
@@ -517,6 +534,12 @@ begin
   --   B2 uma policy com e_admin() pareado com empresas_do_membro() — o par de cargo MAIS FRACO   (Qb)
   --   B3 uma policy de storage.objects com o piso e SEM recorte   (Qb)
   --   B4 uma policy com o piso em OR com o recorte, não em AND   (Qb)
+  -- F72B: a 0258 derrubou e_admin(); a sabotagem a PLANTA (só se faltar) para ter o que a trava acusar — a fixture morre no
+  -- rollback e é desfeita no fim da sabotagem. Entre a 0254 e a 0257 a função real existe e fica como está.
+  if to_regprocedure('public.e_admin()') is null then
+    execute 'create function public.e_admin() returns boolean language sql stable as $pl$ select false $pl$';
+    v_plantou := true;
+  end if;
   execute 'create function public._f67_sabo_b1() returns boolean language sql stable as $b1$ select public.e_admin() $b1$';
   execute 'create table public._f67_sabo_b(id int, empresa_id uuid)';
   execute 'alter table public._f67_sabo_b enable row level security';
@@ -543,6 +566,9 @@ begin
   execute 'drop policy "f67 b3" on storage.objects';
   execute 'drop table public._f67_sabo_b';
   execute 'drop function public._f67_sabo_b1()';
+  if v_plantou then
+    execute 'drop function public.e_admin()';
+  end if;
 
   -- ===========================================================================================
   -- D — A TRAVA DAS DESTRUTIVAS (catálogo)

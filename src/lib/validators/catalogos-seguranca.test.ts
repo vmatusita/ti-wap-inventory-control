@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { comandosDoTexto } from '../../../scripts/db/classificar-migration.mjs'
 import { listarMigrations } from '../../../scripts/db/corpo-vigente.mjs'
@@ -1124,15 +1124,39 @@ describe('15. o recorte nas policies (F66): a tabela-verdade, os pares e as exce
   const lista = (nome: string) => [...bruto(nome).matchAll(/'([^']+)'/g)].map((x) => x[1])
 
   it('k_recorte_classe: o piso de cargo → a função de conjunto, na ordem da precedência (admin antes da unidade); a leitura pelo próprio recorte desde a F72', () => {
+    // F72B (10/12/2026): as entradas `e_admin:` e `pode_escrever:` saíram — as 24 policies que as tinham decidem pelo conjunto
+    // e a classe delas é NOMINAL (`k_cargo_por_conjunto`, o teste abaixo), não mais reconhecida pelo piso da árvore
     expect(lista('k_recorte_classe')).toEqual([
-      'e_admin:empresas_de_admin',
       'pode_escrever_termo:empresas_de_escrita',
-      'pode_escrever:empresas_de_escrita',
       'unidades_de_escrita:empresas_de_escrita',
       'empresas_do_membro:empresas_do_membro',
     ])
     // F72: o piso saiu da tabela-verdade — a classe da leitura não é mais reconhecida por `papel_atual`
     expect(lista('k_recorte_classe').some((e) => e.startsWith('papel_atual:'))).toBe(false)
+    // F72B: nem pelo piso de cargo
+    expect(lista('k_recorte_classe').some((e) => /^(e_admin|pode_escrever|e_dev):/.test(e))).toBe(false)
+  })
+
+  it('F72B: k_cargo_por_conjunto são EXATAMENTE as 24 policies que a 0254–0257 trocaram, com o comando e o conjunto de cada uma', () => {
+    const lerMig = (prefixo: string) => {
+      const arq = readdirSync(join(process.cwd(), 'supabase', 'migrations')).find((f) => f.startsWith(prefixo))!
+      return readFileSync(join(process.cwd(), 'supabase', 'migrations', arq), 'utf8').replace(/\r\n/g, '\n')
+    }
+    const das = ['0254', '0255', '0256', '0257'].flatMap((p) =>
+      [...lerMig(p).split('\n').filter((l) => !/^\s*--/.test(l)).join('\n').matchAll(/alter policy "([^"]+)" on public\.(\w+)\s+([\s\S]*?);/g)].map(
+        (m) => ({ chave: `public.${m[2]} / ${m[1]}`, conjunto: /empresas_de_escrita/.test(m[3]!) ? 'empresas_de_escrita' : 'empresas_de_admin' }),
+      ),
+    )
+    expect(das).toHaveLength(24)
+    const entradas = lista('k_cargo_por_conjunto').map((e) => e.split('|'))
+    expect(entradas).toHaveLength(24)
+    for (const e of entradas) {
+      expect(e, e.join('|')).toHaveLength(3)
+      expect(['INSERT', 'UPDATE', 'DELETE', 'SELECT'], e.join('|')).toContain(e[1])
+    }
+    expect(entradas.map((e) => `${e[0]}|${e[2]}`).sort()).toEqual(das.map((d) => `${d.chave}|${d.conjunto}`).sort())
+    // o mapa de 16a consulta a lista nominal ANTES da tabela-verdade da árvore
+    expect(cat).toMatch(/from unnest\(k_cargo_por_conjunto\) as k \(e\) where split_part\(k\.e, '\|', 1\) = p\.chave/)
   })
 
   it('F72: a lista da leitura pelo recorte são as 19 tabelas cuja policy de SELECT perdeu o piso (0249–0253)', () => {

@@ -86,7 +86,7 @@ export async function gerarRelatorio(input: {
   const client = await createClient()
   // Cargo mínimo OPERADOR, SEM recorte de filial — inclusive para o consolidado
   // ('geral', `filial_id` null). É o que a policy de INSERT de `relatorios_gerados`
-  // diz (`papel_atual() in ('admin','operador')`, migration 0063) e o que a ADR-002 §3
+  // diz (INSERT pelo conjunto `empresas_de_escrita()`, migration 0256) e o que a ADR-002 §3
   // prevê: congelar snapshot é registrar o que já se pode LER, e leitura é ampla para
   // todo logado. Consulta é recusado com a mensagem única de somente-leitura, no lugar
   // do texto próprio que esta action tinha ('Apenas operadores logados…') — era a única

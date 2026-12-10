@@ -44,8 +44,9 @@
 -- porque `empresas_do_membro()` é vazia para ele — não porque um piso o barre na policy. O que as seções 10 e 11
 -- provam (lido pelo catálogo, sem lista) é exatamente isso: o membro só da B não lê a A, nem a A lê a B, com a
 -- policy vivendo só do recorte. Onde os comentários abaixo dizem "o piso" para a LEITURA, é o estado da F66/F67
--- (conjunção piso ∧ recorte), mantido como história; `papel_atual()` segue existindo como função (9g) e como
--- piso de cargo fora das 19 (`profiles`, Storage, ledger).
+-- (conjunção piso ∧ recorte), mantido como história. F72B (0254–0258): o piso de cargo saiu também das 24 policies de
+-- escrita/cargo (só o conjunto, `empresas_de_admin`/`empresas_de_escrita`), e a 0258 derrubou `papel_atual()`,
+-- `e_admin()` e `pode_escrever()` — o cargo vive só por empresa (`papel_na_empresa(uuid)`, `e_admin_na`, `pode_escrever_na`).
 --
 -- (Texto da F48, mantido como registro:) Hoje existe UMA empresa, e escrever "a empresa A não
 -- vê o dado da empresa B" com uma empresa só produziria um ✓ sobre conjunto vazio:
@@ -311,7 +312,7 @@ declare
   v_sqlstate   text;
   v_soma       bigint;
   v_t_tabs     text[] := '{}';   -- as tabelas da bateria (do catálogo)
-  v_t_adm      boolean[] := '{}'; -- a leitura dela é de CARGO (o piso `e_admin()`)
+  v_t_adm      boolean[] := '{}'; -- a leitura dela é de CARGO (o conjunto `empresas_de_admin()`; até a F72B, também o piso `e_admin()`)
   v_t_ua       bigint[] := '{}';
   v_t_ub       bigint[] := '{}';
   v_k          int;
@@ -778,12 +779,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', k_inativo, 'role', 'authenticated')::text, true);
   set local role authenticated;
   v_antes := coalesce(array_to_string(array(select x::text from public.empresas_do_membro() x), ','), '')
-             || '|' || coalesce(public.papel_atual()::text, '∅');
+             || '|' || coalesce(public.papel_na_empresa(v_emp_a)::text, '∅');
   reset role;
   perform pg_temp.plantar_status(k_inativo, false);
   set local role authenticated;   -- a MESMA claim: nenhum token novo
   v_depois := coalesce(array_to_string(array(select x::text from public.empresas_do_membro() x), ','), '')
-              || '|' || coalesce(public.papel_atual()::text, '∅')
+              || '|' || coalesce(public.papel_na_empresa(v_emp_a)::text, '∅')
               || '|' || (select count(*) from public.unidades_de_escrita())::text;
   reset role;
   if v_antes = v_emp_a::text || '|operador' and v_depois = '|∅|0' then
@@ -818,30 +819,29 @@ begin
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ---------------------------------------------------------------
-  -- 9g — A FUNÇÃO papel_atual() é DETERMINÍSTICA para quem tem duas memberships.
-  --      ⚠ F67 (13/11/2026) — A PONTE SAIU, DECLARADO. Até a F67 esta asserção provava a PONTE
-  --      da F62: o cargo vinha da membership na empresa LEGADA ("nunca a mais forte"), e quem só
-  --      tinha membership em B não tinha cargo. A F67 (0188) faz de papel_atual() o PISO — o cargo
-  --      MAIS FORTE entre as memberships ativas —, que só vale pareado com o recorte do mesmo
-  --      cargo (a trava Q de cargo_por_empresa.sql); o cargo NUMA empresa é papel_na_empresa().
-  --      A asserção passa a provar o piso: o consultor (admin em A, consulta em B) recebe 'admin'
-  --      (o mais forte — o MESMO valor de antes, pela outra razão) duas vezes, e quem só tem
-  --      membership em B (oper_b, operador) recebe 'operador' (antes: sem cargo).
+  -- 9g — O CARGO POR EMPRESA é DETERMINÍSTICO para quem tem duas memberships.
+  --      ⚠ F72B (0258) — DECLARADO. Até a F72B esta asserção provava `papel_atual()` (o cargo MAIS FORTE entre as
+  --      memberships ativas, o piso da F67/0188): o consultor (admin em A, consulta em B) recebia 'admin' duas vezes e
+  --      quem só tem membership em B (oper_b, operador) recebia 'operador'. A 0258 derrubou `papel_atual()`; a prova
+  --      passa a ser a MESMA, mais fina, pela fonte única `papel_na_empresa(uuid)` (0185): o consultor recebe 'admin'
+  --      na A e 'consulta' na B, duas vezes cada (determinístico); o oper_b recebe 'operador' na B e NENHUM cargo na A.
+  --      (O "mais forte" vira o cargo de CADA empresa — o que as policies leem; o admin de uma não é cargo na outra.)
   -- ---------------------------------------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', k_consultor, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  v_antes := coalesce(public.papel_atual()::text, '∅') || '/' || coalesce(public.papel_atual()::text, '∅');
+  v_antes := coalesce(public.papel_na_empresa(v_emp_a)::text, '∅') || '/' || coalesce(public.papel_na_empresa(v_emp_b)::text, '∅')
+             || '/' || coalesce(public.papel_na_empresa(v_emp_a)::text, '∅') || '/' || coalesce(public.papel_na_empresa(v_emp_b)::text, '∅');
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', k_oper_b, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  v_depois := coalesce(public.papel_atual()::text, '∅');
+  v_depois := coalesce(public.papel_na_empresa(v_emp_a)::text, '∅') || '/' || coalesce(public.papel_na_empresa(v_emp_b)::text, '∅');
   reset role;
-  if v_antes = 'admin/admin' and v_depois = 'operador' then
+  if v_antes = 'admin/consulta/admin/consulta' and v_depois = '∅/operador' then
     v_ok := v_ok + 1;
-    raise notice '✓ 9g papel_atual() é o cargo mais forte, determinístico: consultor=admin (duas vezes), só-em-B=operador';
+    raise notice '✓ 9g o cargo por empresa é determinístico: consultor=admin na A e consulta na B (duas vezes), só-em-B=operador na B e sem cargo na A';
   else
     v_falhas := v_falhas + 1;
-    raise warning '✗ 9g papel_atual() não é o cargo mais forte entre as memberships: consultor=% só-em-B=%', v_antes, v_depois;
+    raise warning '✗ 9g o cargo por empresa não é o da membership: consultor(A/B/A/B)=% só-em-B(A/B)=%', v_antes, v_depois;
   end if;
 
   -- ---------------------------------------------------------------
@@ -1057,7 +1057,7 @@ begin
   -- ---------------------------------------------------------------
   -- 9o — (Sabotagem D, a metade do 42P17) O QUE O `force` FARIA DE FATO. A R-ACC-29 (0070) e
   --      a R-ACC-72 previam 42P17 com `force` em profiles/membros: o dono da tabela passaria
-  --      a obedecer a policy, e papel_atual() (definer do mesmo dono) recursaria. MEDIDO NA
+  --      a obedecer a policy, e o cargo por empresa (`papel_na_empresa`, definer do mesmo dono) recursaria. MEDIDO NA
   --      F62: não é o "dono ignora RLS" que segura isso, é o ATRIBUTO do dono — no banco
   --      hospedado `postgres` tem BYPASSRLS (conferido no ensaio, 22/09), aqui no CI é
   --      superusuário, e os dois vencem o `force` ("always bypass the row security system").
@@ -1082,7 +1082,7 @@ begin
     alter table public.membros force row level security;
     perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
     set local role authenticated;
-    v_estado := coalesce(public.papel_atual()::text, '∅') || '/' ||
+    v_estado := coalesce(public.papel_na_empresa(v_emp_a)::text, '∅') || '/' ||
                 (select count(*) from public.membros)::text;
     reset role;
     raise exception 'f62-9o-desfaz';
@@ -1143,7 +1143,7 @@ begin
 
   -- as tabelas da bateria, do catálogo, e o universo de cada uma (como postgres)
   for v_tab in
-    select c.relname::text as tabela, bool_or(coalesce(p.qual, '') ~ '\me_admin\M') as de_cargo
+    select c.relname::text as tabela, bool_or(coalesce(p.qual, '') ~ '\mempresas_de_admin\M') as de_cargo
       from pg_policies p
       join pg_class c on c.relname = p.tablename and c.relnamespace = 'public'::regnamespace
      where p.schemaname = 'public' and p.cmd in ('SELECT', 'ALL')
@@ -1317,8 +1317,9 @@ begin
   -- ⚠ O ATOR CERTO PARA CADA CLASSE (sabotagem E da F66, medida na mesa): o admin só da A NÃO lê a B, e o `where` de um
   -- UPDATE/DELETE aplica também a policy de SELECT — a recusa dele pode vir da LEITURA, não da policy de escrita. O
   -- membro das duas LÊ a B (o recorte de leitura deixa) e é admin pela ponte: é ele quem revela uma policy de
-  -- escrita que confere o cargo e esquece o termo. Uma tentativa por classe: a escrita (`pode_escrever`), o DELETE de
-  -- cargo (`e_admin`) e a unidade (os pares). O motivo da B não é citado por movimentação nenhuma (a fixture o planta
+  -- escrita que confere o cargo e esquece o termo (desde a F72B o cargo e o termo são a MESMA expressão, o conjunto
+  -- por empresa, e a prova é o comportamento). Uma tentativa por classe: a escrita (`empresas_de_escrita`), o DELETE de
+  -- cargo (`empresas_de_admin`) e a unidade (os pares). O motivo da B não é citado por movimentação nenhuma (a fixture o planta
   -- solto), então apagá-lo não esbarra em FK: 0 linhas é a policy.
   begin insert into public.colaboradores (nome, filial_id, criado_por, empresa_id)
         values ('Fulano F66 cruzado C', (v_pb->>'filiais')::smallint, k_consultor, v_emp_b);
@@ -1381,7 +1382,7 @@ begin
   -- 10h — SEM O TERMO no WITH CHECK (numa subtransação desfeita), a MESMA escrita cruzada PASSA: quem recusou foi o recorte
   v_estado2 := null;
   begin
-    alter policy "escrita cria colaborador" on public.colaboradores with check ((select public.pode_escrever()));
+    alter policy "escrita cria colaborador" on public.colaboradores with check ((select public.pode_escrever_na(public.empresa_legada())));
     perform set_config('request.jwt.claims', json_build_object('sub', k_admin_a, 'role', 'authenticated')::text, true);
     set local role authenticated;
     insert into public.colaboradores (nome, filial_id, criado_por, empresa_id)

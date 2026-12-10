@@ -13,7 +13,7 @@ import { suporteDoSistema } from '@/lib/queries/suporte-do-sistema'
 // aba "Auditoria" de /admin/usuarios.
 //
 // Lê pelo client DE SESSÃO, e isto é deliberado: `eventos_admin` tem uma única policy,
-// `select ... using (e_admin())`. Quem não é admin recebe ZERO linhas do próprio Postgres —
+// `select ... using (empresa_id = any (array (select empresas_de_admin())))`. Quem não é admin da empresa recebe ZERO linhas do próprio Postgres —
 // a tela é a segunda linha de defesa, não a única. Usar o service role aqui trocaria essa
 // garantia por um "confie no gate da rota", que é exatamente o que a F21 veio desfazer.
 //

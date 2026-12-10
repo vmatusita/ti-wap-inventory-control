@@ -6,14 +6,15 @@
 // (badges, selects, diálogos) e pelas páginas de ajuda. Mesmo desenho de
 // `dominios-texto.ts` — a constante mora aqui e todo mundo deriva, ninguém redigita.
 //
-// ⚠ A TRAVA DE VERDADE ESTÁ NO BANCO, não aqui: enum `papel_usuario` + as funções
-// `papel_atual()` / `e_admin()` / `e_dev()` / `pode_escrever()` / `pode_escrever_filial()`
-// (migrations 0061/0062/0072), as policies da 0063/0066/0070/0072, a rede `profiles_guarda_dev`
+// ⚠ A TRAVA DE VERDADE ESTÁ NO BANCO, não aqui: enum `papel_usuario` + o cargo POR EMPRESA
+// (`papel_na_empresa()` / `e_admin_na()` / `pode_escrever_na()` / `pode_escrever_filial()`, migrations 0185–0193) e os
+// conjuntos que as policies leem (`empresas_do_membro()` / `empresas_de_escrita()` / `empresas_de_admin()`; só eles decidem as
+// policies desde a F72B, 0254–0258, que derrubou `papel_atual()` / `e_admin()` / `pode_escrever()`), a rede `profiles_guarda_dev`
 // (0073) e as RPCs de gestão (0074). Este arquivo é vocabulário e ergonomia — mexeu aqui,
 // confira lá. Ver docs/ADR-002-papeis-e-permissoes.md (§ "Cargo dev — 30/07/2026").
 //
 // F69B (04/12/2026): o `dev` deixou de ser cargo de MEMBRO. Ele é o cargo de navegação da PLATAFORMA (as contas de
-// `plataforma_admins`, sem membership — `papel_atual()`/`papel_na_empresa()` o devolvem a elas pelo ramo
+// `plataforma_admins`, sem membership — `papel_na_empresa()` o devolve a elas, em toda empresa que existe, pelo ramo
 // `e_plataforma()`), e nenhuma empresa o concede (`CARGOS_CONCEDIVEIS`, abaixo; o CHECK `membros_sem_cargo_dev` no
 // banco). A hierarquia abaixo continua valendo para NAVEGAR; a trava do último administrador conta só o admin da
 // empresa (`eAdminAtivo` em validators/admin.ts; ADR-002 §23).
@@ -39,7 +40,7 @@ export type PapelUsuario = Database['public']['Enums']['papel_usuario']
 export const PAPEIS: readonly PapelUsuario[] = ['dev', 'admin', 'operador', 'consulta'] as const
 
 // F69B — os cargos que uma empresa PODE CONCEDER (a lista que se OFERECE no formulário e se ACEITA nos schemas). O `dev`
-// continua em `PAPEIS` porque é o cargo de NAVEGAÇÃO da plataforma (papel_atual() o devolve a ela), mas NÃO se concede a
+// continua em `PAPEIS` porque é o cargo de NAVEGAÇÃO da plataforma (`papel_na_empresa()` o devolve a ela), mas NÃO se concede a
 // usuário de empresa: o banco recusa (migrations 0228/0230, CHECK `membros_sem_cargo_dev`). Fonte única — o seletor, o
 // schema do convite, o da edição e a decisão do convite derivam desta constante.
 export const CARGOS_CONCEDIVEIS = ['admin', 'operador', 'consulta'] as const
@@ -85,26 +86,26 @@ export function ePapelValido(valor: unknown): valor is PapelUsuario {
   return typeof valor === 'string' && (PAPEIS as readonly string[]).includes(valor)
 }
 
-// Quem escreve ALGO no acervo (nas filiais que lhe couberem). Espelha `pode_escrever()`
-// do banco (migration 0072), que as policies de anotação, snapshot de relatório e do
-// bucket `termos` passaram a chamar no lugar da lista literal `in ('admin','operador')`.
+// Quem escreve ALGO no acervo (nas filiais que lhe couberem). Espelha `pode_escrever_na()`
+// do banco para a empresa da operação (operador ou mais forte; migrations 0185–0193). As policies de escrita
+// decidem pelo conjunto `empresas_de_escrita()` (F72B, 0254–0258).
 export function podeEscrever(papel: PapelUsuario | null | undefined): boolean {
   return papelAtende(papel, 'operador')
 }
 
-// NÍVEL ADMINISTRADOR — admin OU dev. Espelha `e_admin()` do banco, que a 0072 redefiniu
-// para `papel_atual() in ('admin','dev')`.
+// NÍVEL ADMINISTRADOR — admin OU dev. Espelha `e_admin_na()` do banco para a empresa da
+// operação (admin ou dev); as policies decidem pelo conjunto `empresas_de_admin()` (F72B, 0254–0258).
 //
 // ⚠ ERA `papel === 'admin'`. A comparação por igualdade é o que o cargo novo quebra em
-// SILÊNCIO: o banco passaria a aceitar o dev em /admin e nas ~20 policies que chamam
-// `e_admin()`, e este arquivo o recusaria antes — a action falharia com "restrita a
+// SILÊNCIO: o banco passaria a aceitar o dev em /admin e nas ~20 policies que então chamavam
+// `e_admin()` (desde a F72B nenhuma: decidem pelo conjunto, e a 0258 derrubou a função), e este arquivo o recusaria antes — a action falharia com "restrita a
 // administradores" sem nunca tocar o Postgres. Toda decisão de "nível admin" no app passa
 // por aqui (admin/layout.tsx, sidebar, paleta de comandos, permissoes.ts).
 export function eAdmin(papel: PapelUsuario | null | undefined): boolean {
   return papelAtende(papel, 'admin')
 }
 
-// EXATAMENTE o cargo dev. Espelha `e_dev()` (0072). É o predicado do que só o dev faz:
+// EXATAMENTE o cargo dev. Espelha `e_dev_na()` (0185–0193; a `e_dev()` sem empresa saiu na F67). É o predicado do que só o dev faz:
 // trocar e-mail, apagar conta, encerrar sessões e alcançar /dev. Aqui a igualdade É a intenção — não use
 // `papelAtende`. F69B: só a plataforma é dev, e o cargo dev não se concede nem se revoga pelo app (a plataforma
 // entra e sai por migration, em `plataforma_admins` — RUNBOOK-BANCO, Anexo F69B).

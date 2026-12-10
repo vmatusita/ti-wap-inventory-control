@@ -146,7 +146,13 @@ declare
   -- (0241), quando a função deixou de existir: o conjunto
   -- continua com as MESMAS 38 funções e a constante é a MESMA, `cede7290…` (não há constante nova). A mesa PGlite não a mede (o md5
   -- do prosrc difere do CI); a conferência é do CI.
-  k_funcoes_pre_0165 constant text := 'cede72908d095c54eea7f7ce26a486e6';
+  -- F72B (10/12/2026): o conjunto encolhe em DUAS — `e_admin()` e `pode_escrever()` (0072), que a contração 0258 derruba
+  -- (o `papel_atual` já estava fora, desde a F67) — e não ganha nada: 38 → 36 funções. A constante de antes, `cede7290…`
+  -- (38), dá lugar à do conjunto sem elas (36), `fc786a67…`, MEDIDA NA MESA PGlite, que reproduz `cede7290…` com a lista
+  -- de antes na cadeia até a 0253 (nas duas ordens, a da mesa e a do CI emulada); a nova é a MESMA na cadeia até a 0253
+  -- com a exclusão nova e na cadeia até a 0258 — a prova de que a F72B não tocou nenhuma das 36
+  -- (docs/f72b-evidencias/B-travas/). O CI confirma.
+  k_funcoes_pre_0165 constant text := 'fc786a6729f5b844f7c6f8f91cad6122';
   -- O md5 do `prosrc` de vocabulario_unidades_guarda() da 0139 (o dos dois bancos antes da F65).
   k_diagonal_0139 constant text := '91e80d533d72191325e614d24e15a881';
 begin
@@ -632,7 +638,9 @@ begin
                           'login_bloqueio_desejado', 'login_bloqueado_desejado', 'dev_checagem_login_divergente',
                           'contas_da_plataforma', 'ids_do_suporte_do_sistema',
                           -- F71 (0248): a NOVA — a partir de que dia a empresa vê as versões do sistema
-                          'versoes_visiveis_desde');
+                          'versoes_visiveis_desde',
+                          -- F72B (0258): as DUAS que a contração derruba nominalmente (papel_atual já está acima, desde a F67)
+                          'e_admin', 'pode_escrever');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -687,7 +695,9 @@ begin
                           'login_bloqueio_desejado', 'login_bloqueado_desejado', 'dev_checagem_login_divergente',
                           'contas_da_plataforma', 'ids_do_suporte_do_sistema',
                           -- F71 (0248): a NOVA — a partir de que dia a empresa vê as versões do sistema
-                          'versoes_visiveis_desde'));
+                          'versoes_visiveis_desde',
+                          -- F72B (0258): as DUAS que a contração derruba nominalmente (papel_atual já está acima, desde a F67)
+                          'e_admin', 'pode_escrever'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

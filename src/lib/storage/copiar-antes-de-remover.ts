@@ -245,7 +245,7 @@ export function avisoDaLimpeza(r: ResultadoCopiaRemocao, total: number): string 
  *
  * ⚠ O CLIENT VEM DE FORA pelo mesmo motivo do resto do módulo: `conflitos.ts` usa o
  * administrativo e `importar.ts` usa o de SESSÃO, porque o cabeçalho daquele módulo proíbe
- * service role. A policy de DELETE do bucket é `e_admin()` e quem chega aqui já passou por
+ * service role. A policy de DELETE do bucket é do admin da empresa do caminho (`empresas_de_admin()`) e quem chega aqui já passou por
  * `exigirAdmin` — conferido na migration 0066.
  */
 export async function descartarBackupNaoUsado(

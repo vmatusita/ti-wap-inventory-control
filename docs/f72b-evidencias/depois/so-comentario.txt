@@ -1,0 +1,35 @@
+# F72B — os arquivos de código tocados SÓ por comentário (decisão 10/12-5): nenhum token executável mudou
+# 10/12/2026 · v1.84.0 × HEAD (código = 42f82f5b) · método: o TypeScript (createSourceFile + createPrinter({removeComments:true})) imprime cada
+# arquivo sem comentários, nas duas versões; as duas impressões são comparadas. Fora da conta: os testes, database.ts, rpc.ts e registry.ts
+# (mudança de código declarada) e src/lib/auth/CLAUDE.md (não é código). Resultado: 29 arquivos, 0 com o código diferente.
+# (Um scanner de tokens sem parser acusou 6 falsos — comentário {/* */} dentro de JSX e crases em comentário; o parser é a régua.)
+
+= scripts/smoke/checagens.ts
+= src/app/(app)/admin/importar/page.tsx
+= src/app/(app)/admin/usuarios/page.tsx
+= src/app/(app)/dev/acoes-export.ts
+= src/components/admin/usuarios/auditoria-tabela.tsx
+= src/components/admin/usuarios/status-usuario-acoes.tsx
+= src/components/dev/auditoria-painel.tsx
+= src/components/movimentacoes/nova/checklist-faltantes.tsx
+= src/components/pendencias/mesa-conflitos.tsx
+= src/lib/actions/admin.ts
+= src/lib/actions/colaboradores.ts
+= src/lib/actions/compras.ts
+= src/lib/actions/conflitos.ts
+= src/lib/actions/dev.ts
+= src/lib/actions/exportar.ts
+= src/lib/actions/importar.ts
+= src/lib/actions/itens.ts
+= src/lib/actions/kits.ts
+= src/lib/actions/movimentacoes.ts
+= src/lib/actions/relatorios.ts
+= src/lib/actions/termos.ts
+= src/lib/actions/tipos-item.ts
+= src/lib/auth/acesso.ts
+= src/lib/auth/papeis.ts
+= src/lib/auth/recorte-leitura.ts
+= src/lib/queries/dev.ts
+= src/lib/queries/eventos-admin.ts
+= src/lib/queries/relatorios/recorte-filiais.ts
+= src/lib/storage/copiar-antes-de-remover.ts

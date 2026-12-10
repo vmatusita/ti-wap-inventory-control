@@ -4,7 +4,7 @@
 -- A trava principal da fase (decisão 14 e §11b do PLAN-F69B). Duas empresas FICTÍCIAS (A e B), cada uma com a sua filial,
 -- e uma conta de plataforma SEM membership nenhuma. Prova:
 --   P1   e_plataforma(): a plataforma é; o admin de A não é; o perfil de plataforma ARQUIVADO não é; sem sessão não é;
---   P2   a plataforma é dev em A e em B (papel_na_empresa, e_dev_na, pode_escrever_unidade, papel_atual) sem membership;
+--   P2   a plataforma é dev em A e em B (papel_na_empresa, e_dev_na, pode_escrever_unidade, e_admin_na, pode_escrever_na) sem membership;
 --   P3   a plataforma LÊ e ESCREVE nas duas empresas, uma tabela por família da §3 do PLAN (os ramos dos conjuntos — a leitura das 19 é só o recorte `empresas_do_membro()`, com o ramo `e_plataforma()` dele — e, na escrita, do cargo);
 --   P4   os perfis: a plataforma lê todos; o membro de A lê o perfil da plataforma (arquivada inclusive) e não o de quem é só
 --        de B; o desativado e a conta sem membership leem zero;
@@ -15,7 +15,7 @@
 --   P9   a observabilidade: só a plataforma lê a /dev; o resumo e o ledger, também qualquer membro ativo; desativado, não;
 --   P10  a sessão só de A contra B (a tabela da decisão 14): nenhum conjunto de B, nenhum cargo em B, nenhum vínculo em B;
 --   P11  o estado de EXPANSÃO (o F69B-1-desfaz-contracao.sql rodado AQUI): com a membership dev da plataforma plantada,
---        a função papel_atual(), os quatro conjuntos, os perfis e e_plataforma respondem IGUAL com e sem ela.
+--        o cargo por empresa (papel_na_empresa em A e em B), os quatro conjuntos, os perfis e e_plataforma respondem IGUAL com e sem ela.
 -- Tudo numa transação desfeita (rollback). Fixtures 100% fictícias. Rótulos literais (o injetor de mutações só reconhece
 -- `✗ <rótulo>`).
 -- =====================================================================================================================
@@ -191,10 +191,13 @@ begin
     v_falhas := v_falhas + 1; raise warning '✗ P2c pode_escrever_unidade da plataforma: A % B %',
       public.pode_escrever_unidade(v_a, v_fa), public.pode_escrever_unidade(v_b, v_fb);
   end if;
-  if public.papel_atual() = 'dev' then
-    v_ok := v_ok + 1; raise notice '✓ P2d papel_atual() da plataforma é dev (a função, antes da membership)';
+  if public.papel_na_empresa(v_a) = 'dev' and public.papel_na_empresa(v_b) = 'dev'
+     and public.e_admin_na(v_a) is true and public.e_admin_na(v_b) is true
+     and public.pode_escrever_na(v_a) is true and public.pode_escrever_na(v_b) is true then
+    v_ok := v_ok + 1; raise notice '✓ P2d o cargo da plataforma é dev, admin e escrita em A e em B (papel_na_empresa, e_admin_na, pode_escrever_na; antes da membership)';
   else
-    v_falhas := v_falhas + 1; raise warning '✗ P2d papel_atual() da plataforma é % (esperava dev)', public.papel_atual();
+    v_falhas := v_falhas + 1; raise warning '✗ P2d o cargo da plataforma: A % B % (esperava dev nas duas, com e_admin_na e pode_escrever_na)',
+      public.papel_na_empresa(v_a), public.papel_na_empresa(v_b);
   end if;
 
   -- ================================================================= P3 lê e escreve nas duas empresas
@@ -213,22 +216,22 @@ begin
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3b a plataforma leu % movimentação(ões) de A e % de B (esperava ao menos 1 de cada)', v_n, v_m;
   end if;
-  -- e_admin ∧ empresas_de_admin: a trilha administrativa (eventos_admin SELECT)
+  -- empresas_de_admin (o piso e_admin() saiu na F72B): a trilha administrativa (eventos_admin SELECT)
   select count(*) into v_n from public.eventos_admin e where e.empresa_id = v_a;
   select count(*) into v_m from public.eventos_admin e where e.empresa_id = v_b;
   if v_n >= 1 and v_m >= 1 then
-    v_ok := v_ok + 1; raise notice '✓ P3c a plataforma lê a trilha administrativa de A (%) e de B (%) (e_admin + empresas_de_admin)', v_n, v_m;
+    v_ok := v_ok + 1; raise notice '✓ P3c a plataforma lê a trilha administrativa de A (%) e de B (%) (empresas_de_admin; o piso e_admin saiu na F72B)', v_n, v_m;
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3c a plataforma leu % evento(s) de A e % de B na trilha (esperava ao menos 1 de cada)', v_n, v_m;
   end if;
-  -- pode_escrever ∧ empresas_de_escrita: INSERT em itens, em A e em B
+  -- empresas_de_escrita (o piso pode_escrever() saiu na F72B): INSERT em itens, em A e em B
   v_err := null;
   begin
     insert into public.itens (nome, grupo, tipo_id, empresa_id)
     values ('F69B item pela plataforma A', 'acessorio', (v_pa ->> 'tipos_item')::smallint, v_a);
   exception when others then v_err := sqlstate || '|' || sqlerrm; end;
   if v_err is null then
-    v_ok := v_ok + 1; raise notice '✓ P3d a plataforma insere item em A (pode_escrever + empresas_de_escrita)';
+    v_ok := v_ok + 1; raise notice '✓ P3d a plataforma insere item em A (empresas_de_escrita; o piso pode_escrever saiu na F72B)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3d a plataforma não inseriu item em A: %', v_err;
   end if;
@@ -263,13 +266,13 @@ begin
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3g a plataforma não inseriu ativo na filial de A: %', v_err;
   end if;
-  -- e_admin ∧ empresas_de_admin: o admin escreve filiais e motivos em B
+  -- empresas_de_admin (o piso e_admin() saiu na F72B): o admin escreve filiais e motivos em B
   v_err := null;
   begin
     insert into public.filiais (nome, slug, empresa_id) values ('F69B Filial B2', 'f69b-filial-b2', v_b);
   exception when others then v_err := sqlstate || '|' || sqlerrm; end;
   if v_err is null then
-    v_ok := v_ok + 1; raise notice '✓ P3h a plataforma cria filial em B (e_admin + empresas_de_admin)';
+    v_ok := v_ok + 1; raise notice '✓ P3h a plataforma cria filial em B (empresas_de_admin; o piso e_admin saiu na F72B)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3h a plataforma não criou filial em B: %', v_err;
   end if;
@@ -279,7 +282,7 @@ begin
     values ('f69b-pl-motivo', 'F69B motivo pela plataforma', array['saida']::public.tipo_movimentacao[], v_b);
   exception when others then v_err := sqlstate || '|' || sqlerrm; end;
   if v_err is null then
-    v_ok := v_ok + 1; raise notice '✓ P3i a plataforma cria motivo em B (e_admin + empresas_de_admin)';
+    v_ok := v_ok + 1; raise notice '✓ P3i a plataforma cria motivo em B (empresas_de_admin; o piso e_admin saiu na F72B)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3i a plataforma não criou motivo em B: %', v_err;
   end if;
@@ -346,7 +349,7 @@ begin
   else
     v_falhas := v_falhas + 1; raise warning '✗ P3o a plataforma inseriu % backup(s) em A e % em B (esperava 1 e 1): %', v_n, v_m, coalesce(v_err, 'sem erro');
   end if;
-  -- reabrir pendência de item (a policy "admin reabre": e_admin() + pode_escrever_filial), em A e em B
+  -- reabrir pendência de item (a policy "admin reabre": empresas_de_admin + o par de unidades_de_escrita() desde a F66; o piso e_admin() saiu na F72B), em A e em B
   v_n := 0; v_m := 0; v_err := null;
   begin
     update public.pendencias_item set status = 'aberta', desfecho = null, resolvida_em = null
@@ -750,17 +753,19 @@ declare
   v_ok       int;
   v_falhas   int;
   v_a        uuid;
+  v_b        uuid;
   v_antes    jsonb;
   v_depois   jsonb;
   v_n        bigint;
 begin
   select ok, falhas into v_ok, v_falhas from pl_placar;
   select id into v_a from public.empresas where slug = 'f69b-pl-a';
+  select id into v_b from public.empresas where slug = 'f69b-pl-b';
 
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
   v_antes := jsonb_build_object(
-    'papel', public.papel_atual(),
+    'papel', jsonb_build_array(public.papel_na_empresa(v_a), public.papel_na_empresa(v_b)),
     'ee', (select count(*) from public.empresas_do_membro()),
     'ew', (select count(*) from public.empresas_de_escrita()),
     'ea', (select count(*) from public.empresas_de_admin()),
@@ -768,7 +773,7 @@ begin
     'pc', (select count(*) from public.perfis_de_colegas()),
     'pl', public.e_plataforma());
   reset role;
-  if (v_antes ->> 'papel') = 'dev' and (v_antes ->> 'pl') = 'true' and (v_antes ->> 'ee')::int >= 2
+  if (v_antes -> 'papel') = '["dev", "dev"]'::jsonb and (v_antes ->> 'pl') = 'true' and (v_antes ->> 'ee')::int >= 2
      and (v_antes ->> 'ue')::int >= 2 and (v_antes ->> 'pc')::int >= 12 then
     v_ok := v_ok + 1; raise notice '✓ P11a (expansão) a plataforma SEM a membership: dev, e_plataforma, e os conjuntos cheios (%)', v_antes;
   else
@@ -787,7 +792,7 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', k_plat, 'role', 'authenticated')::text, true);
   v_depois := jsonb_build_object(
-    'papel', public.papel_atual(),
+    'papel', jsonb_build_array(public.papel_na_empresa(v_a), public.papel_na_empresa(v_b)),
     'ee', (select count(*) from public.empresas_do_membro()),
     'ew', (select count(*) from public.empresas_de_escrita()),
     'ea', (select count(*) from public.empresas_de_admin()),
@@ -796,7 +801,7 @@ begin
     'pl', public.e_plataforma());
   reset role;
   if v_depois = v_antes then
-    v_ok := v_ok + 1; raise notice '✓ P11c (expansão) papel_atual, os 4 conjuntos, perfis_de_colegas e e_plataforma respondem IGUAL com e sem a membership';
+    v_ok := v_ok + 1; raise notice '✓ P11c (expansão) papel_na_empresa (A e B), os 4 conjuntos, perfis_de_colegas e e_plataforma respondem IGUAL com e sem a membership';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P11c (expansão) divergência com a membership: antes % depois %', v_antes, v_depois;
   end if;

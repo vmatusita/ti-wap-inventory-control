@@ -1,0 +1,19 @@
+# Sabotagens A e B (F72B) no catálogo de policies — mesa PGlite, cadeia até a 0258 — 10/12/2026 15:19:39 -0300
+
+## sabotagem A:    create or replace function public.e_admin() returns boolean language sql stable security definer set search_path = public as $$ select false $$;    alter policy "admin apaga" on public.motivos using ((select public.e_admin()) and empresa_id = any (array (select public.empresas_de_admin()))); 
+✗ catalogo_policies — 2 falha(s) ; 2 ✗: ✗ 6a nenhuma policy de public ou de storage cita o cargo sem empresa: papel_atual() (a F72 revogou o piso de leitura), e_admin(), pode_escrever() ou e_dev() (a 
+   | ✗ 6a-quinquies as 24 policies de escrita e de /admin que tinham o piso de cargo são EXATAMENTE o conjunto do cargo (empresas_de_admin ou empresas_de_escrita), s
+
+## sabotagem B:    alter policy "admin atualiza" on public.filiais using (empresa_id = any (array (select public.empresas_de_escrita()))) with check (empresa_id = any (array (select public.empresas_de_escrita())));    alter policy "admin le auditoria" on public.eventos_admin using (empresa_id = any (array (select public.empresas_do_membro()))); 
+✗ catalogo_policies — 3 falha(s) ; 3 ✗: ✗ 6a-quinquies as 24 policies de escrita e de /admin que tinham o piso de cargo são EXATAMENTE o conjunto do cargo (empresas_de_admin ou empresas_de_escrita), s
+   | ✗ 6b as 3 que decidem por CARGO não afrouxaram para o piso — afrouxada(s): eventos_admin: 1 de 3 fora da regra
+   | ✗ 16a toda policy de public em tabela com empresa_id cita o termo empresa_id = any (array (select public.<fn>())) da CLASSE dela, em cada árvore, na conjunção d
+
+## os rótulos vermelhos por extenso (modo sql da mesa, _asserts + catalogo_policies) — 15:20:38
+### A
+   WARNING:  ✗ 6a nenhuma policy de public ou de storage cita o cargo sem empresa: papel_atual() (a F72 revogou o piso de leitura), e_admin(), pode_escrever() ou e_dev() (a F72B revogou o piso de cargo) — cita: public.motivos / admin apaga: 1 de 62 fora da regra
+   WARNING:  ✗ 6a-quinquies as 24 policies de escrita e de /admin que tinham o piso de cargo são EXATAMENTE o conjunto do cargo (empresas_de_admin ou empresas_de_escrita), sem o piso — fora da forma: public.motivos / admin apaga: 1 de 24 fora da regra
+### B
+   WARNING:  ✗ 6a-quinquies as 24 policies de escrita e de /admin que tinham o piso de cargo são EXATAMENTE o conjunto do cargo (empresas_de_admin ou empresas_de_escrita), sem o piso — fora da forma: public.eventos_admin / admin le auditoria, public.filiais / admin atualiza: 2 de 24 fora da regra
+   WARNING:  ✗ 6b as 3 que decidem a LEITURA por CARGO não afrouxaram para o piso papel_atual nem para o recorte de todo membro (empresas_do_membro) — afrouxada(s): eventos_admin: 1 de 3 fora da regra
+   WARNING:  ✗ 16a toda policy de public em tabela com empresa_id cita o termo empresa_id = any (array (select public.<fn>())) da CLASSE dela, em cada árvore, na conjunção de cima — public.eventos_admin / admin le auditoria (using): função errada: empresas_do_membro (a classe pede empresas_de_admin); public.filiais / admin atualiza (using): função errada: empresas_de_escrita (a classe pede empresas_de_admin); public.filiais / admin atualiza (with check): função errada: empresas_de_escrita (a classe pede empresas_de_admin): 3 de 61 fora da regra

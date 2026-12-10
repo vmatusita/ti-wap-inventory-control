@@ -127,8 +127,8 @@ export async function alterarEmailUsuario(input: {
 // ---------------------------------------------------------------------------
 // A SEQUÊNCIA IMPORTA e é de FALHA SEGURA:
 //   1º  RPC `apagar_usuario` → marca `excluido_em` + `ativo = false` e limpa os vínculos.
-//       A partir daqui `papel_atual()` devolve NULL e a pessoa não lê nem escreve mais nada,
-//       no request seguinte (0073).
+//       A partir daqui a pessoa fica sem cargo em empresa alguma (`papel_na_empresa` NULL, `empresas_do_membro()`
+//       vazio) e não lê nem escreve mais nada, no request seguinte (0073).
 //   2º  `auth.admin.deleteUser` → remove a conta, o que impede login novo e LIBERA o e-mail
 //       para um convite futuro.
 // Se o 2º falhar, o estado resultante NEGA acesso e a action avisa. O inverso (apagar no Auth
@@ -222,7 +222,7 @@ export async function apagarUsuario(input: {
     // ⚠ ACHADO DA REVISÃO ADVERSARIAL (30/07): "tente apagar de novo" era um conselho que
     // NÃO SE PODE SEGUIR. O perfil já saiu da lista (arquivado), então não há mais linha nem
     // menu por onde repetir a ação — e a conta ficaria em auth.users VIVA e NÃO BANIDA. Como
-    // o login não passa mais por `papel_atual()` para autenticar (só para autorizar), a pessoa
+    // o login não passa pelo cargo na empresa para autenticar (só para autorizar), a pessoa
     // continuaria conseguindo ENTRAR, ainda que sem ler nem escrever nada.
     //
     // O remédio é banir aqui, na mesma sequência: o ban é o que impede o login, e ele não

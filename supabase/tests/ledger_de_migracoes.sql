@@ -6,14 +6,14 @@
 -- conta `consulta` do smoke agendado) o ledger de migrations INTEIRO —
 -- `supabase_migrations.schema_migrations`, da versão mais nova para a mais
 -- antiga —, com a MESMA guarda de `checagens_integridade_resumo()` (0138):
--- qualquer logado ATIVO (`papel_atual() is not null`), não só o cargo dev que
+-- qualquer logado ATIVO (`e_plataforma() or exists (empresas_do_membro())` desde a 0229, F69B; antes dela era `papel_atual() is not null`, função que saiu do banco na 0258, F72B), não só o cargo dev que
 -- `ultima_migracao_aplicada()` (0077) exige.
 --
 -- O QUE ESTE ROTEIRO PROVA:
 --   1  logado ATIVO lê — qualquer cargo, aqui um `operador` fictício
 --   2a authenticated SEM papel (perfil DESATIVADO) é recusado, pela GUARDA DE
---      DENTRO da função (42501, `raise exception`) — `papel_atual()` também é
---      NULL neste caso (não só para anon), e é essa recusa que o roteiro prova
+--      DENTRO da função (42501, `raise exception`) — `empresas_do_membro()` também é
+--      VAZIO neste caso (não só para anon), e é essa recusa que o roteiro prova
 --   2b anon é recusado pela FALTA DE GRANT (42501, `permission denied for
 --      function` — o Postgres nem entra no corpo)
 --   3  devolve na ordem certa (version DESC) — duas linhas fictícias plantadas
@@ -64,7 +64,7 @@ begin
   -- ---------------------------------------------------------------------
   -- O trigger handle_new_user cria o profile (e exige domínio corporativo —
   -- 0041/0057). Cargo qualquer serve para a asserção 1: a guarda é
-  -- `papel_atual() is not null`, não um cargo específico.
+  -- "membro ativo de alguma empresa" (`empresas_do_membro()` não vazio), não um cargo específico.
   insert into auth.users (id, instance_id, aud, role, email,
                           encrypted_password, email_confirmed_at, created_at, updated_at)
   values (k_operador, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',

@@ -395,6 +395,15 @@ const DA_F38 = [
   '0251',
   '0252',
   '0253',
+  // F72B (10/12/2026) — os pisos de cargo saem, e o cargo sem empresa acaba. A `0254`–`0257` só fazem `alter policy` nas 24
+  // policies de escrita e de /admin (o piso `e_admin()`/`pode_escrever()` sai; fica o conjunto do cargo). A `0258` (a contração)
+  // derruba `e_admin()`, `pode_escrever()` e `papel_atual()` — nenhuma é intocável; ADITIVAS; nenhuma função criada ou
+  // recriada, nenhum enum, nenhuma linha muda.
+  '0254',
+  '0255',
+  '0256',
+  '0257',
+  '0258',
 ]
 
 /**

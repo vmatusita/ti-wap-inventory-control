@@ -1,0 +1,69 @@
+# ENSAIO (sgmvldiizsrjbxzzpmhh, rotulo 'desenvolvimento') — a prova de cada lote, só catálogo (instrumentos.sql bloco 4 + md5 do
+# texto que o ledger guardou). Esperado (C-mesa/catalogo-por-lote.txt): resto_md5 2a1b7f4d…/38 e fn_md5 9bf73623… (146/92) iguais
+# ao "antes" até a 0257; pol_md5 = o da mesa com o ARQUIVO aplicado (0254 85bfcb1a… · 0255 fbe693aa… · 0256 b3658fb2… · 0257
+# a18abe7a…); ledger_md5_texto = md5 do arquivo (0254 bf18f83c… · 0255 f49a7921… · 0256 60c78329… · 0257 e5a9c2ef… · 0258
+# 5d9e9929…). A conta a conta REAL depois de cada lote: ../conta-<lote>-f72b-depois.json (0 divergência); a sabotagem do
+# instrumento, no lote 1.
+
+antes — bloco (4) às 16:49:16: as24 24/24 · conjunto 0 · piso 24 · fora 0 · resto 2a1b7f4db8a8261cd0f25063e763be01/38 ·
+  pol_md5 5cfcce34089520eb66d61b5541bb08b1 (= mesa 0253) · citam_tres 24 · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 · tres 3 ·
+  ledger 250, último 20261210121805 piso_revogado_movimento_do_acervo
+  o fn_md5 ESPERADO depois da 0258 (a fórmula do bloco 4 sem as três, medida antes de qualquer lote): 143 / 89 ·
+  f443b20af0a1dfefdb66189feeeb2af6 — o mesmo nos dois bancos (ensaio 16:50:24, produção 16:50:30; produção com fn_md5 inteiro
+  9bf73623…, = o ensaio).
+
+0254 — apply ~16:51:20→16:51:23 (ledger 20261210165123) · prova 16:51:29 (ledger) e 16:52:07 (bloco 4)
+  as24 24/24 · conjunto 7 · piso 17 · fora 0 · citam_tres 17 · pol 62 (resto 38)
+  ja_no_conjunto motivos/admin apaga, motivos/admin atualiza, motivos/admin insere, tipos_item/admin atualiza tipo,
+                 tipos_item/admin insere tipo, unidades_apelidos/admin apaga apelido, unidades_apelidos/admin insere apelido
+  resto_md5 2a1b7f4db8a8261cd0f25063e763be01 (=) · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 (=) · tres 3
+  pol_md5 85bfcb1a3c2d5faf779e8ca72789d30d (= mesa) · ledger_n 251 · ledger_md5_texto bf18f83c55a242a4a4470007ef71c7db (= arquivo)
+  conta a conta REAL (16:52–16:53): 0 divergência · 5 contas + sem conta · 24 policies / 31 expressões (vivas: com piso 22,
+    sem piso 9) · 684 avaliações — 0254-conta-f72b-depois.json
+  SABOTAGEM D (o instrumento, a 1ª avaliação viva invertida; 16:53): viva×sem 1 · viva×com 1 · com×sem 0 (unidades_apelidos 1)
+    → acusou — 0254-conta-f72b-depois-sabotada.json
+  notify pgrst 16:54
+
+0255 — apply ~16:54:15→16:54:20 (ledger 20261210165420) · prova 16:54:25 (ledger) e 16:55:04 (bloco 4)
+  as24 24/24 · conjunto 13 · piso 11 · fora 0 · citam_tres 11 · pol 62 (resto 38)
+  ja_no_conjunto + filiais/admin apaga, filiais/admin atualiza, filiais/admin insere, kits_modelos/admin apaga,
+                   kits_modelos/admin atualiza, kits_modelos/admin insere
+  resto_md5 2a1b7f4db8a8261cd0f25063e763be01 (=) · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 (=) · tres 3
+  pol_md5 fbe693aac3c1449f38acc82d74791492 (= mesa) · ledger_n 252 · ledger_md5_texto f49a7921980075fe4a17026f1d84243c (= arquivo)
+  conta a conta REAL (16:55): 0 divergência · 5 contas + sem conta · 24 / 31 (vivas: com piso 14, sem piso 17) · 684
+    avaliações — 0255-conta-f72b-depois.json
+
+0256 — apply ~16:56:12→16:56:17 (ledger 20261210165617) · prova 16:56:22 (ledger) e 16:57:00 (bloco 4)
+  as24 24/24 · conjunto 17 · piso 7 · fora 0 · citam_tres 7 · pol 62 (resto 38)
+  ja_no_conjunto + eventos_admin/admin le auditoria, import_logs/leitura operador, import_logs/operador insere,
+                   relatorios_gerados/operador gera
+  resto_md5 2a1b7f4db8a8261cd0f25063e763be01 (=) · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 (=) · tres 3
+  pol_md5 b3658fb2e317a364dca0f7b2ab15c4fd (= mesa) · ledger_n 253 · ledger_md5_texto 60c78329c74395a19c30b1317d9033cc (= arquivo)
+  conta a conta REAL (16:57): 0 divergência · 5 contas + sem conta · 24 / 31 (vivas: com piso 10, sem piso 21) · 684
+    avaliações — 0256-conta-f72b-depois.json
+
+0257 — apply ~16:58:06→16:58:11 (ledger 20261210165811) · prova 16:58:15 (ledger) e 16:58:54 (bloco 4)
+  as24 24/24 · conjunto 24 · piso 0 · fora 0 · citam_tres 0 · pol 62 (resto 38)
+  ja_no_conjunto + anotacoes/operador anota, colaboradores/admin atualiza colaborador, colaboradores/escrita cria colaborador,
+                   itens/admin apaga, itens/admin atualiza, itens/escrita cria item, pendencias_item/pendencias_item admin reabre
+  resto_md5 2a1b7f4db8a8261cd0f25063e763be01 (=) · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 (=) · tres 3
+  pol_md5 a18abe7a3f7d870dea3d4abe12e4bf89 (= mesa) · ledger_n 254 · ledger_md5_texto e5a9c2ef4c520e2d43b848380f4ef4a2 (= arquivo)
+  conta a conta REAL (16:59): 0 divergência · 5 contas + sem conta · 24 / 31 (vivas: com piso 0, sem piso 31) · 684
+    avaliações — 0257-conta-f72b-depois.json
+  notify pgrst 16:59:50 · pg_stat_statements das três (16:59:53): só postgres (e_admin 9, papel_atual 12, pode_escrever 7 —
+    os instrumentos); authenticated, service_role e anon 0; dealloc 0; stats_reset 2026-11-30 13:16:17-03 (= antes)
+
+0258 (a contração) — apply ~17:00:05→17:00:12 (ledger 20261210170012) · prova 17:00:23 e 17:01:02
+  ledger_n 255 · ledger_md5_texto 5d9e9929764f221bf89a325ae908943d (= arquivo)
+  to_regprocedure('public.e_admin()'), ('public.pode_escrever()'), ('public.papel_atual()'): NULL, NULL, NULL; nenhuma
+    função com esses nomes em esquema algum (0)
+  bloco 4: as24 24/24 · conjunto 24 · piso 0 · fora 0 · citam_tres 0 · resto 2a1b7f4d…/38 (=) · pol_md5 a18abe7a… (= 0257) ·
+    fn 143/89 f443b20af0a1dfefdb66189feeeb2af6 (= o esperado sem as três, medido às 16:50) · tres 0
+  13 checagens: operador_sem_filial 1, as outras 12 em 0 (= antes) · 14ª login divergente 1 (= antes)
+  advisors de segurança (17:01:03): authenticated_security_definer_function_executable 59 → 56 (saíram e_admin,
+    papel_atual, pode_escrever; nenhum novo) · anon_security_definer_function_executable 2 (=) · rls_enabled_no_policy 8 (=) ·
+    auth_leaked_password_protection 1 (=)
+  conferidor (17:01:18–17:01:51): 253 pontos · 88.243 linhas · 0 recusadas · 3 com erro · 4 reprovados — 253/253 pontos
+    IDÊNTICOS aos da F72 no ensaio (f72-evidencias/G-ensaio/conferidor-ensaio.json); os 4 reprovados são os mesmos de lá
+    (três RPCs de admin com a conta do conferidor sem cargo de admin no ensaio, 42501; itens.saldo-colaborador sem
+    colaborador) — nenhum é das 24 — ../conferidor-ensaio.json

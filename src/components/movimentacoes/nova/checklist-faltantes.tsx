@@ -245,7 +245,7 @@ export function ChecklistFaltantes({
                   resolve sozinha pela ponte tipo→item.
                   Sobre não haver `podeCadastrar`: quem chega ao passo 2 do wizard
                   está num fluxo de escrita, e a guarda de verdade é do servidor
-                  (`exigirPapel(…, 'operador')` + a policy `pode_escrever()`), que
+                  (`exigirPapel(…, 'operador')` + a policy de escrita, que decide pelo conjunto `empresas_de_escrita()`), que
                   responde em pt-BR. Um flag a mais na prop só duplicaria a regra. */}
               {desfecho === 'devolvido' && resolucao.situacao === 'sem_item' && (
                 <div className="basis-full">

@@ -81,6 +81,8 @@ cada escrita (`login-desejado.ts`), e o `/dev` ganha a lista das contas do supor
 
 *(Emenda F72, 10/12/2026 — a revogação do piso de leitura: as 19 policies de leitura do acervo e dos cadastros (`0249`–`0253`) decidem só pelo recorte da empresa; o termo `papel_atual() is not null` saiu delas, e nenhuma policy de `public` ou de `storage` cita `papel_atual()`. A frase "só o PISO de policy" da emenda F67 acima é a história: valeu até a F72. O §4.1 e o §4.2 descrevem o estado de hoje.)*
 
+*(Emenda F72B, 10/12/2026 — os pisos de cargo saem e o cargo sem empresa acaba: as 24 policies de escrita e de `/admin` que ainda pareavam o conjunto da empresa com um piso (`e_admin()` ou `pode_escrever()`) decidem só pelo conjunto do cargo — 20 por `empresas_de_admin()` e 4 por `empresas_de_escrita()` —, em quatro lotes de `alter policy` (`0254`–`0257`, aditivos); a `0258` dropa `e_admin()`, `pode_escrever()` e `papel_atual()`. Nenhuma policy as cita e elas não existem mais; o cargo no banco é só por empresa. As frases "só vive dentro de `e_admin()` e `pode_escrever()`" e "os 24 pisos de CARGO" que o §4.2 trazia desde a F72 são a história: saíram do §4.2 nesta emenda (o texto de antes está na tag `v1.84.0`). O §4.1 e o §4.2 descrevem o estado de hoje.)*
+
 ### 4.1 Login — três cargos por empresa e o dev da plataforma
 
 Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela (tabela `empresa_dominios`, lida por `dominios_da_empresa` e mudada só pela plataforma, na aba "Domínios" de Administração › Usuários — F70C; o trigger `handle_new_user`, migration `0041`, lê a tabela desde a `0222`). Não há espelho TypeScript da lista: saiu na F71, e `espelho-dominios.test.ts` segura a ausência. O seed da WAP vive na `0218`, e o D1 de `dominios_login.sql` o confere. **`admin ⊃ operador ⊃ consulta`** é a hierarquia que uma EMPRESA concede (`CARGOS_CONCEDIVEIS`, `src/lib/auth/papeis.ts`); o `dev` é o cargo da PLATAFORMA — vale em toda empresa e não tem membership (F69B, migrations `0224`–`0230`; CHECK `membros_sem_cargo_dev`). O enum `papel_usuario` (migrations `0061`/`0071`) guarda os quatro valores — `dev` entrou na F22 sobre o modelo de 3 cargos da F21. **Desde a F62 (22/09/2026) o cargo mora em `membros`** (`empresa_id`, `profile_id`, `papel`, `ativo` — uma linha por empresa em que a pessoa trabalha); `profiles.papel`/`ativo` estão **congelados** (legado, rede de reversão) e `profiles` guarda o que é da conta: nome, e-mail, arquivamento.
@@ -100,10 +102,10 @@ Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela
   (`operador_filiais` — desde a F62, o vínculo é da MEMBERSHIP: `membro_id`/`empresa_id`, com FKs
   compostas que recusam membership ou filial de outra empresa); consulta não escreve nada.
 - **Duas exceções, e só duas:** `colaboradores` (F37) e `itens` (F41) são os únicos cadastros
-  em que o operador **insere** (policy por `pode_escrever()`, guarda `exigirPapel(…,
+  em que o operador **insere** (policy pelo conjunto `empresas_de_escrita()`, guarda `exigirPapel(…,
   'operador')`) — ele cadastra a pessoa e o acessório inline no meio da movimentação, e exigir
-  admin ali quebraria o fluxo na mão dele. Editar, desativar e apagar continuam `e_admin()` nos
-  dois. Contraste deliberado com `tipos_item` (`0114`), que segue `e_admin()` no INSERT: tipo é
+  admin ali quebraria o fluxo na mão dele. Editar, desativar e apagar continuam do admin (`empresas_de_admin()`) nos
+  dois. Contraste deliberado com `tipos_item` (`0114`), que segue do admin no INSERT: tipo é
   vocabulário administrado; pessoa e item são cadastro operacional que nasce no fluxo. Cadastro
   de pessoa não é matéria de filial (o `filial_id` é atributo, não escopo de escrita) — por
   isso `exigirEscritaEm` não entra nesse caminho.
@@ -116,16 +118,16 @@ Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela
   `pode_escrever_na(p)` derivam dela. `pode_escrever_unidade(p_empresa, p_filial)` testa **a empresa da filial antes do
   cargo** e fecha com argumento nulo; é a primitiva das RPCs que escrevem por filial. É por estas que as `security definer`
   decidem (a asserção 4 de `definer_sem_tenant.sql` exige uma delas no corpo).
-- `papel_atual()` (`0061`/`0062`; a ponte da `0158`; foi o PISO de policy desde a F67, `0188`, até a F72) — o cargo MAIS FORTE
-  entre as memberships ativas de quem pede, ou `null`. **Desde a F72 nenhuma policy de leitura o cita** (nem de `public`, nem de
-  `storage`): ele só vive dentro de `e_admin()` e `pode_escrever()`, nos 24 pisos de CARGO das policies de escrita e de
-  `/admin`, PAREADO com o recorte do mesmo cargo (a trava Qa/Qb de `cargo_por_empresa.sql`): pareado, é "este cargo nesta
-  empresa". Nenhum corpo de função o chama sozinho. O comentário da função ("só vale pareado numa policy") continua verdadeiro
-  para esses 24 e não foi tocado — mudá-lo seria DDL de função, fora da F72.
-- `e_admin()` (`0072`) — o piso de **nível administrador** (`admin` OU `dev`, pelo cargo mais forte); as policies de
-  `/admin` o pareiam com `empresas_de_admin()`.
+- **O cargo sem empresa acabou (F72B, `0254`–`0258`).** `papel_atual()` (`0061`/`0062`; a ponte da `0158`; o PISO de policy da
+  F67, `0188`, à F72, e depois dela só dentro de `e_admin()` e `pode_escrever()`), `e_admin()` e `pode_escrever()` (`0072`) **não existem
+  mais**: as 24 policies que ainda as citavam, pareadas com o conjunto da empresa, passaram a decidir só pelo conjunto do cargo
+  (`empresas_de_admin()` nas 20 de admin, `empresas_de_escrita()` nas 4 de escrita; em `pendencias_item admin reabre` ficam o
+  conjunto, o par `unidades_de_escrita()` e o status), e a `0258` dropou as três (sem `if exists`, sem `cascade`). Nenhuma policy de
+  `public` ou de `storage` cita nenhuma delas, e o gate `db:types:diff` passou de 133 para 130 funções. O espelho do app,
+  `eAdmin`/`podeEscrever` de `src/lib/auth/papeis.ts`, **fica**: é do app, sobre o cargo da empresa do contexto da sessão. Os
+  comentários dentro do corpo de `guarda_acervo`, `membros_guarda_dev` e `profiles_guarda_dev` ainda citam, em comentário, as funções que saíram:
+  só saem quando alguma fase recriar essas funções.
 - `e_dev` (a versão sem empresa, sem parâmetro) — **saiu na F67** (`0193`): sem consumidor depois da conversão; o dev por empresa é `e_dev_na(p)`, que só a plataforma satisfaz.
-- `pode_escrever()` (`0072`) — o piso de escrita, pareado com `empresas_de_escrita()`.
 - `pode_escrever_filial(fid)` (`0062`; desde a F67 `0186`) — responde pela EMPRESA DA FILIAL: delega a
   `pode_escrever_unidade(empresa_da_filial(fid), fid)`; filial que não existe (ou nula) fecha até para o admin.
 - **As quatro funções de conjunto da forma-alvo** — `empresas_do_membro()`, `empresas_de_escrita()`,
@@ -134,6 +136,10 @@ Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela
   `pode_escrever_filial(filial_id)` pelo par `(empresa_id, filial_id)` sobre `unidades_de_escrita()` (R-ACC-109).
   `e_plataforma()` (`0154`, sobre o retrato `plataforma_admins`) é consumida desde a F67 por `papel_na_empresa` (a
   plataforma é dev em toda empresa) e pelas RPCs de conta (agir sobre a conta que é de outra empresa).
+  **Desde a F72B (`0254`–`0257`) as policies de escrita e de `/admin` decidem SÓ por elas** — sem o piso de cargo ao lado: o conjunto já
+  é "as empresas em que este cargo vale" (cargo ativo, perfil vivo, e o ramo da plataforma), então a empresa da linha estar nele é a decisão inteira.
+  A trava é a 6a-quinquies de `catalogo_policies.sql` (as 24, na forma EXATA do conjunto) e a matriz de comportamento é
+  `supabase/tests/cargo_por_conjunto.sql`.
 
 A regra mora **no Postgres** (essas funções + policies, migrations `0061`→`0078`) — o termo e
 o `.docx` também são matéria de filial (`0069`), guardado nas RPCs `security definer` que os
@@ -328,6 +334,8 @@ Ao registrar a movimentação, o sistema oferece o termo pronto. `docxtemplater`
 | Quero… | Mexo em… |
 |---|---|
 | onde o CARGO de alguém mora, ou quem o lê | `membros` (`0153`; as funções que o leem, `0158`) — nunca `profiles.papel`/`ativo`, congelados. No app, `getOperador`/`cargoDoRequest` (`src/lib/auth/acesso.ts`) perguntam `papel_na_empresa` pela empresa ESCOLHIDA da sessão (desde a F70; antes, a legada explícita), e `src/lib/queries/admin.ts` lista os membros da escolhida. A trava que reprova a volta: `src/lib/validators/cargo-em-membros.test.ts` + `supabase/tests/cargo_em_membros.sql`; o rollback, `supabase/rollback/F62-*` |
+| **o cargo numa policy nova** (escrita, `/admin`) | O CONJUNTO do cargo, nunca um piso: `empresa_id = any (array (select public.empresas_de_admin()))` (ou `empresas_de_escrita()`; o par `unidades_de_escrita()` quando a escrita é por filial) — forma literal das 24 de `0254`–`0257`. Não existe função de cargo sem empresa: `papel_atual()`, `e_admin()` e `pode_escrever()` saíram na `0258`, e migration depois dela que **executa** `create`/`rename` de uma das quatro do cargo sem empresa (as três da `0258` e a `e_dev` sem parâmetro) reprova na mesa (`src/lib/validators/cargo-sem-empresa-f72b.test.ts`; comentário não reprova). Policy nova de escrita entra na lista nominal `k_cargo_por_conjunto` de `supabase/tests/catalogo_policies.sql` (6a: nenhuma de `public`/`storage` cita as quatro; 6a-quinquies: as 24 na forma EXATA; 6b: as 3 tabelas de leitura por cargo não afrouxam; 16a/16b: a classe) e ganha caso na matriz de comportamento `supabase/tests/cargo_por_conjunto.sql` (M0–M8). O cargo POR EMPRESA em função (RPC) segue `papel_na_empresa`/`e_admin_na`/`pode_escrever_na` (§4.2) |
+| **voltar a F72B** (devolver os pisos e as três funções) | `supabase/rollback/F72B-desfaz.sql` — recria `papel_atual()`, `e_admin()` e `pode_escrever()` (corpo, comentário e EXECUTE da última definição antes da `0254`: a `0225` e a `0072`), notifica o PostgREST e devolve o piso às 24 na ordem INVERSA dos lotes (`0257` → `0254`); idempotente, só catálogo, é o PRIMEIRO de todo roteiro de rollback, imediatamente antes de `F72-desfaz.sql`. Ensaio: `supabase/tests/f72b_rollback.sql`; trava de disco: `src/lib/validators/rollback-f72b.test.ts`. Em produção, depois do deploy e antes da `0258`: o revert do PR e o deploy primeiro, depois o roteiro; depois da `0258` o app não chama as três e a ordem não importa |
 | uma transição de estado nova/diferente | `src/lib/dominio.ts` **e** uma nova migration do trigger (`0004` é a base) — os dois lados |
 | um vocabulário De→Para de MOTIVO | `src/lib/dominio.ts`; cadastro em `admin/motivos` |
 | o vocabulário do IMPORT (unidade/tipo/situação/prefixo) | as tabelas da migration `0139` (`unidades_apelidos`, `import_termos_categoria`, `import_termos_estado`, `import_prefixos_patrimonio`), lidas por `src/lib/queries/vocabulario-import.ts` e as funções puras de `src/lib/import/vocabulario.ts` (F56 — `deparas.ts` deixou de guardar o vocabulário). Só o apelido de unidade tem tela: `admin/filiais`; Tipo/Situação/prefixo mudam só por migration nesta fase |

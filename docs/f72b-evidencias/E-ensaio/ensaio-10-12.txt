@@ -1,0 +1,29 @@
+F72B — o ENSAIO (sgmvldiizsrjbxzzpmhh, PG 17.11, rótulo 'desenvolvimento'), 10/12/2026. Só contagens, hashes e nomes de
+objeto de esquema; nenhum dado de linha. Os blocos são os de docs/f72b-evidencias/instrumentos.sql, colados no execute_sql do
+conector com o texto exato.
+
+== O "antes", refeito às 16:43–16:44 (o primeiro foi às 14:47, antes/antes-10-12.txt) ==
+Bloco (1): fn_n 146 · fn_secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25 · pol 62 (public 54, storage 8;
+           DELETE 6 · INSERT 14 · SELECT 23 · UPDATE 11) · pol_md5 5cfcce34089520eb66d61b5541bb08b1 ·
+           piso 24 (storage 0; DELETE 5 · INSERT 10 · SELECT 2 · UPDATE 7; e_admin 20 · pode_escrever 4 · papel_atual 0;
+           5 textos distintos) · piso_md5_lista 60ca5eb070fe44970be22177d95c4da2 · piso_md5_textos 9e5df4f6b0f286325dfba2392b10f62e ·
+           resto 2a1b7f4db8a8261cd0f25063e763be01 · empresas 1 · ledger 250, último 20261210121805 piso_revogado_movimento_do_acervo
+           = o de 14:47, byte a byte; = produção nos hashes de catálogo.
+Bloco (2): 13 checagens — operador_sem_filial 1, as outras 12 em 0; a 14ª (login divergente) 1. = 14:47.
+Bloco (3): e_admin 29f6697f… len 68 search_path=public fdef 1feb7e4d… cm 7ba8da88… · pode_escrever 16ce537b… len 80
+           search_path=public fdef ee658cd6… cm a0e7a3bd… · papel_atual 2ae86edc… len 475 search_path="" fdef caf9ae1b…
+           cm d394876f… — as três stable, security definer, dono postgres, ACL {postgres, authenticated, service_role}.
+           e_dev: ausente. A família por empresa, os conjuntos e e_plataforma com os md5 de 14:47.
+Bloco (6): track top · dealloc 0 · stats_reset 2026-11-30 13:16:17-03 · só o papel postgres (e_admin 4, papel_atual 12,
+           pode_escrever 2 — os instrumentos e o painel); authenticated, service_role e anon: 0.
+Advisors de segurança: rls_enabled_no_policy 8 (INFO) · anon_security_definer_function_executable 2 ·
+           authenticated_security_definer_function_executable 59 (com e_admin, papel_atual, pode_escrever) ·
+           auth_leaked_password_protection 1 = a linha de base.
+
+== A prova conta a conta EMULADA (f72b-antes), antes do primeiro apply — 16:10 ==
+Bloco gerado por `node scripts/perf/conta-a-conta.mjs gerar --alvo ensaio --ref sgmvldiizsrjbxzzpmhh --fase f72b-antes`.
+5 contas (ativas 3 · desativadas 2 · plataforma 0 · tiradas 0 · arquivadas 0 · sem membership 0) + a sessão sem conta ·
+2 empresas-chave (1 + a ausente) · 7 filiais-chave · 24 políticas · 31 expressões (formas vivas: com piso 31, sem piso 0) ·
+684 avaliações (vivas verdadeiras 45) · divergências: viva×sem 0 · viva×com 0 · com×sem 0 · fora das formas 0.
+SABOTAGEM D (--sabotar, só no ensaio; inverte a 1ª avaliação viva): viva×sem 1 · viva×com 1 · com×sem 0 · fora 0
+(por tabela: unidades_apelidos 1) — o instrumento acusa. JSON: conta-f72b-antes.json, conta-f72b-antes-sabotada.json.

@@ -23,6 +23,16 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.85.0',
+    data: '2026-12-10',
+    fase: 'F72B',
+    titulo: 'A regra de quem altera o quê fica mais simples',
+    mudancas: [
+      'O que cada pessoa pode cadastrar, editar e apagar não muda: o administrador continua cuidando dos cadastros da empresa dele em Administração, o operador continua registrando nas filiais em que atua, e ninguém altera nada de outra empresa.',
+      'A conferência que decide quem altera o quê passou a olhar só o cargo da pessoa na empresa da linha; saiu a checagem antiga, que olhava o cargo mais alto dela em qualquer empresa. Quem é desativado ou tirado da empresa continua sem alterar nada dela a partir do clique seguinte.',
+    ],
+  },
+  {
     versao: '1.84.0',
     data: '2026-12-10',
     fase: 'F72',

@@ -1,0 +1,30 @@
+=== parada 0253
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+4 roteiro(s), 240 asserções; 0 com problema
+=== parada 0254
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+4 roteiro(s), 240 asserções; 0 com problema
+=== parada 0255
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+4 roteiro(s), 240 asserções; 0 com problema
+=== parada 0256
+✗ isolamento_tenant — 2 falha(s) ; 2 ✗: ✗ 10e quem é só da B vê o que é dela: o operador da B vê toda linha da B nas tabelas de leitura pelo recorte (sem piso na policy), nenhuma nas de cargo, e nenhu | ✗ 10f o membro das duas vê as duas nas tabelas de leitura pelo recorte (sem piso na policy), e só a A nas de leitura por cargo (ele consulta a B, não a administ
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+4 roteiro(s), 240 asserções; 1 com problema
+=== parada 0257
+✗ isolamento_tenant — 2 falha(s) ; 2 ✗: ✗ 10e quem é só da B vê o que é dela: o operador da B vê toda linha da B nas tabelas de leitura pelo recorte (sem piso na policy), nenhuma nas de cargo, e nenhu | ✗ 10f o membro das duas vê as duas nas tabelas de leitura pelo recorte (sem piso na policy), e só a A nas de leitura por cargo (ele consulta a B, não a administ
+✓ papeis_rls — 97 asserções
+✓ cargo_por_empresa — 16 asserções
+✓ plataforma_sem_membership — 74 asserções
+4 roteiro(s), 240 asserções; 1 com problema

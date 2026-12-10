@@ -1,0 +1,87 @@
+# PGlite (PG 17.5), cadeia base-0253 + 0254..0257 — pg_policies das 12 tabelas que citam um conjunto de classe (10/12/2026)
+anotacoes / operador anota | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))
+colaboradores / admin atualiza colaborador | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+colaboradores / escrita cria colaborador | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))
+eventos_admin / admin le auditoria | SELECT
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+filiais / admin apaga | DELETE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+filiais / admin atualiza | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+filiais / admin insere | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+import_logs / leitura operador | SELECT
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+import_logs / operador insere | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+itens / admin apaga | DELETE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+itens / admin atualiza | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+itens / escrita cria item | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))
+kits_modelos / admin apaga | DELETE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+kits_modelos / admin atualiza | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+kits_modelos / admin insere | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+motivos / admin apaga | DELETE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+motivos / admin atualiza | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+motivos / admin insere | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+pendencias_item / pendencias_item admin reabre | UPDATE
+  Q: ((empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'resolvida'::text))
+  C: ((empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'aberta'::text))
+pendencias_item / pendencias_item operador resolve | UPDATE
+  Q: ((empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'aberta'::text))
+  C: ((empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))))
+relatorios_gerados / operador gera | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))
+tipos_item / admin atualiza tipo | UPDATE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+tipos_item / admin insere tipo | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+unidades_apelidos / admin apaga apelido | DELETE
+  Q: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+  C: -
+unidades_apelidos / admin insere apelido | INSERT
+  Q: -
+  C: (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))
+---
+0
+---

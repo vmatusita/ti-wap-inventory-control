@@ -993,7 +993,7 @@ begin
     -- ⚠ O INJETOR ENSINOU ESTA ASSERÇÃO. A mutação
     -- `resumo-de-integridade-alcancavel-por-anon` devolve a `anon` o EXECUTE da
     -- função, e b2a continuava VERDE: com o grant de volta, `anon` ainda leva
-    -- 42501 — só que da guarda interna (`papel_atual() is null`), não da falta de
+    -- 42501 — só que da guarda interna (`not (e_plataforma() or exists (empresas_do_membro()))`, 0229), não da falta de
     -- privilégio. Os dois caminhos dão o mesmo sqlstate, e um roteiro que só olha
     -- o comportamento não distingue "fechado" de "aberto mas vazio".
     --

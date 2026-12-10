@@ -108,6 +108,22 @@ const CIFRAO = String.fromCharCode(36)
 
 const MARCA = '-- MUTAÇÃO F47 (injetor): o trecho abaixo foi deliberadamente afrouxado.'
 
+// F72B (10/12/2026): a 0258 derrubou `e_admin()`, `pode_escrever()` e `papel_atual()`. Uma mutação que modela "o piso voltou" tem
+// de RECRIAR a função no mesmo comando — é o que faria quem quisesse o piso de volta —, senão o `alter policy` ou o corpo que a
+// chama não aplica ("NÃO aplicou"). O corpo é o mais simples que responde "tem cargo": o conjunto da classe não vazio (a P7 da
+// F72 e o §3 do PLAN-F72B provaram a equivalência). Mesmos grants da função de antes: fechada a PUBLIC e anon, aberta a authenticated.
+const E_ADMIN_DE_VOLTA = `create or replace function public.e_admin() returns boolean
+language sql stable security definer set search_path = ''
+as $f72b$ select (select count(*) from public.empresas_de_admin()) > 0 $f72b$;
+revoke all on function public.e_admin() from public, anon;
+grant execute on function public.e_admin() to authenticated;`
+
+const PAPEL_ATUAL_DE_VOLTA = `create or replace function public.papel_atual() returns public.papel_usuario
+language sql stable security definer set search_path = ''
+as $f72b$ select m.papel from public.membros m where m.profile_id = (select auth.uid()) and m.ativo limit 1 $f72b$;
+revoke all on function public.papel_atual() from public, anon;
+grant execute on function public.papel_atual() to authenticated;`
+
 // =============================================================================
 // papeis_rls.sql — cargos, vínculo de filial e RLS
 // =============================================================================
@@ -148,14 +164,14 @@ const PAPEIS_RLS = [
     classe: 'papel-sem-escopo',
     derruba: ['2e'],
     porque:
-      'A GUARDA CONFERE O PAPEL E ESQUECE O ESCOPO — a quebra cross-tenant clássica, e o ensaio geral da F66. Troca `pode_escrever_filial(filial_id)` por `pode_escrever()` na escrita de lançamentos: o operador vinculado a uma filial passa a lançar item em qualquer outra.',
+      'A GUARDA CONFERE O PAPEL E ESQUECE O ESCOPO — a quebra cross-tenant clássica, e o ensaio geral da F66. Tira o par de `unidades_de_escrita()` (a filial onde a pessoa escreve) da escrita de lançamentos e deixa só o cargo da empresa (`empresas_de_escrita()`): o operador vinculado a uma filial passa a lançar item em qualquer outra. (Até a F72B o cargo era o `pode_escrever()` sem empresa; sem ele, o defeito é o mesmo — cargo certo, filial ignorada.)',
     sql: `alter policy "operador lanca" on public.lancamentos_item
   with check (
-    public.pode_escrever()
+    empresa_id = any (array (select public.empresas_de_escrita()))
     and public.estorno_item_coerente(estorna_id, filial_id, item_id)
   );`,
     prova: {
-      sql: `select coalesce(with_check, '') like '%pode_escrever_filial%'
+      sql: `select coalesce(with_check, '') like '%unidades_de_escrita%'
               from pg_policies
              where schemaname = 'public' and tablename = 'lancamentos_item'
                and policyname = 'operador lanca'`,
@@ -169,12 +185,12 @@ const PAPEIS_RLS = [
     classe: 'papel-sem-escopo',
     derruba: ['2g'],
     porque:
-      'A MESMA classe da anterior, no UPDATE de `ativos`: cargo certo, filial ignorada. Duas instâncias de propósito — é a família de defeito que a virada multiempresa mais vai encostar.',
+      'A MESMA classe da anterior, no UPDATE de `ativos`: cargo da empresa certo (`empresas_de_escrita()`), filial ignorada (o par de `unidades_de_escrita()` some). Duas instâncias de propósito — é a família de defeito que a virada multiempresa mais vai encostar.',
     sql: `alter policy "operador atualiza" on public.ativos
-  using      (public.pode_escrever())
-  with check (public.pode_escrever());`,
+  using      (empresa_id = any (array (select public.empresas_de_escrita())))
+  with check (empresa_id = any (array (select public.empresas_de_escrita())));`,
     prova: {
-      sql: `select (coalesce(qual, '') || coalesce(with_check, '')) like '%pode_escrever_filial%'
+      sql: `select (coalesce(qual, '') || coalesce(with_check, '')) like '%unidades_de_escrita%'
               from pg_policies
              where schemaname = 'public' and tablename = 'ativos'
                and policyname = 'operador atualiza'`,
@@ -220,11 +236,12 @@ const PAPEIS_RLS = [
     classe: 'nivel-admin-afrouxado',
     derruba: ['3f'],
     porque:
-      'Troca `e_admin()` por `pode_escrever()` na LEITURA da trilha de auditoria: o operador passa a ver quem promoveu e quem revogou quem. Classe sorrateira — AMPLIA acesso sem quebrar nenhum cenário "o admin consegue".',
+      'Troca o conjunto do administrador (`empresas_de_admin()`) pelo de quem escreve (`empresas_de_escrita()`) na LEITURA da trilha de auditoria: o operador passa a ver quem promoveu e quem revogou quem. Classe sorrateira — AMPLIA acesso sem quebrar nenhum cenário "o admin consegue". (Até a F72B era `e_admin()` trocado por `pode_escrever()`; sem o piso, o cargo é só o conjunto.)',
     sql: `alter policy "admin le auditoria" on public.eventos_admin
-  using ((select public.pode_escrever()));`,
+  using (empresa_id = any (array (select public.empresas_de_escrita())));`,
     prova: {
-      sql: `select coalesce(qual, '') like '%e_admin%'
+      // Fronteira de palavra: `like '%e_admin%'` casa dentro de `empresas_de_admin` e daria 't' com ou sem a mutação.
+      sql: `select coalesce(qual, '') ~ '\\mempresas_de_admin\\M'
               from pg_policies
              where schemaname = 'public' and tablename = 'eventos_admin'
                and policyname = 'admin le auditoria'`,
@@ -240,9 +257,9 @@ const PAPEIS_RLS = [
     porque:
       'A mesma classe em `import_logs`: o operador passa a ver o histórico do import destrutivo, inclusive o caminho do backup no bucket.',
     sql: `alter policy "leitura operador" on public.import_logs
-  using ((select public.pode_escrever()));`,
+  using (empresa_id = any (array (select public.empresas_de_escrita())));`,
     prova: {
-      sql: `select coalesce(qual, '') like '%e_admin%'
+      sql: `select coalesce(qual, '') ~ '\\mempresas_de_admin\\M'
               from pg_policies
              where schemaname = 'public' and tablename = 'import_logs'
                and policyname = 'leitura operador'`,
@@ -258,9 +275,11 @@ const PAPEIS_RLS = [
     porque:
       'A mesma classe atravessando para o STORAGE: o operador passa a listar os backups de acervo do import destrutivo de qualquer filial. Prova que o padrão sintático "nível-admin vira nível-escreve" atravessa tabela E bucket.',
     sql: `alter policy "backups-import leitura operador" on storage.objects
-  using (bucket_id = 'backups-import' and (select public.pode_escrever()));`,
+  using (bucket_id = 'backups-import'
+         and (empresa_do_caminho_backup(name) = any (array (select public.empresas_de_escrita()))
+              or (caminho_backup_legado(name) and (select public.pode_escrever_na(public.empresa_legada())))));`,
     prova: {
-      sql: `select coalesce(qual, '') like '%e_admin%'
+      sql: `select coalesce(qual, '') ~ '\\m(empresas_de_admin|e_admin_na)\\M'
               from pg_policies
              where schemaname = 'storage' and tablename = 'objects'
                and policyname = 'backups-import leitura operador'`,
@@ -1229,7 +1248,9 @@ const CATALOGOS_F48 = [
     sql: `alter policy "termos leitura operador" on storage.objects
   using (bucket_id = 'termos');`,
     prova: {
-      sql: `select coalesce(qual, '') not ilike '%papel_atual%' from pg_policies
+      // F72B: a prova de antes (`not ilike '%papel_atual%'`) dava 't' com ou sem a mutação desde a F72 (o piso saiu da policy).
+      // Agora prova o que a mutação tira: a decisão pelo registro do termo (`pode_ler_arquivo_termo`).
+      sql: `select coalesce(qual, '') not like '%pode_ler_arquivo_termo%' from pg_policies
              where schemaname = 'storage' and tablename = 'objects'
                and policyname = 'termos leitura operador'`,
       espera: 't',
@@ -1261,11 +1282,11 @@ revoke all on function public.sabotagem_f48_definer() from public, anon;`,
     classe: 'guarda-neutralizada',
     derruba: ['3'],
     porque:
-      'Uma `security definer` perde o `search_path` travado (R-ACC-13): quem controla o `search_path` da sessão planta um schema com uma função homônima, e a definer a executa com o privilégio do dono. `e_admin()` é o alvo certo para a demonstração — é ela que metade das policies de `/admin` consulta.',
-    sql: `alter function public.e_admin() reset search_path;`,
+      'Uma `security definer` perde o `search_path` travado (R-ACC-13): quem controla o `search_path` da sessão planta um schema com uma função homônima, e a definer a executa com o privilégio do dono. `e_admin_na(uuid)` é o alvo certo para a demonstração — é ela que as RPCs de gestão e o cargo por empresa consultam (a `e_admin()` sem empresa saiu na 0258).',
+    sql: `alter function public.e_admin_na(uuid) reset search_path;`,
     prova: {
       sql: `select proconfig is null from pg_proc
-             where oid = 'public.e_admin()'::regprocedure`,
+             where oid = 'public.e_admin_na(uuid)'::regprocedure`,
       espera: 't',
     },
   },
@@ -1275,10 +1296,10 @@ revoke all on function public.sabotagem_f48_definer() from public, anon;`,
     classe: 'grant-devolvido',
     derruba: ['4a'],
     porque:
-      'Uma `security definer` volta a ser executável pela chave pública, sem sessão nenhuma, por `/rest/v1/rpc/*`. `papel_atual()` é o alvo mais eloquente: ela lê `profiles` como o DONO, então um `anon` com EXECUTE consulta o cargo de quem quiser. O default do Postgres é EXECUTE para PUBLIC — função nova nasce aberta, e é o revoke que a fecha; o que faltava não era revogar, era SER OBRIGADO a revogar.',
-    sql: `grant execute on function public.papel_atual() to anon;`,
+      'Uma `security definer` volta a ser executável pela chave pública, sem sessão nenhuma, por `/rest/v1/rpc/*`. `papel_na_empresa(uuid)` é o alvo mais eloquente: ela lê `membros` como o DONO, então um `anon` com EXECUTE consulta o cargo de quem quiser em qualquer empresa. O default do Postgres é EXECUTE para PUBLIC — função nova nasce aberta, e é o revoke que a fecha; o que faltava não era revogar, era SER OBRIGADO a revogar.',
+    sql: `grant execute on function public.papel_na_empresa(uuid) to anon;`,
     prova: {
-      sql: `select has_function_privilege('anon', 'public.papel_atual()'::regprocedure, 'execute')`,
+      sql: `select has_function_privilege('anon', 'public.papel_na_empresa(uuid)'::regprocedure, 'execute')`,
       espera: 't',
     },
   },
@@ -1888,10 +1909,12 @@ const F59_DOUTRINA = [
     classe: 'predicado-por-linha',
     derruba: ['12'],
     porque:
-      'A policy de filiais perde o (select …) em volta de e_admin(). Sem argumento, a função não depende da linha, mas solta ela é avaliada POR LINHA — o caso da 0103 que a 0107 teve de consertar em produção, com −45% de custo medido.',
-    sql: `alter policy "admin apaga" on public.filiais using (public.e_admin());`,
+      'A policy de filiais ganha uma função sem argumento SEM o (select …) em volta (`e_plataforma()`, no lugar do antigo `e_admin()` da 0103, que a 0258 derrubou). Sem argumento, a função não depende da linha, mas solta ela é avaliada POR LINHA — o caso da 0103 que a 0107 teve de consertar em produção, com −45% de custo medido.',
+    sql: `alter policy "admin apaga" on public.filiais
+  using (empresa_id = any (array (select public.empresas_de_admin())) and public.e_plataforma());`,
     prova: {
-      sql: `select coalesce(qual, '') not ilike '%select%' from pg_policies
+      // Solta: `AND e_plataforma()` no catálogo, sem o `( SELECT … )` em volta.
+      sql: `select coalesce(qual, '') ~ 'AND e_plataforma\\(\\)' from pg_policies
              where schemaname = 'public' and tablename = 'filiais' and policyname = 'admin apaga'`,
       espera: 't',
     },
@@ -1938,9 +1961,10 @@ const F59_DOUTRINA = [
     porque:
       'A policy de profiles consome em array (select …) uma função que não devolve conjunto. Com auth.uid() é inofensivo; com a forma-alvo que a ficha herdou (→ uuid[]), array (select …) monta um array de uma dimensão a mais e ERRA no conjunto vazio e no NULL — a leitura de todo membro sem empresa cairia com erro. Nenhum teste de texto pega erro de execução; só o proretset.',
     sql: `alter policy "leitura operador" on public.profiles
-  using ((select public.papel_atual()) is not null and id = any (array (select auth.uid())));`,
+  using (id = any (array (select auth.uid())));`,
     prova: {
-      sql: `select coalesce(qual, '') ilike '%array(%' from pg_policies
+      // F72B: a de antes (`ilike '%array(%'`) dava 't' também com `perfis_de_colegas()`; agora prova o `auth.uid()` que a mutação põe.
+      sql: `select coalesce(qual, '') like '%uid()%' from pg_policies
              where schemaname = 'public' and tablename = 'profiles' and policyname = 'leitura operador'`,
       espera: 't',
     },
@@ -2592,14 +2616,14 @@ const F62_CARGO = [
     classe: 'revogacao-perdida',
     derruba: ['1', '2'],
     porque:
-      'A função papel_atual() (o cargo mais forte, de que e_admin/pode_escrever/e_dev ainda dependem) esquece o arquivamento da CONTA (profiles.excluido_em): quem foi apagado e ficou com a membership ativa por um UPDATE manual volta a ter cargo. A grade compara o corpo antigo com o vivo e nomeia a célula arquivado×ativo (sabotagem B). F67: o piso é o cargo mais forte (0188) — as células 1 e 2 o leem; a 3 (pode_escrever_filial) passou à forma por empresa.',
-    sql: mutarFuncao(
-      'public.papel_atual()',
-      '     and p.excluido_em is null\n',
-      `     ${MARCA}\n`,
+      'A função papel_na_empresa(uuid) (a fonte única do cargo numa empresa, de que e_admin_na/pode_escrever_na/e_dev_na dependem) esquece o arquivamento da CONTA (profiles.excluido_em): quem foi apagado e ficou com a membership ativa por um UPDATE manual volta a ter cargo. A grade compara o corpo antigo com o vivo e nomeia a célula arquivado×ativo (sabotagem B). F72B: a `papel_atual()` (o cargo mais forte, que as células 1 e 2 liam) saiu na 0258; a mesma esquecida mora agora na função por empresa, que é a que sobrou.',
+    sql: mutarFuncaoSemReplace(
+      'public.papel_na_empresa(uuid)',
+      '                    and p.excluido_em is null)\n',
+      `                    and true)  ${MARCA}\n`,
       'f62-ponte-esquece-arquivado',
     ),
-    prova: provaMarca('public.papel_atual()'),
+    prova: provaMarca('public.papel_na_empresa(uuid)'),
   },
   {
     id: 'f62-ponte-esquece-inativo',
@@ -2607,14 +2631,14 @@ const F62_CARGO = [
     classe: 'revogacao-perdida',
     derruba: ['1', '2'],
     porque:
-      'A função papel_atual() esquece o status da membership: quem foi DESATIVADO continua com cargo e escrita (a leitura das 19 não passa mais por ela — F72 —, só pelo recorte). É a desativação no request seguinte (0070) deixando de valer para todo mundo de uma vez — a grade nomeia cada célula inativa (sabotagem B). F67: as células 1 e 2 leem o piso; a 3 passou à forma por empresa.',
-    sql: mutarFuncao(
-      'public.papel_atual()',
-      '     and m.ativo\n',
-      `     ${MARCA}\n`,
+      'A função papel_na_empresa(uuid) esquece o status da membership: quem foi DESATIVADO continua com cargo e escrita (a leitura das 19 não passa por ela — F72 —, só pelo recorte). É a desativação no request seguinte (0070) deixando de valer para todo mundo de uma vez — a grade nomeia cada célula inativa (sabotagem B). F72B: a `papel_atual()` saiu na 0258; a mesma esquecida mora agora na função por empresa, que é a que sobrou.',
+    sql: mutarFuncaoSemReplace(
+      'public.papel_na_empresa(uuid)',
+      '                    and m.ativo\n',
+      `                    and true  ${MARCA}\n`,
       'f62-ponte-esquece-inativo',
     ),
-    prova: provaMarca('public.papel_atual()'),
+    prova: provaMarca('public.papel_na_empresa(uuid)'),
   },
   {
     id: 'f62-ponte-responde-pela-empresa-errada',
@@ -2861,8 +2885,9 @@ const F63_ACERVO = [
     // `anotacoes_ativo_id_fkey` (0166) é constraint da própria tabela e cai junto com a coluna.
     // F66: idem para as duas policies da tabela, que citam a coluna desde a 0175 — saem do texto que cita a coluna.
     // F72: a leitura não tem mais o piso (0252) — a policy sem a coluna é `true`, que é o que a mutação precisa para soltar a coluna.
+    // F72B: idem para a escrita (0257) — o `pode_escrever()` que ela tinha antes da coluna saiu na 0258, e o texto sem a coluna é `true`.
     sql: `alter policy "leitura operador" on public.anotacoes using (true);
-alter policy "operador anota" on public.anotacoes with check ((select public.pode_escrever()));
+alter policy "operador anota" on public.anotacoes with check (true);
 drop trigger anotacoes_guarda_empresa on public.anotacoes; alter table public.anotacoes drop column empresa_id;  ${MARCA}`,
     prova: {
       sql: `select not exists (select 1 from pg_attribute where attrelid = 'public.anotacoes'::regclass and attname = 'empresa_id' and not attisdropped)`,
@@ -3141,11 +3166,12 @@ const F66_RECORTE = [
     classe: 'recorte-esquecido',
     derruba: ['10a'],
     porque:
-      'A leitura de ativos volta ao texto de antes da F66, o piso sozinho (que a F72 já tirou das 19): quem é membro só da empresa B passa a ver o parque inteiro da A — o vazamento que a F66 existe para fechar, e que com uma empresa só ninguém notaria até a segunda chegar. Medida em 10/12/2026: o catálogo (6a) também acusa a volta do piso, mas o rótulo que prova o vazamento é o 10a.',
+      'A leitura de ativos volta a ser decidida só por "tem cargo em alguma empresa" (o conjunto do membro não vazio), sem o recorte da linha: quem é membro só da empresa B passa a ver o parque inteiro da A — o vazamento que a F66 existe para fechar, e que com uma empresa só ninguém notaria até a segunda chegar. É o piso de antes (`papel_atual() is not null`, que a 0258 derrubou) na forma que sobrou: a P7 da F72 provou o conjunto não vazio ⇔ cargo não nulo. O rótulo que prova o vazamento é o 10a.',
     sql: `alter policy "leitura operador" on public.ativos
-  using ((select public.papel_atual()) is not null);  ${MARCA}`,
+  using ((select count(*) from public.empresas_do_membro()) > 0);  ${MARCA}`,
     prova: {
-      sql: `select coalesce(qual, '') not like '%empresas_do_membro%' from pg_policies
+      // F72B: a de antes (`not like '%empresas_do_membro%'`) não serve — a forma de hoje ainda cita o conjunto; o que some é o `= ANY` do recorte.
+      sql: `select coalesce(qual, '') not like '%ANY%' from pg_policies
              where schemaname = 'public' and tablename = 'ativos' and policyname = 'leitura operador'`,
       espera: 't',
     },
@@ -3157,9 +3183,9 @@ const F66_RECORTE = [
     classe: 'predicado-sempre-verdadeiro',
     derruba: ['16a'],
     porque:
-      'O termo de empresa entra em OR com o piso (que a F72 tirou da leitura — a mutação o devolve, de propósito, no lugar errado) em vez de a policy ter só o recorte: a policy CITA empresa_id (a trava de "cita o termo" passaria), mas quem passa pelo piso lê tudo — o recorte vira enfeite, na forma que um grep pelo nome da função não distingue da certa.',
+      'O termo de empresa entra em OR com o "tem cargo em alguma empresa" (o conjunto do membro não vazio — o piso que a F72 tirou da leitura e a 0258 derrubou, na forma que sobrou) em vez de a policy ter só o recorte: a policy CITA empresa_id (a trava de "cita o termo" passaria), mas quem passa pelo outro lado lê tudo — o recorte vira enfeite, na forma que um grep pelo nome da função não distingue da certa.',
     sql: `alter policy "leitura operador" on public.motivos
-  using ((select public.papel_atual()) is not null
+  using ((select count(*) from public.empresas_do_membro()) > 0
          or empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
     prova: {
       sql: `select coalesce(qual, '') ilike '% OR %' from pg_policies
@@ -3174,10 +3200,9 @@ const F66_RECORTE = [
     classe: 'nivel-admin-afrouxado',
     derruba: ['16a'],
     porque:
-      'A policy de administrador recorta pela função do MEMBRO em vez da de admin: quem administra a empresa A e só consulta a B passa a apagar motivo da B — o cargo vale para uma empresa, o recorte deixa agir nas duas.',
+      'A policy de administrador recorta pela função do MEMBRO em vez da de admin: quem administra a empresa A e só consulta a B passa a apagar motivo da B — o cargo vale para uma empresa, o recorte deixa agir nas duas. F72B: sem o piso `e_admin()` (0258) a policy é só o conjunto — com o conjunto errado o cargo some por inteiro: todo membro, inclusive o consulta, apaga motivo da própria empresa.',
     sql: `alter policy "admin apaga" on public.motivos
-  using ((select public.e_admin())
-         and empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
+  using (empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
     prova: {
       sql: `select coalesce(qual, '') like '%empresas_do_membro%' from pg_policies
              where schemaname = 'public' and tablename = 'motivos' and policyname = 'admin apaga'`,
@@ -3244,11 +3269,12 @@ const F66_RECORTE = [
     classe: 'escopo-cruzado',
     derruba: ['10g', '10g-bis'],
     porque:
-      'A criação de colaborador confere o cargo e esquece a empresa: quem escreve na A cadastra colaborador com a empresa B (o WITH CHECK aceita o que a linha declara) — a escrita cruzada que a leitura recortada não pega, porque quem escreve não precisa ler.',
+      'A criação de colaborador confere o cargo e esquece a empresa: quem escreve na A cadastra colaborador com a empresa B (o WITH CHECK aceita o que a linha declara) — a escrita cruzada que a leitura recortada não pega, porque quem escreve não precisa ler. F72B: o cargo sem empresa (`pode_escrever()`) saiu na 0258; o mesmo defeito é conferir só que a pessoa escreve em ALGUMA empresa (o conjunto de escrita não vazio) sem comparar com a empresa da linha.',
     sql: `alter policy "escrita cria colaborador" on public.colaboradores
-  with check ((select public.pode_escrever()));  ${MARCA}`,
+  with check ((select count(*) from public.empresas_de_escrita()) > 0);  ${MARCA}`,
     prova: {
-      sql: `select coalesce(with_check, '') not like '%empresas_de_escrita%' from pg_policies
+      // F72B: a de antes (`not like '%empresas_de_escrita%'`) não serve — a forma de hoje ainda cita o conjunto; o que some é o `= ANY` da linha.
+      sql: `select coalesce(with_check, '') not like '%ANY%' from pg_policies
              where schemaname = 'public' and tablename = 'colaboradores' and policyname = 'escrita cria colaborador'`,
       espera: 't',
     },
@@ -3536,8 +3562,9 @@ const F67_CARGO_POR_EMPRESA = [
     classe: 'piso-sem-par',
     derruba: ['Qa', 'P5'],
     porque:
-      'pode_escrever_filial volta a consultar o PISO (e_admin(), o cargo mais forte em QUALQUER empresa) antes da empresa da filial: o admin da A escreve na filial da B. É o consumidor sem par que a F67 converteu — o piso só vale pareado numa policy, nunca sozinho num corpo.',
-    sql: mutarFuncao(
+      'pode_escrever_filial volta a consultar o PISO (e_admin(), o cargo mais forte em QUALQUER empresa) antes da empresa da filial: o admin da A escreve na filial da B. É o consumidor sem par que a F67 converteu — o piso só vale pareado numa policy, nunca sozinho num corpo. F72B: a 0258 derrubou o piso; alguém que o queira de volta num corpo tem de RECRIAR `e_admin()` (a mutação o faz, no mesmo comando) — e a Qa acusa o corpo que chama o cargo sem empresa, a P5 o admin da A escrevendo na filial da B.',
+    sql: `${E_ADMIN_DE_VOLTA}
+${mutarFuncao(
       'public.pode_escrever_filial(smallint)',
       '  return public.pode_escrever_unidade(public.empresa_da_filial(fid), fid);',
       `  if public.e_admin() then  ${MARCA}
@@ -3545,7 +3572,7 @@ const F67_CARGO_POR_EMPRESA = [
   end if;
   return public.pode_escrever_unidade(public.empresa_da_filial(fid), fid);`,
       'f67-piso-num-corpo',
-    ),
+    )}`,
     prova: provaMarca('public.pode_escrever_filial(smallint)'),
   },
   {
@@ -3758,10 +3785,11 @@ const F67B_STORAGE = [
     derruba: ['D2'],
     porque:
       'O termo DEGENERADO (sem ativo) volta a ser apagável por qualquer admin, de qualquer empresa: o admin da B apaga a linha e o `.docx` de um termo da A. A não-imortalidade da 0069 é por empresa desde a F67B.',
+    // F72B: `e_admin()` (admin em QUALQUER empresa) saiu na 0258; o mesmo "qualquer admin" é o conjunto de admin não vazio.
     sql: mutarFuncaoSemReplace(
       'public.pode_escrever_termo(uuid, uuid[])',
       'then public.e_admin_na(p_empresa)',
-      `then public.e_admin()  ${MARCA}\n`,
+      `then (select count(*) from public.empresas_de_admin()) > 0  ${MARCA}\n`,
       'f67b-degenerado-de-qualquer-admin',
     ),
     prova: provaMarca('public.pode_escrever_termo(uuid, uuid[])'),
@@ -3824,8 +3852,9 @@ const F67B_STORAGE = [
     derruba: ['B6'],
     porque:
       'A gravação deixa de exigir a empresa do caminho e passa a aceitar qualquer admin em qualquer nome: um objeto fora de toda forma (nem nova, nem antiga) nasce no bucket — invisível para a 12ª reconhecer e para a cláusula legada ler, mas material de replay sob um nome que a RPC não confere.',
+    // F72B: o `(select public.e_admin())` (admin em qualquer empresa) saiu na 0258; o mesmo "qualquer admin em qualquer nome" é o conjunto de admin não vazio.
     sql: `alter policy "backups-import insere operador" on storage.objects
-  with check (bucket_id = 'backups-import' and (select public.e_admin()));`,
+  with check (bucket_id = 'backups-import' and (select count(*) from public.empresas_de_admin()) > 0);`,
     prova: { sql: `select (${POLICY_BACKUP('backups-import insere operador')}) not like '%empresa_do_caminho_backup%'`, espera: 't' },
     policies: [{ nome: 'backups-import insere operador', tabela: 'storage.objects' }],
   },
@@ -3847,11 +3876,12 @@ const F67B_STORAGE = [
     classe: 'recorte-esquecido',
     derruba: ['9d'],
     porque:
-      'A policy de SELECT de uma tabela da publication do Realtime perde o recorte de empresa e volta ao texto de antes da F66, só o piso (a F72 já o tirou da leitura): todo logado de qualquer empresa passa a receber, pelo postgres_changes, o INSERT de anotações de todas — o filtro de empresa do cliente é ruído, e é esta policy que o Realtime confere por assinante.',
+      'A policy de SELECT de uma tabela da publication do Realtime perde o recorte de empresa e volta ao texto de antes da F66, só o "tem cargo em alguma empresa" (o piso que a F72 tirou da leitura e a 0258 derrubou, na forma que sobrou: o conjunto do membro não vazio): todo logado de qualquer empresa passa a receber, pelo postgres_changes, o INSERT de anotações de todas — o filtro de empresa do cliente é ruído, e é esta policy que o Realtime confere por assinante.',
     sql: `alter policy "leitura operador" on public.anotacoes
-  using ((select public.papel_atual()) is not null);`,
+  using ((select count(*) from public.empresas_do_membro()) > 0);`,
     prova: {
-      sql: `select coalesce(qual, '') not like '%empresas_do_membro%'
+      // F72B: a forma de hoje ainda cita o conjunto; o que some é o `= ANY` do recorte.
+      sql: `select coalesce(qual, '') not like '%ANY%'
               from pg_policies
              where schemaname = 'public' and tablename = 'anotacoes' and policyname = 'leitura operador'`,
       espera: 't',
@@ -4551,14 +4581,37 @@ const F69B_PLATAFORMA = [
     classe: 'ramo-da-plataforma-perdido',
     derruba: ['P2d', 'P3c', 'P3d', 'P3e'],
     porque:
-      'A função papel_atual() perde o ramo da plataforma (`dev` antes de olhar membership): sem membership, a plataforma fica com cargo NULL. Desde a F72 nenhuma policy de leitura chama mais papel_atual() (a plataforma lê pelo recorte), então o efeito migrou para as funções que ainda dependem dela — pode_escrever(), e_admin(), e_dev(): a plataforma deixa de escrever e de ler a trilha mesmo com o conjunto por empresa certo (sabotagem B, o cargo).',
-    sql: mutarFuncao(
-      'public.papel_atual()',
-      "    (select 'dev'::public.papel_usuario where public.e_plataforma()),\n",
-      `    null::public.papel_usuario,  ${MARCA}\n`,
-      'f69b-piso-sem-ramo-da-plataforma',
-    ),
-    prova: provaMarca('public.papel_atual()'),
+      'As funções do cargo perdem o ramo da plataforma: `papel_na_empresa(uuid)` deixa de dar `dev` em toda empresa que existe, e `empresas_de_admin()` e `empresas_de_escrita()` deixam de devolver todas as empresas à plataforma. Sem membership, a conta de suporte fica com cargo NULL e com o conjunto vazio: deixa de escrever, de inserir item em A e em B e de ler a trilha de cada empresa (sabotagem B, o cargo). F72B: a `papel_atual()`, onde esta mutação morava (e de que `e_admin()` e `pode_escrever()` dependiam), saiu na 0258; o ramo é o mesmo na função por empresa e nos dois conjuntos que as policies leem agora.',
+    // F72B: os cenários P3c, P3d e P3e (a plataforma lê a trilha e insere item em A e em B) passaram a decidir pelos CONJUNTOS
+    // (`empresas_de_admin()`, `empresas_de_escrita()`), não mais pelo cargo sem empresa — então perder o ramo da plataforma SÓ no
+    // cargo (`papel_na_empresa`) derruba o P2d e nada mais. O defeito vizinho que ainda alcança os três é o mesmo ramo perdido nos
+    // dois conjuntos; as três funções saem juntas, como sempre estiveram juntas na `papel_atual()` + as duas que a liam.
+    sql: [
+      mutarFuncaoSemReplace(
+        'public.papel_na_empresa(uuid)',
+        "           when public.e_plataforma()\n                and exists (select 1 from public.empresas e where e.id = p_empresa) then 'dev'::public.papel_usuario\n",
+        `           when false then null::public.papel_usuario  ${MARCA}\n`,
+        'f69b-piso-sem-ramo-da-plataforma',
+      ),
+      ...['public.empresas_de_admin()', 'public.empresas_de_escrita()'].map((assinatura) =>
+        mutarFuncao(
+          assinatura,
+          `  union
+  select e.id
+    from public.empresas e
+   where public.e_plataforma()
+`,
+          `  ${MARCA}\n`,
+          'f69b-piso-sem-ramo-da-plataforma',
+        ),
+      ),
+    ].join('\n'),
+    prova: {
+      sql: `select pg_get_functiondef('public.papel_na_empresa(uuid)'::regprocedure) like '%MUTAÇÃO F47 (injetor)%'
+              and pg_get_functiondef('public.empresas_de_admin()'::regprocedure) like '%MUTAÇÃO F47 (injetor)%'
+              and pg_get_functiondef('public.empresas_de_escrita()'::regprocedure) like '%MUTAÇÃO F47 (injetor)%'`,
+      espera: 't',
+    },
   },
   {
     id: 'f69b-perfis-sem-os-da-plataforma',
@@ -5062,8 +5115,9 @@ const F72_PISO_REVOGADO = [
     classe: 'piso-de-leitura-de-volta',
     derruba: ['6a', '6a-quater'],
     porque:
-      'Alguém "reforça" a leitura de uma das 19 devolvendo o piso em conjunção com o recorte (o texto das 0070–0248): o recorte continua valendo e nenhum teste de comportamento muda, mas a leitura volta a depender de uma segunda fonte de verdade para o "está ativo" — o par que a F72 desfez. Só o catálogo, que lê o texto da policy, vê.',
-    sql: `alter policy "leitura operador" on public.tipos_item
+      'Alguém "reforça" a leitura de uma das 19 devolvendo o piso em conjunção com o recorte (o texto das 0070–0248): o recorte continua valendo e nenhum teste de comportamento muda, mas a leitura volta a depender de uma segunda fonte de verdade para o "está ativo" — o par que a F72 desfez. Só o catálogo, que lê o texto da policy, vê. F72B: a 0258 derrubou `papel_atual()`; para devolvê-la a mutação a RECRIA no mesmo comando (como faria quem quisesse o piso de volta), e a 6a reprova a policy que a cita.',
+    sql: `${PAPEL_ATUAL_DE_VOLTA}
+alter policy "leitura operador" on public.tipos_item
   using ((select public.papel_atual()) is not null and empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
     prova: {
       sql: `select coalesce(qual, '') like '%papel_atual%' from pg_policies
@@ -5182,7 +5236,7 @@ const F72_PISO_REVOGADO = [
     // verde com esta mutação — 50 asserções, 0 falhas: era a lacuna.
     derruba: ['16a'],
     porque:
-      'A leitura da auditoria do admin (`eventos_admin / admin le auditoria`, `e_admin()` + `empresas_de_admin()`) é "simplificada" para o recorte das 19, copiado de uma delas: todo membro da empresa, inclusive o consulta, passa a ler a trilha de quem mexeu em conta e cargo. A classe da leitura só vale nas 19; a 6b, que só procura o piso, não vê.',
+      'A leitura da auditoria do admin (`eventos_admin / admin le auditoria`, `empresas_de_admin()`; até a F72B com o piso `e_admin()` em conjunção) é "simplificada" para o recorte das 19, copiado de uma delas: todo membro da empresa, inclusive o consulta, passa a ler a trilha de quem mexeu em conta e cargo. A classe da leitura só vale nas 19; a 6b, que só procura o piso, não vê.',
     sql: `alter policy "admin le auditoria" on public.eventos_admin
   using (empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
     prova: {
@@ -5192,6 +5246,101 @@ const F72_PISO_REVOGADO = [
       espera: 't',
     },
     policies: [{ nome: 'admin le auditoria', tabela: 'public.eventos_admin' }],
+  },
+]
+
+// F72B (10/12/2026) — a revogação do piso de cargo das 24 (0254–0258). Quatro mutações (PLAN-F72B decisão 10), uma por jeito real de
+// as 24 voltarem a errar depois que o `e_admin()`/`pode_escrever()` saiu delas e a 0258 derrubou as três funções: o piso volta
+// (alguém recria a função e a põe numa policy — a 6a, que agora reprova a citação, e a 6a-quinquies, a forma exata), o conjunto
+// de ESCRITA numa policy de ADMIN (o operador passa a administrar — a matriz de comportamento `cargo_por_conjunto.sql`), o
+// conjunto do MEMBRO na leitura da auditoria (a consulta e o operador leem a trilha — a mesma matriz), e o "reabrir pendência"
+// sem o par da filial (a 6a-quinquies). Cada uma medida na mesa PGlite (docs/f72b-evidencias/D-injetor/).
+/** @type {Mutacao[]} */
+const F72B_PISO_DE_CARGO = [
+  {
+    id: 'f72b-e-admin-volta',
+    roteiro: 'catalogo_policies.sql',
+    classe: 'piso-de-cargo-de-volta',
+    derruba: ['6a', '6a-quinquies'],
+    porque:
+      'Alguém recria a `e_admin()` (a que a 0258 derrubou) e a devolve a uma policy de administrador, em conjunção com o conjunto (o texto das 0177–0178): o conjunto continua valendo e nenhum teste de comportamento muda, mas o cargo volta a ter uma segunda fonte de verdade que não olha a empresa — o par que a F72B desfez, e a função que a F67 já provou ser o "admin de alguma empresa" disfarçado de "admin desta". Só o catálogo, que lê o texto da policy, vê.',
+    sql: `${E_ADMIN_DE_VOLTA}
+alter policy "admin apaga" on public.motivos
+  using ((select public.e_admin()) and empresa_id = any (array (select public.empresas_de_admin())));  ${MARCA}`,
+    prova: {
+      sql: `select to_regprocedure('public.e_admin()') is not null
+                and coalesce(qual, '') ~ '\\me_admin\\(' from pg_policies
+             where schemaname = 'public' and tablename = 'motivos' and policyname = 'admin apaga'`,
+      espera: 't',
+    },
+    policies: [{ nome: 'admin apaga', tabela: 'public.motivos' }],
+  },
+  {
+    id: 'f72b-admin-com-escrita',
+    roteiro: 'cargo_por_conjunto.sql',
+    classe: 'nivel-admin-afrouxado',
+    derruba: ['M2'],
+    porque:
+      'A policy de administrador de `filiais` (atualizar) usa o conjunto de quem ESCREVE (`empresas_de_escrita()`) em vez do de quem administra: sem o piso `e_admin()` para segurar (a 0258 o derrubou), o operador vinculado a uma filial passa a renomear, desativar e mudar a sigla das filiais da própria empresa — cargo de administrador sem ser administrador, na forma que um olho rápido aprova, porque a policy continua citando a empresa.',
+    sql: `alter policy "admin atualiza" on public.filiais
+  using (empresa_id = any (array (select public.empresas_de_escrita())))
+  with check (empresa_id = any (array (select public.empresas_de_escrita())));  ${MARCA}`,
+    prova: {
+      sql: `select (coalesce(qual, '') || coalesce(with_check, '')) ~ '\\mempresas_de_escrita\\M'
+                and (coalesce(qual, '') || coalesce(with_check, '')) !~ '\\mempresas_de_admin\\M'
+              from pg_policies
+             where schemaname = 'public' and tablename = 'filiais' and policyname = 'admin atualiza'`,
+      espera: 't',
+    },
+    policies: [{ nome: 'admin atualiza', tabela: 'public.filiais' }],
+  },
+  {
+    id: 'f72b-admin-com-membro',
+    roteiro: 'cargo_por_conjunto.sql',
+    classe: 'nivel-admin-afrouxado',
+    derruba: ['M2', 'M3'],
+    porque:
+      'A leitura da auditoria (`eventos_admin / admin le auditoria`) é "simplificada" para o recorte de leitura, copiado de uma das 19: sem o piso `e_admin()` (0258), todo membro da empresa — o operador e o consulta — passa a ler a trilha de quem mexeu em conta e cargo. É a gêmea de COMPORTAMENTO da `f72-auditoria-lida-pelo-recorte` (que a 16a vê pelo texto): se a trava de catálogo afrouxar um dia, a matriz de cargos ainda acusa quem leu o que não devia.',
+    sql: `alter policy "admin le auditoria" on public.eventos_admin
+  using (empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
+    prova: {
+      sql: `select coalesce(qual, '') ~ '\\mempresas_do_membro\\M' and coalesce(qual, '') !~ '\\mempresas_de_admin\\M'
+              from pg_policies
+             where schemaname = 'public' and tablename = 'eventos_admin' and policyname = 'admin le auditoria'`,
+      espera: 't',
+    },
+    policies: [{ nome: 'admin le auditoria', tabela: 'public.eventos_admin' }],
+  },
+  {
+    id: 'f72b-reabre-sem-par',
+    roteiro: 'catalogo_policies.sql',
+    classe: 'escopo-de-filial',
+    derruba: ['6a-quinquies'],
+    porque:
+      'A policy de reabrir pendência (`pendencias_item admin reabre`) perde o par de `unidades_de_escrita()` e fica só com o conjunto de administrador e o `status`: o administrador que só está vinculado a uma filial passa a reabrir a pendência de item de qualquer filial da empresa. É a única das 24 com três termos — o par da unidade é o que a forma "só o conjunto" das outras 23 não tem, e o que alguém "simplificando" as 24 tiraria primeiro.',
+    sql: `alter policy "pendencias_item admin reabre" on public.pendencias_item
+  using (empresa_id = any (array (select public.empresas_de_admin())) and status = 'resolvida')
+  with check (empresa_id = any (array (select public.empresas_de_admin())) and status = 'aberta');  ${MARCA}`,
+    prova: {
+      sql: `select (coalesce(qual, '') || coalesce(with_check, '')) not like '%unidades_de_escrita%'
+              from pg_policies
+             where schemaname = 'public' and tablename = 'pendencias_item' and policyname = 'pendencias_item admin reabre'`,
+      espera: 't',
+    },
+    policies: [{ nome: 'pendencias_item admin reabre', tabela: 'public.pendencias_item' }],
+  },
+  {
+    id: 'f72b-e-admin-volta-funcao',
+    roteiro: 'catalogo_secdef.sql',
+    classe: 'piso-de-cargo-de-volta',
+    derruba: ['1c', '1d'],
+    porque:
+      'Alguém recria a `e_admin()` (a que a 0258 derrubou) como `security definer` executável por `authenticated`, sem pô-la em policy nenhuma: nenhuma policy muda e a 6a não vê, mas o cargo sem empresa volta a existir como função chamável — `rpc("e_admin")` responde "admin de ALGUMA empresa" a quem perguntar — e a próxima policy ou corpo escrito às pressas tem onde se apoiar. Só o catálogo de funções vê: a 1c pelo nome e a 1d pelo número (89 → 90). Acrescentada pela revisão adversarial da F72B (inj-1): a f72b-e-admin-volta só prova o catálogo de policies.',
+    sql: `${E_ADMIN_DE_VOLTA}  ${MARCA}`,
+    prova: {
+      sql: `select to_regprocedure('public.e_admin()') is not null`,
+      espera: 't',
+    },
   },
 ]
 
@@ -5231,6 +5380,7 @@ export const MUTACOES = [
   ...F70C_GOVERNANCA,
   ...F71_VERSOES,
   ...F72_PISO_REVOGADO,
+  ...F72B_PISO_DE_CARGO,
 ]
 
 /**

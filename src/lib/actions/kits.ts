@@ -15,7 +15,7 @@ import { paraJson } from '@/lib/supabase/json'
 //
 // F21 — o kit é CATÁLOGO global (não tem filial) e mora em /admin/kits: as duas
 // escritas exigem ADMIN, igual a filiais/motivos/itens. Bate com a policy da migration
-// 0063 (`kits_modelos` escreve com `e_admin()`). O Operador continua APLICANDO kits no
+// 0063 (`kits_modelos` escreve pelo conjunto `empresas_de_admin()`, 0255). O Operador continua APLICANDO kits no
 // fluxo de movimentação — aplicar é leitura do payload, não escrita na tabela.
 
 // Entrada CRUA do formulário: strings, como em `criarItem` (`grupo: string`).

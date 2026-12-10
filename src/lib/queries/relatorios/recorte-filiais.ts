@@ -24,8 +24,8 @@ import type { DbClient } from './comum'
  * silêncio, o ativo, o lançamento e a movimentação que ainda moram numa filial desativada (fato 9).
  * Como `ativos`/`movimentacoes`/`lancamentos_item` têm `filial_id` NOT NULL com FK para `filiais`,
  * esta lista cobre exatamente o conjunto que `p_filial = null` cobria — o número do consolidado
- * não muda. A RLS de `filiais` não recorta linha nenhuma para quem lê (`using (papel_atual() is not
- * null)`, 0070), e o client administrativo do visualizador por senha não passa por RLS: a lista é a
+ * não muda. A RLS de `filiais` recorta só pela empresa (`using (empresa_id = any (array (select
+ * empresas_do_membro())))`, 0250; até a F72 era `papel_atual() is not null`, 0070), e o client administrativo do visualizador por senha não passa por RLS: a lista é a
  * mesma para os dois.
  *
  * Ordem por `id` porque o recorte é CONJUNTO (`= any`): a ordem só existe para a lista ser

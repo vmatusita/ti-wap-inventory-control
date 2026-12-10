@@ -52,7 +52,7 @@
 -- `import_validar_plano` NÃO lê `auth.uid()` (só `importar_ativos_substituir` faz a
 -- guarda de cargo/sessão) — por isso os cenários 1→4 chamam a função de VALIDAÇÃO
 -- diretamente, sem precisar de contexto de operador. O cenário 5 chama
--- `pode_escrever_filial`, que lê `papel_atual()` via `auth.uid()`, e por isso — só
+-- `pode_escrever_filial`, que lê o cargo POR EMPRESA via `auth.uid()` (`pode_escrever_unidade`), e por isso — só
 -- para ele — este roteiro monta a sessão de operador/admin nos mesmos moldes de
 -- `import_substituir.sql`.
 --

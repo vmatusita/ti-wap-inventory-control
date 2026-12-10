@@ -83,6 +83,18 @@ export const REVOGADAS: readonly Revogada[] = [
     porque: 'o número da leitura PELO PISO: as 19 policies de leitura agora são o recorte sozinho (diga "as 19 de leitura")',
     revogadaPor: '0249–0253 (F72)',
   },
+  // F72B (PLAN-F72B, 10/12/2026): o que a saída dos pisos de CARGO e do cargo sem empresa tornou falso. NÃO entram `e_admin()`,
+  // `pode_escrever()` nem `papel_atual()` sozinhas: têm dezenas de citações datadas legítimas (o censo de frases vivas).
+  {
+    frase: 'pisos de cargo',
+    porque: 'as 24 policies de escrita e de /admin decidem só pelo conjunto do cargo: os pisos (e_admin, pode_escrever) saíram do AND e as três funções do cargo sem empresa saíram do banco',
+    revogadaPor: '0254–0258 (F72B)',
+  },
+  {
+    frase: '24 pisos',
+    porque: 'a contagem dos pisos de cargo nas policies é história: as 24 policies decidem só pelo conjunto e não há mais piso a contar',
+    revogadaPor: '0254–0258 (F72B)',
+  },
 ]
 
 /** Uma citação histórica, CONTADA: o arquivo, a frase revogada, quantas vezes ela aparece ali, e por quê. */
@@ -109,6 +121,14 @@ export const CITACOES: readonly Citacao[] = [
   { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'em and com o piso', n: 1, motivo: 'a abertura da emenda F66 (24/09/2026): "em AND com o piso de hoje, que fica por extenso", o que valia na data; a emenda F72 registra que o piso saiu' },
   { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'em conjuncao com o piso', n: 1, motivo: 'o título da emenda F66 (24/09/2026), o nome da fase como foi entregue; a emenda F72 (R-ACC-223) registra que a conjunção acabou' },
   { arquivo: 'docs/prompts/README.md', frase: 'em conjuncao com o piso', n: 1, motivo: 'linha da F66 (24/09/2026): "em conjunção com o piso (intacto)", a fase concluída como foi entregue' },
+  // F72B (10/12/2026): onde a frase aparece depois dela, só como história datada ou como o NOME da fase (nunca descrevendo o banco de hoje).
+  { arquivo: 'docs/ARQUITETURA.md', frase: 'pisos de cargo', n: 2, motivo: 'a emenda F72B do §4 (10/12/2026): o título "os pisos de cargo saem" e a frase "os 24 pisos de CARGO" da F72, citada como história que a emenda corrige' },
+  { arquivo: 'docs/ARQUITETURA.md', frase: '24 pisos', n: 1, motivo: 'a mesma emenda F72B do §4: a frase "os 24 pisos de CARGO", escrita na F72, dita como história' },
+  { arquivo: 'docs/RUNBOOK-BANCO.md', frase: 'pisos de cargo', n: 2, motivo: 'Anexo F72 (10/12/2026), nota de escopo: "os pisos de CARGO" como estavam na data; e o título do Anexo F72B, o nome da fase' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'pisos de cargo', n: 4, motivo: 'a nota de escopo da emenda F72 (2×, 10/12/2026: o que a F72 deixou para a F72B) e a emenda F72B (o título e a abertura, o nome da fase e o que ela revoga)' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: '24 pisos', n: 2, motivo: 'a nota de escopo da emenda F72 (10/12/2026) e a ponte da emenda F72B: "os 24 pisos saíram", no passado' },
+  { arquivo: 'docs/prompts/README.md', frase: 'pisos de cargo', n: 2, motivo: 'linhas da F72 ("Os 24 pisos de cargo ficam na ficha F72B") e da F72B (o nome da fase), concluídas como foram entregues' },
+  { arquivo: 'docs/prompts/README.md', frase: '24 pisos', n: 1, motivo: 'linha da F72 (10/12/2026): "Os 24 pisos de cargo ficam na ficha F72B", o que a F72 deixou para depois' },
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------

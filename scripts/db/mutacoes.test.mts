@@ -104,6 +104,19 @@ function rotuloExisteNoFonte(fonte: string, rotulo: string): boolean {
 
 describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
   it('tem entre 20 e 151 mutações ATIVAS', () => {
+    // ⚠ E DE 257 PARA 258 NA F72B (10/12/2026, a revisão adversarial, inj-1): `f72b-e-admin-volta-funcao` recria a `e_admin()` como
+    // definer sem pô-la em policy — a 1c (o nome) e a 1d (o número, 89 → 90) de catalogo_secdef.sql caem; a f72b-e-admin-volta só
+    // provava o catálogo de policies, e o PLAN-F72B decisão 10 prometia também o de funções. 257 + 1 = 258, sem folga. Quarentena: 2 de 260.
+    // ⚠ E DE 253 PARA 257 NA F72B (10/12/2026), no número EXATO: quatro mutações (PLAN-F72B decisão 10), uma por jeito de as 24 policies que
+    // tinham o piso de cargo voltarem a errar depois da 0254–0258: o piso recriado e devolvido a uma policy de administrador (`f72b-e-admin-volta`,
+    // a 6a e a 6a-quinquies de catalogo_policies.sql), o conjunto de ESCRITA numa policy de administrador (`f72b-admin-com-escrita`, o M2 da matriz
+    // de comportamento cargo_por_conjunto.sql), o conjunto do MEMBRO na leitura da auditoria (`f72b-admin-com-membro`, M2 e M3 da mesma matriz)
+    // e o "reabrir pendência" sem o par da filial (`f72b-reabre-sem-par`, a 6a-quinquies). As 38 mutações que citavam `e_admin()`, `pode_escrever()`
+    // ou `papel_atual()` foram lidas uma a uma: 22 mudaram de TEXTO para continuar aplicando (as 15 P para o texto das policies de hoje, as 7 F
+    // para a família por empresa — `papel_na_empresa`/`e_admin_na`, ou a função recriada quando o defeito é justamente "o piso voltou"), as 3 de
+    // prova por substring (`like '%e_admin%'`, que casa dentro de `empresas_de_admin`) passaram a fronteira de palavra, e as 16 que só citavam
+    // o nome (em comentário de corpo ou na descrição) ficam — uma delas, `catalogo-storage-decide-so-por-bucket`, com a prova corrigida (a de antes dava 't' com ou sem a mutação). Nenhuma apagada, nenhum `derruba` afrouxado (cada uma medida na mesa PGlite contra
+    // a cadeia até a 0258: docs/f72b-evidencias/D-injetor/injetor-mesa.txt). 253 + 4 = 257, sem folga. Quarentena: 2 de 259.
     // ⚠ E DE 245 PARA 249 NA F72 (10/12/2026), no número EXATO: quatro mutações (PLAN-F72 decisão 9), uma por jeito de a leitura das 19
     // voltar a errar depois que o piso saiu dela (0249–0253): o piso de volta em conjunção com o recorte (6a, 6a-quater), o recorte
     // trocado por `true` em kits_modelos (5, 6a-quater, 16a) e a gêmea de comportamento em ativos (10a, 10c, 10e), e a classe da
@@ -433,8 +446,8 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // recorte (16a — a classe da leitura passou a valer só nas 19). A prova da `rls-piso-de-leitura-aberto-em-ativos` foi
     // corrigida (`qual = 'true'`, espera 't'; a de antes dava 'f' com ou sem a mutação) e três `porque` foram reescritos no
     // presente; nenhuma apagada, nenhum `derruba` afrouxado. 249 + 4 = 253, sem folga. Quarentena: 2 de 255.
-    expect(MUTACOES.length).toBeLessThanOrEqual(253)
-    expect(MUTACOES.length).toBe(253)
+    expect(MUTACOES.length).toBeLessThanOrEqual(258)
+    expect(MUTACOES.length).toBe(258)
   })
 
   it('os `id` são únicos', () => {
@@ -474,7 +487,10 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     const dela = MUTACOES.filter((m) => m.classe === 'papel-sem-escopo')
     expect(dela.length).toBeGreaterThanOrEqual(1)
     for (const m of dela) {
-      expect(m.sql).toContain('pode_escrever()')
+      // F72B: o "papel" é o conjunto de escrita da empresa (`empresas_de_escrita()`, que sobrou à `pode_escrever()` da 0258) e o "escopo"
+      // esquecido é a filial: nem o par de `unidades_de_escrita()` nem a `pode_escrever_filial` podem estar na mutação.
+      expect(m.sql).toContain('empresas_de_escrita()')
+      expect(m.sql).not.toContain('unidades_de_escrita')
       expect(m.sql).not.toContain('pode_escrever_filial')
     }
   })

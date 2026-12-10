@@ -350,8 +350,14 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // F71 (09/12/2026): relações 41 -> 41, funções 132 -> 133 (+1: versoes_visiveis_desde, 0248 — a partir de que dia a
     // empresa vê as versões do sistema), colunas +0. HAND-FIX no `database.ts` (só o bloco da função); a geração do MCP depois
     // do apply o confere.
+    //
+    // F72B (10/12/2026): relações 41 -> 41, funções 133 -> 130 (-3: a contração 0258 derruba e_admin, pode_escrever e
+    // papel_atual — o cargo sem empresa acaba), colunas +0. HAND-FIX no `database.ts` (só os três blocos saíram, molde da F67);
+    // a geração do MCP depois do apply da 0258 em produção o confere.
     expect(real.relacoes.size).toBe(41)
-    expect(real.funcoes.size).toBe(133)
+    expect(real.funcoes.size).toBe(130)
+    for (const f of ['e_admin', 'pode_escrever', 'papel_atual', 'e_dev']) expect(real.funcoes.has(f), f).toBe(false)
+    for (const f of ['papel_na_empresa', 'e_admin_na', 'pode_escrever_na', 'empresas_de_admin', 'empresas_de_escrita']) expect(real.funcoes.has(f), f).toBe(true)
     expect(real.funcoes.has('versoes_visiveis_desde')).toBe(true)
     expect(real.funcoes.has('contexto_da_sessao')).toBe(false)
     expect(real.funcoes.has('contexto_com_marca')).toBe(true)

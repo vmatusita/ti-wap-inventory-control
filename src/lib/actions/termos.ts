@@ -173,8 +173,8 @@ export async function prepararTermo(input: {
   // ESCREVE é `gerarTermo`, e é lá que o cargo e o vínculo são exigidos.
   //
   // Mas o piso é `exigirPapel('consulta')`, e não `idOperador`: os três cargos atendem por
-  // igual, e quem NÃO atende é o perfil DESATIVADO (`papel_atual()` devolve NULL para
-  // `ativo = false`). Sem isso, um desligado que ainda tem token vivo continuaria lendo por
+  // igual, e quem NÃO atende é o perfil DESATIVADO (sem cargo em empresa alguma:
+  // `papel_na_empresa` NULL para `ativo = false`). Sem isso, um desligado que ainda tem token vivo continuaria lendo por
   // request direto — a mesma razão registrada em `exportar.ts`.
   const aut = await exigirPapel(supabase, 'consulta')
   if (!aut.ok) return falhaPrep(aut.erro)

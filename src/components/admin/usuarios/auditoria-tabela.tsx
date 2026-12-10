@@ -13,7 +13,7 @@ import { descreverDetalhe } from '@/components/admin/usuarios/detalhe-evento'
 import type { EventoAdminLinha } from '@/lib/queries/eventos-admin'
 
 // Tabela da aba "Auditoria" (F21 — `eventos_admin`). Server Component: a trilha é leitura
-// pura, e o RLS (`select ... using (e_admin())`) já garante que só admin recebe linha.
+// pura, e o RLS (`select ... using (empresa_id = any (array (select empresas_de_admin())))`) já garante que só admin recebe linha.
 
 export function AuditoriaTabela({
   linhas,

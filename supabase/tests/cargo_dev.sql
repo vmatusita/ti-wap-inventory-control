@@ -22,7 +22,7 @@
 -- e-mails do §0 da ordem aparece aqui (eles vivem só na migration 0076).
 --
 -- O QUE ELE PROVA (critérios de aceitação 1, 2, 4, 5 e 8 da ordem F22):
---   1  dev é NÍVEL ADMIN — passa em tudo que e_admin() guarda (catálogo, auditoria,
+--   1  dev é NÍVEL ADMIN — passa em tudo que e_admin_na(empresa) guarda (catálogo, auditoria,
 --      import_logs, a RPC de import) E em tudo que a redefinição de função NÃO alcançaria
 --      sozinha: escrita por filial, anotação, snapshot de relatório e o .docx do termo
 --   2  dev é INTOCÁVEL — o admin não promove a dev, não rebaixa, não desativa, não apaga,
@@ -54,7 +54,7 @@
 -- F69B (04/12/2026) — O DEV É A PLATAFORMA, NÃO UM MEMBRO. As duas contas "dev" deste roteiro (`k_dev`, `k_dev2`) são
 -- contas do SUPORTE DO SISTEMA: linha em `plataforma_admins` (`pg_temp.plantar_plataforma`, em conta NOVA) e NENHUMA
 -- membership. Desde a 0230 o CHECK `membros_sem_cargo_dev` recusa `plantar_cargo(x, 'dev')`. O que mudou de sentido:
---   · 1a–1h, 3c, 3d: a plataforma opera como dev (a função `papel_atual()` e os conjuntos da 0225 — e, na leitura das 19, o ramo `e_plataforma()` de `empresas_do_membro()`, sem piso na policy), sem membership
+--   · 1a–1h, 3c, 3d: a plataforma opera como dev (a função `papel_na_empresa(empresa)` e os conjuntos da 0225 — e, na leitura das 19, o ramo `e_plataforma()` de `empresas_do_membro()`, sem piso na policy), sem membership
 --   · 2 (admin e service role): a conta de plataforma é intocável pela `plataforma_admins` (RPC: 42501 "suporte do
 --     sistema"; `profiles_guarda_dev` pela linha da plataforma); a rede de `membros` agora recusa membership para a
 --     plataforma (2i-membros), o cargo dev (2h-membros, 2h-check, 2j-ter) e o gatilho simétrico (2j-quater)
@@ -87,15 +87,15 @@ grant select on
   public.membros,            -- F62: 2g-bis/3a/3b/3c (o cargo que a RPC gravou, lido pela sessão)
   public.movimentacoes,      -- 6a/6b (autoria preservada)
   public.anotacoes,          -- 6c
-  public.eventos_admin,      -- 1b (dev lê a trilha — policy e_admin)
-  public.import_logs         -- 1c (dev lê — policy e_admin)
+  public.eventos_admin,      -- 1b (dev lê a trilha — policy do conjunto empresas_de_admin())
+  public.import_logs         -- 1c (dev lê — policy do conjunto empresas_de_admin())
   to authenticated;
 
 grant insert, update, delete on
   public.ativos,             -- 1e
-  public.motivos,            -- 1a (catálogo de admin — policy e_admin)
-  public.anotacoes,          -- 1f (policy pode_escrever)
-  public.relatorios_gerados  -- 1g (policy pode_escrever)
+  public.motivos,            -- 1a (catálogo de admin — policy do conjunto empresas_de_admin())
+  public.anotacoes,          -- 1f (policy do conjunto empresas_de_escrita())
+  public.relatorios_gerados  -- 1g (policy do conjunto empresas_de_escrita())
   to authenticated;
 
 -- `profiles`: espelho EXATO do grant da 0063 — nunca `update` de TABELA. A asserção 2g
@@ -238,20 +238,20 @@ begin
   values (public.empresa_legada(), 'papel_alterado', k_admin, 'f22.operador@wap.ind.br', '{"de":"consulta","para":"operador"}'::jsonb);
 
   -- =========================================================================
-  -- 1 — DEV É NÍVEL ADMINISTRADOR (e mais do que e_admin() sozinho entrega)
+  -- 1 — DEV É NÍVEL ADMINISTRADOR (e mais do que e_admin_na(empresa) sozinho entrega)
   -- =========================================================================
   set local role authenticated;
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
 
   -- 1z. o cargo resolve, e as três funções concordam
-  select public.papel_atual()::text into v_papel;
-  if v_papel = 'dev' and public.e_dev_na(public.empresa_legada()) and public.e_admin() and public.pode_escrever() then
-    v_ok := v_ok + 1; raise notice '✓ 1z papel_atual()=dev e e_dev_na(legada)/e_admin()/pode_escrever() = true';
+  select public.papel_na_empresa(public.empresa_legada())::text into v_papel;
+  if v_papel = 'dev' and public.e_dev_na(public.empresa_legada()) and public.e_admin_na(public.empresa_legada()) and public.pode_escrever_na(public.empresa_legada()) then
+    v_ok := v_ok + 1; raise notice '✓ 1z papel_na_empresa(legada)=dev e e_dev_na/e_admin_na/pode_escrever_na(legada) = true';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1z; ';
     raise warning '✗ 1z papel=% e_dev=% e_admin=% pode_escrever=%',
-      v_papel, public.e_dev_na(public.empresa_legada()), public.e_admin(), public.pode_escrever();
+      v_papel, public.e_dev_na(public.empresa_legada()), public.e_admin_na(public.empresa_legada()), public.pode_escrever_na(public.empresa_legada());
   end if;
 
   -- 1z-bis. F69B: o cargo veio do PISO da plataforma, não de membership — as duas contas não têm nenhuma, e a
@@ -264,10 +264,10 @@ begin
     raise warning '✗ 1z-bis e_plataforma() = false para a conta dev';
   end if;
 
-  -- 1a. catálogo de admin (policy e_admin) — o ganho da redefinição
+  -- 1a. catálogo de admin (policy do conjunto empresas_de_admin()) — o ganho da redefinição
   begin
     insert into public.motivos (empresa_id, codigo, rotulo, aplica_a) values (public.empresa_legada(), 'f22_teste', 'Motivo F22', array['saida']::public.tipo_movimentacao[]);
-    v_ok := v_ok + 1; raise notice '✓ 1a dev INSERE em motivos (policy e_admin)';
+    v_ok := v_ok + 1; raise notice '✓ 1a dev INSERE em motivos (policy do conjunto empresas_de_admin())';
   exception when others then
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1a; ';
     raise warning '✗ 1a dev recusado ao inserir motivo (%) %', sqlstate, sqlerrm;
@@ -319,7 +319,7 @@ begin
     end if;
   end;
 
-  -- 1e. ESCRITA POR FILIAL — o buraco que e_admin() não tapa (pode_escrever_filial).
+  -- 1e. ESCRITA POR FILIAL — o buraco que e_admin_na(empresa) não tapa (pode_escrever_filial).
   --     Nas DUAS filiais, sem nenhuma linha em operador_filiais.
   begin
     insert into public.ativos (empresa_id, patrimonio, service_tag, categoria, filial_id, origem)
@@ -332,10 +332,10 @@ begin
     raise warning '✗ 1e dev recusado ao inserir ativo (%) % — pode_escrever_filial não conhece dev', sqlstate, sqlerrm;
   end;
 
-  -- 1f / 1g. as duas policies que gateavam por LISTA LITERAL de cargo (agora pode_escrever())
+  -- 1f / 1g. as duas policies que gateavam por LISTA LITERAL de cargo (agora o conjunto empresas_de_escrita())
   begin
     insert into public.anotacoes (empresa_id, ativo_id, texto, criado_por) values (public.empresa_legada(), v_ativo_f1, 'nota do dev', k_dev);
-    v_ok := v_ok + 1; raise notice '✓ 1f dev ANOTA (policy pode_escrever)';
+    v_ok := v_ok + 1; raise notice '✓ 1f dev ANOTA (policy do conjunto empresas_de_escrita())';
   exception when others then
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1f_LISTA_LITERAL; ';
     raise warning '✗ 1f dev recusado ao anotar (%) — a policy ainda tem lista literal de cargo', sqlstate;
@@ -344,7 +344,7 @@ begin
   begin
     insert into public.relatorios_gerados (empresa_id, periodo_de, periodo_ate, filial_id, versao, dados, gerado_por)
     values (public.empresa_legada(), current_date, current_date, v_f1, 1, '{}'::jsonb, k_dev);
-    v_ok := v_ok + 1; raise notice '✓ 1g dev GERA snapshot de relatório (policy pode_escrever)';
+    v_ok := v_ok + 1; raise notice '✓ 1g dev GERA snapshot de relatório (policy do conjunto empresas_de_escrita())';
   exception when others then
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1g_LISTA_LITERAL; ';
     raise warning '✗ 1g dev recusado ao gerar relatório (%) — a policy ainda tem lista literal de cargo', sqlstate;
@@ -356,7 +356,7 @@ begin
   begin
     insert into storage.objects (bucket_id, name, owner)
     values ('termos', v_termo_1h::text || '.docx', k_dev);
-    v_ok := v_ok + 1; raise notice '✓ 1h dev GRAVA no bucket termos (policy pode_escrever)';
+    v_ok := v_ok + 1; raise notice '✓ 1h dev GRAVA no bucket termos (policy do conjunto empresas_de_escrita())';
   exception when others then
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1h_LISTA_LITERAL_STORAGE; ';
     raise warning '✗ 1h dev recusado ao gravar .docx (%) — a policy do bucket ainda tem lista literal', sqlstate;
@@ -560,7 +560,7 @@ begin
   -- 2h-membros → 2j-quater. F62: A GUARDA DO DEV EM `membros` (`membros_guarda_dev`, 0153) —
   -- o MESMO caminho que ignora RLS, agora sobre a fonte VIVA do cargo. Sem ela, o fato 9 da
   -- ordem F62 ("a proteção do dev mora só em profiles") viraria furo: `membros.papel` é o que
-  -- `papel_atual()` lê.
+  -- `papel_na_empresa(empresa)` lê.
   begin
     update public.membros set papel = 'dev'
      where profile_id = k_admin and empresa_id = public.empresa_legada();
@@ -954,13 +954,13 @@ begin
     raise warning '✗ 6d sobraram % vínculo(s) do usuário apagado', v_n;
   end if;
 
-  -- 6e. E O APAGADO NÃO LÊ MAIS NADA (papel_atual() devolve NULL por causa de excluido_em —
+  -- 6e. E O APAGADO NÃO LÊ MAIS NADA (papel_na_empresa(empresa) devolve NULL por causa de excluido_em —
   --     é o que faz a exclusão valer no request seguinte, para leitura E escrita).
   set local role authenticated;
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_vitima, 'role', 'authenticated')::text, true);
 
-  select public.papel_atual()::text into v_papel;
+  select public.papel_na_empresa(public.empresa_legada())::text into v_papel;
   select count(*) into v_n from public.ativos;
   if v_papel is null and v_n = 0 then
     v_ok := v_ok + 1; raise notice '✓ 6e o apagado não tem cargo e não lê o acervo (0 ativos)';
@@ -1017,12 +1017,12 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_operador, 'role', 'authenticated')::text, true);
 
-  if not public.e_dev_na(public.empresa_legada()) and not public.e_admin() and public.pode_escrever() then
+  if not public.e_dev_na(public.empresa_legada()) and not public.e_admin_na(public.empresa_legada()) and public.pode_escrever_na(public.empresa_legada()) then
     v_ok := v_ok + 1; raise notice '✓ 4a operador: e_dev=false, e_admin=false, pode_escrever=true';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '4a; ';
     raise warning '✗ 4a operador com e_dev=% e_admin=% pode_escrever=%',
-      public.e_dev_na(public.empresa_legada()), public.e_admin(), public.pode_escrever();
+      public.e_dev_na(public.empresa_legada()), public.e_admin_na(public.empresa_legada()), public.pode_escrever_na(public.empresa_legada());
   end if;
 
   begin
@@ -1047,12 +1047,12 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_consulta, 'role', 'authenticated')::text, true);
 
-  if not public.e_dev_na(public.empresa_legada()) and not public.e_admin() and not public.pode_escrever() then
+  if not public.e_dev_na(public.empresa_legada()) and not public.e_admin_na(public.empresa_legada()) and not public.pode_escrever_na(public.empresa_legada()) then
     v_ok := v_ok + 1; raise notice '✓ 4d consulta: e_dev/e_admin/pode_escrever todos false';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '4d; ';
     raise warning '✗ 4d consulta com e_dev=% e_admin=% pode_escrever=%',
-      public.e_dev_na(public.empresa_legada()), public.e_admin(), public.pode_escrever();
+      public.e_dev_na(public.empresa_legada()), public.e_admin_na(public.empresa_legada()), public.pode_escrever_na(public.empresa_legada());
   end if;
 
   begin
@@ -1084,13 +1084,13 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_consulta, 'role', 'authenticated')::text, true);
-  select public.papel_atual()::text into v_papel;
-  if v_papel = 'consulta' and not public.e_admin() and not public.pode_escrever() then
-    v_ok := v_ok + 1; raise notice '✓ 8a a coluna congelada dizendo "admin" não muda nada: papel_atual()=consulta, sem escrita';
+  select public.papel_na_empresa(public.empresa_legada())::text into v_papel;
+  if v_papel = 'consulta' and not public.e_admin_na(public.empresa_legada()) and not public.pode_escrever_na(public.empresa_legada()) then
+    v_ok := v_ok + 1; raise notice '✓ 8a a coluna congelada dizendo "admin" não muda nada: papel_na_empresa(legada)=consulta, sem escrita';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '8a_LE_A_COLUNA_CONGELADA; ';
-    raise warning '✗ 8a alguém ainda lê a coluna congelada: papel_atual()=% e_admin=% pode_escrever=%',
-      coalesce(v_papel, '<nulo>'), public.e_admin(), public.pode_escrever();
+    raise warning '✗ 8a alguém ainda lê a coluna congelada: papel_na_empresa(legada)=% e_admin_na=% pode_escrever_na=%',
+      coalesce(v_papel, '<nulo>'), public.e_admin_na(public.empresa_legada()), public.pode_escrever_na(public.empresa_legada());
   end if;
   reset role;
 

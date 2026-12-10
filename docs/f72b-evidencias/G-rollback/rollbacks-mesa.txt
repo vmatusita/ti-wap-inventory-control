@@ -1,0 +1,35 @@
+# F72B · sabotagem G — os 19 roteiros de rollback na mesa PGlite (PG 17.5), cadeia FINAL (0001–0258)
+# gerado em: 10/12/2026 15:45:30 -0300
+# comando: node rodar.mjs roteiros --repo <repo> --carregar base-0258.tgz   (a suíte inteira; aqui só as linhas *_rollback)
+#
+# O f72b_rollback prova a volta de TRÊS pontos (final com a 0258; meio — 0254+0255 sem a 0258; antes — idempotente) e,
+# depois do F72B-desfaz, roda o F72-desfaz também. Os f62…f72 rodam o F72B-desfaz como PRIMEIRO rollback (rollback-f72b.test.ts).
+#
+✓ f62_rollback — 4 asserções
+✓ f63_rollback — 5 asserções
+✓ f64_rollback — 5 asserções
+✓ f65_rollback — 5 asserções
+✓ f66_rollback — 6 asserções
+✓ f66b_rollback — 5 asserções
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df23857 | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|ga
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies: | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+✓ f67c_rollback — 11 asserções
+✓ f68_rollback — 7 asserções
+✓ f68b_rollback — 9 asserções
+✓ f69_rollback — 10 asserções
+✓ f69b_rollback — 15 asserções
+✓ f70_rollback — 8 asserções
+✓ f70b_rollback — 8 asserções
+✓ f70c_rollback — 9 asserções
+✓ f71_rollback — 6 asserções
+✓ f72_rollback — 6 asserções
+✓ f72b_rollback — 7 asserções
+#
+# f67 rb2/rb6 e f67b rb4/rb7 são as constantes md5 MEDIDAS NO CI (memória: mesa-pglite — md5 de prosrc/policies difere
+# entre a mesa e o CI). A prova de que a F72B não mexe nelas: o valor OBTIDO na mesa é o MESMO partindo da cadeia até a 0253
+# (antes da fase) e até a 0258 (a fase inteira) — o rollback da F72B devolve o catálogo byte a byte:
+#   suite-0253.txt     policies:48cba67f59b48cfd39c1c88f614b1bfc:62 funcoes:e5a982611889d7d2a1059069e4b701bc:106 policies:b8d14dfa7cc1fbebefac8af378c638e4:62 
+#   suite-0258-v2.txt  policies:48cba67f59b48cfd39c1c88f614b1bfc:62 funcoes:e5a982611889d7d2a1059069e4b701bc:106 policies:b8d14dfa7cc1fbebefac8af378c638e4:62 
+#
+# A impressão do catálogo (funções, as três, tabelas, colunas, visões, restrições, índices, gatilhos, as 62 policies) depois
+# do F72B-desfaz a partir do final, do meio e do antes, contra o banco antes da 0254: C-mesa/desfaz-impressao.txt.

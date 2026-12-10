@@ -6,7 +6,7 @@ import type { ListarEventosAdminResult } from '@/lib/queries/eventos-admin'
 import type { ResultadoExportCsv } from '@/lib/actions/exportar'
 
 // Bloco "Auditoria completa" da /dev (F22). Server Component: a trilha é leitura pura e o
-// Postgres já a fecha (`eventos_admin` só é legível por `e_admin()`).
+// Postgres já a fecha (`eventos_admin` só é legível por quem é admin da empresa, `empresas_de_admin()`).
 //
 // REAPROVEITA o filtro e a tabela de /admin/usuarios em vez de clonar os dois: o vocabulário
 // de ações e a tradução do `detalhe` (jsonb) precisam ser os MESMOS nos dois lugares — uma

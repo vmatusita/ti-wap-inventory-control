@@ -6,7 +6,9 @@
 // API/Postgres a chama direto — confirmado por leitura em produção/ensaio ao medir
 // esta fase); `dev_checagens_integridade()` exige cargo `dev`, que a persona
 // (`admin`) não tem. A guarda de `checagens_integridade_resumo()` é
-// `papel_atual() is not null` — qualquer logado ATIVO, inclusive a persona.
+// `e_plataforma() or exists (empresas_do_membro())` desde a 0229 (F69B; antes era
+// `papel_atual() is not null`, função que saiu do banco na 0258, F72B) — qualquer logado
+// ATIVO, inclusive a persona.
 //
 // Só TOTAIS (chave, total) — a função nem devolve a coluna `amostra` (que
 // carregaria patrimônio/nome de pessoa); nada aqui é dado de negócio.
