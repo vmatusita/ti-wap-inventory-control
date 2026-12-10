@@ -800,6 +800,13 @@ describe('10. o passo "Isolamento entre empresas" existe, vem antes e não é co
   it('ele usa o mesmo `DATABASE_URL` do passo cheio', () => {
     expect(NOVO, 'o passo novo sem DATABASE_URL cairia no banco local do Supabase CLI').toContain(URL_DO_BANCO)
     expect(CHEIO).toContain(URL_DO_BANCO)
+    // Revisão adversarial da F72 (achado baixo): por IGUALDADE de linha, uma vez só — a substring aceitaria
+    // `DATABASE_URL: postgresql://…/estoque_outro` ou uma segunda linha que a sobrescrevesse.
+    const urls = NOVO.split('\n').filter((l) => /^\s+DATABASE_URL:/.test(l))
+    expect(urls, 'o passo novo tem de ter UMA linha DATABASE_URL').toHaveLength(1)
+    expect(urls[0].trim()).toBe(URL_DO_BANCO)
+    // e nada que mude onde/como o comando roda
+    expect(NOVO, 'shell: ou working-directory: mudariam o que o run executa').not.toMatch(/^\s*(shell|working-directory):/m)
   })
 
   it('vem DEPOIS das migrations e ANTES do passo cheio e do injetor', () => {

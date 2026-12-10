@@ -11,6 +11,12 @@ import { comandosExecutados, semComentarios } from '../../../scripts/db/classifi
 // parênteses a mais. O que decide é o lexer do classificador (`comandosExecutados`): comentário (`--`, `/* */`)
 // e corpo de função (`$$ … $$`) não são comandos executados, então a 0070 (15 linhas cruas em comentário) passa.
 // Sem exceção nominal: a medida dá 0 acima da 0070.
+//
+// O LIMITE, declarado (revisão adversarial da F72, achado baixo): esta trava lê o TEXTO literal `true`. Ela não vê um
+// predicado equivalente a verdadeiro escrito de outro jeito (`using (1 = 1)`, `using (true or …)`, `using ((select true))`)
+// nem uma policy criada por SQL dinâmico (`execute 'create policy …'`). A rede para esses casos é o CATÁLOGO, que olha o
+// estado aplicado e não o texto: a 5 e a 16a de `supabase/tests/catalogo_policies.sql` (policy sem o termo de empresa, ou com
+// ele dentro de OR) e a 6a-quater (as 19 de leitura com o texto EXATO do recorte), no CI.
 
 const LIMITE = 70
 const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations')

@@ -161,3 +161,34 @@ describe('o ensaio f72_rollback.sql', () => {
     expect([...tabelas].sort()).toEqual([...DAS_MIGRATIONS.flat()].sort())
   })
 })
+
+// Revisão adversarial da F72 (10/12/2026, lente "migrations e rollback", achado baixo): o rollback era conferido contra as
+// migrations, mas nenhuma trava de disco conferia o TEXTO delas. Cada uma das cinco: a classe ADITIVA no cabeçalho, UM par
+// `set lock_timeout = '2s';` … `reset lock_timeout;` em volta de tudo, nada de `begin`/`commit`, só `alter policy … using`
+// executado, e todo `using` exatamente o recorte — o piso não volta escrito de outro jeito numa migration da própria fase.
+describe('as migrations 0249–0253 (o texto no disco)', () => {
+  const RECORTE = 'using (empresa_id = any (array (select public.empresas_do_membro())));'
+  for (const m of MIGRATIONS) {
+    const sql = ler('supabase', 'migrations', `${m}.sql`)
+    const codigo = semComentario(sql)
+    it(`${m}: ADITIVA, um par de lock_timeout, sem begin/commit, só alter policy com o recorte`, () => {
+      expect(sql.match(/^-- classe: ADITIVA\b/gm), 'a classe no cabeçalho').toHaveLength(1)
+      expect(codigo.match(/^set lock_timeout = '2s';$/gm)).toHaveLength(1)
+      expect(codigo.match(/^reset lock_timeout;$/gm)).toHaveLength(1)
+      expect(codigo.indexOf("set lock_timeout = '2s';")).toBeLessThan(codigo.indexOf('alter policy'))
+      expect(codigo.lastIndexOf('alter policy')).toBeLessThan(codigo.indexOf('reset lock_timeout;'))
+      expect(codigo).not.toMatch(/\b(begin|commit|rollback)\s*;/i)
+      expect(codigo).not.toMatch(/\b(create|drop|grant|revoke|insert|update|delete|truncate|comment)\b/i)
+      expect(codigo).not.toMatch(/papel_atual/i)
+      // cada comando é `alter policy "<nome>" on public.<tabela>` seguido do recorte, e nada mais
+      const comandos = codigo
+        .split(';')
+        .map((c) => c.replace(/\s+/g, ' ').trim())
+        .filter((c) => c.length > 0 && !/^(set lock_timeout = '2s'|reset lock_timeout)$/.test(c))
+      expect(comandos.length).toBeGreaterThanOrEqual(3)
+      for (const c of comandos) expect(`${c};`).toMatch(new RegExp(String.raw`^alter policy "[^"]+" on public\.\w+ ${RECORTE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
+      // o rodapé com o ROLLBACK escrito
+      expect(sql).toMatch(/ROLLBACK/)
+    })
+  }
+})
