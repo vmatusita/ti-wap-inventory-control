@@ -1,7 +1,7 @@
 # ADR-002 — Cargos, permissões e controle de usuários
 
 **Status:** **aceito** · 29/07/2026 (proposto e aprovado pelo Johnny no mesmo dia; executado pela ordem de serviço [`prompts/F21-papeis-ultracode.md`](prompts/F21-papeis-ultracode.md))
-**Estado em 09/12/2026:** em vigor **com emendas** — as seções §13 a §26 (F22 a F70C), cada uma com o status próprio, mudaram o que o corpo original (§1–§12) e a §13/§14 dizem: o cargo mora por empresa (§15), as policies recortam a leitura pela empresa (§16), a plataforma fica fora de `membros` (§23), e o admin tira a pessoa da empresa encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma (§26). Onde uma emenda contradiz o corpo, vale a emenda mais recente.
+**Estado em 10/12/2026:** em vigor **com emendas** — as seções §13 a §27 (F22 a F72), cada uma com o status próprio, mudaram o que o corpo original (§1–§12) e a §13/§14 dizem: o cargo mora por empresa (§15), as policies recortam a leitura pela empresa (§16) e, desde a F72, a leitura é o recorte sozinho, sem o piso `papel_atual()` (§27), a plataforma fica fora de `membros` (§23), e o admin tira a pessoa da empresa encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma (§26). Onde uma emenda contradiz o corpo, vale a emenda mais recente.
 **Sucede:** a emenda de 22/07/2026 da **[ADR-001](ADR-001-rls-por-filial.md)** previu exatamente este passo — *"se um dia surgir a necessidade de um operador com poderes menores, isso é um ADR novo sobre papéis, que a spec §3 hoje proíbe"*. A necessidade surgiu (decisão do Johnny, 29/07/2026); este é o ADR novo. A ADR-001 **continua valendo** no que decidiu sobre **leitura** (operador vê todas as filiais) e sobre o caminho do visualizador por senha.
 **Contexto do plano de dívida técnica:** item **M** de [`DIVIDA-TECNICA.md`](DIVIDA-TECNICA.md) — a migration `0059` registrou que mexer no modelo de acesso "exige ADR". Este é ele.
 
@@ -1255,3 +1255,22 @@ aditivas; nenhuma forma de retorno muda, então não há contração).
 - **A 14ª chave no alarme.** **Botão de conceder ou tirar a plataforma na tela.**
 - **A criação de empresa pela tela, o primeiro administrador dela e o cadastro público** (F73). **A prosa da ajuda e o `CLAUDE.md` da
   raiz** (F71). **As funções novas no piso de policies** (F72).
+
+---
+
+## 27. Emenda — A leitura é o recorte sozinho: o piso sai das 19 (F72 — 10/12/2026)
+
+**Status:** aceita e aplicada (migrations `0249`–`0253`, ADITIVAS). Detalhe: `MATRIZ-REGRAS.md`, emenda F72 (R-ACC-223 a R-ACC-229);
+plano e prova: `PLAN-F72.md`; o apply e o rollback: `RUNBOOK-BANCO.md`, Anexo F72.
+
+- **Decisão.** As 19 policies "leitura operador" de SELECT de `public` perdem o termo `(select public.papel_atual()) is not null`
+  e leem só por `empresa_id = any (array (select public.empresas_do_membro()))` — mesmo nome, mesmo `to authenticated`, `alter policy`
+  literal, em cinco lotes. É o passo que a §16 (item 1) deixou anotado: "tirar o piso é a F72". As frases da §16 sobre o piso
+  "em conjunção" e "continua avaliado em toda leitura até a F72" ficam como foram escritas, na data delas.
+- **Por que pode.** `papel_atual()` e `empresas_do_membro()` filtram pela MESMA membership ativa com o perfil vivo (e a plataforma
+  pelo mesmo ramo `e_plataforma()`); `membros.papel` é NOT NULL, então recorte verdadeiro ⇒ piso não nulo, e o termo era redundante.
+  Desativado, tirado e arquivado continuam lendo zero, agora pelo recorte vazio.
+- **O que fica.** Os 24 pisos de CARGO (`e_admin()`, `pode_escrever()`) das policies de escrita e de `/admin` não mudam — a ficha
+  F72B (`PLANO-MULTIEMPRESA.md` §7) é só o censo e as perguntas. `papel_atual()` não está em policy nenhuma de `public` nem de
+  `storage` (a 6a de `catalogo_policies.sql` reprova a volta) e segue viva dentro de `e_admin()`/`pode_escrever()` e no app.
+- **O que não foi criado, de propósito.** Nenhuma função nova, nenhuma recriada; `force row level security` segue proibido (R-ACC-228).

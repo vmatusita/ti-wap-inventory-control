@@ -300,9 +300,11 @@ nome × apelido é por empresa e o termo só cita o que é da empresa dele. As r
 ## Antes de mexer numa policy de tabela de negócio (F66)
 
 Desde a F66 (24/09/2026) toda policy de `public` cuja tabela tem `empresa_id` cita o termo de empresa da CLASSE dela —
-`empresa_id = any (array (select public.<fn>()))`, com `empresas_do_membro()` na leitura pelo piso,
-`empresas_de_escrita()` na escrita e `empresas_de_admin()` no cargo —, em AND com o piso de hoje, e a escrita por unidade
-é o PAR `(empresa_id, filial_id)` sobre `unidades_de_escrita()`. As regras estão na **emenda F66** de
+`empresa_id = any (array (select public.<fn>()))`, com `empresas_do_membro()` na leitura, `empresas_de_escrita()` na
+escrita e `empresas_de_admin()` no cargo —, e a escrita por unidade é o PAR `(empresa_id, filial_id)` sobre
+`unidades_de_escrita()`. **Desde a F72 (10/12/2026, `0249`–`0253`) a leitura das 19 é o recorte SOZINHO**, sem o piso
+`papel_atual()` (a 6a e a 6a-quater de `catalogo_policies.sql` recusam a volta dele); a escrita e o cargo seguem com o termo
+de cargo (`e_admin()`, `pode_escrever()`) em AND com o conjunto do mesmo cargo — os 24 pisos de cargo são a ficha F72B. As regras estão na **emenda F66** de
 [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) (R-ACC-108 a R-ACC-116); as receitas, no Anexo F66 do
 [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md); o plano medido, em [`PLAN-F66.md`](PLAN-F66.md).
 

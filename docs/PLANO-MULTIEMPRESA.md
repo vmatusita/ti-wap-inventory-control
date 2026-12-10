@@ -2590,7 +2590,8 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
 ### F72 — A revogação do piso de leitura
 
 > **Ficha reescrita em 10/12/2026**, no dia da fase, com o que a medição trouxe. O texto de antes — 16 policies, `0171`–`0174`, o
-> check à parte, a janela "combinada" — é o que o `PLAN-F72.md` §1 remediu; o que ficou abaixo é o escopo real. **Marcas:** ✅ feito
+> check à parte, a janela "combinada" — é o que o `PLAN-F72.md` §1 remediu; o que ficou abaixo é o escopo real. A ficha de antes, inteira e
+> com as notas datadas F66, F69, F69B e F71 que ela carregava, está na tag `v1.83.0` (`de0602d7`). **Marcas:** ✅ feito
 > na branch `f72-revogacao-do-piso-de-leitura` · ⏳ é do fechamento (apply, CI do SHA, deploy) e o `RELATORIO-F72.md` o preenche.
 
 **Objetivo.** Remover o piso `(select public.papel_atual()) is not null` das **19 policies de SELECT** que o carregam, deixando só o recorte de tenant `empresa_id = any (array (select public.empresas_do_membro()))` — uma por tabela, mesmo nome, mesmo `to authenticated`, `alter policy` literal.
