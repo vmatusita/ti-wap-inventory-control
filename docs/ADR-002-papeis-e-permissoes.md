@@ -1,7 +1,7 @@
 # ADR-002 — Cargos, permissões e controle de usuários
 
 **Status:** **aceito** · 29/07/2026 (proposto e aprovado pelo Johnny no mesmo dia; executado pela ordem de serviço [`prompts/F21-papeis-ultracode.md`](prompts/F21-papeis-ultracode.md))
-**Estado em 10/12/2026:** em vigor **com emendas** — as seções §13 a §27 (F22 a F72), cada uma com o status próprio, mudaram o que o corpo original (§1–§12) e a §13/§14 dizem: o cargo mora por empresa (§15), as policies recortam a leitura pela empresa (§16) e, desde a F72, a leitura é o recorte sozinho, sem o piso `papel_atual()` (§27), a plataforma fica fora de `membros` (§23), e o admin tira a pessoa da empresa encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma (§26). Onde uma emenda contradiz o corpo, vale a emenda mais recente.
+**Estado em 10/12/2026:** em vigor **com emendas** — as seções §13 a §28 (F22 a F72B), cada uma com o status próprio, mudaram o que o corpo original (§1–§12) e a §13/§14 dizem: o cargo mora por empresa (§15), as policies recortam a leitura pela empresa (§16) e, desde a F72, a leitura é o recorte sozinho, sem o piso `papel_atual()` (§27) e, desde a F72B, também a escrita e o `/admin` decidem só pelo conjunto do cargo da empresa, sem cargo sem empresa no banco (§28), a plataforma fica fora de `membros` (§23), e o admin tira a pessoa da empresa encerrando o vínculo, enquanto os domínios de login são mexidos só pela plataforma (§26). Onde uma emenda contradiz o corpo, vale a emenda mais recente.
 **Sucede:** a emenda de 22/07/2026 da **[ADR-001](ADR-001-rls-por-filial.md)** previu exatamente este passo — *"se um dia surgir a necessidade de um operador com poderes menores, isso é um ADR novo sobre papéis, que a spec §3 hoje proíbe"*. A necessidade surgiu (decisão do Johnny, 29/07/2026); este é o ADR novo. A ADR-001 **continua valendo** no que decidiu sobre **leitura** (operador vê todas as filiais) e sobre o caminho do visualizador por senha.
 **Contexto do plano de dívida técnica:** item **M** de [`DIVIDA-TECNICA.md`](DIVIDA-TECNICA.md) — a migration `0059` registrou que mexer no modelo de acesso "exige ADR". Este é ele.
 
@@ -1274,3 +1274,39 @@ plano e prova: `PLAN-F72.md`; o apply e o rollback: `RUNBOOK-BANCO.md`, Anexo F7
   F72B (`PLANO-MULTIEMPRESA.md` §7) é só o censo e as perguntas. `papel_atual()` não está em policy nenhuma de `public` nem de
   `storage` (a 6a de `catalogo_policies.sql` reprova a volta) e segue viva dentro de `e_admin()`/`pode_escrever()` e no app.
 - **O que não foi criado, de propósito.** Nenhuma função nova, nenhuma recriada; `force row level security` segue proibido (R-ACC-228).
+
+---
+
+## 28. Emenda — Os pisos de cargo saem e o cargo sem empresa acaba (F72B — 10/12/2026)
+
+**Status:** aceita e aplicada (migrations `0254`–`0257`, ADITIVAS, e `0258`, a contração). Detalhe: `PLAN-F72B.md`; o apply e o rollback:
+`RUNBOOK-BANCO.md`, Anexo F72B; a ficha: `PLANO-MULTIEMPRESA.md` §7 (F72B).
+
+- **Decisão.** As 24 policies de escrita e de `/admin` que decidiam por um piso de cargo em conjunção com o conjunto da empresa
+  (`(select public.e_admin())` ou `(select public.pode_escrever())` em AND com `empresa_id = any (array (select …))`) passam a decidir
+  SÓ pelo conjunto do cargo: as 20 de admin por `empresas_de_admin()` e as 4 de escrita por `empresas_de_escrita()`. Em `pendencias_item
+  admin reabre` ficam o conjunto, o par `unidades_de_escrita()` e o status. Nome, comando e papéis (`to authenticated`) não mudam;
+  `alter policy` literal, em quatro lotes (`0254`–`0257`). As outras 38 das 62 policies (54 de `public` e 8 de `storage`) ficam byte a
+  byte. É o passo que a §27 deixou anotado: os 24 pisos de CARGO "não mudam" na F72 e entram na F72B.
+- **A contração.** Depois dos lotes nenhuma policy cita `papel_atual()`, `e_admin()` nem `pode_escrever()`, e a `0258` as dropa (sem
+  `if exists`, sem `cascade`, `lock_timeout` de 2 s, `notify pgrst`): as funções de `public` passam de 146 para 143, as `security
+  definer` de 92 para 89, e o gate `db:types:diff` de 133 para 130 funções. O cargo no banco passa a ser SÓ por empresa:
+  `papel_na_empresa(uuid)`, `e_admin_na(uuid)`, `pode_escrever_na(uuid)`, `e_dev_na(uuid)` e os conjuntos `empresas_do_membro()`,
+  `empresas_de_escrita()`, `empresas_de_admin()` e `unidades_de_escrita()` (com o ramo da plataforma). O espelho `eAdmin`/`podeEscrever` de
+  `src/lib/auth/papeis.ts` fica: é do app, sobre o cargo da empresa do contexto da sessão (§24).
+- **Por que pode.** O conjunto do cargo já só devolve empresa a quem tem membership ativa naquele cargo com o perfil vivo (ou à
+  plataforma): o piso era a segunda cópia do mesmo filtro, como o da leitura na §27. Desativado, tirado, arquivado e o admin de OUTRA
+  empresa continuam sem escrever na empresa que não é deles, agora pelo conjunto vazio; a prova de comportamento é a matriz
+  `supabase/tests/cargo_por_conjunto.sql` (admin, operador, consulta, desativado, tirado, arquivado, admin de outra empresa e a
+  plataforma × as 24) e o conta a conta `scripts/perf/conta-a-conta.mjs` (as 31 expressões das 24, com e sem o piso, divergência 0).
+- **As travas.** `catalogo_policies.sql` 6a (nenhuma policy de `public` ou `storage` cita as quatro do cargo sem empresa), 6a-quinquies
+  (as 24 na forma EXATA do conjunto) e 6b (as 3 tabelas de leitura por cargo não afrouxam); `catalogo_secdef.sql` 1c (as quatro não
+  existem) e 1d (89 `security definer`); a trava de mesa `src/lib/validators/cargo-sem-empresa-f72b.test.ts` (migration depois da `0258`
+  que EXECUTA `create`/`rename` de uma delas reprova; comentário não); quatro mutações F72B no injetor.
+- **Ordem de produção.** Os lotes `0254`–`0257` vão a qualquer hora (só `alter policy`), um a um, com o conta a conta antes e depois de cada
+  lote; a `0258` vai por último, depois do merge, do deploy, da prova estática (nenhum chamador das três no app, nos scripts e no banco)
+  e da janela do `pg_stat_statements` com Δ = 0 chamadas. O rollback é `supabase/rollback/F72B-desfaz.sql` (recria as três e devolve o
+  piso às 24 na ordem inversa dos lotes), o primeiro de todo roteiro de rollback.
+- **O que não foi criado, de propósito.** Nenhuma função nova; `force row level security` segue proibido. Os comentários dentro do
+  corpo de `guarda_acervo`, `membros_guarda_dev` e `profiles_guarda_dev` ainda citam `e_admin()`/`e_dev()` e só saem quando alguma fase
+  recriar essas funções. A segunda empresa real em produção é a F73.
