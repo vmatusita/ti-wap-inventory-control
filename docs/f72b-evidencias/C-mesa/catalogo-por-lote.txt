@@ -1,0 +1,17 @@
+# F72B — o bloco (4) de instrumentos.sql (a prova de cada lote, só catálogo, por nome) rodado na mesa PGlite (PG 17.5 WASM),
+# parada a parada da cadeia (base-0253 … base-0258). É o ESPERADO de cada lote nos bancos vivos: o pol_md5 e o resto_md5 da mesa
+# batem com os dos dois bancos no "antes" (antes/antes-10-12.txt: pol_md5 5cfcce34…, resto 2a1b7f4d…/38). O fn_md5 da mesa
+# (69e93c79…) difere do vivo por ambiente (o prosrc de PGlite — memória da mesa); nos bancos vale o fn_md5 do "antes".
+# Colunas: na_forma_conjunto / com_piso / fora_das_formas · pol_md5 · citam_tres (policies de public/storage que citam as três)
+#          · fn_n / fn_secdef / tres_existem · resto_md5 / resto_n (as 38 que não são as 24)
+
+parada  conjunto/piso/fora  pol_md5                           citam  fn/secdef/tres  resto
+0253    0 / 24 / 0          5cfcce34089520eb66d61b5541bb08b1  24     146 / 92 / 3    2a1b7f4db8a8261cd0f25063e763be01 / 38
+0254    7 / 17 / 0          85bfcb1a3c2d5faf779e8ca72789d30d  17     146 / 92 / 3    2a1b7f4db8a8261cd0f25063e763be01 / 38
+0255    13 / 11 / 0         fbe693aac3c1449f38acc82d74791492  11     146 / 92 / 3    2a1b7f4db8a8261cd0f25063e763be01 / 38
+0256    17 / 7 / 0          b3658fb2e317a364dca0f7b2ab15c4fd  7      146 / 92 / 3    2a1b7f4db8a8261cd0f25063e763be01 / 38
+0257    24 / 0 / 0          a18abe7a3f7d870dea3d4abe12e4bf89  0      146 / 92 / 3    2a1b7f4db8a8261cd0f25063e763be01 / 38
+0258    24 / 0 / 0          a18abe7a3f7d870dea3d4abe12e4bf89  0      143 / 89 / 0    2a1b7f4db8a8261cd0f25063e763be01 / 38
+
+# Leitura: cada lote move só as policies dele (7, 6, 4, 7) da forma com piso para a forma do conjunto; nenhuma fica fora das duas
+# formas; o resto não muda em parada nenhuma; a 0258 não toca policy (pol_md5 igual ao da 0257) e tira três funções definer.

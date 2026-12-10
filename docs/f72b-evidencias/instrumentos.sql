@@ -73,7 +73,74 @@ select p.proname, pg_get_function_identity_arguments(p.oid) args, p.prosecdef, p
 -- (4) A PROVA DE CADA LOTE, SÓ CATÁLOGO: as 24 pelo NOME (tabela + policy), quantas já na forma da classe (o texto exato
 --     esperado), quantas ainda com o piso, quantas fora das duas formas, e o md5 das policies que NÃO são as 24 (o "resto").
 --     O texto esperado de cada uma está em docs/f72b-evidencias/A-censo/as-24.md (derivado do catálogo vivo).
---     (Este bloco é gerado por script com as 24 e os textos; ver A-censo/as-24.md.)
+--     Gerado na mesa (gera-bloco4.mjs) com os textos COM piso da base-0253 (= os dos dois bancos vivos: pol_md5 5cfcce34…,
+--     piso_md5_textos 9e5df4f6…) e SEM piso da base-0257. Só contagens e hashes. Soma na_forma_conjunto + com_piso +
+--     fora_das_formas = 24; fora_das_formas = 0; resto_md5 igual ao de antes (2a1b7f4d…, 38); o esperado de cada parada da
+--     mesa: C-mesa/catalogo-por-lote.txt.
+with k (tabela, policy, cmd, classe, q_com, c_com, q_sem, c_sem) as (values
+    ('unidades_apelidos', 'admin insere apelido', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('unidades_apelidos', 'admin apaga apelido', 'DELETE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('tipos_item', 'admin insere tipo', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('tipos_item', 'admin atualiza tipo', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('motivos', 'admin insere', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('motivos', 'admin atualiza', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('motivos', 'admin apaga', 'DELETE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('kits_modelos', 'admin insere', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('kits_modelos', 'admin atualiza', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('kits_modelos', 'admin apaga', 'DELETE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('filiais', 'admin insere', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('filiais', 'admin atualiza', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('filiais', 'admin apaga', 'DELETE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('relatorios_gerados', 'operador gera', 'INSERT', 'escrita', null, $t$(( SELECT pode_escrever() AS pode_escrever) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))$t$),
+    ('import_logs', 'leitura operador', 'SELECT', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('import_logs', 'operador insere', 'INSERT', 'admin', null, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('eventos_admin', 'admin le auditoria', 'SELECT', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('colaboradores', 'escrita cria colaborador', 'INSERT', 'escrita', null, $t$(( SELECT pode_escrever() AS pode_escrever) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))$t$),
+    ('colaboradores', 'admin atualiza colaborador', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('itens', 'escrita cria item', 'INSERT', 'escrita', null, $t$(( SELECT pode_escrever() AS pode_escrever) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))$t$),
+    ('itens', 'admin atualiza', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$),
+    ('itens', 'admin apaga', 'DELETE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))$t$, null),
+    ('anotacoes', 'operador anota', 'INSERT', 'escrita', null, $t$(( SELECT pode_escrever() AS pode_escrever) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita))))$t$, null, $t$(empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))$t$),
+    ('pendencias_item', 'pendencias_item admin reabre', 'UPDATE', 'admin', $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'resolvida'::text))$t$, $t$(( SELECT e_admin() AS e_admin) AND (empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'aberta'::text))$t$, $t$((empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'resolvida'::text))$t$, $t$((empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin))) AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id,
+    u.filial_id
+   FROM unidades_de_escrita() u(empresa_id, filial_id))) AND (status = 'aberta'::text))$t$)
+), pol as (
+  select schemaname, tablename, policyname, cmd, roles, permissive, qual, with_check from pg_policies where schemaname in ('public', 'storage')
+), m as (
+  select k.*, p.policyname is not null as existe, p.cmd as cmd_vivo, p.roles::text as roles_vivo,
+         (p.qual is not distinct from k.q_sem and p.with_check is not distinct from k.c_sem) as na_sem,
+         (p.qual is not distinct from k.q_com and p.with_check is not distinct from k.c_com) as na_com
+    from k left join pol p on p.schemaname = 'public' and p.tablename = k.tabela and p.policyname = k.policy
+), f as (
+  select p.proname as nome, pg_get_function_identity_arguments(p.oid) as args, p.prosecdef as sd, md5(p.prosrc) as mm
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f'
+)
+select
+ (select count(*) from m where existe) as as24_existem,
+ (select count(*) from m where existe and cmd_vivo = cmd and roles_vivo = '{authenticated}') as as24_cmd_e_to_iguais,
+ (select count(*) from m where na_sem) as na_forma_conjunto,
+ (select count(*) from m where na_com) as com_piso,
+ (select count(*) from m where existe and not na_sem and not na_com) as fora_das_formas,
+ (select string_agg(tabela || '/' || policy, ', ' order by tabela, policy) from m where na_sem) as ja_no_conjunto,
+ (select md5(string_agg(concat_ws(E'\t', schemaname, tablename, policyname, cmd, roles, permissive, md5(coalesce(qual, '')), md5(coalesce(with_check, ''))), E'\n' order by schemaname, tablename, policyname))
+    from pol where not exists (select 1 from k where pol.schemaname = 'public' and k.tabela = pol.tablename and k.policy = pol.policyname)) as resto_md5,
+ (select count(*) from pol where not exists (select 1 from k where pol.schemaname = 'public' and k.tabela = pol.tablename and k.policy = pol.policyname)) as resto_n,
+ (select md5(string_agg(concat_ws(E'\t', schemaname, tablename, policyname, cmd, roles, permissive, md5(coalesce(qual, '')), md5(coalesce(with_check, ''))), E'\n' order by schemaname, tablename, policyname)) from pol) as pol_md5,
+ (select count(*) from pol where (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '\m(e_admin|pode_escrever|papel_atual)\(') as citam_tres,
+ (select count(*) from f) as fn_n,
+ (select count(*) from f where sd) as fn_secdef,
+ (select md5(string_agg(concat_ws(E'\t', nome, args, sd, mm), E'\n' order by nome, args)) from f) as fn_md5,
+ (select count(*) from f where nome in ('e_admin', 'pode_escrever', 'papel_atual')) as tres_existem,
+ (select version || ' ' || name from supabase_migrations.schema_migrations order by version desc limit 1) as ledger_ultimo,
+ (select count(*) from supabase_migrations.schema_migrations) as ledger_n,
+ now() as medido_em;
+
 
 -- (5) QUEM CHAMA AS TRÊS, NO BANCO (fatos 5 e 6). Candidatos por regex CRU (o lexer sem comentário classifica fora do
 --     banco, sobre o texto de esquema devolvido): funções de qualquer esquema que não seja de sistema, views (e matviews),
