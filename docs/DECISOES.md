@@ -16461,3 +16461,46 @@ todos tratados:
   nem as 24 nem as 19, um `exists (select 1 from empresas_de_escrita())` em AND, ou uma função-embrulho fora de `public`, passam pelos
   três catálogos. Não abre acesso (o termo em AND é redundante; o OR é pego pela 16a). **Limite declarado**, ao backlog: uma trava de
   forma para as 11 é trabalho de catálogo de outra fase.
+
+### O fecho (10/12, o relatório)
+
+- **(aa) O custo das duas leituras de auditoria medido por um bloco à parte, não pelo `medir-rls.mjs`.** 10/12 · as duas SELECT das
+  24 (`eventos_admin "admin le auditoria"`, `import_logs "leitura operador"`) não estão entre as tabelas do `medir-rls.mjs`, e os
+  scripts estão congelados em `42f82f5b`. O bloco segue a forma do script (F59/F66): a identidade escolhida dentro do banco,
+  `explain (analyze)` como `authenticated` com as claims, N = 9 intercaladas, o controle negativo sem identidade; só leitura,
+  terminado em `raise exception`. F0 = a RLS de hoje; FP = a mesma com o piso de antes por cima. *Motivo:* a ordem pede o custo das
+  duas leituras; sem ele, o relatório não teria número. **Defeito declarado:** o indicador `piso_no_plano` do bloco casou dentro de
+  `empresas_de_admin()` (a armadilha do PLAN §4.1) e deu `true` em F0; a evidência é a contagem de subplanos (F0 `InitPlan 1`, FP
+  `InitPlan 1` e `2`). `F-producao/custo-auditoria.txt`.
+- **(ab) O "16 intactas" do item (m), medido.** 10/12 · as 16 são a classe N do censo (a função só em comentário SQL ou na descrição;
+  "fica"). Medido `v1.84.0` × `42f82f5b`, mutação a mutação: as 7 F e as 15 P mudaram (as 22 reescritas); das 16 N, **14 estão byte a
+  byte** e **2 foram tocadas** — a `prova` de `catalogo-storage-decide-so-por-bucket` (o item (n)) e só o `porque` de
+  `f72-auditoria-lida-pelo-recorte`. Nenhuma mutação sumiu (os 253 ids de antes existem), nenhum `derruba` mudou, 5 novas. Por palavra
+  inteira no `sql`/`prova`: 31 citam as três, 22 reescritas e 9 intactas — as 9 só dentro de comentário SQL dos corpos copiados de
+  `guarda_acervo`, `membros_guarda_dev` e `profiles_guarda_dev`. *Motivo:* uma leitura do diff por substring achou outro número; o
+  número que não depende de critério é "nenhuma removida, nenhum `derruba` afrouxado, 258/258 no CI".
+- **(ac) Os blocos antigos do conta a conta chamam as três e ficam.** 10/12 · `comandoConta` (F66), `comandoContaF67` e `comandoContaF72`
+  de `scripts/perf/conta-a-conta.mjs` chamam `e_admin()`, `pode_escrever()` ou `papel_atual()` no SQL de prova: depois da `0258`,
+  rodá-los falha. São instrumentos de medição de fases passadas, já excluídos da prova estática (RUNBOOK, Anexo F72B); o bloco `f72b`
+  tem a guarda "só antes da `0258`". *Motivo:* os scripts estão congelados e a fase não tem uso para eles; ao backlog (dar a mesma
+  guarda ou tirá-los numa fase que mexa no instrumento).
+- **(ad) A prova de "só comentário" é pelo parser.** 10/12 · os 29 arquivos de código tocados pela decisão 10/12-5 impressos sem
+  comentários pelo TypeScript (`createSourceFile` + `createPrinter({ removeComments: true })`), `v1.84.0` × `42f82f5b`: 0 diferentes.
+  Um scanner de tokens sem parser acusou 6 falsos (comentário `{/* */}` dentro de JSX, crases em comentário). `depois/so-comentario.txt`.
+- **(ae) Os advisors de desempenho não estavam no "antes" desta fase.** 10/12 · o "antes" (14:5x) registrou só os de segurança. Os de
+  desempenho foram lidos em produção depois dos lotes (17:25): `unindexed_foreign_keys` 36 · `no_primary_key` 1 · `unused_index` 6 ·
+  `multiple_permissive_policies` 1 — iguais ao "depois" da F72, o estado de partida. **Limite declarado:** a comparação é com a F72,
+  não com uma leitura desta tarde.
+- **(af) A linha do §11 do PLANO tinha ficado com o ✅ (o doc-2 da revisão, incompleto).** 10/12 · `78be4183` trocou o título e o
+  status da ficha, mas a linha da F72B na tabela do §11 (`PLANO-MULTIEMPRESA.md:2910`) seguia "✅ v1.85.0". Corrigida no fecho para
+  "🚧 … em execução; o ✅ vem com o fecho"; o ✅ volta no PR de documentação, com o resto. *Motivo:* achado da conferência do relatório
+  (item (ah)); documento dizendo entregue o que não estava.
+- **(ag) A grafia dos lookaheads do item (h).** 10/12 · nos testes, o lookahead é `(?!F72-desfaz\.sql)` → `(?!F72B?-desfaz\.sql)` (com o
+  `F`; o item (h) o escreveu sem); em `rollback-f72.test.ts`, `(?!F72B-desfaz\.sql)` foi acrescentado onde não havia lookahead. Só a
+  grafia da ata; o código é o que o CI rodou.
+- **(ah) O relatório conferido antes do commit.** 10/12 · seis leituras independentes, só leitura (uma por bloco de seções e uma de
+  completude contra a ordem), conferiram cada número, horário, hash e afirmação do `RELATORIO-F72B.md` contra as evidências, o git, a
+  ata e a ordem: 30 apontamentos (horários e contagens imprecisos, três evidências não salvas, o comando da prova estática diferente do
+  RUNBOOK, seções que a ordem exige e faltavam — a ficha × o medido, o censo de chamadores, o que a ordem muda na ficha, os achados da
+  revisão um a um, os comentários por arquivo). Todos tratados no relatório, com `depois/ci-1d34aa0a.txt`,
+  `depois/comentarios-por-arquivo.md` e `F-producao/advisors-desempenho.txt` gravados. Nenhum muda o resultado de uma prova.
