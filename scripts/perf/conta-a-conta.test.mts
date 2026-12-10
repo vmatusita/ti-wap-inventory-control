@@ -1,9 +1,19 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   comandoConta,
   comandoContaF67,
   comandoContaF67B,
   comandoContaF72,
+  comandoContaF72B,
+  expressoesF72B,
+  FASES_F72B,
+  FORMAS_F72B,
+  POLITICAS_F72B,
+  UNIVERSO_F72B,
+  validarComandoF72B,
+  vereditoF72B,
   DECLARADAS_F67B,
   FASES,
   FASES_F67,
@@ -415,6 +425,206 @@ describe('7. o bloco da F72 (f72-antes | f72-depois — o piso de leitura), cont
     expect(vereditoF72(lido).zero).toBe(true)
     expect(lerPayload('ERROR:  P0001: F72_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento\nCONTEXT')).toEqual({
       recusa: 'F72_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento',
+    })
+  })
+})
+
+describe('8. o bloco da F72B (f72b-antes | f72b-depois — os pisos de cargo das 24 policies), contra o modelo fechado', () => {
+  const ANTES = comandoContaF72B({ alvo: 'producao', fase: 'f72b-antes' })
+  const DEPOIS = comandoContaF72B({ alvo: 'producao', fase: 'f72b-depois' })
+  const SABOTADO = comandoContaF72B({ alvo: 'ensaio', fase: 'f72b-depois', sabotar: true })
+  const arq = (rel: string) => readFileSync(fileURLToPath(new URL(`../../${rel}`, import.meta.url)), 'utf8')
+  const colapsa = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+  it('só f72b-antes|f72b-depois, só ensaio|producao, e a sabotagem só no ensaio', () => {
+    expect(FASES_F72B).toEqual(['f72b-antes', 'f72b-depois'])
+    expect(() => comandoContaF72B({ alvo: 'ensaio', fase: 'f72-antes' })).toThrow(/não existe/)
+    expect(() => comandoContaF72B({ alvo: 'ensaio', fase: 'emulada' })).toThrow(/não existe/)
+    expect(() => comandoContaF72B({ alvo: 'teste', fase: 'f72b-antes' })).toThrow(/RECUSADO/)
+    expect(() => comandoContaF72B({ alvo: 'producao', fase: 'f72b-depois', sabotar: true })).toThrow(/só no ensaio/)
+    expect(() => comandoContaF72B({ alvo: 'ensaio', fase: 'f72b-depois', sabotar: 'sim' as unknown as boolean })).toThrow(/booleano/)
+  })
+
+  it('os comandos do modelo passam (as duas fases, os dois alvos, e a sabotagem do ensaio nas duas fases)', () => {
+    const todos = [
+      ANTES,
+      DEPOIS,
+      SABOTADO,
+      comandoContaF72B({ alvo: 'ensaio', fase: 'f72b-antes' }),
+      comandoContaF72B({ alvo: 'ensaio', fase: 'f72b-depois' }),
+      comandoContaF72B({ alvo: 'ensaio', fase: 'f72b-antes', sabotar: true }),
+    ]
+    expect(new Set(todos).size).toBe(todos.length)
+    for (const c of todos) expect(validarComandoF72B(c)).toBe(c)
+  })
+
+  it('o BANCO confere o alvo, a sabotagem fora do ensaio e o fim em raise exception; NENHUMA troca de papel; só o dono lê', () => {
+    expect(DEPOIS).toContain("raise exception 'F72B_ALVO_RECUSADO")
+    expect(DEPOIS).toContain("raise exception 'F72B_SABOTAGEM_FORA_DO_ENSAIO")
+    expect(DEPOIS.trim()).toMatch(/raise exception 'F72B_CONTA %', jsonb_build_object\([\s\S]*\);\s*end \$f72b\$;$/)
+    expect(DEPOIS).toMatch(/begin\s+perform set_config\('transaction_read_only', 'on', true\);/)
+    expect(DEPOIS.match(/set_config\('transaction_read_only'/g)).toHaveLength(1)
+    expect(DEPOIS).not.toMatch(/set_config\('role'/)
+    expect(DEPOIS.match(/\bexecute\b/g)).toHaveLength(1)
+    expect(DEPOIS).toContain('regexp_replace(v_txt')
+  })
+
+  it('a sabotagem D só inverte o valor vivo da 1ª avaliação — o resto do bloco é o mesmo', () => {
+    const desfeita = SABOTADO.replace('v_sabotar  constant boolean := true;', 'v_sabotar  constant boolean := false;').replace(
+      "v_alvo     constant text    := 'ensaio';",
+      "v_alvo     constant text    := 'producao';",
+    )
+    expect(desfeita).toBe(DEPOIS)
+    expect(DEPOIS).toContain('v_rs[1] := not v_rs[1];')
+    // as duas fases só diferem no parâmetro (o mesmo bloco serve antes e depois de cada lote)
+    expect(ANTES.replace("'f72b-antes'", "'f72b-depois'")).toBe(DEPOIS)
+  })
+
+  it('as 24 do instrumento são EXATAMENTE as 24 de docs/f72b-evidencias/A-censo/as-24.md (tabela, policy, comando, conjunto, ordem)', () => {
+    const md = arq('docs/f72b-evidencias/A-censo/as-24.md')
+    const linhas = md
+      .split('\n')
+      .map((l) => /^\| (\d+) \| (\d{4}) \| (\w+) \| (.+?) \| (INSERT|UPDATE|DELETE|SELECT) \| (.*?) \| (.*?) \| (\d+) \|$/.exec(l))
+      .filter((m): m is RegExpExecArray => m !== null)
+    expect(linhas).toHaveLength(24)
+    const doCenso = linhas.map((m) => ({
+      tabela: m[3],
+      policy: m[4],
+      cmd: m[5],
+      conjunto: m[6].includes('E+') || m[7].includes('E+') ? 'escrita' : 'admin',
+      lados: [m[6], m[7]].filter((c) => c.trim() !== '—').length,
+    }))
+    expect(POLITICAS_F72B.map(({ tabela, policy, cmd, conjunto }) => ({ tabela, policy, cmd, conjunto }))).toEqual(
+      doCenso.map((x) => ({ tabela: x.tabela, policy: x.policy, cmd: x.cmd, conjunto: x.conjunto })),
+    )
+    // 24 policies, 31 expressões (qual e with_check presentes), 20 de cargo admin e 4 de escrita
+    expect(UNIVERSO_F72B).toEqual({ politicas: 24, expressoes: 31 })
+    expect(doCenso.reduce((s, x) => s + x.lados, 0)).toBe(31)
+    expect(expressoesF72B()).toHaveLength(31)
+    expect(POLITICAS_F72B.filter((p) => p.conjunto === 'admin')).toHaveLength(20)
+    expect(POLITICAS_F72B.filter((p) => p.conjunto === 'escrita')).toHaveLength(4)
+    // o bloco as carrega TODAS, por nome, no texto
+    for (const p of POLITICAS_F72B) {
+      expect(DEPOIS).toContain(`'${p.tabela}', '${p.policy}'`)
+    }
+    // as formas do catálogo da ordem (A+ e E+, hoje; A e E, depois) são as do instrumento
+    const forma = (rot: string) => new RegExp(`\\*\\*${rot}\\*\\*[^\`]*\`([^\`]+)\``).exec(md)![1]
+    expect(FORMAS_F72B.admin.com_n).toBe(forma('A\\+'))
+    expect(FORMAS_F72B.admin.sem_n).toBe(forma('A'))
+    expect(FORMAS_F72B.escrita.com_n).toBe(forma('E\\+'))
+    expect(FORMAS_F72B.escrita.sem_n).toBe(forma('E'))
+  })
+
+  it('os textos COM piso do instrumento são os de supabase/rollback/F72B-desfaz.sql (as 24 alter policy), policy a policy', () => {
+    const sql = arq('supabase/rollback/F72B-desfaz.sql')
+    const alteres = [...sql.matchAll(/alter policy "([^"]+)" on public\.(\w+)\s+([\s\S]*?);/g)]
+    expect(alteres).toHaveLength(24)
+    const doRollback = new Map<string, string>()
+    for (const [, policy, tabela, corpo] of alteres) {
+      const [usando, comCheck] = corpo.split(/\bwith check\b/)
+      const tira = (s: string, kw: string) => colapsa(s).replace(new RegExp(`^${kw}\\s*\\(`), '').replace(/\)$/, '')
+      if (usando.trim() !== '') doRollback.set(`${tabela}/${policy}/q`, tira(usando, 'using'))
+      if (comCheck !== undefined) doRollback.set(`${tabela}/${policy}/w`, tira(comCheck, ''))
+    }
+    expect(doRollback.size).toBe(31)
+    const doInstrumento = new Map(
+      expressoesF72B().map((e) => [`${e.tabela}/${e.policy}/${e.lado}`, colapsa(FORMAS_F72B[e.forma as keyof typeof FORMAS_F72B].com)]),
+    )
+    expect(doInstrumento).toEqual(doRollback)
+    // e o piso citado em cada uma é o do conjunto dela
+    for (const e of expressoesF72B()) {
+      const com = FORMAS_F72B[e.forma as keyof typeof FORMAS_F72B].com
+      expect(com.startsWith(e.conjunto === 'escrita' ? '(select public.pode_escrever())' : '(select public.e_admin())')).toBe(true)
+    }
+  })
+
+  it('os textos SEM piso (forma do catálogo) são os que a mesa mediu na cadeia até a 0257 (C-mesa/formas-0257.txt)', () => {
+    const linhas = arq('docs/f72b-evidencias/C-mesa/formas-0257.txt').split('\n')
+    const medido = new Map<string, string>()
+    let chave = ''
+    let lado = ''
+    for (const l of linhas) {
+      const h = /^(\w+) \/ (.+) \| (INSERT|UPDATE|DELETE|SELECT)$/.exec(l)
+      if (h) {
+        chave = `${h[1]}/${h[2]}`
+        lado = ''
+        continue
+      }
+      const q = /^ {2}([QC]): (.*)$/.exec(l)
+      if (q) {
+        lado = q[1] === 'Q' ? 'q' : 'w'
+        if (q[2] !== '-') medido.set(`${chave}/${lado}`, q[2])
+        continue
+      }
+      if (chave && lado && /^\s+\S/.test(l)) medido.set(`${chave}/${lado}`, `${medido.get(`${chave}/${lado}`)} ${l}`)
+    }
+    const nasPoliticas = new Map(
+      expressoesF72B().map((e) => [`${e.tabela}/${e.policy}/${e.lado}`, FORMAS_F72B[e.forma as keyof typeof FORMAS_F72B].sem_n]),
+    )
+    // a lista medida tem 12 tabelas; o instrumento só quer as 24 (a `pendencias_item operador resolve` e outras ficam de fora)
+    for (const [k, v] of nasPoliticas) expect(colapsa(medido.get(k) ?? '(ausente)'), k).toBe(v)
+    expect(nasPoliticas.size).toBe(31)
+  })
+
+  it('o veredito recusa universo ≠ 24/31 e divergência > 0', () => {
+    const p = {
+      politicas: 24, expressoes: 31, corrida: 0,
+      divergencias: { viva_x_sem_piso: 0, viva_x_com_piso: 0, com_x_sem_piso: 0, fora_das_formas: 0 },
+    }
+    expect(vereditoF72B(p)).toEqual({ total: 0, zero: true, corrida: 0, universo: true })
+    expect(vereditoF72B({ ...p, politicas: 23 })).toEqual({ total: 1, zero: false, corrida: 0, universo: false })
+    expect(vereditoF72B({ ...p, expressoes: 30 }).zero).toBe(false)
+    expect(vereditoF72B({ ...p, expressoes: 32 }).zero).toBe(false)
+    expect(vereditoF72B({ ...p, divergencias: { ...p.divergencias, viva_x_com_piso: 3 } })).toMatchObject({ total: 3, zero: false })
+    expect(vereditoF72B({ ...p, divergencias: { ...p.divergencias, fora_das_formas: 1 } }).zero).toBe(false)
+  })
+
+  it('nenhum id, nome ou e-mail sai no payload — só contagens, nomes de tabela, a fase e a versão do servidor', () => {
+    const payload = /jsonb_build_object\(\s*'_canal'[\s\S]*\);\s*end \$f72b\$;/.exec(DEPOIS)![0]
+    expect(payload).not.toMatch(/v_uid\b|v_uids\)|email|nome/)
+  })
+
+  it.each([
+    ['uma palavra de escrita', (s: string) => s.replace('v_aval := v_aval + 1;', 'v_aval := v_aval + 1; update public.ativos set observacao = null;')],
+    ['um execute fora do modelo', (s: string) => s.replace('v_aval := v_aval + 1;', "v_aval := v_aval + 1; execute 'select 1';")],
+    ['o execute com outro texto', (s: string) => s.replace("') from (select $1::uuid", "') from (select 1 from public.ativos, (select $1::uuid")],
+    ['uma função fora da lista', (s: string) => s.replace('v_aval := v_aval + 1;', 'v_aval := v_aval + 1; perform public.apagar_usuario(null, v_uid);')],
+    ['troca de papel', (s: string) => s.replace("perform set_config('transaction_read_only', 'on', true);", "perform set_config('transaction_read_only', 'on', true);\n  perform set_config('role', 'authenticated', true);")],
+    ['sem o transaction_read_only', (s: string) => s.replace("perform set_config('transaction_read_only', 'on', true);", '')],
+    ['transaction_read_only off', (s: string) => s.replace("set_config('transaction_read_only', 'on', true)", "set_config('transaction_read_only', 'off', true)")],
+    ['o raise exception do fim removido', (s: string) => s.replace("raise exception 'F72B_CONTA %', jsonb_build_object(", 'perform jsonb_build_object(')],
+    ['um segundo bloco', (s: string) => `${s}\ndo $f72b$ begin null; end $f72b$;`],
+    ['um delimitador de outro bloco', (s: string) => s.replace('v_aval := v_aval + 1;', 'v_aval := v_aval + 1; -- $f72b$')],
+    ['um byte trocado', (s: string) => s.replace('v_aval := v_aval + 1;', 'v_aval := v_aval + 2;')],
+    ['uma policy trocada no oráculo', (s: string) => s.replace("'admin insere apelido'", "'admin insere apelidx'")],
+    ['o bloco de outra fase', (s: string) => s.replace('do $f72b$', 'do $f72$').replace('end $f72b$;', 'end $f72$;')],
+  ])('recusa %s', (_nome, mexer) => {
+    expect(() => validarComandoF72B(mexer(DEPOIS))).toThrow(/RECUSADO/)
+  })
+
+  it('o invólucro do canal serve ao bloco da F72B com o validador DELE (e os outros o recusam)', () => {
+    expect(involucroDoCanal(DEPOIS, validarComandoF72B)).toContain(`execute $bloco$${DEPOIS.trim()}$bloco$;`)
+    expect(() => involucroDoCanal(DEPOIS, validarComando)).toThrow(/RECUSADO/)
+    expect(() => involucroDoCanal(DEPOIS, validarComandoF72)).toThrow(/RECUSADO/)
+    expect(() => validarComandoF72B(comandoContaF72({ alvo: 'producao', fase: 'f72-depois' }))).toThrow(/RECUSADO/)
+    expect(() => validarComandoF72(DEPOIS)).toThrow(/RECUSADO/)
+  })
+
+  it('lê o payload F72B_CONTA (e o F72_CONTA continua lendo) e a recusa F72B_ALVO_RECUSADO', () => {
+    const p = {
+      alvo: 'producao', fase: 'f72b-antes', sabotar: false, contas: 9, politicas: 24, expressoes: 31, avaliacoes: 1000,
+      divergencias: { viva_x_sem_piso: 0, viva_x_com_piso: 0, com_x_sem_piso: 0, fora_das_formas: 0 },
+    }
+    const lido = lerPayload(`ERROR:  P0001: F72B_CONTA ${JSON.stringify({ _canal: '..', ...p })}\nCONTEXT:  …`)
+    expect(lido._canal).toBeUndefined()
+    expect(lido.politicas).toBe(24)
+    expect(vereditoF72B(lido).zero).toBe(true)
+    expect(lerPayload(`ERROR:  P0001: F72_CONTA ${JSON.stringify({ x: 1 })}\nCONTEXT`)).toEqual({ x: 1 })
+    expect(lerPayload('ERROR:  P0001: F72B_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento\nCONTEXT')).toEqual({
+      recusa: 'F72B_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento',
+    })
+    expect(lerPayload('ERROR:  P0001: F72B_SABOTAGEM_FORA_DO_ENSAIO alvo=producao\nCONTEXT')).toEqual({
+      recusa: 'F72B_SABOTAGEM_FORA_DO_ENSAIO alvo=producao',
     })
   })
 })

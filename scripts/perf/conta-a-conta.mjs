@@ -1238,6 +1238,390 @@ export function validarComandoF72(sql) {
 }
 
 // ---------------------------------------------------------------------------
+// F72B (10/12/2026) — os PISOS DE CARGO que saem das 24 policies, conta a conta (PLAN-F72B, decisão 7)
+// ---------------------------------------------------------------------------
+// A F72B tira o piso `(select public.e_admin())` / `(select public.pode_escrever())` de 24 policies (20 de cargo admin, 4 de
+// escrita), que ficam só com o conjunto `empresa_id = any (array (select public.empresas_de_admin()))` (ou
+// `empresas_de_escrita()`). A troca é inerte se, para TODA sessão, o conjunto implica o piso (B ⇒ A, D ⇒ C — PLAN §3).
+// Este bloco prova isso no banco de verdade, para CADA conta (todo perfil com conta no Auth — ativa, desativada, tirada,
+// arquivada, sem membership, plataforma — mais a sessão SEM conta, as claims sem `sub`) e para CADA expressão das 24 (31: o
+// USING em SELECT/UPDATE/DELETE, o WITH CHECK em INSERT/UPDATE), lidas de `pg_policy` POR NOME:
+//   · a expressão VIVA (`pg_get_expr`, o texto do catálogo — nunca reescrito aqui);
+//   · o oráculo COM piso e o oráculo SEM piso, os dois textos ESCRITOS no instrumento (a policy de antes e a de depois);
+// avaliadas, com as claims da conta, para cada valor de chave: `empresa_id` ∈ (as empresas ∪ uma ausente); em `admin reabre`,
+// também `filial_id` ∈ (as filiais ∪ uma ausente) e `status` ∈ {aberta, resolvida}. A avaliação é um `execute` de UM texto
+// FIXO com a expressão concatenada sobre uma linha derivada; a expressão vem SÓ do catálogo ou das constantes do bloco.
+// O bloco NÃO troca de papel: as funções comparadas são `security definer` e leem `auth.uid()` das claims; ele roda como o dono.
+// Comparações (tudo tem de dar 0): viva × sem piso (a prova EMULADA, enquanto a policy ainda tem o piso), viva × com piso (a
+// prova REAL, depois do lote), com × sem (os oráculos entre si) e `fora_das_formas` (o texto vivo, com os espaços colapsados,
+// não é nem a forma com piso nem a sem piso do catálogo). O universo tem de ser 24 policies / 31 expressões (o veredito recusa).
+// O MESMO bloco serve antes e depois de cada lote (no meio da cadeia há policy com e sem piso). ⚠ SÓ RODA ANTES DA 0258: o
+// texto com piso chama `public.e_admin()`/`pode_escrever()`, que a 0258 derruba — depois dela o `execute` falha (alto, sem
+// F72B_CONTA) e a prova passa a ser catálogo + smoke + conferidor + checagens.
+// A SABOTAGEM D (só no ensaio): o valor vivo da 1ª avaliação invertido — viva × sem e viva × com TÊM de divergir (> 0).
+
+export const FASES_F72B = ['f72b-antes', 'f72b-depois']
+
+/** O universo da F72B: 24 policies, 31 expressões (SELECT/DELETE: 1; INSERT: 1; UPDATE: 2). */
+export const UNIVERSO_F72B = { politicas: 24, expressoes: 31 }
+
+/** As 24 policies POR NOME (PLAN-F72B §2; `docs/f72b-evidencias/A-censo/as-24.md`), na ordem da tabela; o conjunto diz o piso. */
+export const POLITICAS_F72B = [
+  { tabela: 'unidades_apelidos', policy: 'admin insere apelido', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'unidades_apelidos', policy: 'admin apaga apelido', cmd: 'DELETE', conjunto: 'admin' },
+  { tabela: 'tipos_item', policy: 'admin insere tipo', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'tipos_item', policy: 'admin atualiza tipo', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'motivos', policy: 'admin insere', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'motivos', policy: 'admin atualiza', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'motivos', policy: 'admin apaga', cmd: 'DELETE', conjunto: 'admin' },
+  { tabela: 'kits_modelos', policy: 'admin insere', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'kits_modelos', policy: 'admin atualiza', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'kits_modelos', policy: 'admin apaga', cmd: 'DELETE', conjunto: 'admin' },
+  { tabela: 'filiais', policy: 'admin insere', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'filiais', policy: 'admin atualiza', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'filiais', policy: 'admin apaga', cmd: 'DELETE', conjunto: 'admin' },
+  { tabela: 'relatorios_gerados', policy: 'operador gera', cmd: 'INSERT', conjunto: 'escrita' },
+  { tabela: 'import_logs', policy: 'leitura operador', cmd: 'SELECT', conjunto: 'admin' },
+  { tabela: 'import_logs', policy: 'operador insere', cmd: 'INSERT', conjunto: 'admin' },
+  { tabela: 'eventos_admin', policy: 'admin le auditoria', cmd: 'SELECT', conjunto: 'admin' },
+  { tabela: 'colaboradores', policy: 'escrita cria colaborador', cmd: 'INSERT', conjunto: 'escrita' },
+  { tabela: 'colaboradores', policy: 'admin atualiza colaborador', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'itens', policy: 'escrita cria item', cmd: 'INSERT', conjunto: 'escrita' },
+  { tabela: 'itens', policy: 'admin atualiza', cmd: 'UPDATE', conjunto: 'admin' },
+  { tabela: 'itens', policy: 'admin apaga', cmd: 'DELETE', conjunto: 'admin' },
+  { tabela: 'anotacoes', policy: 'operador anota', cmd: 'INSERT', conjunto: 'escrita' },
+  { tabela: 'pendencias_item', policy: 'pendencias_item admin reabre', cmd: 'UPDATE', conjunto: 'admin', reabre: true },
+]
+
+// Os textos de ORÁCULO — os dois escritos AQUI, em SQL avaliável (a policy de antes e a de depois da F72B).
+const PISO_ADMIN = '(select public.e_admin())'
+const PISO_ESCRITA = '(select public.pode_escrever())'
+const CONJUNTO_ADMIN = 'empresa_id = any (array (select public.empresas_de_admin()))'
+const CONJUNTO_ESCRITA = 'empresa_id = any (array (select public.empresas_de_escrita()))'
+const PAR_UNIDADE = '(empresa_id, filial_id) in (select u.empresa_id, u.filial_id from public.unidades_de_escrita() u)'
+// As formas do CATÁLOGO (pg_get_expr, espaços colapsados) — a mesma regra, como o Postgres a imprime.
+const N_PISO_ADMIN = '( SELECT e_admin() AS e_admin)'
+const N_PISO_ESCRITA = '( SELECT pode_escrever() AS pode_escrever)'
+const N_CONJUNTO_ADMIN = '(empresa_id = ANY (ARRAY( SELECT empresas_de_admin() AS empresas_de_admin)))'
+const N_CONJUNTO_ESCRITA = '(empresa_id = ANY (ARRAY( SELECT empresas_de_escrita() AS empresas_de_escrita)))'
+const N_PAR_UNIDADE =
+  '((empresa_id, filial_id) IN ( SELECT u.empresa_id, u.filial_id FROM unidades_de_escrita() u(empresa_id, filial_id)))'
+
+/** As quatro formas de expressão: a chave é a `forma` da linha. `com`/`sem` avaliáveis; `com_n`/`sem_n` do catálogo. */
+export const FORMAS_F72B = {
+  admin: {
+    com: `${PISO_ADMIN} and ${CONJUNTO_ADMIN}`,
+    sem: CONJUNTO_ADMIN,
+    com_n: `(${N_PISO_ADMIN} AND ${N_CONJUNTO_ADMIN})`,
+    sem_n: N_CONJUNTO_ADMIN,
+  },
+  escrita: {
+    com: `${PISO_ESCRITA} and ${CONJUNTO_ESCRITA}`,
+    sem: CONJUNTO_ESCRITA,
+    com_n: `(${N_PISO_ESCRITA} AND ${N_CONJUNTO_ESCRITA})`,
+    sem_n: N_CONJUNTO_ESCRITA,
+  },
+  reabre_q: {
+    com: `${PISO_ADMIN} and ${CONJUNTO_ADMIN} and ${PAR_UNIDADE} and status = 'resolvida'`,
+    sem: `${CONJUNTO_ADMIN} and ${PAR_UNIDADE} and status = 'resolvida'`,
+    com_n: `(${N_PISO_ADMIN} AND ${N_CONJUNTO_ADMIN} AND ${N_PAR_UNIDADE} AND (status = 'resolvida'::text))`,
+    sem_n: `(${N_CONJUNTO_ADMIN} AND ${N_PAR_UNIDADE} AND (status = 'resolvida'::text))`,
+  },
+  reabre_w: {
+    com: `${PISO_ADMIN} and ${CONJUNTO_ADMIN} and ${PAR_UNIDADE} and status = 'aberta'`,
+    sem: `${CONJUNTO_ADMIN} and ${PAR_UNIDADE} and status = 'aberta'`,
+    com_n: `(${N_PISO_ADMIN} AND ${N_CONJUNTO_ADMIN} AND ${N_PAR_UNIDADE} AND (status = 'aberta'::text))`,
+    sem_n: `(${N_CONJUNTO_ADMIN} AND ${N_PAR_UNIDADE} AND (status = 'aberta'::text))`,
+  },
+}
+
+const CMD_POLCMD = { SELECT: 'r', INSERT: 'a', UPDATE: 'w', DELETE: 'd' }
+const LADOS_DO_CMD = { SELECT: ['q'], DELETE: ['q'], INSERT: ['w'], UPDATE: ['q', 'w'] }
+
+/** As 31 expressões, na ordem: (policy, lado q = USING | w = WITH CHECK, forma). */
+export function expressoesF72B() {
+  const out = []
+  for (const p of POLITICAS_F72B) {
+    for (const lado of LADOS_DO_CMD[p.cmd]) {
+      out.push({ ...p, lado, forma: p.reabre ? `reabre_${lado}` : p.conjunto })
+    }
+  }
+  return out
+}
+
+const sqlLit = (s) => s.replace(/'/g, "''")
+
+/** O bloco da prova conta a conta da F72B (os pisos de cargo). `sabotar` só no ensaio. */
+export function comandoContaF72B({ alvo, fase, sabotar = false }) {
+  if (!['ensaio', 'producao'].includes(alvo)) recusar(`alvo ${alvo}`)
+  if (!FASES_F72B.includes(fase)) recusar(`--fase "${fase}" não existe — só ${FASES_F72B.join('|')}.`)
+  if (typeof sabotar !== 'boolean') recusar('sabotar tem de ser booleano.')
+  if (sabotar && alvo !== 'ensaio') recusar('a sabotagem roda só no ensaio.')
+  const linhas = expressoesF72B()
+    .map((e, i) => `(${i + 1}, '${sqlLit(e.tabela)}', '${sqlLit(e.policy)}', '${CMD_POLCMD[e.cmd]}', '${e.lado}', '${e.forma}')`)
+    .join(',\n           ')
+  const formas = Object.entries(FORMAS_F72B)
+    .map(([k, f]) => `('${k}', '${sqlLit(f.com)}', '${sqlLit(f.sem)}', '${sqlLit(f.com_n)}', '${sqlLit(f.sem_n)}')`)
+    .join(',\n           ')
+  return `do $f72b$
+declare
+  v_alvo     constant text    := '${alvo}';
+  v_fase     constant text    := '${fase}';
+  v_sabotar  constant boolean := ${sabotar};
+  v_rotulo   text;
+  v_tab      text[];
+  v_pol      text[];
+  v_cmd      text[];
+  v_lado     text[];
+  v_forma    text[];
+  v_com      text[];
+  v_sem      text[];
+  v_com_n    text[];
+  v_sem_n    text[];
+  v_vivo     text[] := '{}';
+  v_achadas  text[] := '{}';
+  v_txt      text;
+  v_norm     text;
+  v_n        int;
+  v_i        int;
+  v_k        int;
+  v_uid      uuid;
+  v_uids     uuid[];
+  v_emps     uuid[];
+  v_fils     smallint[];
+  v_fl       smallint[];
+  v_st       text[];
+  v_e        uuid;
+  v_f        smallint;
+  v_s        text;
+  v_expr     text;
+  v_r        boolean;
+  v_rs       boolean[] := array[null, null, null]::boolean[];
+  v_expressoes int := 0;
+  v_com_piso int := 0;
+  v_sem_piso int := 0;
+  v_aval     bigint := 0;
+  v_verd     bigint := 0;
+  v_ativas   int := 0;
+  v_plat     int := 0;
+  v_desat    int := 0;
+  v_tiradas  int := 0;
+  v_arquiv   int := 0;
+  v_sem_memb int := 0;
+  v_div_sem  bigint := 0;
+  v_div_com  bigint := 0;
+  v_div_ora  bigint := 0;
+  v_div_fora int := 0;
+  v_por_tab  jsonb := '{}';
+-- nada nesta transação grava; e ela nunca se confirma (termina em raise exception)
+begin
+  perform set_config('transaction_read_only', 'on', true);
+
+  -- o BANCO confirma o alvo, antes de qualquer leitura
+  v_rotulo := public.rotulo_de_ambiente();
+  if (v_alvo = 'ensaio' and v_rotulo is distinct from 'desenvolvimento')
+     or (v_alvo = 'producao' and v_rotulo is not null) then
+    raise exception 'F72B_ALVO_RECUSADO alvo=% rotulo=%', v_alvo, coalesce(v_rotulo, '(null)');
+  end if;
+  if v_sabotar and v_alvo <> 'ensaio' then
+    raise exception 'F72B_SABOTAGEM_FORA_DO_ENSAIO alvo=%', v_alvo;
+  end if;
+
+  -- 1. as 24 policies POR NOME (31 expressões: o lado do comando) e os textos de oráculo — tudo escrito neste bloco
+  select array_agg(e.tabela order by e.n), array_agg(e.policy order by e.n), array_agg(e.cmd order by e.n),
+         array_agg(e.lado order by e.n), array_agg(e.forma order by e.n),
+         array_agg(f.com order by e.n), array_agg(f.sem order by e.n),
+         array_agg(f.com_n order by e.n), array_agg(f.sem_n order by e.n)
+    into v_tab, v_pol, v_cmd, v_lado, v_forma, v_com, v_sem, v_com_n, v_sem_n
+    from (values ${linhas}) as e (n, tabela, policy, cmd, lado, forma),
+         (values ${formas}) as f (forma, com, sem, com_n, sem_n)
+   where f.forma = e.forma;
+  v_n := coalesce(array_length(v_tab, 1), 0);
+
+  -- 2. a expressão VIVA de cada uma, lida de pg_policy por nome (e conferida contra as duas formas do catálogo)
+  for v_i in 1 .. v_n loop
+    v_txt := null;
+    select case v_lado[v_i] when 'q' then pg_get_expr(p.polqual, p.polrelid) else pg_get_expr(p.polwithcheck, p.polrelid) end
+      into v_txt
+      from pg_policy p
+     where p.polrelid = ('public.' || quote_ident(v_tab[v_i]))::regclass
+       and p.polname = v_pol[v_i] and p.polcmd::text = v_cmd[v_i];
+    v_vivo := v_vivo || v_txt;
+    if v_txt is not null then
+      v_expressoes := v_expressoes + 1;
+      v_achadas := v_achadas || (v_tab[v_i] || '/' || v_pol[v_i]);
+      v_norm := trim(regexp_replace(v_txt, '\\s+', ' ', 'g'));
+      if v_norm = v_com_n[v_i] then
+        v_com_piso := v_com_piso + 1;
+      elsif v_norm = v_sem_n[v_i] then
+        v_sem_piso := v_sem_piso + 1;
+      else
+        v_div_fora := v_div_fora + 1;
+      end if;
+    end if;
+  end loop;
+
+  -- 3. as CHAVES: as empresas e as filiais que existem, mais um id AUSENTE de cada
+  v_emps := array(select e.id from public.empresas e order by e.id) || '00000000-0000-0000-0000-0000000000f7'::uuid;
+  v_fils := array(select f.id from public.filiais f order by f.id) || (-1)::smallint;
+
+  -- 4. as CONTAS (todo perfil com conta no Auth, mais a sessão sem conta): as classes (das tabelas-base, como o dono) e, com
+  --    as claims dela, as três avaliações de cada expressão para cada valor de chave
+  v_uids := array(select p.id from public.profiles p join auth.users u on u.id = p.id order by p.id) || null::uuid;
+  foreach v_uid in array v_uids loop
+    if v_uid is not null then
+      if exists (select 1 from public.membros m join public.profiles p on p.id = m.profile_id
+                  where m.profile_id = v_uid and m.ativo and p.excluido_em is null) then
+        v_ativas := v_ativas + 1;
+      end if;
+      if exists (select 1 from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id
+                  where pa.profile_id = v_uid and p.excluido_em is null) then
+        v_plat := v_plat + 1;
+      end if;
+      if exists (select 1 from public.membros m where m.profile_id = v_uid and not m.ativo and m.encerrado_em is null) then
+        v_desat := v_desat + 1;
+      end if;
+      if exists (select 1 from public.membros m where m.profile_id = v_uid and m.encerrado_em is not null) then
+        v_tiradas := v_tiradas + 1;
+      end if;
+      if exists (select 1 from public.profiles p where p.id = v_uid and p.excluido_em is not null) then
+        v_arquiv := v_arquiv + 1;
+      end if;
+      if not exists (select 1 from public.membros m where m.profile_id = v_uid) then
+        v_sem_memb := v_sem_memb + 1;
+      end if;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+    for v_i in 1 .. v_n loop
+      continue when v_vivo[v_i] is null;
+      v_fl := case when v_forma[v_i] like 'reabre%' then v_fils else array[null]::smallint[] end;
+      v_st := case when v_forma[v_i] like 'reabre%' then array['aberta', 'resolvida'] else array[null]::text[] end;
+      foreach v_e in array v_emps loop
+        foreach v_f in array v_fl loop
+          foreach v_s in array v_st loop
+            for v_k in 1 .. 3 loop
+              v_expr := case v_k when 1 then v_vivo[v_i] when 2 then v_com[v_i] else v_sem[v_i] end;
+              execute 'select (' || v_expr || ') from (select $1::uuid as empresa_id, $2::smallint as filial_id, $3::text as status) as t' into v_r using v_e, v_f, v_s;
+              v_rs[v_k] := v_r;
+            end loop;
+            v_aval := v_aval + 1;
+            if v_sabotar and v_aval = 1 then
+              v_rs[1] := not v_rs[1];
+            end if;
+            if v_rs[1] then
+              v_verd := v_verd + 1;
+            end if;
+            if v_rs[1] is distinct from v_rs[3] then
+              v_div_sem := v_div_sem + 1;
+              v_por_tab := jsonb_set(v_por_tab, array[v_tab[v_i]], to_jsonb(coalesce((v_por_tab ->> v_tab[v_i])::int, 0) + 1));
+            end if;
+            if v_rs[1] is distinct from v_rs[2] then
+              v_div_com := v_div_com + 1;
+            end if;
+            if v_rs[2] is distinct from v_rs[3] then
+              v_div_ora := v_div_ora + 1;
+            end if;
+          end loop;
+        end loop;
+      end loop;
+    end loop;
+  end loop;
+
+  raise exception 'F72B_CONTA %', jsonb_build_object(
+    '_canal', repeat('.', 120000),
+    'alvo', v_alvo, 'fase', v_fase, 'sabotar', v_sabotar,
+    'postgres', current_setting('server_version'),
+    'contas', coalesce(array_length(v_uids, 1), 0) - 1, 'sessao_sem_conta', 1,
+    'classes', jsonb_build_object('ativas', v_ativas, 'plataforma', v_plat, 'desativadas', v_desat, 'tiradas', v_tiradas,
+                                  'arquivadas', v_arquiv, 'sem_membership', v_sem_memb),
+    'politicas', (select count(distinct x) from unnest(v_achadas) x), 'expressoes', v_expressoes,
+    'formas_vivas', jsonb_build_object('com_piso', v_com_piso, 'sem_piso', v_sem_piso),
+    'chaves', jsonb_build_object('empresas', array_length(v_emps, 1), 'filiais', array_length(v_fils, 1)),
+    'avaliacoes', v_aval, 'avaliacoes_vivas_verdadeiras', v_verd,
+    'divergencias', jsonb_build_object('viva_x_sem_piso', v_div_sem, 'viva_x_com_piso', v_div_com,
+                                       'com_x_sem_piso', v_div_ora, 'fora_das_formas', v_div_fora),
+    'divergencias_viva_x_sem_por_tabela', v_por_tab);
+end $f72b$;`
+}
+
+/** O veredito da F72B: a soma das divergências, e o universo tem de ser 24 policies / 31 expressões. */
+export function vereditoF72B(p) {
+  const v = veredito(p)
+  const universo = p.politicas === UNIVERSO_F72B.politicas && p.expressoes === UNIVERSO_F72B.expressoes
+  return { ...v, total: v.total + (universo ? 0 : 1), zero: v.zero && universo, universo }
+}
+
+/** As ÚNICAS funções que o bloco da F72B chama, pelo nome (o último, sem schema) — no código e nos literais. */
+const FUNCOES_PERMITIDAS_F72B = new Set([
+  'set_config', 'current_setting', 'rotulo_de_ambiente', 'json_build_object', 'jsonb_build_object', 'jsonb_set', 'to_jsonb',
+  'array_agg', 'coalesce', 'array_length', 'count', 'quote_ident', 'repeat', 'pg_get_expr', 'regexp_replace', 'trim', 'unnest',
+  // o que as expressões de oráculo e as formas do catálogo CITAM (dentro de literais; só o `execute` fixo as avalia)
+  'e_admin', 'pode_escrever', 'empresas_de_admin', 'empresas_de_escrita', 'unidades_de_escrita',
+  // o alias de colunas `u(empresa_id, filial_id)` que o catálogo imprime no `pendencias_item admin reabre` (não é função)
+  'u',
+])
+/** Os GUCs do bloco da F72B: só o read-only e as claims — NENHUMA troca de papel. */
+const GUCS_PERMITIDOS_F72B = ['transaction_read_only', 'request.jwt.claims']
+/** O ÚNICO `execute` do bloco da F72B — o texto exato, espaço normalizado. */
+const EXECUTES_PERMITIDOS_F72B = new Set(
+  [
+    "execute 'select (' || v_expr || ') from (select $1::uuid as empresa_id, $2::smallint as filial_id, $3::text as status) as t' into v_r using v_e, v_f, v_s;",
+  ].map((s) => s.replace(/\s+/g, ' ')),
+)
+
+/** Recusa o comando que não seja o bloco da prova da F72B, só leitura. Devolve o comando se passar. */
+export function validarComandoF72B(sql) {
+  if (typeof sql !== 'string' || sql.length === 0) recusar('comando vazio.')
+  const t = sql.trim()
+  if (!t.startsWith('do $f72b$') || !t.endsWith('end $f72b$;')) recusar('comando fora do modelo (do $f72b$ … end $f72b$;).')
+  if (t.split('$f72b$').length !== 3) recusar('delimitador $f72b$ repetido — um segundo bloco escondido.')
+  const corpo = t.slice('do $f72b$'.length, t.length - '$f72b$;'.length)
+  const { palavras, chamadas, comentarios } = palavrasDeCodigo(corpo)
+  const codigo = corpo.split('')
+  for (const [a, b] of comentarios) for (let k = a; k < b; k++) codigo[k] = ' '
+  const semComentario = codigo.join('')
+
+  if (!/\bbegin\s+perform set_config\('transaction_read_only', 'on', true\);/.test(semComentario)) {
+    recusar('o bloco não liga transaction_read_only antes de tudo.')
+  }
+  if (!/raise exception 'F72B_CONTA %', jsonb_build_object\([\s\S]*\);\s*end\s*$/.test(semComentario)) {
+    recusar('o bloco não termina em raise exception — ele poderia se confirmar.')
+  }
+  for (const p of PROIBIDAS) {
+    if (palavras.includes(p)) recusar(`palavra proibida no comando: "${p}".`)
+  }
+  for (const f of chamadas) {
+    if (!FUNCOES_PERMITIDAS_F72B.has(f)) recusar(`chamada a função fora do modelo: "${f}(…)".`)
+  }
+  const porGuc = new Map()
+  for (const m of semComentario.matchAll(/set_config\(\s*'([^']+)'\s*,\s*([^,]+),/g)) {
+    if (!GUCS_PERMITIDOS_F72B.includes(m[1])) recusar(`set_config de "${m[1]}" fora da lista permitida.`)
+    if (m[1] === 'transaction_read_only' && m[2].trim() !== "'on'") recusar('transaction_read_only com valor que não é on.')
+    porGuc.set(m[1], (porGuc.get(m[1]) ?? 0) + 1)
+  }
+  if (porGuc.get('transaction_read_only') !== 1) recusar('transaction_read_only ligado mais de uma vez — ou nenhuma.')
+  if (palavras.filter((p) => p === 'set_config').length !== [...semComentario.matchAll(/set_config\(\s*'[^']+'\s*,/g)].length) {
+    recusar('set_config com nome de parâmetro que não é literal.')
+  }
+  const executes = [...semComentario.matchAll(/\bexecute\b[\s\S]*?;/g)].map((m) => m[0].replace(/\s+/g, ' '))
+  for (const e of executes) {
+    if (!EXECUTES_PERMITIDOS_F72B.has(e)) recusar(`execute fora do modelo: "${e.slice(0, 120)}".`)
+  }
+  if (palavras.filter((p) => p === 'execute').length !== executes.length) recusar('execute fora do modelo.')
+  // O FECHO: byte a byte o que este script gera para os parâmetros que o próprio comando declara.
+  try {
+    const alvo = /v_alvo\s+constant text\s+:= '([a-z]+)';/.exec(t)?.[1]
+    const fase = /v_fase\s+constant text\s+:= '([a-z0-9-]+)';/.exec(t)?.[1]
+    const sabotar = /v_sabotar\s+constant boolean := (true|false);/.exec(t)?.[1] === 'true'
+    if (t !== comandoContaF72B({ alvo, fase, sabotar }).trim()) recusar('o comando não é, byte a byte, um comando que este script gera.')
+  } catch (err) {
+    if (err instanceof Recusa) throw err
+    recusar('o comando não é, byte a byte, um comando que este script gera.')
+  }
+  return sql
+}
+
+// ---------------------------------------------------------------------------
 // A guarda — roda sobre TODO comando antes de ele sair do processo
 // ---------------------------------------------------------------------------
 
@@ -1392,14 +1776,15 @@ export function lerPayload(texto) {
       break
     }
   }
-  const recusa = /F(?:6(?:6|7|7B|9)|72)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
+  const recusa = /F(?:6(?:6|7|7B|9)|72B?)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
   if (recusa) return { recusa: recusa[0] }
   // F67: o bloco da F67 fala `F67_CONTA {…}`; o da F66, `F66_CONTA {…}`; o da F67B, `F67B_CONTA {…}` — o mesmo canal, o
   // mesmo leitor. ⚠ F67B: o início do JSON sai do comprimento do MARCADOR ACHADO — o `'F66_CONTA '.length` fixo de antes
   // cortaria um caractere a mais do `F67B_CONTA ` (11) e o JSON.parse falharia.
-  // F72: o bloco da F72 fala `F72_CONTA {…}` — o mesmo leitor.
-  const marcador = /F(?:6(?:6|7|7B|9)|72)_CONTA \{/.exec(msg)
-  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA/F69_CONTA/F72_CONTA — o bloco não chegou ao fim.')
+  // F72: o bloco da F72 fala `F72_CONTA {…}` — o mesmo leitor. F72B: `F72B_CONTA {…}` (o `B?` do regex; o início do JSON
+  // sai do comprimento do marcador achado, como na F67B).
+  const marcador = /F(?:6(?:6|7|7B|9)|72B?)_CONTA \{/.exec(msg)
+  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA/F69_CONTA/F72_CONTA/F72B_CONTA — o bloco não chegou ao fim.')
   const inicio = marcador.index + marcador[0].length - 1
   let prof = 0
   for (let k = inicio; k < msg.length; k++) {
@@ -1490,10 +1875,12 @@ async function main() {
                 ? validarComandoF69
               : o.instrumento === 'conta-f72'
                 ? validarComandoF72
+              : o.instrumento === 'conta-f72b'
+                ? validarComandoF72B
               : o.instrumento === 'equivalencia'
                 ? validarEquivalencia
                 : null
-    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|conta-f69|conta-f72|equivalencia.')
+    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|conta-f69|conta-f72|conta-f72b|equivalencia.')
     const destino = o.arquivo.replace(/.sql$/, '.canal.sql')
     writeFileSync(destino, involucroDoCanal(readFileSync(o.arquivo, 'utf8'), validar))
     console.log(`gravado ${destino}`)
@@ -1512,8 +1899,10 @@ async function main() {
   const daF69 = FASES_F69.includes(fase)
   // F72: as fases f72-antes|f72-depois usam o bloco do PISO DE LEITURA (os dois oráculos, a implicação), com o validador dele.
   const daF72 = FASES_F72.includes(fase)
-  const gerarBloco = daF72 ? comandoContaF72 : daF69 ? comandoContaF69 : daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
-  const validarBloco = daF72 ? validarComandoF72 : daF69 ? validarComandoF69 : daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
+  // F72B: as fases f72b-antes|f72b-depois usam o bloco dos PISOS DE CARGO (as 24 policies por nome), com o validador dele.
+  const daF72B = FASES_F72B.includes(fase)
+  const gerarBloco = daF72B ? comandoContaF72B : daF72 ? comandoContaF72 : daF69 ? comandoContaF69 : daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
+  const validarBloco = daF72B ? validarComandoF72B : daF72 ? validarComandoF72 : daF69 ? validarComandoF69 : daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
   if (o.modo === 'gerar') {
     const sql = validarBloco(gerarBloco({ alvo, fase, sabotar }))
     mkdirSync(o.dir, { recursive: true })
@@ -1528,13 +1917,20 @@ async function main() {
   const p = lerPayload(readFileSync(arq, 'utf8'))
   if (p.recusa) recusar(`o banco recusou: ${p.recusa}`)
   if (p.alvo !== alvo || p.fase !== fase || p.sabotar !== sabotar) recusar('a resposta não corresponde ao comando.')
-  const v = daF72 ? vereditoF72(p) : daF67B ? vereditoF67B(p) : veredito(p)
+  const v = daF72B ? vereditoF72B(p) : daF72 ? vereditoF72(p) : daF67B ? vereditoF67B(p) : veredito(p)
   const saida = {
-    rotulo: `${daF72 ? 'f72' : daF69 ? 'f69' : daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
+    rotulo: `${daF72B ? 'f72b' : daF72 ? 'f72' : daF69 ? 'f69' : daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
     canal: 'MCP da Supabase (execute_sql), bloco do … raise exception',
     sha_codigo: shaDoCodigo(),
     gerado_em: new Date().toISOString(),
-    metodo: daF72
+    metodo: daF72B
+      ? 'para cada conta (todo perfil com conta no Auth, mais a sessão sem conta; identidade escolhida DENTRO do banco; nenhum ' +
+        'id sai) e cada uma das 24 policies por NOME (31 expressões: USING/WITH CHECK do comando), a expressão VIVA de pg_policy ' +
+        'e os dois oráculos escritos no bloco (com e sem o piso de cargo), avaliados com as claims da conta para cada empresa ' +
+        '(as que existem e uma ausente) e, em admin reabre, cada filial e cada status. Compara viva × sem piso, viva × com ' +
+        'piso, os oráculos entre si e a viva fora das duas formas do catálogo. transaction_read_only = on; sem troca de papel; ' +
+        'o bloco termina em raise exception. Só roda antes da 0258.'
+      : daF72
       ? 'para cada conta (todo perfil com conta no Auth, mais a sessão sem conta; identidade escolhida DENTRO do banco; nenhum ' +
         'id sai) e cada tabela de public com empresa_id e policy de SELECT que não é de cargo (do catálogo; 19): como o dono, ' +
         'com as claims dela, os dois ORÁCULOS no mesmo statement — o recorte sozinho (a policy depois da F72) e o piso ∧ o ' +
@@ -1570,7 +1966,9 @@ async function main() {
   }
   writeFileSync(join(RAIZ, o.saida), JSON.stringify(saida, null, 2) + '\n')
   console.log(
-    daF72
+    daF72B
+      ? `gravado ${o.saida}: divergências ${v.total} · contas ${p.contas} (+1 sem conta) · políticas ${p.politicas} · expressões ${p.expressoes} · avaliações ${p.avaliacoes} · formas vivas ${JSON.stringify(p.formas_vivas)} · classes ${JSON.stringify(p.classes)}`
+      : daF72
       ? `gravado ${o.saida}: divergências ${v.total} · corrida ${v.corrida} · contas ${p.contas} (+1 sem conta) · tabelas ${p.tabelas} (com piso ${p.tabelas_com_piso}) · leituras ${p.leituras} · classes ${JSON.stringify(p.classes)}`
       : daF69
       ? `gravado ${o.saida}: divergências ${v.total} · contas ${p.contas} · perfis ${p.perfis} · histograma ${JSON.stringify(p.histograma_visto)}`

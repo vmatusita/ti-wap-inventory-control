@@ -1,0 +1,11 @@
+# F72B · sabotagem H — o censo de chamadores (docs/f72b-evidencias/instrumentos.sql, bloco 5 + o lexer de scripts/db/classificar-migration.mjs)
+# gerado em: 10/12/2026 15:46:07 -0300 · mesa PGlite, base-0257.tgz (as três ainda existem) · script: scratchpad/pglite/sab-h.mjs
+# e_admin() e pode_escrever() aparecem como chamadoras de papel_atual() — são as próprias três (o censo real as exclui).
+#
+[controle, sem sabotagem] candidatas pelo regex cru: 5 · CHAMAM (fora de comentário): 2 → public.e_admin(), public.pode_escrever()
+[controle, sem sabotagem] só comentário: public.guarda_acervo(), public.membros_guarda_dev(), public.profiles_guarda_dev()
+[sabotagem H] candidatas pelo regex cru: 7 · CHAMAM (fora de comentário): 3 → public.e_admin(), public.pode_escrever(), public.sab_h_chama()
+[sabotagem H] só comentário: public.guarda_acervo(), public.membros_guarda_dev(), public.profiles_guarda_dev(), public.sab_h_comentario()
+#
+# resultado: a função que CHAMA pode_escrever() fora de comentário (sab_h_chama) é achada; a que só a cita em comentário
+# de linha e de bloco (sab_h_comentario) fica com as três guardas do backlog (só comentário). Funções temporárias na mesa; nada no repositório.
