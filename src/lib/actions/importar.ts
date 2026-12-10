@@ -76,11 +76,11 @@ import {
 // F21 — as QUATRO actions deste módulo exigem ADMIN, não só sessão. O import de startup
 // é a operação mais destrutiva do sistema (DELETE do acervo inteiro de uma filial) e a
 // ADR-002 §3 o reserva ao Admin — sem vínculo de filial no meio: admin escreve em todas.
-// A trava dura mora na RPC (guarda `e_admin()` interna, migration 0064, obrigatória
+// A trava dura mora na RPC (guarda `e_admin_na(p_empresa)` interna — nasceu na 0064, vigente na 0190 —, obrigatória
 // porque ela é SECURITY DEFINER e passa por fora das policies); as guardas daqui são a
 // recusa amigável e cobrem também o que a RPC não vê: o preview, o CSV corrigido e a
-// signed URL do backup (`urlBackup` lê `import_logs`, cuja LEITURA a 0063 já restringiu
-// a `e_admin()` — a guarda evita a negativa crua da RLS).
+// signed URL do backup (`urlBackup` lê `import_logs`, cuja LEITURA a policy restringe
+// ao conjunto `empresas_de_admin()`, 0256 — a guarda evita a negativa crua da RLS).
 //
 // F7B (17/07/2026): as três actions passam a receber as CORREÇÕES da tela (schema
 // em `@/lib/validators/importar`). Elas alimentam o motor no preview e viram
@@ -112,7 +112,7 @@ import {
  * não há como um `raise` no meio ter sido "pego" e a transação seguir viva:
  *   · `P0001` — os `raise exception` da própria RPC (confirmação, contagens, guardas);
  *   · `22023` — parâmetro inválido, a família que as guardas de backup/confirmação usam;
- *   · `42501` — recusa de permissão (`e_admin()`/`pode_escrever_filial()` por dentro);
+ *   · `42501` — recusa de permissão (`e_admin_na(p_empresa)`/`pode_escrever_unidade()` por dentro, 0190);
  *   · `57014` — `statement_timeout`: o servidor abortou a transação, então nada entrou;
  *   · F56 · Frente F (0140, Decisão 10) — os quatro SQLSTATE de violação de integridade
  *     que uma transação Postgres levanta e que o conserto da FK deixou alcançáveis (uma

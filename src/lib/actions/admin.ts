@@ -62,11 +62,12 @@ import {
 // F21 — TODA action deste arquivo exige ADMIN. Antes havia uma guarda local
 // `exigirOperador()` que só perguntava "existe sessão?": qualquer logado convidava usuário,
 // criava filial e editava o vocabulário de motivos. A guarda agora é `exigirAdmin`
-// (src/lib/auth/acesso.ts), que lê o cargo pela MESMA função do banco que a RLS usa
-// (`papel_atual()`), então a mensagem amigável e a recusa do Postgres nunca divergem.
+// (src/lib/auth/acesso.ts), que lê o cargo NA EMPRESA ESCOLHIDA pela mesma fonte que a RLS usa
+// (`papel_na_empresa`, por dentro do contexto da sessão), então a mensagem amigável e a recusa do
+// Postgres nunca divergem.
 //
-// ⚠ A trava de verdade são as policies `e_admin()` da migration 0063 (filiais, motivos) e o
-// service role (usuários). Se esta guarda for removida por engano, o banco continua
+// ⚠ A trava de verdade são as policies por conjunto `empresas_de_admin()` (filiais: 0255; motivos:
+// 0254) e o service role (usuários). Se esta guarda for removida por engano, o banco continua
 // recusando — mas com SQLSTATE cru em vez de frase em pt-BR.
 
 // Origin da requisição para montar o link de convite. Em produção (Vercel) o

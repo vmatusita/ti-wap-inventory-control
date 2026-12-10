@@ -21,7 +21,7 @@ import {
 // `colaboradores`, que o operador CRIA inline: pessoa nova aparece todo dia,
 // vocabulário não.)
 //
-// A guarda dá a MENSAGEM em pt-BR; a segurança é a RLS da 0114 (`e_admin()`).
+// A guarda dá a MENSAGEM em pt-BR; a segurança é a RLS de `tipos_item` (conjunto `empresas_de_admin()`, 0254).
 
 function revalidarTipos() {
   revalidatePath('/admin/tipos-item')

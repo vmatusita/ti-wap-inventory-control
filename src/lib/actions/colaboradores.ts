@@ -38,12 +38,12 @@ export type SaldoDoColaborador = SaldoDoColaboradorQuery
 // catálogo de itens é DELIBERADA (ordem F37 §A.6):
 //
 //   · CRIAR (inclusive inline, no meio de uma movimentação) → `exigirPapel(…, 'operador')`,
-//     o espelho exato de `pode_escrever()` no banco. Tem de ser assim: quem cria o
+//     o espelho exato de `pode_escrever_na(empresa)` no banco. Tem de ser assim: quem cria o
 //     colaborador é o operador, no meio do fluxo. Se isso exigisse admin, o wizard
 //     quebraria na mão dele — que é justamente o que a ordem manda evitar.
 //   · EDITAR / DESATIVAR / CONSOLIDAR EM LOTE → `exigirAdmin()`, como as demais telas
-//     de /admin. A policy da 0112 diz o mesmo: INSERT por `pode_escrever()`, UPDATE
-//     por `e_admin()`.
+//     de /admin. As policies de `colaboradores` dizem o mesmo (0257): INSERT pelo conjunto
+//     `empresas_de_escrita()`, UPDATE pelo conjunto `empresas_de_admin()`.
 //
 // Por que NÃO `exigirEscrita(supabase, filialId)`: aquela guarda cobra VÍNCULO DE
 // FILIAL, e cadastro de pessoa não é matéria de filial — o `filial_id` do colaborador
@@ -64,7 +64,7 @@ export type CriarColaboradorResult = ActionResult & {
   reativado?: boolean
   /**
    * O cadastro existe, está DESATIVADO e quem clicou não teve permissão para
-   * reativá-lo (a policy de UPDATE da 0112 é `e_admin()`; o operador só INSERE).
+   * reativá-lo (a policy de UPDATE é pelo conjunto `empresas_de_admin()`, 0257; o operador só INSERE).
    * A movimentação segue e sai vinculada — o que a tela precisa dizer é que a
    * reativação depende de um administrador, em vez de anunciar que aconteceu.
    */
@@ -152,7 +152,7 @@ export async function criarColaboradorInline(input: {
     }
     // ⚠ `.select('id')` NÃO é enfeite: é o que torna esta reativação verificável.
     //
-    // A policy de UPDATE da 0112 é `e_admin()`, e esta action roda sob
+    // A policy de UPDATE é pelo conjunto `empresas_de_admin()` (0257), e esta action roda sob
     // `exigirPapel(…, 'operador')`. Para um operador puro, o PostgREST não devolve
     // erro nenhum — a RLS simplesmente não enxerga a linha e o UPDATE atinge ZERO
     // registros (é exatamente o que a asserção 3c-ter de supabase/tests/papeis_rls.sql

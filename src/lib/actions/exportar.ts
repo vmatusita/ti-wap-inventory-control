@@ -112,8 +112,8 @@ function falha(erro: string): ResultadoExportCsv {
 //
 // Mas a guarda deixou de ser "existe sessão?" e passou a ser `exigirPapel('consulta')` —
 // o PISO da hierarquia, que admin, operador e consulta atendem por igual. A diferença
-// está em quem NÃO atende: o perfil DESATIVADO (`papel_atual()` devolve NULL para
-// `ativo = false`). Sem isso, um usuário desligado — que `getOperador()` já expulsa de
+// está em quem NÃO atende: o perfil DESATIVADO (sem cargo em empresa alguma:
+// `papel_na_empresa` NULL para `ativo = false`). Sem isso, um usuário desligado — que `getOperador()` já expulsa de
 // toda a UI — continuaria puxando o acervo inteiro em CSV por request direto até o token
 // dele expirar, porque as policies de SELECT seguem `using (true)` por-design. A ordem
 // dizia "só exige estar LOGADO"; a decisão registrada aqui é que "logado" pós-F21

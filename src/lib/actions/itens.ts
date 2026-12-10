@@ -45,8 +45,8 @@ import {
 //     `exigirEscrita(filial do lançamento)`, como qualquer escrita de acervo;
 //   · CATÁLOGO (`criarItem`, `criarItemInline`, `atualizarItem`, `excluirItem`) é GLOBAL
 //     (a tabela `itens` não tem filial) e vive em /admin/itens → `exigirAdmin()`, igual a
-//     filiais/motivos/kits. As policies da migration 0063 dizem o mesmo: `itens` escreve
-//     com `e_admin()`, `lancamentos_item` com `pode_escrever_filial(filial_id)`.
+//     filiais/motivos/kits. As policies dizem o mesmo: `itens` edita/apaga pelo conjunto
+//     `empresas_de_admin()` (0257), `lancamentos_item` com `pode_escrever_filial(filial_id)`.
 // Ver ADR-002 §3/§4.
 
 // Rotas que leem catálogo OU saldo de item. O DASHBOARD entra na lista desde a
@@ -553,7 +553,7 @@ export type CriarItemResult = ActionResult & {
   reativado?: boolean
   /**
    * F41 — o homônimo existe, está DESATIVADO, e quem clicou não tem permissão de
-   * reativá-lo (UPDATE de `itens` é `e_admin()`). O item é devolvido SELECIONADO
+   * reativá-lo (UPDATE de `itens` é pelo conjunto `empresas_de_admin()`, 0257). O item é devolvido SELECIONADO
    * assim mesmo, porque é isso que destrava o fluxo; só o texto do toast muda.
    * Mesmo desfecho de `criarColaboradorInline` (F37).
    */
@@ -608,7 +608,7 @@ export async function criarItem(input: {
 // tradução de nome duplicado, mesmos revalidatePath).
 //
 // F21 — é CATÁLOGO, logo exige ADMIN, mesmo nascendo no meio de um lançamento: a
-// tabela `itens` é global e a policy da 0063 é `e_admin()`. Consequência prática que a
+// tabela `itens` é global e a policy de UPDATE/DELETE é pelo conjunto `empresas_de_admin()` (0257). Consequência prática que a
 // UI tem de respeitar: para o cargo Operador o botão "criar item aqui" não se aplica —
 // ele lança sobre o catálogo curado, não o edita. (`criarItem`, chamada no fim, reconfere
 // admin: cada export deste módulo é um endpoint alcançável pela rede por si só.)
@@ -634,10 +634,10 @@ export async function criarItem(input: {
 // a maioria dos itens sequer estava cadastrada (dor D4 do docs/PLANO-ITENS.md).
 //
 // A abertura é SÓ do INSERT, nas três camadas alinhadas, como manda o ADR-002:
-//   · policy "escrita cria item" com `pode_escrever()` (migration 0125);
+//   · policy "escrita cria item" pelo conjunto `empresas_de_escrita()` (nasceu na 0125; 0257);
 //   · `exigirPapel(…, 'operador')` aqui, que dá a MENSAGEM em pt-BR;
 //   · a tela oferece "Cadastrar" a quem escreve.
-// Editar, desativar e apagar item continuam `e_admin()` — igualzinho a colaborador.
+// Editar, desativar e apagar item continuam do admin (conjunto `empresas_de_admin()`) — igualzinho a colaborador.
 export async function criarItemInline(input: {
   nome: string
   grupo: string
@@ -688,7 +688,7 @@ export async function criarItemInline(input: {
   }
 
   if (homonimo && !homonimo.ativo) {
-    // Existe DESATIVADO. Reativar é UPDATE, e UPDATE de `itens` é `e_admin()` — para
+    // Existe DESATIVADO. Reativar é UPDATE, e UPDATE de `itens` é pelo conjunto `empresas_de_admin()` — para
     // um operador puro a RLS nega em SILÊNCIO (0 linhas afetadas, sem erro). Por
     // isso a contagem de linhas é obrigatória, não estética: é a lição literal da
     // F37 (`criarColaboradorInline`). Sem ela, o item voltaria "reativado" na tela e

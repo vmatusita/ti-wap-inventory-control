@@ -37,7 +37,7 @@ import {
 // `src/lib/use-server-exports.test.ts` derruba `npm test` se alguém esquecer.
 //
 // ⚠ `exigirAdmin` AQUI NÃO É A SEGURANÇA — é a MENSAGEM em pt-BR. A trava é a RPC
-// `apagar_ativos_conflito_filiais` (migration 0093), que confere `e_admin()` por dentro,
+// `apagar_ativos_conflito_filiais` (migration 0093), que confere `e_admin_na(p_empresa)` por dentro (0199),
 // revalida SOB LOCK que cada ativo está mesmo num grupo de conflito e recusa a operação
 // inteira se um único id estiver fora. Um request forjado que pule esta action bate lá.
 //

@@ -956,7 +956,7 @@ export async function buscarAtivosRecentesDoOperador(
   try {
     const supabase = await createClient()
     // Piso da hierarquia, e nao `idOperador`: os tres cargos atendem por igual, e quem NAO
-    // atende e o perfil DESATIVADO (papel_atual() devolve NULL) — que nao deve continuar
+    // atende e o perfil DESATIVADO (sem cargo em empresa alguma: papel_na_empresa NULL) — que nao deve continuar
     // lendo o acervo por request direto ate o token expirar (mesma razao de `exportar.ts`).
     const aut = await exigirPapel(supabase, 'consulta')
     if (!aut.ok) return []

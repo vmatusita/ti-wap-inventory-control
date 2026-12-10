@@ -206,7 +206,7 @@ export async function registrarCompra(
 // justamente porque desfazê-lo para agradar a um teste pioraria o código.
 //
 // Piso da hierarquia, e não `idOperador`: os três cargos sugerem por igual, e quem
-// NÃO atende é o perfil DESATIVADO (`papel_atual()` devolve NULL) — que não deve
+// NÃO atende é o perfil DESATIVADO (sem cargo em empresa alguma: `papel_na_empresa` NULL) — que não deve
 // continuar enumerando marcas, modelos e FORNECEDORES do acervo por request direto
 // até o token expirar. Mesma razão de `exportar.ts` e de
 // `buscarAtivosRecentesDoOperador`.
