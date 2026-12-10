@@ -31,6 +31,8 @@ begin;
 -- F70C (09/12/2026): este roteiro mede o seu universo SEM a F70C (a governança na tela, 0242–0247): o F70C-desfaz.sql roda
 -- ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f70c_rollback.sql).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 
@@ -161,6 +163,8 @@ select set_config('f70brb.antes', pg_temp.f70b_impressao(), true),
 
 -- o rollback, a partir do estado CONTRAÍDO (o real: a 0241 aplicada; o BLOCO 1 recria a contexto_da_sessao)
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
@@ -174,6 +178,8 @@ select set_config('f70brb.depois1', pg_temp.f70b_impressao(), true),
 
 -- de novo (idempotente)
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
@@ -198,6 +204,8 @@ select set_config('f70brb.ctx_da_0231', pg_temp.f70b_ctx(), true);
 select set_config('f70brb.n_nc_antes', pg_temp.f70b_objetos()::text, true),
        set_config('f70brb.ctx_nc_antes', pg_temp.f70b_ctx(), true);
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql

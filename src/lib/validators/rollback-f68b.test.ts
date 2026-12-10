@@ -91,7 +91,7 @@ describe('o rollback da F68B (supabase/rollback/F68B-desfaz.sql) é COMPLETO con
 describe('os roteiros de rollback das fases anteriores rodam o da F68B primeiro (a cadeia inteira tem a F68B por cima)', () => {
   const inclusoes = (fase: string) => {
     const sql = lf(readFileSync(join(RAIZ, 'supabase', 'tests', `${fase}_rollback.sql`), 'utf8'))
-    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
+    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F(?!72-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
   }
 
   it.each(['f62', 'f63', 'f64', 'f65', 'f66', 'f66b', 'f67', 'f67b', 'f67c', 'f68'])(

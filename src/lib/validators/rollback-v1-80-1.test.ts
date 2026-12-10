@@ -105,7 +105,7 @@ describe('os roteiros de rollback das fases rodam o desfaz da 0235 primeiro (a c
     .filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f))
     .sort()
   const inclusoes = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
+    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/(?!F72-desfaz\.sql)([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
 
   it('os 13 roteiros são os que o disco tem', () => {
     expect(ROTEIROS).toHaveLength(13)

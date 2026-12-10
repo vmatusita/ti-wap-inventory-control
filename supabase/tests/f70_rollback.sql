@@ -146,6 +146,8 @@ select set_config('f70rb.antes', pg_temp.f70_impressao(), true),
 -- o rollback
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
@@ -159,6 +161,8 @@ select set_config('f70rb.depois1', pg_temp.f70_impressao(), true),
 -- de novo (idempotente)
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 \ir ../rollback/F70B-desfaz.sql
@@ -185,6 +189,12 @@ select set_config('f70rb.depois2', pg_temp.f70_impressao(), true),
 \ir ../migrations/0247_suporte_do_sistema.sql
 -- F71 (09/12/2026): e a 0248 por cima — a cadeia inteira, como a do "antes".
 \ir ../migrations/0248_versoes_por_empresa.sql
+-- F72 (10/12/2026): e as 19 policies de leitura sem o piso por cima — a cadeia inteira, como a do "antes".
+\ir ../migrations/0249_piso_revogado_vocabulario_do_import.sql
+\ir ../migrations/0250_piso_revogado_vocabulario_do_cadastro.sql
+\ir ../migrations/0251_piso_revogado_registros_e_vinculos.sql
+\ir ../migrations/0252_piso_revogado_cadastros_do_acervo.sql
+\ir ../migrations/0253_piso_revogado_movimento_do_acervo.sql
 select set_config('f70rb.reaplicado', pg_temp.f70_impressao(), true),
        set_config('f70rb.n_reaplicado', pg_temp.f70_objetos()::text, true),
        set_config('f70rb.formas_reaplicado', pg_temp.f70_formas(), true),
