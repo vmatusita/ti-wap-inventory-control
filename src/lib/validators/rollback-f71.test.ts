@@ -62,7 +62,7 @@ describe('os roteiros de rollback das fases anteriores rodam o da F71 primeiro (
     .filter((f) => /^f(6\d|70)[a-z]?_rollback\.sql$/.test(f))
     .sort()
   const inclusoes = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/(?!F72-desfaz\.sql)([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
+    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/(?!F72B?-desfaz\.sql)([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
 
   it('os 16 roteiros são os que o disco tem (os 13 f6x, o f70, o f70b e o f70c)', () => {
     expect(ROTEIROS).toHaveLength(16)
@@ -86,7 +86,7 @@ describe('os roteiros de rollback das fases anteriores rodam o da F71 primeiro (
       expect(iBegin, arquivo).toBeGreaterThan(-1)
       expect(iTopo, arquivo).toBeGreaterThan(iBegin)
       // nada executável entre o begin e o F71-desfaz (a não ser o F72-desfaz, que o antecede: rollback-f72.test.ts)
-      expect(semComentario(sql.slice(iBegin + 'begin;'.length, iTopo)).replace(/^\\ir \.\.\/rollback\/F72-desfaz\.sql$/m, '').trim(), arquivo).toBe('')
+      expect(semComentario(sql.slice(iBegin + 'begin;'.length, iTopo)).replace(/^\\ir \.\.\/rollback\/F72B?-desfaz\.sql$/gm, '').trim(), arquivo).toBe('')
       expect(inclusoes(arquivo)[0], arquivo).toBe('rollback/F71-desfaz')
     }
   })

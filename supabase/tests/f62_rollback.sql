@@ -51,6 +51,7 @@ begin;
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
@@ -142,6 +143,7 @@ savepoint s_rollback;
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
@@ -185,6 +187,7 @@ rollback to savepoint s_rollback;
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql

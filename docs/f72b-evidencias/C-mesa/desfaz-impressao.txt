@@ -1,0 +1,8 @@
+# F72B-desfaz na mesa (PGlite PG 17.5, 10/12/2026): pol_md5 | pol_n | fn_md5 (def+ACL+comment+dono) | fn_n | secdef | citam as três
+base-0253: 0bef35abe3ef28c7bb374d1da7bd9fc8 | 62 | ed0a2223c56da4fbd0ffac893c6e61c2 | 146 | 92 | 24
+base-0258: 5fe69a8ce129b6903fcfd4093522d260 | 62 | 27a7101f4b5afc976c53a9357edc0493 | 143 | 89 | 0
+rb-final: 0bef35abe3ef28c7bb374d1da7bd9fc8 | 62 | ed0a2223c56da4fbd0ffac893c6e61c2 | 146 | 92 | 24
+rb-final2: 0bef35abe3ef28c7bb374d1da7bd9fc8 | 62 | ed0a2223c56da4fbd0ffac893c6e61c2 | 146 | 92 | 24
+rb-meio: 0bef35abe3ef28c7bb374d1da7bd9fc8 | 62 | ed0a2223c56da4fbd0ffac893c6e61c2 | 146 | 92 | 24
+rb-antes: 0bef35abe3ef28c7bb374d1da7bd9fc8 | 62 | ed0a2223c56da4fbd0ffac893c6e61c2 | 146 | 92 | 24
+rb-final = base-0258 + desfaz; rb-final2 = + desfaz de novo; rb-meio = base-0255 (dois lotes, sem 0258) + desfaz; rb-antes = base-0253 + desfaz

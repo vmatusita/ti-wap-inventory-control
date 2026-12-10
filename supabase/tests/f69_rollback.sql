@@ -139,6 +139,7 @@ select set_config('f69rb.antes', pg_temp.f69_impressao(), true),
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
@@ -243,6 +244,11 @@ select set_config('f69rb.ate_0217', pg_temp.f69_impressao(), true);
 \ir ../migrations/0251_piso_revogado_registros_e_vinculos.sql
 \ir ../migrations/0252_piso_revogado_cadastros_do_acervo.sql
 \ir ../migrations/0253_piso_revogado_movimento_do_acervo.sql
+\ir ../migrations/0254_piso_de_cargo_revogado_vocabulario_i.sql
+\ir ../migrations/0255_piso_de_cargo_revogado_vocabulario_ii.sql
+\ir ../migrations/0256_piso_de_cargo_revogado_registros_e_vinculos.sql
+\ir ../migrations/0257_piso_de_cargo_revogado_cadastros_e_movimento.sql
+\ir ../migrations/0258_contracao_cargo_sem_empresa.sql
 select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
        set_config('f69rb.n_reaplicado', pg_temp.f69_objetos()::text, true),
        set_config('f69rb.linhas_reaplicado', pg_temp.f69_linhas(), true),
@@ -253,6 +259,7 @@ select set_config('f69rb.reaplicado', pg_temp.f69_impressao(), true),
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
@@ -272,6 +279,7 @@ select set_config('f69rb.n_so_expansao', pg_temp.f69_objetos()::text, true);
 -- F70B (08/12/2026): a F70B por cima de tudo — o desfaz dela sai PRIMEIRO (a sigla, a marca da porta e as views de colaboradores por empresa).
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
 -- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql

@@ -195,10 +195,10 @@ describe('o rollback da F70C (supabase/rollback/F70C-desfaz.sql) é COMPLETO con
 
 describe('os roteiros de rollback das fases anteriores rodam o da F70C primeiro (a cadeia inteira tem a F70C por cima)', () => {
   const ROTEIROS = readdirSync(DIR_TESTES)
-    .filter((f) => /^f[67]\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f70c_rollback.sql' && f !== 'f71_rollback.sql' && f !== 'f72_rollback.sql')
+    .filter((f) => /^f[67]\d[a-z]?_rollback\.sql$/.test(f) && f !== 'f70c_rollback.sql' && f !== 'f71_rollback.sql' && f !== 'f72_rollback.sql' && f !== 'f72b_rollback.sql')
     .sort()
   const inclusoes = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/(?!F72-desfaz\.sql)([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
+    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/(rollback|migrations)\/(?!F72B?-desfaz\.sql)([^\s]+)\.sql$/gm)].map((m) => `${m[1]}/${m[2]}`)
 
   it('os 15 roteiros são os que o disco tem (os 13 f6x, o f70 e o f70b)', () => {
     expect(ROTEIROS).toHaveLength(15)
