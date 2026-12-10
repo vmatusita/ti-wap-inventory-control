@@ -30,12 +30,17 @@ const NOMES = CARGO_SEM_EMPRESA.join('|')
 // Não ancorado no início: dentro de `do` o comando vem depois do prefixo de controle (`begin`, `then`…).
 // O nome tem de ser o identificador INTEIRO: `"?<nome>"?` seguido de `(` — `e_admin_na(`, `e_dev_na(` e
 // `empresas_de_admin(` não casam (o `\b` antes e o `(` logo depois do nome cuidam disso).
+// O Postgres aceita o identificador entre aspas COLADO à palavra-chave (`create function"e_admin"()`,
+// `rename to"e_admin"`): depois dela vem espaço OU a aspa. `aggregate` também cria um objeto de
+// `pg_proc` com o nome, e `alter routine`/`alter aggregate` também renomeiam (revisão adversarial da
+// F72B, trava-1). Fora da trava, declarado: o nome por `U&"…"` e o SQL dinâmico — a rede é a 1c de
+// `catalogo_secdef.sql`, que pega as quatro em `public` por nome, de qualquer `prokind`, no CI.
 const CRIA = new RegExp(
-  String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\s+(?:"?[A-Za-z_][A-Za-z0-9_]*"?\s*\.\s*)?"?(${NOMES})"?\s*\(`,
+  String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure|aggregate)(?:\s+|(?="))(?:"?[A-Za-z_][A-Za-z0-9_]*"?\s*\.\s*)?"?(${NOMES})"?\s*\(`,
   'i',
 )
 const RENOMEIA = new RegExp(
-  String.raw`\balter\s+(?:function|procedure)\b[\s\S]*?\brename\s+to\s+"?(${NOMES})"?\s*(?:;|$)`,
+  String.raw`\balter\s+(?:function|procedure|routine|aggregate)\b[\s\S]*?\brename\s+to(?:\s+|(?="))"?(${NOMES})"?\s*(?:;|$)`,
   'i',
 )
 
@@ -89,6 +94,14 @@ const VARIANTES: [string, string, string][] = [
     'alter function public.pode_escrever_na(uuid) rename to pode_escrever;'],
   ['rename com aspas', 'e_admin',
     'ALTER FUNCTION public.e_admin_na(uuid) RENAME TO "e_admin";'],
+  ['alter routine rename (revisão adversarial)', 'e_admin',
+    'alter routine public.e_admin_na(uuid) rename to e_admin;'],
+  ['create aggregate com o nome (revisão adversarial)', 'pode_escrever',
+    'create aggregate public.pode_escrever(boolean) (sfunc = booland_statefunc, stype = boolean);'],
+  ['aspas coladas à palavra-chave (revisão adversarial)', 'papel_atual',
+    'create function"papel_atual"() returns text language sql as $$ select null $$;'],
+  ['rename to com aspas coladas (revisão adversarial)', 'e_dev',
+    'alter function public.e_dev_na(uuid) rename to"e_dev";'],
 ]
 
 describe('trava do cargo sem empresa em migration > 0258', () => {
