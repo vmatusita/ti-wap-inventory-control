@@ -1,0 +1,17 @@
+# F72B — os tipos gerados de PRODUÇÃO depois da 0258 (generate_typescript_types, 18:29) × src/lib/types/database.ts da main (2f5442b)
+# A saída do MCP ficou fora do repositório (86 KB em tool-results); aqui só contagens, nomes de função e hashes.
+
+Pelo parser do gate de deriva (scripts/db/tipos-conjuntos.mjs, conjuntosDoArquivoDeTipos), nos dois textos:
+  relações 41 · 41 · colunas 379 · 379 · funções 130 · 130 — nada só de um lado (= o CI: types 41·379·130)
+  md5 dos 130 nomes de função (ordenados): 9d86cd818c2d9f1b922105680de92597 nos dois
+  e_admin, pode_escrever, papel_atual (e e_dev): ausentes nos dois · papel_na_empresa, e_admin_na, pode_escrever_na, e_dev_na,
+  empresas_de_admin: presentes nos dois
+
+O bloco `Functions` de public, entrada por entrada, sem espaço nem ';': 90 iguais; 40 com texto diferente, TODAS classificadas:
+  16 forma do GERADOR — o do MCP é mais novo que a CLI fixada em 2.109.1 (diff-tipos.mjs, motivo 2): `Args: Record<PropertyKey, never>`
+     no lugar de `Args: never`, e `Omit<…["Row"], …["ComputedFields"]>` no lugar de `…["Row"]`; trocadas as duas formas, iguais;
+  24 COMENTÁRIO de hand-fix no database.ts (`// F69 hand-fix …` e afins); tirados os `//`, iguais;
+   0 de outro tipo.
+=> O bloco `Functions` de produção e o do database.ts têm o mesmo conteúdo, sem as três. Nada a corrigir; regravar o database.ts
+   com esta saída TROCARIA a forma da CLI fixada e apagaria os comentários de hand-fix — não é o que a ordem pede.
+Byte a byte os dois arquivos não são iguais, e não eram antes da fase (a formatação e os hand-fixes vêm de fases anteriores).

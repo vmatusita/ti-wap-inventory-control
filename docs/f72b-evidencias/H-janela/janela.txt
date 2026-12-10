@@ -1,0 +1,41 @@
+# F72B — a janela do pg_stat_statements antes da 0258 em PRODUÇÃO (RUNBOOK-BANCO, Anexo F72B, Receita (b))
+# Bloco (6) de instrumentos.sql, como postgres pelo execute_sql. Só papel, chamadas e número de formas — nunca o texto.
+# O app novo (v1.85.0, 2f5442b) no ar desde 17:52:46 (/api/saude). Critério: Δ chamadas das três = 0 em authenticated,
+# service_role e anon; dealloc e stats_reset iguais; a prova estática limpa (prova-estatica.txt); advisors sem achado novo.
+# postgres/supabase_admin = o dono (os instrumentos) e o painel: fora do critério.
+
+T0 — 17:54:05 (depois do deploy, 1 min 19 s depois do /api/saude com 1.85.0)
+  track top · dealloc 9 · stats_reset 2026-07-09 12:30:38-03
+  authenticated  papel_atual   rpc 7.761 (1 forma) · qualquer 7.761 (1 forma)   — o contador histórico do lerPapel() de antes da F67
+  authenticated  e_admin, pode_escrever: 0 (nenhuma entrada)
+  service_role   as três: 0 (nenhuma entrada)
+  anon           as três: 0 (nenhuma entrada)
+  postgres       e_admin 89 (60 formas) · papel_atual 87 (61) · pode_escrever 46 (20)   — fora do critério
+  supabase_admin 1 · 1 · 1                                                             — fora do critério
+
+T1 — 18:24:32 (30 min 27 s depois do T0; timer `sleep 1810` em segundo plano)
+  track top · dealloc 9 · stats_reset 2026-07-09 12:30:38-03          — IGUAIS ao T0
+  authenticated  papel_atual   rpc 7.761 (1 forma) · qualquer 7.761    — Δ 0
+  authenticated  e_admin, pode_escrever: nenhuma entrada              — Δ 0
+  service_role   as três: nenhuma entrada                             — Δ 0
+  anon           as três: nenhuma entrada                             — Δ 0
+  postgres 89/87/46 · supabase_admin 1/1/1                            — iguais ao T0 (fora do critério)
+Tráfego com o app novo: o smoke (17:52:54–17:53:48) rodou ANTES do T0; o medir.mjs (17:53:56–17:56:10, 2 + 11 rodadas por 22
+rotas, sessão de operador) atravessou o T0 — cerca de 2 min dele dentro da janela. MEDIDO DEPOIS (18:38, edge-logs-as-tres.txt): de 17:56:10 a 18:27:35 o
+gateway não registrou pedido nenhum — nenhum uso do sistema chegou ao banco durante a janela. O Δ 0 cumpre o critério, mas como
+prova dinâmica cobriu ~2 min de tráfego sintético; a decisão se apoiou na prova estática (RUNBOOK, Anexo F72B, passo 2), no censo
+de chamadores do banco e nas versões anteriores sem chamada às três (abaixo).
+DESVIOS DA RECEITA, declarados (ata (am)): o passo 4 pede o tráfego sintético "para a janela não ser um fim de tarde vazio" —
+rodei o smoke e o medir.mjs logo depois do deploy e o T0 caiu 1 min 19 s depois, então só ~2 min do medir.mjs ficaram dentro;
+o passo 1 (pedir a quem estiver com o sistema aberto que recarregue a página) não teve canal nesta run autônoma — o risco que ele
+cobre (a aba velha) é o do parágrafo da Skew Protection, abaixo.
+
+O critério (RUNBOOK, Anexo F72B, passo 6): (a) Δ 0 nos três papéis ✓ · (b) dealloc e stats_reset iguais ✓ · (c) a prova estática
+no SHA do merge só com comentário histórico (prova-estatica.txt) ✓ · (d) /api/saude 1.85.0 + 2f5442b, smoke 0 falha, advisors sem
+achado novo (advisors-seguranca-antes-0258.txt) ✓. **A janela fecha na primeira tentativa.**
+
+A Skew Protection (a F70B: uma aba presa à versão anterior chamou a função 37–48 min depois do deploy). Aqui a versão anterior não
+chama nenhuma das três: `git grep` com `rpc\(\s*['"](e_admin|pode_escrever|papel_atual)['"]` em `src` dá 0 em v1.84.0 (10/12 13:12),
+v1.83.0 (09/12 16:31), v1.82.0 (09/12 13:12) e v1.81.0 (08/12 15:35) — mais que o teto de 12 h; a prova estática do RUNBOOK em cada
+uma dá 1 linha fora de `//`/`*`, a mesma nas quatro: `checklist-faltantes.tsx:248`, continuação de um comentário JSX `{/* … */}`
+(lido). As 24 policies moram no banco e valem para qualquer versão do app. A releitura imediatamente antes do apply segue obrigatória.

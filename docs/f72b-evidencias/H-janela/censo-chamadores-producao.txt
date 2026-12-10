@@ -1,0 +1,13 @@
+# F72B — o censo de chamadores no banco de PRODUÇÃO, depois do merge e antes do T0 (instrumentos.sql blocos (5) e (5b),
+# só leitura, set transaction read only; o texto do corpo não sai — só o md5 e se a citação está fora de comentário,
+# medido sobre o corpo sem comentários `--` e `/* */`). 10/12/2026 17:52:23.
+
+funcao public.e_admin()             md5 29f6697f   fora de comentário: SIM  (chama papel_atual — sai na 0258)
+funcao public.pode_escrever()       md5 16ce537b   fora de comentário: SIM  (chama papel_atual — sai na 0258)
+funcao public.guarda_acervo()       md5 139652d5   fora de comentário: não  (só comentário do corpo; fica — backlog)
+funcao public.membros_guarda_dev()  md5 467107f3   fora de comentário: não  (idem)
+funcao public.profiles_guarda_dev() md5 b20ddb3b   fora de comentário: não  (idem)
+views, matviews, regras, defaults, CHECKs: 0
+
+universo: 255 funções varridas · 13 views · 67 gatilhos · cron.job 0 · supabase_functions.hooks 0
+= o censo da tarde (A-censo/chamadores.md §1), os mesmos md5. Nenhum chamador novo.

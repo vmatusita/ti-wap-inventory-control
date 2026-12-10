@@ -1,0 +1,6 @@
+# F72B — advisors de SEGURANÇA em produção, depois do deploy e antes da 0258 (get_advisors, observed_at 2026-12-10T20:54:19Z = 17:54:19)
+rls_enabled_no_policy                               INFO  8   (as 8 tabelas de sempre, sem policy por desenho)
+anon_security_definer_function_executable           WARN  2   relatorio_publico_abrir, relatorio_publico_dados (a porta pública)
+authenticated_security_definer_function_executable  WARN  59  entre elas e_admin(), papel_atual(), pode_escrever() — as três que a 0258 tira (esperado 56 depois)
+auth_leaked_password_protection                     WARN  1
+= o estado depois dos lotes (F-producao/, 8 · 2 · 59 · 1). Nenhum achado novo — critério da janela atendido.

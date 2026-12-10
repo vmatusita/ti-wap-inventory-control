@@ -1,0 +1,29 @@
+# F72B — a 0258 (contracao_cargo_sem_empresa) em PRODUÇÃO, a última coisa da fase. Só catálogo, contagens e hashes.
+
+Releitura imediatamente antes (18:25:31): as três por papel = só papel_atual/authenticated 7.761 (o histórico, Δ 0 desde o T0);
+  dealloc 9 · stats_reset 2026-07-09 12:30:38-03 (iguais) · ledger 247 (último 20261210170942, a 0257) · 0258 ausente do ledger ·
+  as três presentes · public 146 funções / 92 security definer.
+
+Apply: apply_migration, name contracao_cargo_sem_empresa, o texto EXATO do arquivo (4.755 bytes, \n final) — 18:26:06, sucesso na
+  primeira tentativa (lock_timeout 2s; nenhum 55P03).
+
+Depois (18:26:18):
+  ledger 20261210182606 contracao_cargo_sem_empresa · md5(array_to_string(statements,'')) 5d9e9929764f221bf89a325ae908943d
+    = md5 do arquivo · ledger_n 248
+  to_regprocedure('public.e_admin()') · ('public.pode_escrever()') · ('public.papel_atual()') — os três NULL
+  public: 143 funções / 89 security definer (146/92 antes, −3/−3)
+  corpos de função de esquema não-sistema que citam as três como chamada fora de comentário: 0
+  o notify pgrst, 'reload schema' está no corpo da migration (roda na transação do apply)
+
+Bloco (4) de instrumentos.sql (18:27:05):
+  as24 24/24 · cmd e TO iguais 24 · na forma do conjunto 24 · com piso 0 · fora das formas 0
+  resto 2a1b7f4db8a8261cd0f25063e763be01 / 38 (= antes) · pol_md5 a18abe7a3f7d870dea3d4abe12e4bf89 (= depois da 0257: nenhuma
+  policy mudou) · policies que citam as três: 0
+  fn 143 / 89 · fn_md5 f443b20af0a1dfefdb66189feeeb2af6 (= o esperado da mesa e do ensaio depois da 0258) · três 0
+
+As 13 checagens (bloco (2), 18:27:15): backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+  detentor_em_estado_sem_dono 1 · as outras 9 em 0 · 14ª 0 — iguais ao antes e a depois dos lotes, chave a chave.
+
+Advisors de segurança (observed_at 21:27:18Z = 18:27:18):
+  rls_enabled_no_policy 8 · anon_security_definer 2 · authenticated_security_definer 56 (59 antes: saíram e_admin, papel_atual e
+  pode_escrever — as outras 56 são as mesmas pelo nome) · auth_leaked_password_protection 1. Nenhum achado novo.
