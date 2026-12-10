@@ -1,0 +1,502 @@
+{
+  "rotulo": "f72-depois-deploy",
+  "alvo": "https://ti-wap-inventory-control.vercel.app",
+  "node": "v26.14.0",
+  "inicio": "2026-12-10T15:55:38.796Z",
+  "fim": "2026-12-10T15:57:39.821Z",
+  "metodo": {
+    "aquecimento": 2,
+    "repeticoes": 11,
+    "ordem": "round-robin (cada rodada mede cada rota uma vez, na mesma ordem)",
+    "ttfb": "instante em que os cabeçalhos da resposta chegam (fetch resolvido)",
+    "total": "último byte do corpo HTML consumido",
+    "percentil": "interpolação linear entre postos",
+    "redirect": "manual (status 3xx é registrado, não seguido)"
+  },
+  "rotas": [
+    {
+      "rota": "/vercel.svg (controle estático)",
+      "sessao": "publico",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "HIT"
+      ],
+      "bytes_mediana": 128,
+      "bytes_min": 128,
+      "bytes_max": 128,
+      "ttfb_mediana": 15.3,
+      "ttfb_p95": 36.6,
+      "ttfb_min": 12.4,
+      "total_mediana": 15.5,
+      "total_p95": 36.8,
+      "erros": []
+    },
+    {
+      "rota": "/login",
+      "sessao": "publico",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "HIT"
+      ],
+      "bytes_mediana": 15195,
+      "bytes_min": 15195,
+      "bytes_max": 15195,
+      "ttfb_mediana": 39.7,
+      "ttfb_p95": 56.9,
+      "ttfb_min": 32.8,
+      "total_mediana": 41,
+      "total_p95": 57.6,
+      "erros": []
+    },
+    {
+      "rota": "/r/wap/relatorios/acesso",
+      "sessao": "publico",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 19557,
+      "bytes_min": 19557,
+      "bytes_max": 19557,
+      "ttfb_mediana": 132,
+      "ttfb_p95": 268.7,
+      "ttfb_min": 89.6,
+      "total_mediana": 132.9,
+      "total_p95": 269.4,
+      "erros": []
+    },
+    {
+      "rota": "/login (com sessão — sonda do getUser do proxy)",
+      "sessao": "operador",
+      "estatico": true,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "HIT"
+      ],
+      "bytes_mediana": 15195,
+      "bytes_min": 15195,
+      "bytes_max": 15195,
+      "ttfb_mediana": 62.6,
+      "ttfb_p95": 103.9,
+      "ttfb_min": 56.9,
+      "total_mediana": 63.2,
+      "total_p95": 104.4,
+      "erros": []
+    },
+    {
+      "rota": "/ (dashboard)",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 116403,
+      "bytes_min": 116403,
+      "bytes_max": 116403,
+      "ttfb_mediana": 393.4,
+      "ttfb_p95": 536.7,
+      "ttfb_min": 355.5,
+      "total_mediana": 395.5,
+      "total_p95": 539.1,
+      "erros": []
+    },
+    {
+      "rota": "/ativos",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 410449,
+      "bytes_min": 410449,
+      "bytes_max": 410449,
+      "ttfb_mediana": 380.4,
+      "ttfb_p95": 455,
+      "ttfb_min": 358,
+      "total_mediana": 385.8,
+      "total_p95": 460.3,
+      "erros": []
+    },
+    {
+      "rota": "/ativos/[id]",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 152375,
+      "bytes_min": 152375,
+      "bytes_max": 152375,
+      "ttfb_mediana": 405.5,
+      "ttfb_p95": 445.6,
+      "ttfb_min": 359.7,
+      "total_mediana": 408.8,
+      "total_p95": 452.6,
+      "erros": []
+    },
+    {
+      "rota": "/movimentacoes",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 338854,
+      "bytes_min": 338854,
+      "bytes_max": 339223,
+      "ttfb_mediana": 379.9,
+      "ttfb_p95": 424.1,
+      "ttfb_min": 346.3,
+      "total_mediana": 384.2,
+      "total_p95": 429,
+      "erros": []
+    },
+    {
+      "rota": "/movimentacoes/nova",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 112497,
+      "bytes_min": 112497,
+      "bytes_max": 112497,
+      "ttfb_mediana": 339.6,
+      "ttfb_p95": 444.6,
+      "ttfb_min": 306.8,
+      "total_mediana": 342.2,
+      "total_p95": 448.9,
+      "erros": []
+    },
+    {
+      "rota": "/itens",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 313507,
+      "bytes_min": 313507,
+      "bytes_max": 313507,
+      "ttfb_mediana": 423.3,
+      "ttfb_p95": 501.3,
+      "ttfb_min": 397.1,
+      "total_mediana": 427.9,
+      "total_p95": 513.2,
+      "erros": []
+    },
+    {
+      "rota": "/itens/historico",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 237356,
+      "bytes_min": 237356,
+      "bytes_max": 237858,
+      "ttfb_mediana": 394.9,
+      "ttfb_p95": 443.1,
+      "ttfb_min": 352.9,
+      "total_mediana": 401.2,
+      "total_p95": 470.3,
+      "erros": []
+    },
+    {
+      "rota": "/itens/conferencia",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 143610,
+      "bytes_min": 143610,
+      "bytes_max": 143610,
+      "ttfb_mediana": 394.5,
+      "ttfb_p95": 447.1,
+      "ttfb_min": 352,
+      "total_mediana": 397.4,
+      "total_p95": 452.5,
+      "erros": []
+    },
+    {
+      "rota": "/pendencias",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 239588,
+      "bytes_min": 239588,
+      "bytes_max": 239588,
+      "ttfb_mediana": 476.7,
+      "ttfb_p95": 522.3,
+      "ttfb_min": 426.8,
+      "total_mediana": 479.4,
+      "total_p95": 527.3,
+      "erros": []
+    },
+    {
+      "rota": "/ajuda",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 150487,
+      "bytes_min": 150487,
+      "bytes_max": 150487,
+      "ttfb_mediana": 391.4,
+      "ttfb_p95": 487.4,
+      "ttfb_min": 350.4,
+      "total_mediana": 393.8,
+      "total_p95": 489.8,
+      "erros": []
+    },
+    {
+      "rota": "/versoes",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 727204,
+      "bytes_min": 727204,
+      "bytes_max": 727204,
+      "ttfb_mediana": 424.8,
+      "ttfb_p95": 555.2,
+      "ttfb_min": 364.5,
+      "total_mediana": 439.2,
+      "total_p95": 568.3,
+      "erros": []
+    },
+    {
+      "rota": "/ajuda/usuarios-e-senhas",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 195779,
+      "bytes_min": 195779,
+      "bytes_max": 195779,
+      "ttfb_mediana": 386.3,
+      "ttfb_p95": 439.6,
+      "ttfb_min": 326.4,
+      "total_mediana": 390.4,
+      "total_p95": 444.3,
+      "erros": []
+    },
+    {
+      "rota": "/ajuda/acesso-e-sessoes",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 136484,
+      "bytes_min": 136484,
+      "bytes_max": 136484,
+      "ttfb_mediana": 378.7,
+      "ttfb_p95": 414.8,
+      "ttfb_min": 336.1,
+      "total_mediana": 381.7,
+      "total_p95": 418.8,
+      "erros": []
+    },
+    {
+      "rota": "/admin/colaboradores",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 2097949,
+      "bytes_min": 2097949,
+      "bytes_max": 2097949,
+      "ttfb_mediana": 493.2,
+      "ttfb_p95": 588.2,
+      "ttfb_min": 436.6,
+      "total_mediana": 746.8,
+      "total_p95": 888.8,
+      "erros": []
+    },
+    {
+      "rota": "/relatorios/geral",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 529007,
+      "bytes_min": 529007,
+      "bytes_max": 529007,
+      "ttfb_mediana": 630.4,
+      "ttfb_p95": 1107.8,
+      "ttfb_min": 550.1,
+      "total_mediana": 886.5,
+      "total_p95": 1370.9,
+      "erros": []
+    },
+    {
+      "rota": "/relatorios/[filial]",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 505678,
+      "bytes_min": 505678,
+      "bytes_max": 505678,
+      "ttfb_mediana": 631.4,
+      "ttfb_p95": 662.8,
+      "ttfb_min": 534.1,
+      "total_mediana": 863.9,
+      "total_p95": 975.1,
+      "erros": []
+    },
+    {
+      "rota": "/relatorios/gerados",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 205015,
+      "bytes_min": 205015,
+      "bytes_max": 207055,
+      "ttfb_mediana": 380.7,
+      "ttfb_p95": 699.2,
+      "ttfb_min": 314.8,
+      "total_mediana": 384.1,
+      "total_p95": 704.5,
+      "erros": []
+    },
+    {
+      "rota": "/relatorios/gerados/[id]",
+      "sessao": "operador",
+      "estatico": false,
+      "amostras": 11,
+      "falhas": 0,
+      "status": [
+        200
+      ],
+      "cache": [
+        "MISS"
+      ],
+      "bytes_mediana": 380428,
+      "bytes_min": 380428,
+      "bytes_max": 382245,
+      "ttfb_mediana": 412.2,
+      "ttfb_p95": 830.1,
+      "ttfb_min": 349.8,
+      "total_mediana": 429.8,
+      "total_p95": 913.7,
+      "erros": []
+    }
+  ]
+}

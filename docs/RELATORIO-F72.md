@@ -5,8 +5,9 @@
 `f72-revogacao-do-piso-de-leitura` · PR de código [#122](https://github.com/vmatusita/ti-wap-inventory-control/pull/122) ·
 migrations `0249`–`0253` (ADITIVAS, sem contração) · evidências: [`f72-evidencias/`](f72-evidencias/).*
 
-> **Estado: APLICADA E PROVADA NOS DOIS BANCOS em 10/12; o merge, o deploy, a Parte B e a tag vêm no fecho (PR de
-> documentação).** As cinco migrations estão no ar no ensaio (12:13–12:18) e em produção (12:21–12:26). Não há contração.
+> **Estado: ENTREGUE em 10/12, v1.84.0 no ar** (`/api/saude`: `1.84.0` · `5278dc6` · ok, às 12:54:39). As cinco migrations
+> estão no ar no ensaio (12:13–12:18) e em produção (12:21–12:26). Não há contração. A tag `v1.84.0` vai no merge do PR de
+> documentação que traz este fecho.
 > - **O código:** congelado em `b71f4ab5`. CI verde em `c2c24ada` (o código congelado + docs), run 48575467632, com
 >   `verificar` e `banco-sem-docker` verdes. O passo novo "Isolamento entre empresas" rodou em 0,4 s com 53 asserções.
 > - **O ensaio** (12:11–12:20): o "antes" refeito igual ao da manhã; os cinco lotes, um de cada vez, cada um com o catálogo igual ao
@@ -19,6 +20,13 @@ migrations `0249`–`0253` (ADITIVAS, sem contração) · evidências: [`f72-evi
 >   apply); o conferidor com 277 pontos e **0 recusadas, 0 reprovados**; o tempo por rota **dentro da régua** (mediana dos p50
 >   logados 453,2 → 428,3 ms; teto 521,2) e o custo da RLS medido (o `InitPlan` do piso saiu do plano; a execução da leitura real
 >   ficou igual ou menor nas quatro células).
+> - **O merge e o deploy:** o merge normal do #122 às 12:53:54 (`5278dc68`), com o CI do último commit verde (`fa40c531`,
+>   run 48584635857) e o estado CLEAN. Depois do deploy, em série:
+>   - o smoke da `main`, sem flag: 117 OK · 1 aviso (o do kit) · 0 falha, o mesmo de antes do apply;
+>   - o tempo dentro da régua na primeira medida: a mediana dos p50 logados foi de 453,2 para 394,7 ms (razão 0,871; teto
+>     1,15), com 0 rotas acima do teto;
+>   - a Parte B (run 48586675815): igual à execução agendada de hoje cedo, de antes dos applies (run 48516293338), linha a
+>     linha, com uma única diferença: a deriva termina na `0253`, sem pendente. O vermelho é pelos mesmos 2 achados do #84.
 > - **Nenhum rollback nesta run.** Nenhuma função de escrita rodou em produção. O `F72-desfaz.sql` só rodou no CI e na mesa.
 
 A fase muda o texto de 19 regras de leitura do banco e mais nada:
@@ -125,16 +133,23 @@ minuto vêm do commit ou do arquivo de evidência.
 | O ENSAIO: o "antes" refeito (12:11:06), os cinco lotes (ledger 12:13:17 · 12:15:01 · 12:16:03 · 12:17:04 · 12:18:05), a prova e o conta a conta real de cada um, a sabotagem no 1º (12:14), o `notify` (12:18:58), os advisors, o "depois" (12:19:29), o conferidor (12:19–12:20:18) | 12:11 | 12:20 |
 | PRODUÇÃO: o "antes" refeito (12:21:03), os cinco lotes (ledger 12:21:37 · 12:22:48 · 12:23:51 · 12:24:51 · 12:25:52), a prova e o conta a conta real de cada um (o último 12:26:42), o `notify`, os advisors, o "depois" (12:27:05) | 12:21 | 12:27 |
 | PRODUÇÃO, em série: o smoke da branch (12:27:25–12:28:02), o conferidor (12:28:19–12:29:02), o tempo por rota (12:29:22–12:31:34), o `medir-rls` "depois" (12:32:50–12:35:30) | 12:27 | 12:35 |
-| As evidências (sabotagens D e G, conferidor, células da MATRIZ), este relatório, o push e o #122 fora de rascunho | 12:35 | o horário está no PR |
-| O merge normal do #122, o deploy, o smoke e o tempo depois do deploy, a Parte B, o PR de documentação e a tag `v1.84.0` | — | no PR de documentação |
+| As evidências (sabotagens D e G, conferidor, células da MATRIZ), este relatório, a suíte cheia de novo (12:42:58–12:45:30: 357/10.813), o lint, o typecheck, o contraste e o `verificar:actions`; o commit `fa40c531`, o push e o #122 fora de rascunho | 12:35 | 12:47 |
+| O CI sobre `fa40c531`: verde, run 48584635857 | 12:47 | 12:53 |
+| O merge normal do #122 (`date` 12:53:49; `5278dc68` às 12:53:54) e o deploy (`/api/saude` `1.84.0` · `5278dc6` às 12:54:39) | 12:53 | 12:54 |
+| O smoke sem a flag, da `main` (`date` 12:54:47–12:55:33: 0 falha) e depois o tempo por rota (`date` 12:55:37–12:57:40: dentro da régua), em série | 12:54 | 12:57 |
+| A Parte B disparada à mão (`date` 12:57:45; run 48586675815) | 12:57 | 12:59 |
+| A evidência do pós-deploy, a ficha, os índices, o fecho deste relatório e o PR de documentação | 13:00 | o horário do merge está no PR |
+| O PR de documentação, o CI, o merge normal e a tag anotada `v1.84.0` no commit do merge | — | no PR de documentação |
 
 As migrations foram commitadas às 10:59:21–10:59:36 e o último apply de produção foi às 12:25:52: **1 h 26 min**, dentro das 24 h
 da ordem (prazo 11/12 10:59).
 
 **Quantas vezes:**
-- **`npm run test` cheio na mesa:** 3 (o 2º com um agente ainda escrevendo; o 3º sobre o código congelado, verde);
+- **`npm run test` cheio na mesa:** 4 (o 2º com um agente ainda escrevendo; o 3º sobre o código congelado, verde; o 4º com as
+  evidências e o relatório, verde);
 - **o build:** 2 (11:22 sobre `94abc968`; 12:02 sobre `b71f4ab5`, colado no §10.3);
-- **o CI na branch:** 2 runs, os dois verdes — `94abc968` (run 48567760470) e `c2c24ada` (run 48575467632);
+- **o CI na branch do código:** 3 runs, os três verdes — `94abc968` (run 48567760470), `c2c24ada` (run 48575467632) e
+  `fa40c531` (run 48584635857); depois, o CI do PR de documentação e a Parte B disparada uma vez;
 - **a mesa PGlite:** a cadeia até a `0253`, a suíte completa uma vez, os 18 roteiros de rollback e o injetor da fase;
 - **os applies:** 10 (5 no ensaio, 5 em produção), nenhum repetido, nenhum `55P03`;
 - **o conta a conta real:** 10 (um por lote por banco) + 1 sabotada no ensaio; o emulado: 3 (ensaio, ensaio sabotado, produção).
@@ -301,7 +316,10 @@ nenhuma das 14 rodadas houve corrida (`corrida 0`): o acervo não mudou entre as
   (12:11–12:20). ✅
 - **Portão 3** (produção com os cinco lotes, a conta a conta real, o smoke da branch e o conferidor limpos liberam o merge):
   §7.2 e §9 (12:21–12:29). ✅
-- **Portões 4 e 5** (o deploy com o smoke e o tempo por rota; a Parte B): no PR de documentação.
+- **Portão 4** (o deploy com o smoke e o tempo por rota na régua libera a Parte B): `1.84.0` no ar às 12:54:39, o smoke da
+  `main` com 0 falha, o tempo por rota dentro da régua na primeira medida (§8, §9). ✅
+- **Portão 5** (a Parte B limpa libera o fechamento): igual à execução agendada de antes dos applies, com a deriva na `0253` e
+  nenhum achado novo (os 2 do #84 seguem, como antes da fase) (§9). ✅
 
 ## 7.2 Lote a lote
 
@@ -389,8 +407,16 @@ nenhuma rota com p50 > max(1,30 × o seu, o seu + 150 ms)). **Depois dos applies
 - **0 rotas acima do teto**; a maior alta, `/ativos/[id]` +3,8 ms e `/login` +2,1 ms; a maior queda, `/relatorios/[filial]` −119 ms;
 - a porta pública `/r/wap/relatorios/acesso` 142,4 → 130,2 ms.
 
-A tabela rota a rota: [`G-producao/tempo-depois-applies.json`](f72-evidencias/G-producao/tempo-depois-applies.json). **Depois do
-deploy:** no PR de documentação.
+A tabela rota a rota: [`G-producao/tempo-depois-applies.json`](f72-evidencias/G-producao/tempo-depois-applies.json).
+
+**Depois do deploy**, com a v1.84.0 no ar e logo depois do smoke, em série (12:55:37–12:57:40):
+- **mediana dos p50 das 18 rotas logadas: 453,2 → 394,7 ms** (razão 0,871; teto 521,2 ms), na primeira medida, sem remedição;
+- **0 rotas acima do teto**; as maiores altas, `/itens/conferencia` +0,2 ms e `/login` +0,1 ms; a maior queda, `/` (dashboard)
+  −130,4 ms;
+- a porta pública 142,4 → 132,0 ms.
+
+A tabela: [`G-producao/tempo-depois.json`](f72-evidencias/G-producao/tempo-depois.json); a leitura:
+[`G-producao/pos-deploy-10-12.txt`](f72-evidencias/G-producao/pos-deploy-10-12.txt).
 
 ---
 
@@ -399,7 +425,9 @@ deploy:** no PR de documentação.
 **O smoke da branch** (`node --env-file=.env.local scripts/smoke/smoke-prod.mjs`, sem flag, o app no ar é a v1.83.0):
 - antes do apply (11:09:46–11:10:33): **117 OK · 1 aviso · 0 n/a · 0 falha**;
 - depois dos cinco lotes (12:27:25–12:28:02): **117 OK · 1 aviso · 0 n/a · 0 falha** — o mesmo aviso (`kits_modelos` sem kit
-  cadastrado em produção). `/api/saude` ainda `1.83.0` (`de0602d`), como esperado antes do merge.
+  cadastrado em produção). `/api/saude` ainda `1.83.0` (`de0602d`), como esperado antes do merge;
+- depois do deploy, da `main` (12:54:47–12:55:33): **117 OK · 1 aviso · 0 n/a · 0 falha**, com `/api/saude` em `1.84.0` ·
+  `5278dc6`.
 - Evidência: [`G-producao/smoke-antes-do-apply.txt`](f72-evidencias/G-producao/smoke-antes-do-apply.txt) e
   [`G-producao/smoke-depois-do-apply.txt`](f72-evidencias/G-producao/smoke-depois-do-apply.txt).
 
@@ -414,6 +442,12 @@ Os 4 reprovados do ensaio são os mesmos da F71 e nenhum é leitura das 19 (trê
 sem cargo de administrador no ensaio, `42501`; e `itens.saldo-colaborador` sem colaborador no ensaio). A leitura de cada
 diferença: [`G-ensaio/conferidor-ensaio-leitura.txt`](f72-evidencias/G-ensaio/conferidor-ensaio-leitura.txt) e
 [`G-producao/conferidor-producao-leitura.txt`](f72-evidencias/G-producao/conferidor-producao-leitura.txt).
+
+**A Parte B do `saude.yml`**, disparada à mão depois do deploy (run 48586675815): a sonda abre a sessão da conta de consulta e lê
+`filiais` e `ativos` pelas policies novas; o resumo com 13 chaves; a releitura 2 → 2; `backup_orfao` 10 → 12 e
+`detentor_em_estado_sem_dono` 0 → 1 acima da linha de base (o #84); o aviso de `conflito_entre_filiais` (54, base 69); a deriva
+com 0 pendentes e a `0253` como a mais nova. A execução agendada de hoje cedo, antes de qualquer apply (run 48516293338), deu
+o mesmo, linha a linha, com a deriva na `0248`. Nenhum achado novo.
 
 ---
 
@@ -457,12 +491,13 @@ E o injetor: as 8 mutações da F72 detectadas pelo cenário nomeado no CI (253/
 | a 14ª (fora do alarme) | ensaio 1; produção 0 | iguais |
 | conta a conta (contas · tabelas · divergências) | emulado: ensaio 5+1 · 19 · 0; produção 14+1 · 19 · 0 | real, a cada lote: ensaio 5+1 · 19 · 0 (×5); produção 14+1 · 19 · 0 (×5) |
 | conferidor | ensaio 253/88.239/0 recusadas; produção 277/115.817/0 recusadas | ensaio 253/88.243/**0**; produção 277/115.912/**0** recusadas, 0 reprovados |
-| smoke | 117 OK · 1 aviso · 0 falha | 117 OK · 1 aviso · 0 falha (o app de antes com o banco novo) |
+| smoke | 117 OK · 1 aviso · 0 falha | 117 OK · 1 aviso · 0 falha (o app de antes com o banco novo, e de novo com a v1.84.0 no ar) |
 | custo da leitura real (F0, exec mediana) | 2,85 · 2,60 · 3,88 · 3,88 ms | 2,42 · 2,50 · 3,65 · 3,30 ms (§8) |
-| tempo por rota (mediana dos p50 logados) | 453,2 ms | 428,3 ms depois dos applies, 0 rotas acima do teto (§8) |
+| tempo por rota (mediana dos p50 logados) | 453,2 ms | 428,3 ms depois dos applies; **394,7 ms** depois do deploy; 0 rotas acima do teto nas duas (§8) |
 | custo do passo novo no CI | — | +0,43 s no `banco-sem-docker` (o roteiro também roda no passo cheio) |
 | entradas do registry | 125 | 126 (`1.84.0`) |
 | ledger | ensaio 245 · produção 238 | ensaio 250 · produção 243 |
+| Parte B | 13 chaves · 2 achados (#84) · deriva até a `0248` | 13 chaves · os mesmos 2 achados · deriva até a `0253`, 0 pendentes |
 
 ## 10.3 O `npm run build`, colado por inteiro
 
@@ -574,10 +609,10 @@ congelado em `b71f4ab5`; o CI #2 verde sobre ele.
 | 8 | a trava de `using (true)` verde, recusa a sabotagem, não acusa os comentários da `0070` | ✅ | `using-true-f72.test.ts`; sabotagem B (`B-using-true-mesa.txt`) |
 | 9 | o rollback em `supabase/rollback/F72-desfaz.sql`: idempotente, ensaiado do estado final e de um intermediário, na posição certa, com F62–F71 medidos com a F72 no lugar | ✅ | `f72_rollback.sql` rb1–rb5 e os 17 anteriores no CI (sabotagem G) |
 | 10 | as mutações novas, cada uma pelo cenário nomeado; as que dependiam do piso com o destino declarado; o teto exato | ✅ | 8 novas, 253/253 no CI; §4.2 (três com destino declarado); teto 253 |
-| 11 | para a WAP nada mudou: smoke 0 falha antes do merge (o app velho com o banco novo) e depois do deploy; conferidor 0 recusadas; 13 checagens travadas; tempo na régua | ✅ antes do merge; o depois do deploy no PR de documentação | §9 (smoke e conferidor), §7.4 (checagens), §8 (tempo depois dos applies) |
+| 11 | para a WAP nada mudou: smoke 0 falha antes do merge (o app velho com o banco novo) e depois do deploy; conferidor 0 recusadas; 13 checagens travadas; tempo na régua | ✅ | §9 (o smoke antes do apply, depois dos lotes e depois do deploy; o conferidor), §7.4 (checagens), §8 (o tempo depois dos applies e depois do deploy) |
 | 12 | os documentos vivos sem o piso como termo da leitura (`docs-vivos.test.ts` verde, frases e citações novas); a emenda F72 da MATRIZ, o Anexo F72 do RUNBOOK, a ficha F72 reescrita e a F72B escrita | ✅ | `868fc4d7`, `78721f01`, `41f5a06f`, `87669142`; sabotagem F |
 | 13 | a ata da janela e as decisões em `DECISOES.md`; o índice regenerado | ✅ | `98a10c5b`, `c2c24ada`; `indice-decisoes.test.ts` |
-| 14 | `1.84.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.84.0` publicada no merge do PR de documentação | ✅ a versão; a tag no PR de documentação | `94abc968` |
+| 14 | `1.84.0` no `package.json`, `CHANGELOG.md` e `registry.ts`; a tag anotada `v1.84.0` publicada no merge do PR de documentação | ✅ | `94abc968`; a tag anotada no merge do PR de documentação (o comando e o SHA no PR) |
 | 15 | as sabotagens A a G com saída real em `docs/f72-evidencias/` | ✅ | §10.1, `H-sabotagens/` |
 | 16 | nenhum dado real em migration, teste, roteiro, evidência ou log; ninguém abriu o `.env.local` | ✅ | as fixtures fictícias; as provas vivas devolvem só contagens e hashes (o id da identidade fica dentro do banco); o `.env.local` só entrou por `--env-file` |
 | 17 | o relatório no padrão da F45 à F71: o roteiro do Johnny no topo, a tabela de tempo, o estado de repouso e o "não prova" | ✅ | este arquivo, §1, §2, §13, §14 |
@@ -587,7 +622,7 @@ congelado em `b71f4ab5`; o CI #2 verde sobre ele.
 # 13. O estado de repouso
 
 Se o projeto parar aqui por dois meses:
-- **a leitura das 19 tabelas é só o recorte da empresa**, nos dois bancos, e o app (v1.83.0 até o merge, v1.84.0 depois) lê as
+- **a leitura das 19 tabelas é só o recorte da empresa**, nos dois bancos, e o app (a v1.84.0, no ar desde 12:54 de 10/12) lê as
   mesmas linhas de antes. Nenhuma policy cita `papel_atual()`; ele só vive dentro de `e_admin()` e `pode_escrever()`, nos 24
   pisos de CARGO (a F72B);
 - **as travas seguram o estado:** a 6a reprova o piso de volta em qualquer policy; a 6a-quater congela o texto exato das 19; a

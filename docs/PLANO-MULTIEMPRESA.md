@@ -2587,7 +2587,13 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
 
 ---
 
-### F72 — A revogação do piso de leitura
+### F72 — A revogação do piso de leitura ✅ (10/12/2026, v1.84.0)
+
+> **Status (10/12/2026): ✅ entregue, v1.84.0 no ar.** Branch `f72-revogacao-do-piso-de-leitura`, migrations `0249`–`0253`
+> (ADITIVAS, só `alter policy`), aplicadas lote a lote e provadas no ensaio e em produção, com o conta a conta real limpo a
+> cada lote; PR de código #122 (merge `5278dc68`); a entrega real, o pós-deploy e o que não prova estão no
+> [`RELATORIO-F72.md`](RELATORIO-F72.md). O plano medido da fase é o [`PLAN-F72.md`](PLAN-F72.md); a ordem,
+> `prompts/F72-revogacao-do-piso-de-leitura-ultracode.md`; o runbook, o Anexo F72 do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md).
 
 > **Ficha reescrita em 10/12/2026**, no dia da fase, com o que a medição trouxe. O texto de antes — 16 policies, `0171`–`0174`, o
 > check à parte, a janela "combinada" — é o que o `PLAN-F72.md` §1 remediu; o que ficou abaixo é o escopo real. A ficha de antes, inteira e
@@ -2602,21 +2608,21 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
 
 **Entra.**
 
-- ✅ **Cinco migrations ADITIVAS, em lotes por família (`0249`–`0253`)**, não as `0171`–`0174` da ficha antiga: vocabulário do import (4 tabelas), vocabulário do cadastro (4), registros e vínculos (3), cadastros do acervo (4) e movimento do acervo (4, o mais quente, por último). Cada uma com `set lock_timeout = '2s'`, a verificação pós-apply e o `ROLLBACK` no rodapé; `npm run db:lock` em cada commit. ⏳ O apply, lote a lote, no ensaio e em produção (RUNBOOK, Anexo F72).
+- ✅ **Cinco migrations ADITIVAS, em lotes por família (`0249`–`0253`)**, não as `0171`–`0174` da ficha antiga: vocabulário do import (4 tabelas), vocabulário do cadastro (4), registros e vínculos (3), cadastros do acervo (4) e movimento do acervo (4, o mais quente, por último). Cada uma com `set lock_timeout = '2s'`, a verificação pós-apply e o `ROLLBACK` no rodapé; `npm run db:lock` em cada commit. ✅ O apply, lote a lote, no ensaio (12:13–12:18) e em produção (12:21–12:26) de 10/12 (RUNBOOK, Anexo F72; `RELATORIO-F72.md` §7).
 - ✅ **O catálogo invertido** (`catalogo_policies.sql`): a 6a reprova qualquer policy de `public` ou de `storage` que cite `papel_atual`; a 6a-quater exige das 19 o `qual` IGUAL ao recorte; a 16a reconhece a classe da leitura pelo próprio recorte, **só para SELECT**. A linha de base nova é essa (R-ACC-225).
 - ✅ **A trava de predicado literal `true`** — o teste de mesa `using-true-f72.test.ts` lê as migrations com o lexer do classificador (que descarta comentário e corpo de função não executado) e reprova qualquer `create`/`alter policy` EXECUTADO com `using (true)` ou `with check (true)` acima da `0070`. O "cuidado obrigatório" da ficha antiga — as treze linhas em comentário da `0070:122-135` — é exatamente o falso positivo que o teste prova evitar (R-ACC-227).
 - ✅ **`force row level security` segue proibido** (R-ACC-228): o dono (`postgres`, BYPASSRLS) e o `service_role` ficam fora da RLS por desenho (R-ACC-29), e a premissa é travada pelo cenário 9o de `isolamento_tenant.sql`.
 - ✅ **O passo "Isolamento entre empresas" no job `banco-sem-docker`** (decisão 10/12-3), não um check à parte do PR: `bash scripts/db/rodar-roteiros.sh supabase/tests/isolamento_tenant.sql`, imediatamente antes do passo cheio, sem `if:`, sem `continue-on-error`, sem `|| true`; `ci-passos.test.ts` (describe 10) cobra tudo (R-ACC-226).
-- ✅ **O conta a conta da fase** (`scripts/perf/conta-a-conta.mjs`, o bloco `f72-antes`/`f72-depois`): o MESMO bloco antes (emulado) e depois (real) de cada lote, nos dois bancos, com a sabotagem uma vez no ensaio; 0 divergência na mesa em todas as seis paradas da cadeia (`0248` … `0253`). ⏳ Nos dois bancos vivos.
+- ✅ **O conta a conta da fase** (`scripts/perf/conta-a-conta.mjs`, o bloco `f72-antes`/`f72-depois`): o MESMO bloco antes (emulado) e depois (real) de cada lote, nos dois bancos, com a sabotagem uma vez no ensaio; 0 divergência na mesa em todas as seis paradas da cadeia (`0248` … `0253`). ✅ Nos dois bancos vivos: 0 divergência antes do 1º lote (emulado) e depois de cada um dos cinco (real), no ensaio (5 contas) e em produção (14 contas); a sabotagem acusou 3 (`RELATORIO-F72.md` §6).
 - ✅ **O rollback, UM arquivo** (`supabase/rollback/F72-desfaz.sql`, idempotente, de qualquer estado intermediário), o PRIMEIRO da cadeia, antes do `F71-desfaz.sql`; ensaiado por `tests/f72_rollback.sql` (R-ACC-229).
 - ✅ **A janela, com o que ninguém costuma escrever** (`PLAN-F72.md` §5): o `alter policy` só dá o lock; o conjunto de linhas que cada sessão lê é o mesmo antes, durante e depois. Os três cenários de sessão viva — o assistente de movimentação (escreve por `criar_movimentacao_com_itens`, `security invoker`), o visualizador (`relatorio_publico_dados`, que não passa por policy de `authenticated`) e o Realtime (a checagem é por assinante e por evento, com a sessão dele) — foram medidos no código e no catálogo; no pior caso um instante de espera pelo lock, ≤ 2 s por tabela, e nenhuma perda. A ordem SQL-antes-de-deploy do RUNBOOK-BANCO.md segue valendo, e o app não depende da fase.
 - ✅ **Os documentos** (Frente E): a emenda F72 da MATRIZ (R-ACC-223 a R-ACC-229), `ARQUITETURA.md` §4, os `CLAUDE.md` de `src/lib/auth` e `supabase`, o Anexo F72 do RUNBOOK, as frases revogadas de `docs-vivos.test.ts` e a ata.
 
 **Não entra.** Os 24 pisos de CARGO (`e_admin()` e `pode_escrever()` dentro das policies de escrita e de `/admin`) — só o censo e a ficha da F72B, abaixo; a F73; qualquer função criada, recriada ou apagada; qualquer policy fora das 19 (as de escrita, `profiles`, `_bkp_relatorios_gerados_f6a`, as 8 do Storage); a porta pública; o código do app (só o registro de versões e os testes).
 
-**Entregas.** Migrations `0249`–`0253`, `supabase/rollback/F72-desfaz.sql` e `tests/f72_rollback.sql`, `supabase/tests/catalogo_policies.sql`, `src/lib/validators/using-true-f72.test.ts` e `rollback-f72.test.ts`, o passo do `ci.yml`, o bloco `f72` do `conta-a-conta.mjs`, `docs/MATRIZ-REGRAS.md`, `docs/RUNBOOK-BANCO.md` (Anexo F72), `docs/PLAN-F72.md`, `docs/f72-evidencias/`, `RELATORIO-F72.md` (⏳) e a versão `1.84.0`.
+**Entregas.** Migrations `0249`–`0253`, `supabase/rollback/F72-desfaz.sql` e `tests/f72_rollback.sql`, `supabase/tests/catalogo_policies.sql`, `src/lib/validators/using-true-f72.test.ts` e `rollback-f72.test.ts`, o passo do `ci.yml`, o bloco `f72` do `conta-a-conta.mjs`, `docs/MATRIZ-REGRAS.md`, `docs/RUNBOOK-BANCO.md` (Anexo F72), `docs/PLAN-F72.md`, `docs/f72-evidencias/`, [`RELATORIO-F72.md`](RELATORIO-F72.md) e a versão `1.84.0`.
 
-**Pronto quando.** Nenhuma policy de `public` ou de `storage` cita `papel_atual`, conferido pelo catálogo e não por grep, e as 19 são exatamente o recorte; `isolamento_tenant.sql` verde como passo próprio do CI; o conta a conta com 0 divergência nos dois bancos, antes e depois de cada lote; o conferidor com 0 recusadas; as 13 checagens iguais; smoke verde. ⏳ o fechamento mede.
+**Pronto quando.** Nenhuma policy de `public` ou de `storage` cita `papel_atual`, conferido pelo catálogo e não por grep, e as 19 são exatamente o recorte; `isolamento_tenant.sql` verde como passo próprio do CI; o conta a conta com 0 divergência nos dois bancos, antes e depois de cada lote; o conferidor com 0 recusadas; as 13 checagens iguais; smoke verde. ✅ Medido em 10/12: tudo isso nos dois bancos, e o tempo por rota dentro da régua antes e depois do deploy (`RELATORIO-F72.md`).
 
 **Trava.** A asserção invertida (6a e 6a-quater) + o passo "Isolamento entre empresas" (decisão 10/12-3) + a trava de predicado literal `true` + `docs-vivos.test.ts` com as frases da fase em `REVOGADAS`.
 
@@ -2873,7 +2879,7 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
 | F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
 | F71 | Os documentos alcançam o sistema (a spec com a camada de empresa, a `PLANEJAMENTO` e a `ARQUITETURA`, o `CLAUDE.md` enxuto com a trava do mapa, o índice gerado da ata, as versões por empresa, a ajuda sem o nome da empresa, o espelho que sai, as duas travas de documento) — ✅ v1.83.0 (09/12/2026) | virada | 1 migration aditiva (`0248`) + docs + código |
-| F72 | A revogação do piso de leitura (as 19 policies de leitura ficam só com o recorte; o conta a conta lote a lote; o catálogo invertido; o passo "Isolamento entre empresas" no CI; a trava de predicado `true`; o rollback de um arquivo) — v1.84.0 (10/12/2026) | virada | 5 migrations aditivas (`0249`–`0253`, só `alter policy`) + docs + testes |
+| F72 | A revogação do piso de leitura (as 19 policies de leitura ficam só com o recorte; o conta a conta lote a lote; o catálogo invertido; o passo "Isolamento entre empresas" no CI; a trava de predicado `true`; o rollback de um arquivo) — ✅ v1.84.0 (10/12/2026) | virada | 5 migrations aditivas (`0249`–`0253`, só `alter policy`) + docs + testes |
 | F72B | Os pisos de cargo (os 24: `e_admin()` e `pode_escrever()` nas policies de escrita) — **proposta**, só o censo e as perguntas ao Johnny; fora da contagem abaixo até ele decidir | virada | — |
 | F73 | O piloto | virada | segundo cliente |
 
