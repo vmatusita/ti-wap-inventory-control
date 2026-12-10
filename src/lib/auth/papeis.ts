@@ -97,8 +97,8 @@ export function podeEscrever(papel: PapelUsuario | null | undefined): boolean {
 // operação (admin ou dev); as policies decidem pelo conjunto `empresas_de_admin()` (F72B, 0254–0258).
 //
 // ⚠ ERA `papel === 'admin'`. A comparação por igualdade é o que o cargo novo quebra em
-// SILÊNCIO: o banco passaria a aceitar o dev em /admin e nas ~20 policies que chamam
-// `e_admin()`, e este arquivo o recusaria antes — a action falharia com "restrita a
+// SILÊNCIO: o banco passaria a aceitar o dev em /admin e nas ~20 policies que então chamavam
+// `e_admin()` (desde a F72B nenhuma: decidem pelo conjunto, e a 0258 derrubou a função), e este arquivo o recusaria antes — a action falharia com "restrita a
 // administradores" sem nunca tocar o Postgres. Toda decisão de "nível admin" no app passa
 // por aqui (admin/layout.tsx, sidebar, paleta de comandos, permissoes.ts).
 export function eAdmin(papel: PapelUsuario | null | undefined): boolean {

@@ -6,7 +6,7 @@
 -- conta `consulta` do smoke agendado) o ledger de migrations INTEIRO —
 -- `supabase_migrations.schema_migrations`, da versão mais nova para a mais
 -- antiga —, com a MESMA guarda de `checagens_integridade_resumo()` (0138):
--- qualquer logado ATIVO (`e_plataforma() or exists (empresas_do_membro())`, 0229; até a F72B era `papel_atual() is not null`), não só o cargo dev que
+-- qualquer logado ATIVO (`e_plataforma() or exists (empresas_do_membro())` desde a 0229, F69B; antes dela era `papel_atual() is not null`, função que saiu do banco na 0258, F72B), não só o cargo dev que
 -- `ultima_migracao_aplicada()` (0077) exige.
 --
 -- O QUE ESTE ROTEIRO PROVA:
