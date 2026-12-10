@@ -4,7 +4,7 @@
 > regenera em memória e compara: entrada nova na ata sem regenerar este arquivo reprova. A ata continua append-only; o
 > índice mora fora dela para o diff da ata ser só acréscimo e para as citações por linha (`DECISOES.md:NNNN`) valerem.
 
-588 entradas em 125 grupos, na ordem em que cada fase aparece na ata. Cada linha: a data, o título
+589 entradas em 126 grupos, na ordem em que cada fase aparece na ata. Cada linha: a data, o título
 (link para a entrada) e a linha da ata.
 
 ## F0+F1
@@ -969,3 +969,7 @@
 ## F72
 
 - [2026-12-10 · F72 (v1.84.0) · a revogação do piso de leitura (as 19 policies de leitura só com o recorte)](DECISOES.md#2026-12-10--f72-v1840--a-revogação-do-piso-de-leitura-as-19-policies-de-leitura-só-com-o-recorte) · linha 16171
+
+## F72B
+
+- [2026-12-10 · F72B (v1.85.0) · os pisos de cargo saem, e o cargo sem empresa acaba (as 24 só com o conjunto; `0258` derruba as três)](DECISOES.md#2026-12-10--f72b-v1850--os-pisos-de-cargo-saem-e-o-cargo-sem-empresa-acaba-as-24-só-com-o-conjunto-0258-derruba-as-três) · linha 16316

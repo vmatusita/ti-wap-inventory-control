@@ -16312,3 +16312,104 @@ equivalência foi confirmada — nenhuma sessão ganha linha):
 - **A limpeza junto:** a marca "a escrever no fechamento" do `RELATORIO-F71.md` no `docs/README.md` (a seção da F71) saiu no mesmo
   PR, com as da F72 (o ✅ da ficha e da tabela do PLANO, o link do relatório no `docs/README.md`). *Motivo:* status de documento
   de uma fase já entregue, sem efeito no sistema; deixá-la ao lado das da F72, já corrigidas, seria texto falso.
+
+## 2026-12-10 · F72B (v1.85.0) · os pisos de cargo saem, e o cargo sem empresa acaba (as 24 só com o conjunto; `0258` derruba as três)
+
+**Contexto.** A ordem `docs/prompts/F72B-pisos-de-cargo-ultracode.md` foi colada em 10/12, com a `main` em `v1.84.0`. O gabarito é o
+`docs/PLAN-F72B.md`: os 16 fatos remedidos (§1), as 24 policies e a forma final de cada uma (§2), a equivalência caso a caso (§3), os
+censos (§4), a janela e a contração (§5), a regra de substituição das asserções (§6), as treze decisões (§7), a mesa (§8) e a ordem
+dos commits e dos applies (§9–§10). Esta entrada é a ata do código e dos documentos; as medições e o apply são do fechamento
+(`RELATORIO-F72B.md`).
+
+**As decisões do Johnny que esta fase aplica.** **10/12-4** — apagar `e_admin()`, `pode_escrever()` e `papel_atual()` numa contração no
+molde da `0193`, em produção por último, depois do deploy e da janela do `pg_stat_statements`. **10/12-5** — os comentários do app e
+dos `CLAUDE.md` aninhados reescritos na própria F72B, só texto de comentário. **10/12-6** — a prova lógica pelos corpos vivos + o conta a
+conta nos dois bancos, emulado antes e real depois de cada lote, com a sabotagem só no ensaio. **Herdadas:** 10/12-2 (lotes a qualquer
+hora, `lock_timeout` de 2 s, no máximo 3 tentativas em 30 min); 13/11-1 a 13/11-3 (o #84 travado, as 13 checagens não sobem); 01/12-4 a
+01/12-6 (a plataforma pelos conjuntos); 16/11-4 (o seed com duas empresas segue no backlog).
+
+**As treze decisões da fase** (o texto inteiro, com o motivo, no PLAN §7; aqui o que cada uma fixou):
+1. **Os lotes.** `0254` vocabulário I (`unidades_apelidos`, `tipos_item`, `motivos` — 7), `0255` vocabulário II (`kits_modelos`,
+   `filiais` — 6), `0256` registros e vínculos (`relatorios_gerados`, `import_logs`, `eventos_admin` — 4), `0257` cadastros e movimento
+   (`colaboradores`, `itens`, `anotacoes`, `pendencias_item` — 7); `0258` a contração. Cada lote ADITIVA, um par `set`/`reset
+   lock_timeout`, só `alter policy`. O repouso entre lotes é estado válido (o piso é redundante).
+2. **A forma final.** O conjunto sozinho: 20 por `empresas_de_admin()`, 4 por `empresas_de_escrita()` (`relatorios_gerados "operador gera"`,
+   `colaboradores "escrita cria colaborador"`, `itens "escrita cria item"`, `anotacoes "operador anota"`); `pendencias_item "admin reabre"`
+   com o conjunto, o par `unidades_de_escrita()` e o `status`. Conferida por igualdade de texto normalizado contra o catálogo da mesa.
+3. **A classe.** As cinco ADITIVA (o classificador; `drop function` não toca dado, como na `0193`).
+4. **O rollback.** `supabase/rollback/F72B-desfaz.sql`: recria as três (corpo, comentário e EXECUTE de antes da `0254`, na ordem
+   `papel_atual` → `e_admin` → `pode_escrever`), `notify pgrst`, e devolve o piso às 24 na ordem inversa dos lotes; idempotente, só
+   catálogo; o PRIMEIRO da cadeia, imediatamente antes de cada `F72-desfaz.sql`; `f68b`/`f69`/`f70` reaplicam `0254`–`0258` depois da
+   `0253`; o ensaio é `tests/f72b_rollback.sql` (de três pontos).
+5. **A inversão dos catálogos.** 6a reprova qualquer policy de `public` ou `storage` que cite as três (fronteira de palavra: `e_admin\(`
+   casaria dentro de `empresas_de_admin(`); 6a-quinquies exige as 24 de `k_cargo_por_conjunto` na forma exata; `k_recorte_classe` perde
+   `e_admin:` e `pode_escrever:` e a classe das 24 na 16a vem da lista única; `k_piso_cargo` vira `k_leitura_por_cargo`; `catalogo_secdef.sql`
+   1c (as três e `e_dev` ausentes com qualquer assinatura) e 1d (89 `security definer`).
+6. **A trava de mesa.** `cargo-sem-empresa-f72b.test.ts`: migration acima da `0258` que EXECUTA `create` de uma das quatro (ou `rename
+   to` um desses nomes) reprova; comentário não. O limite declarado: `execute` dinâmico não é visto — a rede é o catálogo 1c.
+7. **O conta a conta f72b.** O bloco `do $f72b$` de `conta-a-conta.mjs`: cada conta × as 24 × as 31 expressões × cada valor de chave,
+   a viva × com piso × sem piso; o universo tem de ser 24/31. Na mesa: 1.950 avaliações, divergência 0 em `0253` e em `0257`; a
+   sabotagem D acusou 2.
+8. **A janela e a contração:** PLAN §5 (T0 depois do deploy, ≥ 30 min, Δ = 0 chamadas das três em `authenticated`, `service_role` e
+   `anon`, `dealloc`/`stats_reset` iguais).
+9. **A regra de substituição:** cada asserção que citava as três vai para a família por empresa ou para o comportamento, igual ou mais
+   forte, declarada (a tabela está no relatório, §7).
+10. **O injetor.** As mutações que citavam as três reescritas (nenhuma apagada), quatro novas (`f72b-e-admin-volta`,
+    `f72b-admin-com-escrita`, `f72b-admin-com-membro`, `f72b-reabre-sem-par`); o teto exato no `mutacoes.test.mts`.
+11. **As frases revogadas.** `pisos de cargo` e `24 pisos` em `REVOGADAS`; as ocorrências datadas contadas em `CITACOES`.
+12. **Os tipos.** As três saem de `database.ts` à mão (molde F67); a entrada `papel_atual` sai do `rpc.ts`; `db:types:diff` 133 → 130;
+    a geração do MCP depois da `0258` em produção confere o bloco.
+13. **A versão.** `1.85.0` (fase → MINOR), duas frases de operador.
+
+**O que a execução decidiu além do PLAN** (cada item com o motivo):
+- **(a) Um roteiro novo, `supabase/tests/cargo_por_conjunto.sql`: a matriz de COMPORTAMENTO das 24.** 10/12 · oito contas (admin, operador
+  e consulta da A; desativado, tirado e arquivado; admin da B; a plataforma) × as 24, 192 células, M0–M8. *Motivo:* a sabotagem B (uma
+  policy de admin com o conjunto de escrita) passava pelo `papeis_rls.sql` na mesa — nenhum roteiro exercia a escrita do OPERADOR em
+  cada uma das 20 de admin; a matriz pega B (M2 reprova `filiais / admin atualiza` e `eventos_admin`) e é a evidência E (desativado,
+  tirado e arquivado sem escrever nas 22 nem ler as 2 de auditoria), em `0253`…`0258` e com o piso ou sem ele.
+- **(b) A sabotagem A na mesa planta um `e_admin()` de mentira (`select false`) para devolver o piso.** 10/12 · na base `0258` a função não
+  existe e o piso não compila sem ela; com o stub, a 6a reprova (o catálogo) e a matriz também reprova M1/M8 na policy sabotada — o
+  que é o esperado de um piso que voltou com outro corpo, e fica registrado assim na evidência.
+- **(c) `k_funcoes_pre_0165` de `integridade_tenant.sql` muda de `cede7290…` (38 funções) para `fc786a67…` (36).** 10/12 · a L4 é a
+  impressão das funções de antes da `0165`; duas delas (`e_admin`, `pode_escrever`, da `0072`) saem na `0258` e entram na exclusão
+  nominal. A constante nova foi MEDIDA na mesa: reproduz a antiga com a lista de antes até a `0253` e dá a nova igual até a `0253` (com
+  a exclusão) e até a `0258` — a prova de que a F72B não tocou nenhuma das 36. O CI confirma.
+- **(d) A trava das migrations gravada commit a commit num worktree temporário.** 10/12 · `npm run db:lock` grava o lock de TODOS os
+  arquivos da pasta; com as cinco migrations escritas, cada commit de migration (regra 3 do CLAUDE.md: o lock no mesmo commit) foi
+  gravado num worktree que só tinha as migrations até ela (253 → 254 → … → 258 entradas). O worktree foi removido depois (a junção de
+  `node_modules` primeiro).
+- **(e) A prova (17) do `linhas-tipos.test.ts` passa a ser `ultima_migracao_aplicada`, não `papel_na_empresa`.** 10/12 · a (17) prova o
+  ALARGAMENTO de escalar do `ESCALARES_ANULAVEIS`; `papel_na_empresa` não está nesse mapa, e a outra entrada sem argumento é a mesma
+  forma de chamada. A (17b) nova prova que `papel_atual` deixou de compilar como RPC (`@ts-expect-error`). *Motivo:* o PLAN sugeria uma
+  RPC "que existe"; a escolhida prova o mesmo que a (17) provava.
+- **(f) Os `ALVOS` de `corpo-vigente.test.mts` passam à família por empresa.** 10/12 · `papel_na_empresa(uuid)`, `e_admin_na(uuid)`,
+  `pode_escrever_na(uuid)`, `empresas_de_admin()`; e um teste novo: as quatro do cargo sem empresa, pedidas pelo nome, não resolvem
+  (derrubadas). *Motivo:* o resolvedor de corpo vigente lia a última definição; depois da `0258` as três não têm corpo vigente.
+- **(g) `DA_F38` de `migrations-f38.test.ts` ganha `0254`–`0258`.** 10/12 · nenhuma recria função; a `0258` só derruba três que não estão
+  entre as intocáveis.
+- **(h) As travas dos rollbacks antigos reconhecem o `F72B-desfaz.sql`.** 10/12 · os lookaheads `(?!72-desfaz\.sql)` dos
+  `rollback-f66…f72`/`v1-80-1` viram `(?!72B?-desfaz\.sql)`; o `rollback-f70c` deixa o `f72b_rollback.sql` fora do seu universo (como
+  deixa os posteriores); o `rollback-f72` exige o `F72B-desfaz` logo depois do `begin` e não o conta como seu. *Motivo:* sem isso cada
+  roteiro com a linha nova reprovaria por "rollback a mais"; nenhuma asserção afrouxou (a ordem nova é exigida, não tolerada).
+- **(i) `cargo_por_empresa.sql` Qc planta um `e_admin()` provisório só se não existir.** 10/12 · a sabotagem B da F67 cria uma função e
+  três policies que chamam `e_admin()`; depois da `0258` ela não existe. O roteiro a planta e a remove no fim (`v_plantou`), e a
+  asserção segue a mesma.
+- **(j) A spec (§3) não muda.** 10/12 · ela não cita as três nem descreve cargo sem empresa no presente ("as policies pareiam o cargo com
+  a empresa do membro" segue verdade). *Motivo:* a ordem pede a §3 "se descrever"; o censo de documentos deu zero.
+- **(k) "piso de cargo" no singular NÃO é frase revogada.** 10/12 · aparece no presente verdadeiro ("o piso de cargo saiu") e em
+  história; revogar reprovaria as duas.
+- **(l) Fora do escopo, apontado e não editado.** 10/12 · os comentários dentro do corpo de `guarda_acervo`, `membros_guarda_dev` e
+  `profiles_guarda_dev` citam `e_admin()`/`e_dev()` (mudar é recriar a função — fora da ordem); `exportar.ts:118` e
+  `guardas-de-action.ts:53` dizem que as policies de SELECT "seguem `using (true)`" e `colaboradores.ts:394` que o piso de leitura é
+  "todo logado ativo lê tudo" — falsos desde o recorte por empresa (F66/F72), não pela F72B, e sem citar as três. Vão ao backlog.
+- **(m) O injetor: 22 reescritas de texto, 16 intactas, 4 novas, teto 253 → 257.** 10/12 · as que reproduzem "o piso voltou"
+  (`f67-piso-num-corpo`, `f72-piso-volta-em-tipos-item`, `f72b-e-admin-volta`) RECRIAM a função no mesmo comando — sem ela o defeito
+  não existe depois da `0258`; as de "cargo em qualquer empresa" passam a `(select count(*) from <conjunto>) > 0` (a equivalência que a
+  P7 provou). `f72b-admin-com-escrita` e `f72b-admin-com-membro` são detectadas pela MATRIZ (M2/M3), não pelo catálogo: as duas formas
+  já são cobertas pelo catálogo nas sabotagens B (`sabotagens-A-B-catalogo.txt`, 6a-quinquies e 16a) e pela gêmea de catálogo
+  `f72-auditoria-lida-pelo-recorte` (16a); o injetor prova o lado do COMPORTAMENTO. *Motivo:* o PLAN listava 16a/6a-quinquies; um
+  `derruba` de comportamento é o que faltava (a lacuna do `papeis_rls`). **Limite declarado:** `f72b-reabre-sem-par` só cai na
+  6a-quinquies — o par de `unidades_de_escrita()` em `admin reabre` é redundante para o admin da empresa (as unidades dele são todas
+  as filiais dela), então nenhuma conta da matriz muda de resultado sem ele; o par existia antes da F72B e não mudou.
+- **(n) A prova de `catalogo-storage-decide-so-por-bucket` estava cega desde a F72.** 10/12 · dava `t` com ou sem a mutação; agora
+  confere que `pode_ler_arquivo_termo` sumiu da policy. *Motivo:* achado da leitura uma a uma das 38; o `derruba` não mudou.
