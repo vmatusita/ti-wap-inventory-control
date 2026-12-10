@@ -100,11 +100,13 @@ describe('4. corpoVigente contra as migrations REAIS do repositório', () => {
 
   // As funções que o catálogo de mutações realmente reescreve. Se uma delas parar de
   // resolver, a mutação correspondente morre — e é melhor descobrir aqui.
+  // F72B (10/12/2026): `papel_atual()`, `e_admin()` e `pode_escrever()` saíram (a 0258 as derruba; `e_dev()` já tinha saído na 0193)
+  // — o cargo que o catálogo reescreve hoje é o POR EMPRESA e o conjunto. A resolução das derrubadas pelo NOME é o teste abaixo.
   const ALVOS = [
-    'public.papel_atual()',
-    'public.e_admin()',
-    'public.e_dev()',
-    'public.pode_escrever()',
+    'public.papel_na_empresa(uuid)',
+    'public.e_admin_na(uuid)',
+    'public.pode_escrever_na(uuid)',
+    'public.empresas_de_admin()',
     'public.pode_escrever_filial(smallint)',
     'public.exigir_dev_para_destruir(text)',
     'public.guarda_acervo()',
@@ -133,8 +135,15 @@ describe('4. corpoVigente contra as migrations REAIS do repositório', () => {
     expect(sql).toContain('pode_escrever_unidade(')
   })
 
+  it('F72B: as funções do cargo sem empresa, pedidas SÓ pelo nome, não resolvem — a contração (0258, e a 0193 para e_dev) as derrubou', () => {
+    for (const nome of ['papel_atual', 'e_admin', 'pode_escrever', 'e_dev'])
+      expect(() => corpoVigente(nome, RAIZ), nome).toThrow(new RegExp(String.raw`nenhuma migration define public\.${nome}\b`))
+  })
+
   it('o corpo devolvido é UMA função só — não engoliu a seguinte', () => {
-    const { sql } = corpoVigente('public.e_admin()', RAIZ)
+    // (até a F72B, o exemplo era `e_admin()`, de corpo curto e com uma função logo depois no mesmo arquivo — a 0185 tem a família
+    // inteira em sequência, o mesmo risco de engolir a seguinte)
+    const { sql } = corpoVigente('public.e_admin_na(uuid)', RAIZ)
     expect(definicoesDeFuncao(sql)).toHaveLength(1)
   })
 

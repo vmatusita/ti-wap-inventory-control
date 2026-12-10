@@ -18,7 +18,8 @@ import type { JsonSerializavel } from '@/lib/supabase/json'
 //    recorte de relatório deixou de compilar);
 //  · no RETORNO, ele tipa toda coluna de `returns table (…)` e todo escalar como NÃO-NULOS.
 //    `rel_estoque_asof_filiais` devolve `colaborador`/`setor` NULL para ativo sem detentor, e
-//    `papel_atual()` devolve NULL para perfil desativado — o tipo gerado diz que não.
+//    `rotulo_de_ambiente()` devolve NULL em produção (até a F72B, o exemplo era `papel_atual()`, que a
+//    `0258` derrubou) — o tipo gerado diz que não.
 //
 // A porta corrige as duas mentiras NUM LUGAR SÓ, por MAPAS NOMINAIS — função × parâmetro (ou
 // coluna) × motivo × evidência —, e `rpc-mapas-sql.test.ts` confere cada entrada contra o CORPO
@@ -208,11 +209,6 @@ export const COLUNAS_DE_RETORNO_ANULAVEIS = {
 
 /** RPCs cujo retorno ESCALAR pode ser NULL. */
 export const ESCALARES_ANULAVEIS = {
-  papel_atual: {
-    motivo:
-      'o PISO (F67, recriado na F69B): quem não é a plataforma (que recebe dev antes de olhar membership) e não tem membership ATIVA em empresa nenhuma, conta arquivada ou sem sessão, o select não acha linha e o coalesce devolve NULL — é "sem cargo", não erro',
-    evidencia: 'where public.e_plataforma()),',
-  },
   empresa_da_filial: {
     motivo: 'filial que não existe (ou que a RLS de quem pede não mostra) não tem empresa: o select sql devolve NULL',
     evidencia: 'from public.filiais f where f.id = p_filial',

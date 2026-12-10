@@ -2059,7 +2059,6 @@ export type Database = {
         }[]
       }
       digest_selecao_conflito: { Args: { p_ativos: string[] }; Returns: string }
-      e_admin: { Args: never; Returns: boolean }
       // F67 hand-fix (13/11/2026): as cinco funções de cargo POR EMPRESA e as duas de filial (0185); e_dev() saiu (0193).
       e_admin_na: { Args: { p_empresa: string }; Returns: boolean }
       e_dev_na: { Args: { p_empresa: string }; Returns: boolean }
@@ -2281,17 +2280,12 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["status_ativo"]
       }
-      papel_atual: {
-        Args: never
-        Returns: Database["public"]["Enums"]["papel_usuario"]
-      }
       papel_na_empresa: {
         Args: { p_empresa: string }
         Returns: Database["public"]["Enums"]["papel_usuario"]
       }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
       perfis_de_colegas: { Args: never; Returns: string[] }
-      pode_escrever: { Args: never; Returns: boolean }
       pode_escrever_arquivo_termo: {
         Args: { p_nome: string }
         Returns: boolean

@@ -134,14 +134,15 @@ export async function provasDaPorta() {
   // @ts-expect-error — (16) o schema que supõe `colaborador` não-nulo (a mentira do gerador) não compila
   linhasDe(data, z.strictObject({ ...ASOF, colaborador: z.string() }), 'prova.asof')
 
-  // (17) escalar alargado: `papel_atual` pode ser `null`, e o schema que o admite compila
-  const papel = await chamarRpc(client, 'papel_atual')
-  const cargo: 'dev' | 'admin' | 'operador' | 'consulta' | null = valorDe(
-    papel.data,
-    z.enum(['dev', 'admin', 'operador', 'consulta']).nullable(),
-    'prova.papel',
-  )
-  void cargo
+  // (17) escalar alargado: `ultima_migracao_aplicada` pode ser `null`, e o schema que o admite compila
+  // (F72B: até a 0258 a prova era `papel_atual`, que a contração derrubou; a de hoje é a outra entrada sem argumento do
+  // ESCALARES_ANULAVEIS — a mesma forma de chamada, o mesmo alargamento de string para string | null)
+  const ultima = await chamarRpc(client, 'ultima_migracao_aplicada')
+  const versao: string | null = valorDe(ultima.data, z.string().nullable(), 'prova.ultima')
+  void versao
+
+  // @ts-expect-error — (17b) a função que a 0258 derrubou não é mais RPC conhecida da porta
+  void chamarRpc(client, 'papel_atual')
 
   // @ts-expect-error — (18) `null` num parâmetro FORA do mapa continua recusado
   void chamarRpc(client, 'rel_estoque_asof_filiais', { p_filiais: [1], p_data: null })
