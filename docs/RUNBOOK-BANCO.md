@@ -88,9 +88,9 @@ a que a F52 acrescentou.
 
 1. **Autorização por dentro, antes de qualquer efeito.** A guarda de cargo, que desde a F67 é
    **por empresa** (`e_admin_na(p_empresa)`, `e_dev_na(p_empresa)`, `pode_escrever_na(p_empresa)`,
-   `exigir_dev_para_destruir(p_empresa, p_justificativa)`; as formas sem empresa que sobraram, como
-   `e_admin()`, são o piso, só pareadas numa policy; a do dev sem empresa saiu na contração da
-   `0193`), vem **antes** da primeira
+   `exigir_dev_para_destruir(p_empresa, p_justificativa)`; as formas sem empresa — `e_admin()`,
+   `pode_escrever()` e `papel_atual()` — foram o piso das policies até a F72B e saíram do banco na
+   `0258`; a do dev sem empresa saiu na contração da `0193`), vem **antes** da primeira
    escrita, da primeira trava e da primeira leitura que o chamador possa influenciar. Mover uma
    guarda para depois de um `lock` muda a ordem em que a recusa acontece — e num botão
    destrutivo isso é a diferença entre "recusado" e "recusado com o acervo já travado".
@@ -109,7 +109,7 @@ a que a F52 acrescentou.
    uma varredura ingênua esquece.
 
    O que é "conferir escopo": perguntar se **aquele objeto é de quem está chamando** — não só
-   se quem chama tem patente. `e_admin()` responde "você é administrador?"; ela **não** responde
+   se quem chama tem patente. `e_admin_na(p_empresa)` responde "você é administrador DESTA empresa?"; ela **não** responde
    "esta filial é sua?". As duas perguntas são diferentes, e é a segunda que falta quando um
    id vem do payload.
 
@@ -3217,3 +3217,181 @@ mesmo — o recorte já fazia sozinho o filtro de que o piso era a segunda cópi
   se couber, é a F72B (a ficha em `PLANO-MULTIEMPRESA.md`).
 - Que o Storage mudou: as 8 policies de `storage.objects` já não citavam `papel_atual()` desde a F67B.
 - Os números de apply, de CI e de deploy da fase: estão no relatório da fase.
+
+## Anexo F72B — os pisos de cargo saem: o apply lote a lote, o conta a conta, a janela da contração, o rollback e a posição dele na cadeia (10/12/2026)
+
+A F72B mexeu no banco em cinco migrations, todas **ADITIVAS** (`-- classe: ADITIVA`): quatro lotes de `alter policy` (`0254` → `0257`) e a
+contração `0258`. Cada lote tira de 24 policies de escrita e de gestão o termo `(select public.e_admin())` (20) ou
+`(select public.pode_escrever())` (4) e deixa SÓ o conjunto do cargo — `empresa_id = any (array (select public.empresas_de_admin()))`, ou
+`empresas_de_escrita()` nas quatro de escrita; em `pendencias_item admin reabre` ficam o conjunto, o par `unidades_de_escrita()` e o
+`status`. Mesmo nome, mesmo comando, mesmo `to authenticated`, nenhuma tupla reescrita; as outras 38 das 62 policies (54 de `public` e 8 de
+`storage`) ficam byte a byte. A `0258` derruba `public.e_admin()`, `public.pode_escrever()` e `public.papel_atual()` (`drop function`
+nessa ordem, sem `if exists`, sem `cascade`, `lock_timeout` de 2 s, `notify pgrst` dentro): depois dela nenhuma policy cita as três, as
+três não existem, as funções de `public` vão de 146 a 143, as `security definer` de 92 a 89 e o gate `db:types:diff` de 133 a 130
+funções (`database.ts` sem as três). O cargo no banco passa a ser SÓ por empresa: `papel_na_empresa(uuid)`, `e_admin_na(uuid)`,
+`pode_escrever_na(uuid)`, `e_dev_na(uuid)` e os conjuntos `empresas_do_membro()`, `empresas_de_escrita()`, `empresas_de_admin()` e
+`unidades_de_escrita()` (com o ramo da plataforma). A regra é a R-ACC-230 a R-ACC-235 da MATRIZ; o desenho, o `docs/PLAN-F72B.md` (§3 a
+equivalência, §5 a janela, §7 as treze decisões). Os lotes, na ordem de lock da família F66:
+
+| Migration | Tabelas | Policies |
+|---|---|---|
+| `0254` (vocabulário I) | `unidades_apelidos`, `tipos_item`, `motivos` | 7 |
+| `0255` (vocabulário II) | `kits_modelos`, `filiais` | 6 |
+| `0256` (registros e vínculos) | `relatorios_gerados`, `import_logs`, `eventos_admin` | 4 |
+| `0257` (cadastros e movimento) | `colaboradores`, `itens`, `anotacoes`, `pendencias_item` (o mais quente: por isso o último) | 7 |
+| `0258` (a contração) | — (`drop function` das três) | — |
+
+**O app não muda e não depende da fase.** O espelho `eAdmin`/`podeEscrever` de `src/lib/auth/papeis.ts` FICA (é do app, sobre o cargo da
+empresa do contexto da sessão) e nada do app chama as três funções do banco; só saem a entrada `papel_atual` de `src/lib/supabase/rpc.ts`
+e as três de `database.ts`. Para quem opera, nada muda: o conjunto já era, por empresa, mais estreito que o piso (R-ACC-231).
+
+### Receita (a) — o apply, lote a lote, pelo MCP (`0254` → `0257`)
+
+Os quatro lotes vão **a qualquer hora** — só `alter policy`, `lock_timeout` de 2 s, aditivos —, o ensaio primeiro, depois a produção.
+
+1. **O "antes"** logo antes do primeiro lote (`docs/f72b-evidencias/instrumentos.sql`, só leitura): o catálogo (as 24 com o piso, o md5 do
+   "resto" — as 38 policies fora das 24 —, o md5 dos corpos de função de `public`), o ledger, as 13 checagens, a contagem de `empresas`,
+   `membros` e `profiles`, os corpos das três funções e a ACL delas, e os advisors.
+2. **Um lote por vez**, pelo `apply_migration`, com o `name` certo e o texto EXATO do arquivo; a exatidão se prova por md5 do texto
+   aplicado contra o do arquivo (o MCP recebe o texto colado na chamada: nunca confie na transcrição). O ensaio às vezes está pausado ou
+   recusa conexão (`28P01` transitório): teste antes de presumir; sem o ensaio limpo, nada vai para produção. **O `lock_timeout` de 2 s vem
+   dentro de cada migration. Sem o lock: no máximo 3 tentativas em 30 minutos por lote**, sem subir o timeout e sem matar sessão;
+   esgotadas, para, deixa o comando no topo do relatório e segue só quando o Johnny mandar.
+3. **Depois de CADA lote, a prova de catálogo por nome** (o bloco (4) de `instrumentos.sql`, gerado com as 24 e o texto esperado de cada
+   uma, `docs/f72b-evidencias/A-censo/as-24.md`): as 24 existem; quantas já estão na forma do conjunto, quantas ainda têm o piso e quantas
+   estão fora das duas formas (a soma é 24; a parte nova cresce lote a lote; fora das duas = 0); o md5 do "resto" IGUAL ao de antes; o
+   `fn_md5` IGUAL ao de antes (até a `0258` nenhuma função muda); e o ledger com a linha nova. Entre dois lotes o banco está num repouso
+   válido (umas policies com o piso e o conjunto, outras só com o conjunto: inerte, pela implicação da R-ACC-231); o catálogo invertido do CI
+   (a 6a) só vale para o estado final — num repouso intermediário ela acusaria as que faltam, e é o esperado.
+4. **O conta a conta ANTES e DEPOIS de cada lote**, nos dois bancos (`scripts/perf/conta-a-conta.mjs`, o bloco `do $f72b$`: modelo
+   fechado, `transaction_read_only`, só contagens, termina em `raise exception 'F72B_CONTA …'`):
+
+   ```bash
+   node scripts/perf/conta-a-conta.mjs gerar    --alvo ensaio|producao --ref <ref> --fase f72b-antes|f72b-depois --dir <fora-do-repo>
+   node scripts/perf/conta-a-conta.mjs gerar    --alvo ensaio --ref <ref> --fase f72b-antes --sabotar --dir <fora-do-repo>
+   node scripts/perf/conta-a-conta.mjs embrulhar --arquivo <bloco.sql fora do repo> --instrumento conta-f72b
+   node scripts/perf/conta-a-conta.mjs analisar --alvo ensaio|producao --ref <ref> --fase f72b-antes|f72b-depois --dir <a mesma> --saida <json>
+   ```
+
+   `f72b-antes` roda ANTES do lote (a expressão viva × o oráculo SEM piso: a prova EMULADA, a policy do lote ainda tem o piso);
+   `f72b-depois`, depois dele (a viva × o oráculo COM piso: a prova REAL, a policy já só tem o conjunto). O MESMO bloco serve às duas
+   fases e a todos os lotes, porque no meio da cadeia há policy com e sem piso. O universo é toda conta do Auth com perfil (ativa,
+   desativada, tirada, arquivada, sem membership, plataforma) mais a sessão sem conta, e as 24 saem do CATÁLOGO por NOME; o veredito exige
+   **24 policies e 31 expressões** (SELECT e DELETE 1, INSERT 1, UPDATE 2) e **0 divergência** em viva × sem piso, viva × com piso, com ×
+   sem e `fora_das_formas`. A `corrida` (uma contagem mudou no meio do bloco) é contada à parte: repita. A **sabotagem** do instrumento
+   (`--sabotar`) roda UMA vez, só no ensaio, no primeiro lote, e TEM de acusar divergência > 0. O `.canal.sql` devolve a resposta por
+   `select` (o erro do MCP volta truncado); a resposta vai para `<nome>.resposta.txt`, extraída do arquivo, nunca transcrita.
+   ⚠ **O bloco só roda ANTES da `0258`:** o oráculo com piso chama `public.e_admin()` e `public.pode_escrever()`, que a contração
+   derruba; depois dela o `execute` falha alto (sem `F72B_CONTA`) e a prova passa a ser catálogo + smoke + conferidor + as 13 checagens.
+   O último conta a conta é, portanto, o `f72b-depois` do `0257`, ANTES da janela.
+5. **Divergência real em qualquer lote** (> 0 depois de repetir a medição da `corrida`) = `F72B-desfaz.sql` na hora (abaixo).
+6. **Depois do último lote (`0257`)**, nos dois bancos: `notify pgrst, 'reload schema'`, os advisors (sem achado novo que cite uma das 24),
+   as 13 checagens, o conferidor de formas (`scripts/formas/conferir.mts`) com 0 recusadas e, em produção, o smoke a partir da branch. O
+   smoke, o conferidor e o `medir.mjs` rodam em SÉRIE (o `signOut()` global do conferidor derruba a sessão do smoke).
+7. **`npm run db:lock`** no commit de CADA migration (a trava de hash). Os números medidos nos dois bancos entram no `RELATORIO-F72B.md`,
+   não aqui.
+
+### Receita (b) — a janela da `0258` em produção (a receita da F60, "A janela do `drop`")
+
+A `0258` roda no CI e no ensaio na ordem da cadeia; em PRODUÇÃO é a **última coisa**, depois do merge, do deploy e da janela. As três
+funções são chamadas por nome em `rpc/…` do PostgREST (o app antigo, antes da F67, as chamava: o contador histórico de
+`papel_atual` no `pg_stat_statements` de produção é 7.761 chamadas de `authenticated`, de antes do deploy da F67, e tem de ficar parado),
+e o Postgres não registra dependência de CORPO de função: a prova de que ninguém chama vem de fora.
+
+1. **Pré-condição, só leitura.** Os quatro lotes aplicados e provados; deploy `READY` na Vercel; `/api/saude` responde `1.85.0` E o
+   commit do merge; `node scripts/smoke/smoke-prod.mjs` com 0 falha. Peça a quem estiver com o sistema aberto que **recarregue a
+   página** (uma aba de antes do deploy pode seguir presa ao código velho — Skew Protection — e o `pg_stat_statements` não enxerga aba
+   parada).
+2. **A prova estática, no SHA do merge** — nenhum chamador das três no app, nos scripts e no banco. No repositório, tem de sair VAZIO ou
+   só com comentário histórico (confira linha a linha; as exclusões são os testes e os instrumentos de medição, que citam as três de
+   propósito):
+
+   ```bash
+   git grep -nE "\b(e_admin|pode_escrever|papel_atual)\(\)|['\"](e_admin|pode_escrever|papel_atual)['\"]" -- 'src/**/*.ts' 'src/**/*.tsx' 'scripts/**/*.mjs' 'scripts/**/*.mts' 'scripts/**/*.ts' '.github/**' ':!**/*.test.*' ':!scripts/perf/**' ':!scripts/db/mutacoes.mjs'
+   ```
+
+   A fronteira de palavra (`\b`) é obrigatória: sem ela, `e_admin()` casaria DENTRO de `empresas_de_admin()`. No banco: o censo de
+   chamadores (`docs/f72b-evidencias/instrumentos.sql`, blocos (5) e (5b)) — funções, views, gatilhos, regras, defaults — com nenhuma
+   citação fora do comentário das três guardas (`guarda_acervo`, `membros_guarda_dev`, `profiles_guarda_dev`, que só citam em comentário).
+3. **Leitura T0 — SÓ DEPOIS do deploy** (`instrumentos.sql`, bloco (6); rode como `postgres`, pelo `execute_sql`). Saem só papel, chamadas e
+   número de formas de statement, por função, nas duas formas (a chamada do PostgREST, com aspas — `"public"."e_admin"(` —, e a citação
+   em qualquer statement), mais `dealloc`, `stats_reset` e `track` — **nunca o texto do statement**. Grave a resposta inteira (é só
+   número) fora do repositório.
+4. **Tráfego real com o app novo** (`node scripts/perf/medir.mjs` e `node scripts/smoke/smoke-prod.mjs`), para a janela não ser um fim de
+   tarde vazio. Em `service_role` (o visualizador por senha) quase não há tráfego e Δ = 0 ali NÃO prova ausência de chamador: a prova desse
+   papel é a ESTÁTICA do passo 2.
+5. **Espera de ao menos 30 minutos** entre o T0 e o T1 — com `sleep` em segundo plano, nunca em primeiro plano —, com o app novo no ar.
+6. **Leitura T1** — o MESMO SQL. **Critério — a `0258` só roda se os quatro valerem:** (a) Δ chamadas das três = **0** em `authenticated`,
+   `service_role` **e** `anon` entre T0 e T1 (o histórico de `papel_atual` igual, 7.761 se nada mudou; entrada que não existe em T0 e existe
+   em T1 é Δ > 0); (b) `dealloc` e `stats_reset` IGUAIS nas duas leituras (um reset ou um despejo de estatística invalida a janela); (c) a
+   prova estática do passo 2 vazia; (d) o app respondendo (`/api/saude`, smoke) e os advisors sem achado novo.
+7. **Reler imediatamente antes do apply**: a contagem de chamadas das três, `dealloc` e `stats_reset` de novo (uma aba velha pode
+   aparecer minutos depois, como na F70B).
+8. **O apply:** `apply_migration` com o texto EXATO do arquivo `0258_contracao_cargo_sem_empresa.sql` (md5 contra o do arquivo), `name`
+   certo. `drop function` SEM `if exists` e SEM `cascade`: se uma policy, view ou função ainda citar uma das três, o Postgres recusa
+   (`2BP01`) e nada se perde — é a rede. Depois do apply: `notify pgrst, 'reload schema'` (a migration já o traz; repita se o catálogo do
+   PostgREST estiver atrasado), as 13 checagens, os advisors, o smoke, o conferidor e a paridade de catálogo com o ensaio: funções de
+   `public` 143, `security definer` 89, as três ausentes (`to_regprocedure(…) is null`).
+
+### O rollback da F72B — um arquivo só, e a ordem contra o app
+
+- **Quando:** o conta a conta de um lote deu divergência; um advisor novo citou uma das 24; o smoke ou o tempo por rota reprovou; alguém
+  leu ou escreveu o que não devia; a `0258` rodou e algo ainda chamava uma das três.
+- **O comando:** `supabase/rollback/F72B-desfaz.sql` INTEIRO, pelo `execute_sql`, com o conteúdo EXATO que o CI ensaiou
+  (`supabase/tests/f72b_rollback.sql`) — uma transação.
+- **O que o arquivo faz** (idempotente, sem `begin`/`commit`, só catálogo): (1) recria as três funções, NESSA ordem — `papel_atual`,
+  `e_admin`, `pode_escrever` (o corpo de função SQL é validado no `create`: as duas últimas chamam a primeira) —, com o corpo, os
+  atributos, o `comment` e o EXECUTE da última definição antes da `0254` (a `0225` para `papel_atual`, a `0072` para as outras duas);
+  `revoke` de `public` e `anon`, `grant` a `authenticated` (o EXECUTE de `service_role` vem do privilégio padrão do esquema nos bancos
+  vivos e não se mexe); (2) `notify pgrst, 'reload schema'`; (3) devolve o piso às 24, em AND com o conjunto, na ordem INVERSA dos lotes
+  (`0257` → `0254`), cada lote entre `set lock_timeout = '2s'` e `reset lock_timeout`. É o mesmo comando em qualquer estado — o final, o
+  intermediário (dois lotes, sem a `0258`) e o de antes. Não toca nenhuma linha de tabela nem o ledger (as linhas `0254`–`0258` ficam;
+  a sonda de efeito é o catálogo, ADR-003).
+- **A ordem contra o app, nos três estados:**
+  - **Antes do merge:** só o arquivo (o app não depende da fase).
+  - **Depois do deploy e antes da `0258`:** o revert do PR e o deploy PRIMEIRO, depois o arquivo — se o problema parecer de código.
+  - **Depois da `0258`:** o arquivo (o app de `1.85.0` não chama as três, então a ordem contra o app não importa); se o deploy também tiver
+    de voltar, a ordem é a de acima.
+- **Pelo `execute_sql`, o arquivo inteiro é UMA transação** e segura o ACCESS EXCLUSIVE de cada tabela já alterada até o fim: um `55P03`
+  (lock não pego em 2 s) ou um `40P01` desfaz a chamada INTEIRA — nada fica pela metade; repita (máximo 3 vezes em 30 min). Se não bastar,
+  rode **um bloco por chamada** (as funções primeiro; depois um lote por vez, do `0257` ao `0254`). Nunca suba o `lock_timeout` nem derrube
+  sessão.
+- **A posição dele na cadeia:** o `F72B-desfaz.sql` é o **PRIMEIRO rollback de todo roteiro**, **IMEDIATAMENTE antes do `F72-desfaz.sql`** — o
+  da F72 recoloca `papel_atual()` nas 19 policies de leitura e falharia sem a função (trava de mesa: `src/lib/validators/rollback-f72b.test.ts`).
+  Os roteiros `f68b`, `f69` e `f70`, que reaplicam a cadeia até a `0253`, passam a reaplicar `0254`–`0258` depois dela. O ensaio do rollback
+  é `supabase/tests/f72b_rollback.sql`: do estado final, do intermediário (dois lotes, sem a `0258`) e do de antes (idempotente), com o
+  catálogo e os corpos iguais aos de antes da `0254`. Um rollback que volte além da F72B roda os arquivos na sequência
+  `F72B-desfaz` → `F72-desfaz` → `F71-desfaz` → …
+
+### O que fazer se
+
+- **O lock não pega** (`55P03` num lote): rode o MESMO lote de novo; no máximo 3 tentativas em 30 minutos por lote, sem subir o
+  `lock_timeout` e sem matar sessão. Esgotadas, pare, deixe o comando no topo do relatório e siga só quando o Johnny mandar. O repouso entre
+  lotes é válido: parar no meio não deixa o banco errado, só com umas policies ainda com o piso.
+- **O conta a conta diverge** (> 0 em viva × sem piso ou viva × com piso, ou `fora_das_formas` > 0): primeiro descarte a `corrida` (repita a
+  medição da tabela); se continua, é achado — `F72B-desfaz.sql` na hora, e só depois descubra a conta e a policy (a resposta traz a
+  divergência por tabela). Uma conta válida que não vê ou não escreve o que escrevia, ou o contrário, é a pergunta: o conjunto
+  (`empresas_de_admin()` / `empresas_de_escrita()`) dela está certo? Membership desativada, tirada ou perfil arquivado dá conjunto vazio —
+  é a regra, o piso nulo fechava os mesmos casos.
+- **Aparece chamador real** (a prova estática acha uma chamada às três, ou o Δ da janela sai > 0): NÃO aplique a `0258`. Identifique o chamador
+  por papel e forma normalizada (sem dado), corrija-o no app ou no script, e repita a janela UMA vez. Se o chamador veio de uma aba velha, o
+  Δ cai a 0 na janela seguinte; se ainda assim não fechar, a `0258` fica pendente em produção, com o comando no topo do relatório (as 24 sem
+  piso são estado válido; a sonda de deriva do `saude.yml` acusa a diferença do arquivo em até 24 horas — registre).
+  Se a `0258` já rodou e a chamada falha, é o caso do rollback (`F72B-desfaz.sql` recria as três).
+- **A janela não fecha** (`dealloc` ou `stats_reset` mudou, ou o tráfego do T0→T1 foi vazio): repita do T0, depois do deploy; uma vez só. Sem
+  fechar, a `0258` espera, como acima.
+- **Um advisor novo cita uma das 24** (ou a `security definer` que sobrou): leia o texto da policy no catálogo — tem de ser SÓ o conjunto (a
+  6a-quinquies é a régua). Advisor de `security definer` para `authenticated` DIMINUI por desenho com a `0258` (três funções a menos, 89
+  `security definer`); qualquer outro achado novo que cite uma das 24 é motivo de `F72B-desfaz.sql`.
+- **Uma policy nova de escrita ou de gestão:** escreva o conjunto da classe dela (`empresas_de_admin()` ou `empresas_de_escrita()`), nunca
+  `e_admin()`, `pode_escrever()`, `papel_atual()` ou `e_dev` (a 6a reprova) e nunca o predicado `true`; e não recrie nem renomeie nenhuma das
+  quatro (a trava `cargo-sem-empresa-f72b.test.ts` reprova em qualquer migration acima da `0258`).
+
+### O que este anexo NÃO promete
+
+- Que não haja mais citação das três no repositório: os comentários dentro do corpo de `guarda_acervo`, `membros_guarda_dev` e
+  `profiles_guarda_dev` ainda citam `e_admin()`/`e_dev`; só saem quando uma fase recriar essas funções (backlog). O texto datado dos anexos
+  e das ordens anteriores segue como foi escrito.
+- Que o app mude: o espelho `eAdmin`/`podeEscrever` fica; o Storage já não citava as funções desde a F67B.
+- Que a segunda empresa real esteja em produção: é a F73.
+- Os números de apply, de CI, de deploy e da janela da fase: estão no relatório da fase (`RELATORIO-F72B.md`).
