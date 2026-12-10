@@ -41,7 +41,7 @@ export const maxDuration = 300
 // admin/importar (OS-F7 / W3): wizard de "Substituir tudo" + histórico de imports.
 // F21 — só o cargo ADMIN: a rota é fechada pelo `admin/layout.tsx`, a action
 // `aplicarImport` exige `exigirAdmin()`, a RPC `importar_ativos_substituir` tem
-// guarda `e_admin()` e a leitura de `import_logs` passou a exigir admin no RLS
+// guarda `e_admin_na(p_empresa)` (0190) e a leitura de `import_logs` exige admin da empresa no RLS (`empresas_de_admin()`)
 // (migration 0063 / ADR-002 §4.2). O select de filial do wizard segue com a lista
 // inteira: admin escreve em todas.
 // Leituras pelo client autenticado (com a sessão de admin).

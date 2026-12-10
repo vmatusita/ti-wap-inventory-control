@@ -17,8 +17,8 @@
 //
 // ⚠ O QUE ELE ERA ATÉ A F70: um NO-OP. `recorteDe()` devolve o recorte UNIVERSAL para toda sessão, e
 // isso é a RESPOSTA CORRETA, não um atalho: a ADR-001 e a ADR-002 dão o sistema inteiro em
-// modo leitura a todo logado ativo (o piso é `papel_atual() is not null` no banco, migrations
-// 0070/0073), e o visualizador por senha lê os relatórios inteiros. Nada muda para quem opera.
+// modo leitura a todo logado ativo (o piso era `papel_atual() is not null` no banco, migrations
+// 0070/0073, até a F72; hoje a leitura é o recorte da empresa), e o visualizador por senha lê os relatórios inteiros. Nada muda para quem opera.
 // É a regra 5 do §4 do plano ("no-op primeiro"): a fechadura entra inerte, com uma empresa só.
 //
 // ⚠ O QUE ELE SERÁ NA VIRADA (F70/F72): `recorteDe()` passa a devolver as unidades da EMPRESA da

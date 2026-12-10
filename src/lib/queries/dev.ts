@@ -35,17 +35,17 @@ class SemPermissao extends Error {}
 // Confere o cargo e DEVOLVE o client de sessão — as duas coisas juntas de propósito.
 //
 // ⚠ ARMADILHA QUE JÁ MORDEU (achado da revisão adversarial, 30/07): as RPCs da 0077
-// (`ultima_migracao_aplicada` e `dev_checagens_integridade`) têm guarda interna `e_dev()`, que
-// lê `papel_atual()` → `auth.uid()`. O SERVICE ROLE não carrega identidade: `auth.uid()` é
-// NULL, `e_dev()` devolve false e a chamada volta 42501 — SEMPRE. A primeira versão deste
+// (`ultima_migracao_aplicada` e `dev_checagens_integridade`) têm guarda interna que lê `auth.uid()` (na
+// 0077 era `e_dev()` → `papel_atual()`; desde a 0229 é `e_plataforma()`). O SERVICE ROLE não carrega identidade: `auth.uid()` é
+// NULL, a guarda devolve false e a chamada volta 42501 — SEMPRE. A primeira versão deste
 // arquivo chamava as duas com `createAdminClient()`, e o resultado era que o bloco Integridade
 // pintava as sete checagens como "não executadas" e a versão do banco saía "indisponível", em
 // toda visita, sem nada na tela dizendo por quê.
 //
 // Regra deste arquivo: **RPC guardada por cargo vai pelo client de SESSÃO**. O service role só
 // entra onde o dado está fora do alcance da sessão — e, para o cargo dev, isso é lugar nenhum
-// nas contagens (ele lê tudo: o piso da 0070 é `papel_atual() is not null`, e `eventos_admin`
-// pede `e_admin()`, que o dev atende).
+// nas contagens (ele lê tudo: a leitura é o recorte da empresa, `empresas_do_membro()`, e `eventos_admin`
+// pede `empresas_de_admin()`, que a plataforma atende em toda empresa).
 //
 // F70: devolve também a empresa ESCOLHIDA que a guarda leu (`aut.empresaId`) — as contagens do diagnóstico são dela.
 async function sessaoDeDev(): Promise<{ supabase: DbClient; empresaId: string }> {

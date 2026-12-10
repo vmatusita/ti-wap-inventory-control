@@ -30,7 +30,7 @@ import { daEmpresa } from '@/lib/empresa/igualdade'
 // `exigirPapel(supabase, 'consulta')` — o PISO da hierarquia — porque exportar uma LISTA
 // OPERACIONAL é leitura, e leitura é ampla para todo logado (ADR-001/ADR-002). A trilha
 // administrativa é outra coisa: `eventos_admin` tem uma única policy de SELECT,
-// `using (e_admin())`, e traz e-mails, mudanças de cargo e o que foi apagado por quem.
+// `using (empresa_id = any (array (select empresas_de_admin())))` (admin da empresa), e traz e-mails, mudanças de cargo e o que foi apagado por quem.
 // Reaproveitar a guarda de lá abriria a trilha inteira para qualquer pessoa logada por
 // request direto à action — o RLS ainda recusaria (a leitura é pelo client de SESSÃO), mas
 // a mensagem sairia como "falha ao exportar" em vez de "sem permissão", e um refactor futuro

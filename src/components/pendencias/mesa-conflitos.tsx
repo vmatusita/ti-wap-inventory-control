@@ -45,7 +45,7 @@ import { apagarConflito, resumoExclusaoConflito } from '@/lib/actions/conflitos'
 // ⚠ `podeApagar` (nível administrador) desliga TUDO o que age: checkboxes, "selecionar
 // todos", a barra de lote e os botões por grupo. Todo logado ATIVO continua LENDO a mesa —
 // operador e consulta veem o conflito e o diff, só não têm como apagar. E isto é a UI: a
-// segurança é a RPC (migration 0093), que confere `e_admin()` por dentro.
+// segurança é a RPC (migration 0093), que confere `e_admin_na(p_empresa)` por dentro.
 
 /** Um grupo com as datas já formatadas no servidor. */
 export type GrupoConflitoFmt = Omit<GrupoConflito, 'lados'> & {

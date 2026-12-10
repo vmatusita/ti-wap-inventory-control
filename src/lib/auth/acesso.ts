@@ -112,7 +112,7 @@ export async function idOperador(supabase: DbClient): Promise<string | null> {
 
 // F70 — o cargo de quem pede vem do CONTEXTO DA SESSÃO (`contexto_com_marca`, 0238 — a 0231 na F70 —, por `src/lib/empresa/contexto.ts`): a
 // empresa ESCOLHIDA (o cookie só seleciona; o banco decide) e o cargo NELA. Até a F70 era `papel_na_empresa` da legada
-// explícita (`empresaDaOperacao()`, que saiu). O cargo SEM empresa (`papel_atual()`) continua só piso de policy (F67).
+// explícita (`empresaDaOperacao()`, que saiu). O cargo SEM empresa (`papel_atual()`) foi só piso de policy (F67); saiu das policies de leitura na F72 e das 24 de escrita e de `/admin` na F72B (0254–0257), e a 0258 derrubou a função.
 // `papelAtual` e `podeEscreverFilial`, sem consumidor desde a F67, saíram na F70.
 //
 // Por que via RPC e não por um `select papel from membros`: assim a action e a policy consultam a MESMA fonte
