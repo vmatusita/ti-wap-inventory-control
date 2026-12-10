@@ -2634,9 +2634,9 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
 
 ---
 
-### F72B — Os pisos de cargo ✅ (10/12/2026, v1.85.0)
+### F72B — Os pisos de cargo 🚧 (10/12/2026, v1.85.0)
 
-> **Status (10/12/2026): ✅ entregue na branch `f72b-pisos-de-cargo`, v1.85.0.** Migrations `0254`–`0258` (quatro lotes ADITIVOS de `alter policy` e a contração), o
+> **Status (10/12/2026): 🚧 em execução na branch `f72b-pisos-de-cargo`, v1.85.0 (o ✅ vem com o fecho: os lotes nos dois bancos, a `0258` em produção depois da janela e o `RELATORIO-F72B.md`).** Migrations `0254`–`0258` (quatro lotes ADITIVOS de `alter policy` e a contração), o
 > rollback `supabase/rollback/F72B-desfaz.sql`, o roteiro novo `supabase/tests/cargo_por_conjunto.sql` e o conta a conta `f72b`. O plano
 > medido da fase é o [`PLAN-F72B.md`](PLAN-F72B.md); a ordem, `prompts/F72B-pisos-de-cargo-ultracode.md`; o relatório, o
 > [`RELATORIO-F72B.md`](RELATORIO-F72B.md), que registra a entrega real, o pós-deploy e o que não prova. **Marcas:** ✅ feito na branch ·
@@ -2910,4 +2910,4 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F72B | Os pisos de cargo (as 24 policies de escrita e de `/admin` ficam só com o conjunto do cargo; `e_admin()`, `pode_escrever()` e `papel_atual()` saem; o catálogo invertido; o roteiro de comportamento; o conta a conta lote a lote; o rollback de um arquivo) — ✅ v1.85.0 (10/12/2026) | virada | 4 migrations aditivas (`0254`–`0257`, só `alter policy`) + 1 de contração (`0258`, `drop function` das três) + docs + testes |
 | F73 | O piloto | virada | segundo cliente |
 
-**Dezessete fases de preparação. Quinze de virada. Uma fronteira, no fim da F61, a partir da qual nada do que veio antes foi desperdiçado.**
+**Dezessete fases de preparação. Dezenove de virada** *(contagem refeita na F72B, 10/12/2026: a tabela tem dezenove linhas abaixo da FRONTEIRA, da F62 à F73, com as fichas B e C e a F72B; a frase dizia quinze e não acompanhou as fichas que entraram depois dela)*. **Uma fronteira, no fim da F61, a partir da qual nada do que veio antes foi desperdiçado.**

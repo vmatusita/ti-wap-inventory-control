@@ -4,7 +4,8 @@
 > Branch `f72b-pisos-de-cargo`, a partir da `main` em `c7f6db53` (`v1.84.0`). Versão de chegada **`1.85.0`**.
 > Migrations **`0254`–`0258`** (quatro lotes `alter policy` e a contração). Rollback **`supabase/rollback/F72B-desfaz.sql`**.
 > Este PLAN foi escrito e commitado ANTES do primeiro commit que toca `supabase/`, `src/`, `scripts/` ou `.github/`.
-> Evidências: `docs/f72b-evidencias/` (`antes/`, `A-censo/`, `B-travas/`, `C-mesa/`, depois `D-ensaio/`, `E-producao/`, `F-janela/`).
+> Evidências: `docs/f72b-evidencias/` (`antes/`, `A-censo/`, `B-travas/`, `C-mesa/`, `D-injetor/`, `G-rollback/`, depois `E-ensaio/`, `F-producao/`, `H-janela/`;
+> pastas renomeadas na execução: o `D-` ficou com o injetor, e o ensaio, a produção e a janela andaram uma letra).
 
 ## 1. Os 16 fatos, remedidos (14:44–15:01 de 10/12/2026)
 
@@ -101,7 +102,7 @@ Nenhum chamador real fora das próprias peças. A divergência do fato 6 (7.761 
 
 ### 4.3 Comentários e frases (A-censo/comentarios.md · frases-vivas.md)
 
-- `src/**` (fora de teste): 66 linhas em 33 arquivos; H (história datada, fica) 54 · X (descreve hoje, muda) 6 · D (dúvida) 2
+- `src/**` (fora de teste): 66 linhas em 33 arquivos; H (descreve hoje, muda) 54 · X (história datada, fica) 6 · D (dúvida) 2
   · código 4 (`rpc.ts:211` e os três de `database.ts`). Já defasados ANTES da F72B (descrevem o piso de leitura, que a F72
   tirou, ou o `e_dev()`, que a F67 tirou): `papeis.ts:10`, `queries/dev.ts:39/47`, `recorte-leitura.ts:20`,
   `recorte-filiais.ts:27` — corrigidos aqui (só comentário). `CLAUDE.md` aninhados: `src/lib/auth/CLAUDE.md` (5 linhas) e
@@ -114,7 +115,9 @@ Nenhum chamador real fora das próprias peças. A divergência do fato 6 (7.761 
 A `0258` (`drop function` de `e_admin()`, `pode_escrever()`, `papel_atual()`, nessa ordem; sem `if exists`, sem `cascade`;
 `lock_timeout` 2 s; `notify pgrst` dentro) roda no CI e no ensaio na ordem da cadeia. Em produção, a última coisa: merge →
 deploy (`/api/saude` = `1.85.0` + o commit do merge) → prova estática no SHA do merge (`git grep` de chamada às três em
-`src/**`, `scripts/**` e `.github/**` fora de teste, roteiro, rollback e citação histórica = 0) → T0 (`instrumentos.sql`
+`src/**`, `scripts/**` e `.github/**` fora de teste, roteiro, rollback, citação histórica e instrumento de medição — o
+`scripts/perf/conta-a-conta.mjs` e o `scripts/db/mutacoes.mjs` citam as três no SQL de prova, de propósito; o comando é o do
+RUNBOOK, Anexo F72B = 0) → T0 (`instrumentos.sql`
 bloco 6, só DEPOIS do deploy) → ≥ 30 min (timer em segundo plano) → T1: Δ = 0 das três em `authenticated`, `service_role` e
 `anon` (o histórico de `papel_atual` igual: 7.761 se nada mudar), `dealloc` e `stats_reset` iguais → releitura imediatamente
 antes do apply → apply com o texto exato do arquivo (md5) → os checks. Se a janela não fecha: identificar o chamador por papel
