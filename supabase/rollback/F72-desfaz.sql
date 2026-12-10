@@ -16,6 +16,12 @@
 -- de 2 s em volta de cada lote, como no apply: sem o lock, o comando desiste com 55P03 e nada daquele `alter` fica — rode o
 -- arquivo de novo (idempotente).
 --
+-- ⚠ PELO `execute_sql`, O ARQUIVO INTEIRO É UMA TRANSAÇÃO SÓ (revisão adversarial da F72): ela segura o ACCESS EXCLUSIVE de
+-- cada tabela já alterada até o fim, e toma as 19 numa ordem que não é a do app. Sob carga, um 55P03 (o lock não veio em 2 s)
+-- ou um 40P01 (deadlock com uma transação do app) desfaz a chamada INTEIRA — nada fica pela metade; é só repetir. Se repetir
+-- não bastar, rode UM bloco de lote por chamada (do `set lock_timeout` ao `reset lock_timeout`, na ordem do arquivo): cada
+-- chamada segura só as tabelas daquele lote, como o apply fez. Nunca suba o `lock_timeout` nem derrube sessão.
+--
 -- Só catálogo: nenhuma tupla, nenhuma função, nenhum grant. Não toca o ledger (`supabase_migrations.schema_migrations`): as
 -- linhas 0249–0253 ficam, e quem confere o banco é a sonda de efeito (o catálogo), não o ledger (ADR-003).
 -- Roda ANTES do `F71-desfaz.sql` em todos os roteiros de rollback das fases anteriores (é o primeiro de todos).

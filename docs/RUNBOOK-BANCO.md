@@ -3185,6 +3185,11 @@ mesmo — o recorte já fazia sozinho o filtro de que o piso era a segunda cópi
   cada lote, a ordem inversa da migration), com `set lock_timeout = '2s'` / `reset lock_timeout` em volta de cada lote. É o mesmo
   comando em qualquer estado — de antes, do meio ou de depois —, então roda sem medo de um estado intermediário; se um lote desistir
   por lock (`55P03`), rode o arquivo de novo. Sem o lock em 3 tentativas dentro de 30 minutos: para e registra.
+- **Pelo `execute_sql`, o arquivo inteiro é UMA transação** (revisão adversarial da F72): ela segura o ACCESS EXCLUSIVE de cada
+  tabela já alterada até o fim e toma as 19 numa ordem que não é a do app. Um `55P03` ou um `40P01` (deadlock com uma transação do
+  app) desfaz a chamada INTEIRA — nada fica pela metade; repita. Se repetir não bastar, rode **um bloco de lote por chamada** (do
+  `set lock_timeout` ao `reset lock_timeout`, na ordem do arquivo): cada chamada segura só as tabelas daquele lote, como o apply.
+  Nunca suba o `lock_timeout` nem derrube sessão.
 - **O que o rollback não toca:** nenhum dado de negócio, nenhuma função, nenhum grant e **o ledger**: as linhas `0249`–`0253` ficam
   (a sonda de efeito é o catálogo, ADR-003), e um reapply depois do desfaz é o mesmo `alter policy` de novo.
 - **A posição dele na cadeia:** o `F72-desfaz.sql` é o **PRIMEIRO rollback de todo roteiro**, **IMEDIATAMENTE antes do `F71-desfaz.sql`**,
