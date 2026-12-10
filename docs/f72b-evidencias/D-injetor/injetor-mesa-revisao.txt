@@ -1,0 +1,7 @@
+# F72B — a revisão adversarial (inj-1): a mutação nova f72b-e-admin-volta-funcao, na mesa PGlite (PG 17.5 WASM), contra a cadeia até a 0258
+# comando: node <mesa>/rodar.mjs mutar --repo . --carregar base-0258.tgz --ids f72b-e-admin-volta-funcao,f72b-e-admin-volta
+# rodado em 10/12/2026 16:36 sobre a árvore de trabalho do d5e31e15 + as correções da revisão; a lista inteira (257) está em injetor-mesa.txt
+
+✓ f72b-e-admin-volta — DETECTADA (6a, 6a-quinquies vermelho)
+✓ f72b-e-admin-volta-funcao — DETECTADA (1c, 1d vermelho)
+2 mutação(ões); 0 problema(s)

@@ -5329,6 +5329,19 @@ alter policy "admin apaga" on public.motivos
     },
     policies: [{ nome: 'pendencias_item admin reabre', tabela: 'public.pendencias_item' }],
   },
+  {
+    id: 'f72b-e-admin-volta-funcao',
+    roteiro: 'catalogo_secdef.sql',
+    classe: 'piso-de-cargo-de-volta',
+    derruba: ['1c', '1d'],
+    porque:
+      'Alguém recria a `e_admin()` (a que a 0258 derrubou) como `security definer` executável por `authenticated`, sem pô-la em policy nenhuma: nenhuma policy muda e a 6a não vê, mas o cargo sem empresa volta a existir como função chamável — `rpc("e_admin")` responde "admin de ALGUMA empresa" a quem perguntar — e a próxima policy ou corpo escrito às pressas tem onde se apoiar. Só o catálogo de funções vê: a 1c pelo nome e a 1d pelo número (89 → 90). Acrescentada pela revisão adversarial da F72B (inj-1): a f72b-e-admin-volta só prova o catálogo de policies.',
+    sql: `${E_ADMIN_DE_VOLTA}  ${MARCA}`,
+    prova: {
+      sql: `select to_regprocedure('public.e_admin()') is not null`,
+      espera: 't',
+    },
+  },
 ]
 
 export const MUTACOES = [

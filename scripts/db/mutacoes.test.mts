@@ -104,6 +104,9 @@ function rotuloExisteNoFonte(fonte: string, rotulo: string): boolean {
 
 describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
   it('tem entre 20 e 151 mutações ATIVAS', () => {
+    // ⚠ E DE 257 PARA 258 NA F72B (10/12/2026, a revisão adversarial, inj-1): `f72b-e-admin-volta-funcao` recria a `e_admin()` como
+    // definer sem pô-la em policy — a 1c (o nome) e a 1d (o número, 89 → 90) de catalogo_secdef.sql caem; a f72b-e-admin-volta só
+    // provava o catálogo de policies, e o PLAN-F72B decisão 10 prometia também o de funções. 257 + 1 = 258, sem folga. Quarentena: 2 de 260.
     // ⚠ E DE 253 PARA 257 NA F72B (10/12/2026), no número EXATO: quatro mutações (PLAN-F72B decisão 10), uma por jeito de as 24 policies que
     // tinham o piso de cargo voltarem a errar depois da 0254–0258: o piso recriado e devolvido a uma policy de administrador (`f72b-e-admin-volta`,
     // a 6a e a 6a-quinquies de catalogo_policies.sql), o conjunto de ESCRITA numa policy de administrador (`f72b-admin-com-escrita`, o M2 da matriz
@@ -443,8 +446,8 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // recorte (16a — a classe da leitura passou a valer só nas 19). A prova da `rls-piso-de-leitura-aberto-em-ativos` foi
     // corrigida (`qual = 'true'`, espera 't'; a de antes dava 'f' com ou sem a mutação) e três `porque` foram reescritos no
     // presente; nenhuma apagada, nenhum `derruba` afrouxado. 249 + 4 = 253, sem folga. Quarentena: 2 de 255.
-    expect(MUTACOES.length).toBeLessThanOrEqual(257)
-    expect(MUTACOES.length).toBe(257)
+    expect(MUTACOES.length).toBeLessThanOrEqual(258)
+    expect(MUTACOES.length).toBe(258)
   })
 
   it('os `id` são únicos', () => {
