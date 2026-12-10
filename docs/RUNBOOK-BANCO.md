@@ -124,11 +124,14 @@ a que a F52 acrescentou.
    código seguro — por isso a trava é híbrida (universo derivado do catálogo × lista nominal
    classificada), e não uma varredura de texto.
 
-   E o inverso também existe: `pode_ler_arquivo_termo` (`0129`) recebe `p_nome text`, é
-   alcançável por `authenticated`, e **ignora o parâmetro de propósito** — o corpo é só
-   `papel_atual() is not null`. Isso é "todo logado ativo lê todo termo", intencional até a F67
-   fechar por join. Nenhuma automação distingue "ignora de propósito" de "esqueceram": só uma
-   decisão humana escrita.
+   E o inverso também existe: `pode_ler_arquivo_termo` (`0129`) recebia `p_nome text`, é
+   alcançável por `authenticated`, e **ignorava o parâmetro de propósito** — o corpo era só
+   `papel_atual() is not null`. Isso era "todo logado ativo lê todo termo", intencional até a F67
+   fechar por join. *(Superado pela `0198`, F67B, 16/11/2026: o corpo da `0129` é a HISTÓRIA deste parágrafo. Desde a `0198` a
+   função lê pelo join com `termos_gerados` e decide por `papel_na_empresa(t.empresa_id)` — não cita `papel_atual()` —, e um nome
+   que nenhuma linha referencia não é lido por sessão nenhuma. O que o parágrafo ensina continua verdadeiro: a trava é híbrida,
+   e uma função alcançável que ignora o parâmetro de propósito precisa de decisão humana escrita.)* Nenhuma automação distingue
+   "ignora de propósito" de "esqueceram": só uma decisão humana escrita.
 
 ## Rollback — a regra geral
 
@@ -1809,6 +1812,12 @@ alter policy "leitura operador" on public.ativos
          and empresa_id = any (array (select public.empresas_do_membro())));
 ```
 
+> **Nota da F72 (10/12/2026) — não copie o piso de volta.** A receita acima é a da F66, datada: o piso `papel_atual() is not null`
+> era o termo de hoje de 24/09 a 10/12/2026. Desde a F72 as 19 policies de leitura **não têm o piso** (`0249`–`0253`), e a 6a de
+> `catalogo_policies.sql` reprova qualquer policy de `public` ou de `storage` que cite `papel_atual`. A receita segue valendo no
+> que ensina — um `alter policy` por policy, a expressão INTEIRA, o nome de hoje — mas o texto-alvo de uma das 19 é só
+> `using (empresa_id = any (array (select public.empresas_do_membro())))`: copie o `qual` do catálogo, não o desta receita.
+
 - Um `alter policy` por policy, com o NOME de hoje — nada de `drop`/`create` (um instante sem policy é um instante com a
   tabela fechada, ou aberta, conforme as outras), nada de DDL de policy montado em laço (a trava de mesa recusa).
 - Troque SÓ as cláusulas que mudam: numa policy de INSERT, só o `with check`; o `using` que você não escrever fica.
@@ -3099,4 +3108,107 @@ falha fechada).
 
 - Que a lista de Versões de uma empresa nova esteja certa em produção: hoje só a WAP existe, e ela vê tudo (NULL). A primeira
   empresa nova é da F73.
+- Os números de apply, de CI e de deploy da fase: estão no relatório da fase.
+
+## Anexo F72 — a revogação do piso de leitura: o apply lote a lote, o conta a conta, o rollback e a posição dele na cadeia (10/12/2026)
+
+A F72 mexeu no banco em cinco migrations, todas **ADITIVAS** (`-- classe: ADITIVA`): `0249` → `0253`, só `alter policy`. Cada comando
+tira das 19 policies de leitura o termo `(select public.papel_atual()) is not null` e deixa o recorte
+`empresa_id = any (array (select public.empresas_do_membro()))` sozinho; mesmo nome, mesmo `to authenticated`, nenhuma tupla reescrita,
+nenhuma função tocada, nenhuma policy fora das 19. A regra é a R-ACC-223 a R-ACC-229 da MATRIZ; o desenho, o `docs/PLAN-F72.md` (§3 a
+equivalência, §6 as treze decisões, §7 a ordem, §9 o conta a conta). Os lotes, na ordem de lock da F66:
+
+| Migration | Tabelas (as `alter policy`, na ordem do arquivo) |
+|---|---|
+| `0249` | `import_prefixos_patrimonio`, `import_termos_categoria`, `import_termos_estado`, `unidades_apelidos` |
+| `0250` | `tipos_item`, `motivos`, `kits_modelos`, `filiais` |
+| `0251` | `membros`, `operador_filiais`, `relatorios_gerados` |
+| `0252` | `colaboradores`, `itens`, `termos_gerados`, `anotacoes` |
+| `0253` | `ativos`, `movimentacoes`, `pendencias_item`, `lancamentos_item` (o mais quente: por isso o último) |
+
+**O app não muda e não depende da fase.** Nenhuma tela, ação ou consulta foi tocada (só o registro de versões e os testes), então o apply
+não tem ordem em relação ao deploy e o rollback não tem o app primeiro: o app velho lê pelas mesmas policies. O que o operador vê é o
+mesmo — o recorte já fazia sozinho o filtro de que o piso era a segunda cópia (R-ACC-224).
+
+### Receita (a) — o apply, lote a lote, pelo MCP
+
+1. **O "antes"** logo antes do primeiro lote (`docs/f72-evidencias/instrumentos.sql`, só leitura): o catálogo (as 19 com o piso, o
+   `pol_md5` do "resto" — as 43 policies fora das 19 —, o `fn_md5` dos corpos de função de `public`), o ledger, as 13 checagens, a
+   contagem de `empresas`, `membros` e `profiles`, e os advisors.
+2. **Um lote por vez**, pelo `apply_migration` do MCP, com o `name` certo e o texto EXATO do arquivo; a exatidão se prova por md5 do
+   texto aplicado contra o do arquivo (o MCP recebe o texto colado na chamada: nunca confie na transcrição). O ensaio vem primeiro e
+   às vezes está pausado ou recusa conexão (`28P01` transitório): teste antes de presumir; sem o ensaio limpo, nada vai para
+   produção. **O `lock_timeout` de 2 s vem dentro de cada migration** (`set lock_timeout = '2s'` … `reset lock_timeout;`), e o teto de
+   lock por lote (4 tabelas × 2 s) fica abaixo dos 8 s do `authenticated`. **Sem o lock: no máximo 3 tentativas em 30 minutos por lote**,
+   sem subir o timeout e sem matar sessão; esgotadas, para, deixa o comando no topo do relatório e segue só quando o Johnny mandar.
+3. **Depois de CADA lote, a checagem de catálogo por nome** (o bloco (4) de `instrumentos.sql`): as 19 existem, quantas já estão na
+   forma do recorte e quantas ainda têm o piso (a soma é 19, e a parte nova cresce lote a lote), o `pol_md5` do "resto" IGUAL ao de
+   antes, o `fn_md5` IGUAL ao de antes, e o ledger com a linha nova. Entre dois lotes o banco está num repouso válido (umas policies
+   com o piso e o recorte, outras só com o recorte: inerte, pela implicação da R-ACC-224); o catálogo invertido do CI só vale para o
+   estado final, e num repouso intermediário a 6a acusaria as que faltam — é o esperado.
+4. **O conta a conta ANTES e DEPOIS de cada lote**, nos dois bancos (`scripts/perf/conta-a-conta.mjs`, o bloco `do $f72$`: modelo
+   fechado, `transaction_read_only`, termina em `raise exception`, só contagens):
+
+   ```bash
+   node scripts/perf/conta-a-conta.mjs gerar    --alvo ensaio|producao --ref <ref> --fase f72-antes|f72-depois --dir <fora-do-repo>
+   node scripts/perf/conta-a-conta.mjs gerar    --alvo ensaio --ref <ref> --fase f72-antes --sabotar --dir <fora-do-repo>
+   node scripts/perf/conta-a-conta.mjs embrulhar --arquivo <bloco.sql fora do repo> --instrumento conta-f72
+   node scripts/perf/conta-a-conta.mjs analisar --alvo ensaio|producao --ref <ref> --fase f72-antes|f72-depois --dir <a mesma> --saida <json>
+   ```
+
+   `f72-antes` roda ANTES do lote (o visto × o recorte, a prova EMULADA: a policy ainda tem o piso); `f72-depois`, depois dele (o visto ×
+   o piso, a prova REAL: a policy já só tem o recorte). O universo é toda conta do Auth com perfil (ativa, desativada, tirada, arquivada,
+   sem membership, plataforma) mais a sessão sem conta, e as tabelas saem do CATÁLOGO — as de `public` com `empresa_id` e policy de
+   SELECT que não é de cargo —, escolhidas SEM olhar o recorte, para que uma policy sabotada não saia do universo; o veredito exige
+   19. **Critério: 0 divergência** (e nenhuma conta sem piso lendo alguma linha). A `corrida` (o total de uma tabela mudou no meio do
+   bloco) é contada à parte: repita a medição daquela tabela. A **sabotagem** do instrumento roda UMA vez, no ensaio, no primeiro
+   lote, e TEM de acusar divergência > 0 (a prova de que o bloco sabe achar diferença). O `.canal.sql` devolve a resposta por
+   `select` (o erro do MCP volta truncado); a resposta vai para `<nome>.resposta.txt`, extraída do arquivo, nunca transcrita.
+5. **Depois do último lote**, nos dois bancos: `notify pgrst, 'reload schema'`, os advisors (sem achado novo que cite uma das 19), as 13
+   checagens, o conferidor de formas (`scripts/formas/conferir.mts`) com 0 recusadas. **Produção** recebe o mesmo roteiro, lote a lote,
+   até 24 horas depois do commit das migrations, com o ensaio já verde; depois do último: as 13 checagens, o smoke a partir da branch, o
+   conferidor, os advisors, a paridade do catálogo com o ensaio e o tempo por rota (a régua escrita antes, `antes/regua-de-tempo.md`).
+   O smoke, o conferidor e o `medir.mjs` rodam em SÉRIE (o `signOut()` global do conferidor derruba a sessão do smoke).
+6. **`npm run db:lock`** no commit de CADA migration (a trava de hash). Os números medidos nos dois bancos entram no
+   `RELATORIO-F72.md`, não aqui.
+
+### O rollback da F72 — um arquivo só
+
+- **Quando:** o conta a conta de um lote deu divergência; um advisor novo citou uma das 19; o smoke ou o tempo por rota reprovou; ou
+  alguém leu o que não devia.
+- **O comando:** `supabase/rollback/F72-desfaz.sql` INTEIRO, pelo `execute_sql`, com o conteúdo EXATO que o CI ensaiou
+  (`supabase/tests/f72_rollback.sql`). Roda **sozinho, a qualquer momento**: não há app para reverter antes (o app não depende da fase).
+  Se a v1.84.0 já foi ao ar e o problema parece de código, a ordem é a da ordem de serviço — o revert do PR e o deploy primeiro, depois
+  o arquivo —, mas nenhuma das duas metades exige a outra.
+- **O que o arquivo faz** (idempotente, sem `begin`/`commit`, só catálogo): devolve o piso às 19, por `alter policy … using (<piso> and
+  <recorte>)`, o texto de antes da `0249` byte a byte na forma normalizada, na ordem INVERSA dos lotes (`0253` → `0249`; dentro de
+  cada lote, a ordem inversa da migration), com `set lock_timeout = '2s'` / `reset lock_timeout` em volta de cada lote. É o mesmo
+  comando em qualquer estado — de antes, do meio ou de depois —, então roda sem medo de um estado intermediário; se um lote desistir
+  por lock (`55P03`), rode o arquivo de novo. Sem o lock em 3 tentativas dentro de 30 minutos: para e registra.
+- **O que o rollback não toca:** nenhum dado de negócio, nenhuma função, nenhum grant e **o ledger**: as linhas `0249`–`0253` ficam
+  (a sonda de efeito é o catálogo, ADR-003), e um reapply depois do desfaz é o mesmo `alter policy` de novo.
+- **A posição dele na cadeia:** o `F72-desfaz.sql` é o **PRIMEIRO rollback de todo roteiro**, **IMEDIATAMENTE antes do `F71-desfaz.sql`**,
+  nos roteiros de rollback `f62` … `f70c` e em `f71_rollback.sql` (a trava de mesa é `src/lib/validators/rollback-f72.test.ts`). Os
+  roteiros `f68b`, `f69` e `f70`, que reaplicam até a `0248`, passam a reaplicar `0249`–`0253` depois dela, para a cadeia inteira ser a
+  de hoje. O ensaio do rollback é `supabase/tests/f72_rollback.sql`: do estado final → `F72-desfaz` → o catálogo igual ao de antes da
+  `0249` (as 19 com o piso, o resto byte a byte) → de novo (idempotente) → reaplicar `0249`–`0253` → o catálogo final; e, de um estado
+  INTERMEDIÁRIO (`0249` e `0250` aplicadas, as outras não), o mesmo arquivo → o catálogo de antes da `0249`.
+- **Ordem entre fases:** o desfaz da F72 vem ANTES do da F71, que vem antes do da F70C (Anexo F71): um rollback que volte além da F72
+  roda os arquivos nesta sequência.
+
+### O que olhar se uma leitura sair errada depois do último lote
+
+- **Alguém não vê o que via:** a conta é membro ativo de alguma empresa? `empresas_do_membro()` devolve o conjunto dela? (membership
+  desativada, tirada ou perfil arquivado dá vazio — é a regra, não o defeito: o piso nulo fechava exatamente os mesmos casos.) Se a
+  conta é válida e não lê, é achado: pare e rode o `F72-desfaz.sql`.
+- **Alguém vê o que não devia:** o `qual` da policy dessa tabela no catálogo é o recorte, e SÓ ele? Uma policy com o termo trocado por
+  `true` é o que a 6a-quater e o `isolamento_tenant.sql` acusam; o passo "Isolamento entre empresas" do CI é o primeiro a vermelhar.
+- **Uma policy nova de leitura:** escreva o recorte da classe dela (a 16a); não cite `papel_atual()` (a 6a reprova) e não use o predicado
+  `true` (a trava `using-true-f72.test.ts` reprova em qualquer migration acima da `0070`).
+
+### O que este anexo NÃO promete
+
+- Que `papel_atual()` saiu do banco: ele vive em 24 policies, dentro de `e_admin()` e `pode_escrever()` (os pisos de CARGO). Revogá-los,
+  se couber, é a F72B (a ficha em `PLANO-MULTIEMPRESA.md`).
+- Que o Storage mudou: as 8 policies de `storage.objects` já não citavam `papel_atual()` desde a F67B.
 - Os números de apply, de CI e de deploy da fase: estão no relatório da fase.
