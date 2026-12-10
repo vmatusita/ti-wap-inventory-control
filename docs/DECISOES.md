@@ -16349,11 +16349,11 @@ hora, `lock_timeout` de 2 s, no máximo 3 tentativas em 30 min); 13/11-1 a 13/11
    to` um desses nomes) reprova; comentário não. O limite declarado: `execute` dinâmico não é visto — a rede é o catálogo 1c.
 7. **O conta a conta f72b.** O bloco `do $f72b$` de `conta-a-conta.mjs`: cada conta × as 24 × as 31 expressões × cada valor de chave,
    a viva × com piso × sem piso; o universo tem de ser 24/31. Na mesa: 1.950 avaliações, divergência 0 em `0253` e em `0257`; a
-   sabotagem D acusou 2.
+   sabotagem D acusou 2 (`f72b-evidencias/C-mesa/conta-a-conta-mesa.txt`).
 8. **A janela e a contração:** PLAN §5 (T0 depois do deploy, ≥ 30 min, Δ = 0 chamadas das três em `authenticated`, `service_role` e
    `anon`, `dealloc`/`stats_reset` iguais).
 9. **A regra de substituição:** cada asserção que citava as três vai para a família por empresa ou para o comportamento, igual ou mais
-   forte, declarada (a tabela está no relatório, §7).
+   forte, declarada (a tabela vai no relatório, §7, que nasce no fecho).
 10. **O injetor.** As mutações que citavam as três reescritas (nenhuma apagada), quatro novas (`f72b-e-admin-volta`,
     `f72b-admin-com-escrita`, `f72b-admin-com-membro`, `f72b-reabre-sem-par`); o teto exato no `mutacoes.test.mts`.
 11. **As frases revogadas.** `pisos de cargo` e `24 pisos` em `REVOGADAS`; as ocorrências datadas contadas em `CITACOES`.
@@ -16413,3 +16413,51 @@ hora, `lock_timeout` de 2 s, no máximo 3 tentativas em 30 min); 13/11-1 a 13/11
   as filiais dela), então nenhuma conta da matriz muda de resultado sem ele; o par existia antes da F72B e não mudou.
 - **(n) A prova de `catalogo-storage-decide-so-por-bucket` estava cega desde a F72.** 10/12 · dava `t` com ou sem a mutação; agora
   confere que `pode_ler_arquivo_termo` sumiu da policy. *Motivo:* achado da leitura uma a uma das 38; o `derruba` não mudou.
+
+### O que a revisão adversarial mudou (10/12, quatro lentes opus pelo SHA `d5e31e15`; o cético não rodou — nenhum achado crítico ou alto)
+
+Equivalência (P1–P3) confirmada por medição independente: 19 sessões × 45 avaliações sem divergência em `0253` e em `0257`, as 24 com
+o conjunto certo (cada árvore = a de antes menos o piso; as outras 38 byte a byte), nenhum chamador das três em corpo, view, gatilho,
+regra, default ou CHECK, e o `F72B-desfaz.sql` devolvendo `0253` de qualquer ponto de partida. Dezoito achados, 3 médios e 15 baixos;
+todos tratados:
+
+- **(o) A MATRIZ tinha reescrito cinco regras antigas (doc-1, médio).** 10/12 · R-ITE-30, R-IMP-28, R-ACC-21, R-ACC-24 e as Notas A5
+  perderam palavras do texto original, contra a ordem ("emendadas com ponte datada, nunca reescritas"). Voltaram ao texto de
+  `c7f6db53`, byte a byte, com a ponte F72B entre parênteses ao lado da menção — conferido por `--word-diff` sem nenhuma remoção.
+- **(p) Documento declarando a fase entregue antes do fecho (doc-2, médio).** 10/12 · o ✅ do título da ficha e do CHANGELOG, o
+  "aceita e aplicada" do ADR-002 §28 e o "entregue" do README viraram 🚧 / "aceita; a aplicação é registrada no relatório" / "em
+  execução"; as pastas de evidência do README e do PLAN são as que existem (`D-injetor/`, `G-rollback/`) e as que virão (`E-ensaio/`,
+  `F-producao/`, `H-janela/` — o `D-` ficou com o injetor). O ✅ volta no fecho, no PR de docs.
+- **(q) A ata dizia que a tabela de trocas "está no relatório" (critério 11, médio).** 10/12 · o relatório nasce no fecho; o item 9
+  diz agora "vai no relatório, §7".
+- **(r) A trava de mesa (trava-1, duas lentes).** 10/12 · `alter routine … rename to`, `create aggregate` com o nome e o identificador
+  entre aspas colado à palavra-chave (`create function"papel_atual"()`, `rename to"e_dev"`) passavam; os regex de
+  `cargo-sem-empresa-f72b.test.ts` os pegam, com quatro variantes novas no teste (64 casos). **Limite declarado:** o nome por `U&"…"`
+  e o SQL dinâmico; a rede é a 1c de `catalogo_secdef.sql`, por nome, qualquer `prokind`, no CI.
+- **(s) O injetor não provava a 1c/1d (inj-1).** 10/12 · nova `f72b-e-admin-volta-funcao` (recria a `e_admin()` como definer, sem
+  policy → 1c e 1d); na mesa, DETECTADA (`D-injetor/injetor-mesa-revisao.txt`). Teto 257 → **258**, no número exato.
+- **(t) O total de funções de `public` sem asserção (sec-1).** 10/12 · a 1e de `catalogo_secdef.sql` escreve o número: 143 (a 1d só
+  via definer). Na mesa: 22 asserções verdes em `0258`; em `0257` caem a 1a, a 1c, a 1d e a 1e.
+- **(u) A prova estática com duas definições (eq-1, baixo).** 10/12 · o PLAN §5 dizia "fora de teste, roteiro, rollback e citação";
+  o RUNBOOK já excluía os instrumentos de medição (`scripts/perf/conta-a-conta.mjs` e `scripts/db/mutacoes.mjs`, que citam as três no
+  SQL de prova). O PLAN agora remete ao comando do RUNBOOK. **Limite declarado:** o cabeçalho da `0258` diz que "os scripts não as
+  chamam desde a F67" — impreciso pelo mesmo motivo, e fica: a `0258` está travada no `migrations.lock.json` desde o commit dela e
+  `gravar-lock.ts` recusa regravar uma travada (o comentário não muda o que a migration executa).
+- **(v) O conta a conta da mesa sem a saída salva (doc-3).** 10/12 · `C-mesa/conta-a-conta-mesa.txt`: 1.950 avaliações, divergência 0
+  em `0253` e em `0257`; a sabotagem D acusa 2; as sabotagens de banco acusam 53 / 11 / 7 / 40.
+- **(w) Comentários que descreviam o hoje errado (doc-4, doc-5).** 10/12 · `scripts/smoke/checagens.ts` (a guarda de
+  `checagens_integridade_resumo()` é `e_plataforma() or exists (empresas_do_membro())` desde a `0229`, não `papel_atual()`),
+  `supabase/tests/ledger_de_migracoes.sql` (a ponte datava a troca na F72B; foi na `0229`) e `src/lib/auth/papeis.ts` (as "~20
+  policies que chamam `e_admin()`" no passado) — só comentário, conferido por `--word-diff`.
+- **(x) Pequenos desacertos de documento (doc-6, doc-7, doc-9, doc-10, doc-11).** 10/12 · README da F72 com a ponte "executada na
+  v1.85.0" ao lado de "proposta"; o PLAN §4.3 com os rótulos do censo trocados (H descreve hoje, 54; X é história, 6); R-ACC-233
+  diz que o backup f6a decide por `e_dev_na(empresa_legada())`, não pelo conjunto; o §11 do PLANO conta dezenove fases de virada (a
+  frase dizia quinze); a emenda F72B da ARQUITETURA diz que as frases saíram do §4.2 (texto de antes na tag `v1.84.0`).
+- **(y) A frase revogada do PLAN (doc-8).** 10/12 · o PLAN decisão 11 listava `so vive dentro de e_admin()`; a execução revogou
+  `pisos de cargo` e `24 pisos`. *Motivo:* a frase inteira do `supabase/CLAUDE.md` contém `24 pisos` e é pega; a forma curta
+  aparece hoje só como citação dentro das emendas datadas, que a revogação reprovaria. **Limite declarado:** uma reescrita parcial
+  que guarde só "só vive dentro de `e_admin()`" num documento vivo não é pega pela trava de frases (a 6a e a 1c pegam o efeito).
+- **(z) O catálogo de policies reconhece o piso por NOME fora das 24 (cat-1, baixo).** 10/12 · nas 11 policies de `public` que não são
+  nem as 24 nem as 19, um `exists (select 1 from empresas_de_escrita())` em AND, ou uma função-embrulho fora de `public`, passam pelos
+  três catálogos. Não abre acesso (o termo em AND é redundante; o OR é pego pela 16a). **Limite declarado**, ao backlog: uma trava de
+  forma para as 11 é trabalho de catálogo de outra fase.
