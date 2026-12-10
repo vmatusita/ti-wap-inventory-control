@@ -243,3 +243,7 @@ grande · (11) a versão. Pushes agrupados; PR em rascunho no primeiro push que 
 
 (preenchido na Frente F, depois da revisão adversarial: o último commit de código; depois dele só `docs/**`, `CLAUDE.md`
 aninhados e `CHANGELOG.md`.)
+
+**`42f82f5b`** (10/12/2026) — o último commit que toca `supabase/`, `src/` ou `scripts/`: as correções da revisão adversarial
+(a trava de mesa, a mutação `f72b-e-admin-volta-funcao`, a 1e de `catalogo_secdef.sql` e três comentários) sobre o `d5e31e15`
+revisado. Depois dele, só `docs/**`. As migrations `0254`–`0258` não mudaram desde os commits delas (`ae6cfc8e` … `176fd167`).
