@@ -1,0 +1,18 @@
+# Sabotagem C (F72B) — 10/12/2026 15:18:06 -0300 — migration temporária 0259 recriando papel_atual()
+## 1) com o create executado
+     × as migrations reais acima da 0258 não recriam nenhuma das quatro 149ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/validators/cargo-sem-empresa-f72b.test.ts > trava do cargo sem empresa em migration > 0258 > as migrations reais acima da 0258 não recriam nenhuma das quatro
+AssertionError: expected [ Array(1) ] to deeply equal []
++   "0259_sabotagem_c.sql: create or replace function public.papel_atual() returns text language sql stable security definer set search_path = '' a",
+      Tests  1 failed | 43 passed (44)
+## 2) a mesma linha só em comentário
+      Tests  44 passed (44)
+## arquivo temporário removido: 0 restante(s)
+
+## 3) mesa PGlite: cadeia até a 0258 + papel_atual() recriada (definer) e e_dev() recriada (INVOKER) — 15:19:19
+✗ catalogo_secdef — 5 falha(s) ; 5 ✗: ✗ 1a toda `security definer` de public está CLASSIFICADA — não classificada(s): papel_atual: 1 de 90 fora da regra
+   | ✗ 1c as funções do cargo sem empresa NÃO existem em public: papel_atual, e_admin, pode_escrever (0258, F72B) e e_dev (0193, F67) — voltou: e_dev, papel_atual: 2
+   | ✗ 1d o número de `security definer` de public é 89 (F72B: 92 − papel_atual, e_admin, pode_escrever) — medido: 90: 1 de 1 fora da regra
+   | ✗ 4a nenhuma `security definer` executável por anon fora das duas portas (k_secdef_anon) — alcançável(is): papel_atual: 1 de 90 fora da regra
+   | ✗ 6a toda INVOKER alcançável por anon está declarada nominalmente — não declarada(s): e_admin_x, e_dev: 2 de 56 fora da regra

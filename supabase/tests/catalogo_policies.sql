@@ -268,10 +268,50 @@ declare
   -- só vale para SELECT: uma policy de ESCRITA cuja única função seja `empresas_do_membro()` reprova na 16a (todo membro,
   -- inclusive o consulta, escreveria) — sem essa regra, a entrada nova afrouxaria a 16a para a escrita. E (revisão
   -- adversarial da F72) só numa policy de SELECT de uma tabela de `k_leitura_recorte`: o SELECT de uma tabela de CARGO
-  -- (`k_piso_cargo`) reduzido ao recorte também reprova na 16a — a auditoria não vira leitura de todo membro.
+  -- (`k_leitura_por_cargo`, até a F72B `k_piso_cargo`) reduzido ao recorte também reprova na 16a — a auditoria não vira
+  -- leitura de todo membro.
+  -- F72B (10/12/2026): as entradas `e_admin:empresas_de_admin` e `pode_escrever:empresas_de_escrita` SAÍRAM. A 0254–0257
+  -- tirou o piso de cargo das 24 policies que as citavam, e a 0258 derrubou as duas funções (a 16b reprovaria a entrada de
+  -- uma função que não existe). A classe das 24 deixou de ser reconhecida pela árvore — que agora cita só o conjunto — e
+  -- passou a vir da lista NOMINAL `k_cargo_por_conjunto` (abaixo), que a 16a lê ANTES desta tabela-verdade. Nenhuma
+  -- entrada genérica `empresas_de_admin:…` entra aqui: uma policy fora da lista que cite só um conjunto continua "sem
+  -- classe" e reprova — a classe de cargo é decisão por nome, nunca reconhecimento de texto.
   k_recorte_classe text[] := array[
-    'e_admin:empresas_de_admin', 'pode_escrever_termo:empresas_de_escrita', 'pode_escrever:empresas_de_escrita',
+    'pode_escrever_termo:empresas_de_escrita',
     'unidades_de_escrita:empresas_de_escrita', 'empresas_do_membro:empresas_do_membro'
+  ];
+
+  -- F72B (10/12/2026, decisão 5 do PLAN-F72B) — AS 24 QUE DECIDEM PELO CONJUNTO DO CARGO, por nome: a FONTE ÚNICA da
+  -- 6a-quinquies (a forma exata de cada uma) e da classe delas na 16a. Formato `<esquema>.<tabela> / <policy>|<comando>|<conjunto>`
+  -- — a chave é a mesma da 16a. Até a F72B as 24 tinham o piso `(select public.e_admin())` (20) ou
+  -- `(select public.pode_escrever())` (4) em AND com o conjunto; o piso era redundante (o conjunto já implica o cargo —
+  -- PLAN-F72B §3) e saiu, na ordem dos lotes 0254 (vocabulário I) · 0255 (vocabulário II) · 0256 (registros e vínculos) ·
+  -- 0257 (cadastros e movimento). `pendencias_item admin reabre` tem também o par de `unidades_de_escrita()` e o `status`.
+  k_cargo_por_conjunto text[] := array[
+    'public.unidades_apelidos / admin insere apelido|INSERT|empresas_de_admin',
+    'public.unidades_apelidos / admin apaga apelido|DELETE|empresas_de_admin',
+    'public.tipos_item / admin insere tipo|INSERT|empresas_de_admin',
+    'public.tipos_item / admin atualiza tipo|UPDATE|empresas_de_admin',
+    'public.motivos / admin insere|INSERT|empresas_de_admin',
+    'public.motivos / admin atualiza|UPDATE|empresas_de_admin',
+    'public.motivos / admin apaga|DELETE|empresas_de_admin',
+    'public.kits_modelos / admin insere|INSERT|empresas_de_admin',
+    'public.kits_modelos / admin atualiza|UPDATE|empresas_de_admin',
+    'public.kits_modelos / admin apaga|DELETE|empresas_de_admin',
+    'public.filiais / admin insere|INSERT|empresas_de_admin',
+    'public.filiais / admin atualiza|UPDATE|empresas_de_admin',
+    'public.filiais / admin apaga|DELETE|empresas_de_admin',
+    'public.relatorios_gerados / operador gera|INSERT|empresas_de_escrita',
+    'public.import_logs / leitura operador|SELECT|empresas_de_admin',
+    'public.import_logs / operador insere|INSERT|empresas_de_admin',
+    'public.eventos_admin / admin le auditoria|SELECT|empresas_de_admin',
+    'public.colaboradores / escrita cria colaborador|INSERT|empresas_de_escrita',
+    'public.colaboradores / admin atualiza colaborador|UPDATE|empresas_de_admin',
+    'public.itens / escrita cria item|INSERT|empresas_de_escrita',
+    'public.itens / admin atualiza|UPDATE|empresas_de_admin',
+    'public.itens / admin apaga|DELETE|empresas_de_admin',
+    'public.anotacoes / operador anota|INSERT|empresas_de_escrita',
+    'public.pendencias_item / pendencias_item admin reabre|UPDATE|empresas_de_admin'
   ];
 
   -- AS POLICIES DE ESCRITA POR UNIDADE (decisão 3 do PLAN-F66): as seis que chamavam `pode_escrever_filial(filial_id)`
@@ -443,12 +483,13 @@ declare
   -- leitor está no conjunto). Sem piso `papel_atual` e sem a legada. A 6a-ter confere a forma; a 6c a aceita no universo.
   k_piso_colegas text[] := array['profiles'];
 
-  -- As TRÊS que decidem por CARGO em vez do recorte, e por quê — congeladas junto, para
-  -- que uma delas afrouxar para `papel_atual()` (o piso de antes da F72, MAIS permissivo) reprove:
-  --   · eventos_admin (0065) e import_logs (0063) — `e_admin()`: auditoria e trilha do
-  --     import não são matéria de todo logado.
-  --   · _bkp_relatorios_gerados_f6a (0128) — `e_dev()`: histórico congelado.
-  k_piso_cargo text[] := array['eventos_admin', 'import_logs', '_bkp_relatorios_gerados_f6a'];
+  -- As TRÊS cuja LEITURA é decidida pelo CARGO em vez do recorte do membro, e por quê — congeladas junto, para que uma
+  -- delas afrouxar para o recorte de todo membro (ou para o piso de antes da F72) reprove:
+  --   · eventos_admin (0065) e import_logs (0063) — o conjunto `empresas_de_admin()` (desde a F72B, 0256, sozinho; até
+  --     ela, em AND com o piso `e_admin()`): auditoria e trilha do import não são matéria de todo logado.
+  --   · _bkp_relatorios_gerados_f6a (0128) — `e_dev_na(empresa_legada())` (0187): histórico congelado.
+  -- F72B (10/12/2026): até aqui `k_piso_cargo` — o nome dizia "piso de cargo", que a F72B tirou; a lista é a mesma.
+  k_leitura_por_cargo text[] := array['eventos_admin', 'import_logs', '_bkp_relatorios_gerados_f6a'];
 
   -- =======================================================================
   -- AS 8 POLICIES DE `storage.objects`, congeladas nominalmente.
@@ -473,8 +514,12 @@ declare
   -- F72 (10/12/2026): `papel_atual` SAIU desta lista. Nenhuma das 8 a cita (a 0198 trocou o corpo de
   -- `pode_ler_arquivo_termo` para `papel_na_empresa(t.empresa_id)`), e a 6a invertida reprova a policy de
   -- `storage` que a cite; com o nome aqui, uma policy de Storage só com o piso passaria nesta asserção 7.
+  -- F72B (10/12/2026): `e_admin`, `e_dev` e `pode_escrever` SAÍRAM pelo mesmo motivo — nenhuma das 8 as cita (medido na
+  -- mesa, cadeia até a 0258: backups por `empresa_do_caminho_backup` + `empresas_de_admin`/`e_admin_na`; termos por
+  -- `pode_escrever_arquivo_termo`/`pode_ler_arquivo_termo`), as três não existem mais (0193, 0258) e a 6a reprova a
+  -- policy que as cite. Com os nomes aqui, uma policy de Storage só com o cargo sem empresa passaria nesta asserção 7.
   k_funcoes_acesso text[] := array[
-    'e_admin', 'e_dev', 'pode_escrever', 'pode_escrever_filial',
+    'pode_escrever_filial',
     'pode_escrever_termo', 'pode_escrever_arquivo_termo', 'pode_ler_arquivo_termo',
     -- F67B (16/11/2026): o backup pela EMPRESA DO CAMINHO (a 0199) — o nome por extenso, não por acaso de substring
     'empresas_de_admin', 'empresa_do_caminho_backup', 'caminho_backup_legado'
@@ -875,6 +920,13 @@ begin
   --         Um `using (true)`, uma função de conjunto trocada ou um termo a mais reprovam.
   --     6b: tabela de CARGO cuja policy de SELECT passou a citar o piso → alguém
   --         afrouxou um SELECT de cargo (`e_admin`/`e_dev`) para "todo logado ativo".
+  --     F72B (10/12/2026, decisão 5 do PLAN-F72B): a 6a passa a reprovar também o PISO DE CARGO — `e_admin()`,
+  --         `pode_escrever()` e `e_dev()` — além de `papel_atual()`: o cargo sem empresa não está em policy nenhuma (a
+  --         0254–0257 o tirou das 24 que o tinham; a 0258 derrubou as três funções; `e_dev()` saiu na 0193). A busca é por
+  --         NOME DE FUNÇÃO com fronteira de palavra e o parêntese (`\me_admin\(`): sem a fronteira, `e_admin` casaria
+  --         dentro de `empresas_de_admin()`, e `e_dev` dentro de `e_dev_na()` — nas duas, a forma de hoje. O `papel_atual`
+  --         continua também por substring, como na F72 (qualquer menção reprova).
+  --     6a-quinquies: as 24 de `k_cargo_por_conjunto` são EXATAMENTE a forma do conjunto do cargo (abaixo).
   -- ---------------------------------------------------------------
   select count(*) into v_univ
     from pg_policies p where p.schemaname in ('public', 'storage');
@@ -884,10 +936,12 @@ begin
     into v_cnt, v_lista
     from pg_policies p
    where p.schemaname in ('public', 'storage')
-     and (coalesce(p.qual, '') ilike '%papel_atual%' or coalesce(p.with_check, '') ilike '%papel_atual%');
+     and (coalesce(p.qual, '') ilike '%papel_atual%' or coalesce(p.with_check, '') ilike '%papel_atual%'
+          or coalesce(p.qual, '') ~ '\m(e_admin|pode_escrever|e_dev)"?\s*\('
+          or coalesce(p.with_check, '') ~ '\m(e_admin|pode_escrever|e_dev)"?\s*\(');
   if pg_temp.assert_zero_de(
-       '6a nenhuma policy de public ou de storage cita o piso papel_atual() (a F72 o revogou)' ||
-       case when v_cnt > 0 then ' — cita o piso: ' || v_lista else '' end,
+       '6a nenhuma policy de public ou de storage cita o cargo sem empresa: papel_atual() (a F72 revogou o piso de leitura), e_admin(), pode_escrever() ou e_dev() (a F72B revogou o piso de cargo)' ||
+       case when v_cnt > 0 then ' — cita: ' || v_lista else '' end,
        v_cnt, v_univ) then
     v_ok := v_ok + 1;
   else
@@ -917,6 +971,52 @@ begin
        ' policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro()))' ||
        case when v_cnt > 0 then ' — fora da forma: ' || v_lista else '' end,
        v_cnt, array_length(k_leitura_recorte, 1)::bigint) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- 6a-quinquies — F72B (10/12/2026, decisão 5 do PLAN-F72B): as 24 de `k_cargo_por_conjunto`, por NOME, são EXATAMENTE a
+  -- forma do conjunto do cargo — uma só policy com aquele nome, o comando da lista, PERMISSIVE, `{authenticated}`, e cada
+  -- árvore do comando (USING em SELECT/UPDATE/DELETE, WITH CHECK em INSERT/UPDATE; a outra NULL) igual, com os espaços
+  -- colapsados, a `(empresa_id = ANY (ARRAY( SELECT <conjunto>() AS <conjunto>)))`; `pendencias_item admin reabre` com o
+  -- texto inteiro (o par de `unidades_de_escrita()` e o `status`: `resolvida` no USING, `aberta` no WITH CHECK). O piso de
+  -- volta (em qualquer forma), o conjunto trocado (o de escrita numa de admin, o recorte do membro), um termo a mais ou a
+  -- menos reprovam aqui — e a 6a e a 16a dizem qual foi o defeito. Os textos foram lidos da cadeia aplicada (mesa PGlite e
+  -- os dois bancos, PLAN-F72B §2).
+  select count(*), coalesce(string_agg(split_part(e, '|', 1), ', ' order by e), '')
+    into v_cnt, v_lista
+    from unnest(k_cargo_por_conjunto) as e
+   where (select count(*) from pg_policies p
+           where p.schemaname || '.' || p.tablename || ' / ' || p.policyname = split_part(e, '|', 1)) <> 1
+      or not exists (
+     select 1
+       from pg_policies p
+            cross join lateral (select '(empresa_id = ANY (ARRAY( SELECT ' || split_part(e, '|', 3) || '() AS '
+                                       || split_part(e, '|', 3) || ')))' as termo) t
+            cross join lateral (
+              select case when p.policyname = 'pendencias_item admin reabre'
+                          then '(' || t.termo || ' AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id, u.filial_id FROM'
+                               || ' unidades_de_escrita() u(empresa_id, filial_id))) AND (status = ''resolvida''::text))'
+                          else t.termo end as usando,
+                     case when p.policyname = 'pendencias_item admin reabre'
+                          then '(' || t.termo || ' AND ((empresa_id, filial_id) IN ( SELECT u.empresa_id, u.filial_id FROM'
+                               || ' unidades_de_escrita() u(empresa_id, filial_id))) AND (status = ''aberta''::text))'
+                          else t.termo end as checando) f
+      where p.schemaname || '.' || p.tablename || ' / ' || p.policyname = split_part(e, '|', 1)
+        and p.cmd = split_part(e, '|', 2)
+        and p.permissive = 'PERMISSIVE'
+        and p.roles = array['authenticated']::name[]
+        and regexp_replace(coalesce(p.qual, '∅'), '\s+', ' ', 'g')
+            = case when p.cmd in ('SELECT', 'UPDATE', 'DELETE') then f.usando else '∅' end
+        and regexp_replace(coalesce(p.with_check, '∅'), '\s+', ' ', 'g')
+            = case when p.cmd in ('INSERT', 'UPDATE') then f.checando else '∅' end
+   );
+  if pg_temp.assert_zero_de(
+       '6a-quinquies as ' || array_length(k_cargo_por_conjunto, 1) ||
+       ' policies de escrita e de /admin que tinham o piso de cargo são EXATAMENTE o conjunto do cargo (empresas_de_admin ou empresas_de_escrita), sem o piso' ||
+       case when v_cnt > 0 then ' — fora da forma: ' || v_lista else '' end,
+       v_cnt, array_length(k_cargo_por_conjunto, 1)::bigint) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
@@ -967,19 +1067,22 @@ begin
     v_falhas := v_falhas + 1;
   end if;
 
+  -- 6b — F72B (10/12/2026): a lista é `k_leitura_por_cargo` (era `k_piso_cargo`), e o afrouxamento que ela reprova ganhou o
+  -- recorte de todo membro (`empresas_do_membro()`) além do piso de antes da F72: as duas formas abririam a auditoria e a
+  -- trilha do import a quem só é membro. A 16a já pegava o recorte (pela classe da lista); aqui o defeito tem nome próprio.
   select count(*), coalesce(string_agg(nome, ', ' order by nome), '')
     into v_cnt, v_lista
-    from unnest(k_piso_cargo) as nome
+    from unnest(k_leitura_por_cargo) as nome
    where exists (
      select 1 from pg_policies p
       where p.schemaname = 'public' and p.tablename = nome and p.cmd = 'SELECT'
-        and coalesce(p.qual, '') ilike '%papel_atual%'
+        and (coalesce(p.qual, '') ilike '%papel_atual%' or coalesce(p.qual, '') ~ '\mempresas_do_membro"?\s*\(')
    );
   if pg_temp.assert_zero_de(
-       '6b as ' || array_length(k_piso_cargo, 1) ||
-       ' que decidem por CARGO não afrouxaram para o piso' ||
+       '6b as ' || array_length(k_leitura_por_cargo, 1) ||
+       ' que decidem a LEITURA por CARGO não afrouxaram para o piso papel_atual nem para o recorte de todo membro (empresas_do_membro)' ||
        case when v_cnt > 0 then ' — afrouxada(s): ' || v_lista else '' end,
-       v_cnt, array_length(k_piso_cargo, 1)::bigint) then
+       v_cnt, array_length(k_leitura_por_cargo, 1)::bigint) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
@@ -1011,7 +1114,7 @@ begin
     from pg_policies p
    where p.schemaname = 'public' and p.cmd = 'SELECT'
      and not (p.tablename = any (k_leitura_recorte))
-     and not (p.tablename = any (k_piso_cargo))
+     and not (p.tablename = any (k_leitura_por_cargo))
      and not (p.tablename = any (k_piso_legada))
      and not (p.tablename = any (k_piso_colegas));
   if pg_temp.assert_zero_de(
@@ -1230,7 +1333,9 @@ begin
   -- e o achado dela vai para `v_obtida` — nunca para os arrays que 10c–14 julgam.
   -- ---------------------------------------------------------------
   v_f_linha := 'public.pode_escrever_filial(smallint)'::regprocedure::oid;
-  v_f_sem := 'public.e_admin()'::regprocedure::oid;
+  -- F72B (10/12/2026): era `public.e_admin()`, que a 0258 derrubou; a árvore sintética só precisa de UMA função sem
+  -- argumento que exista (a asserção é sobre a FORMA da árvore, não sobre a função) — `e_plataforma()`, que fica.
+  v_f_sem := 'public.e_plataforma()'::regprocedure::oid;
   v_f_uid := 'auth.uid()'::regprocedure::oid;
 
   -- [laço-da-árvore:início]
@@ -2241,13 +2346,17 @@ begin
     select a.chave, string_to_array(string_agg(a.funcs, ','), ',') as funcs from arv a group by a.chave
   ), classe as (
     select p.chave,
+           -- F72B: a classe das 24 de k_cargo_por_conjunto vem da LISTA, por nome (a árvore delas cita só o conjunto);
+           -- as outras, da tabela-verdade, pela primeira função que a árvore cita
+           coalesce(
+           (select split_part(k.e, '|', 3) from unnest(k_cargo_por_conjunto) as k (e) where split_part(k.e, '|', 1) = p.chave),
            (select split_part(k.e, ':', 2) from unnest(k_recorte_classe) with ordinality as k (e, i)
-             where split_part(k.e, ':', 1) = any (p.funcs) order by k.i limit 1) as fn
+             where split_part(k.e, ':', 1) = any (p.funcs) order by k.i limit 1)) as fn
       from pol p
   ), julgado as (
     select a.chave, a.tipo,
            case
-             when c.fn is null then 'sem classe na tabela-verdade (k_recorte_classe)'
+             when c.fn is null then 'sem classe (fora de k_cargo_por_conjunto e da tabela-verdade k_recorte_classe)'
              -- F72: a classe da leitura (o recorte sozinho, sem função de cargo nem de escrita) só vale para SELECT
              when c.fn = 'empresas_do_membro' and exists (
                     select 1 from pg_policies pp
@@ -2268,7 +2377,7 @@ begin
                      where pp.schemaname || '.' || pp.tablename || ' / ' || pp.policyname = a.chave
                        and pp.schemaname = 'public' and pp.cmd = 'SELECT'
                        and pp.tablename = any (k_leitura_recorte)) then
-               'a classe da leitura (empresas_do_membro) numa policy de SELECT de tabela fora de k_leitura_recorte (as 19) — tabela de cargo lê pelo cargo (e_admin + empresas_de_admin)'
+               'a classe da leitura (empresas_do_membro) numa policy de SELECT de tabela fora de k_leitura_recorte (as 19) — tabela de cargo lê pelo conjunto do cargo (empresas_de_admin)'
              when a.canon = '' and a.fora > 0 then 'o termo está fora da conjunção de cima (num or)'
              when a.canon = '' then 'sem o termo empresa_id = any (array (select public.' || c.fn || '()))'
              when not (c.fn = any (string_to_array(a.canon, ','))) then
@@ -2304,9 +2413,12 @@ begin
             where n.nspname = 'public' and pr.proname = s.nome)), '')
     into v_univ, v_cnt, v_lista
     from (select distinct x as nome
-            from unnest(k_recorte_classe) as e, unnest(array[split_part(e, ':', 1), split_part(e, ':', 2)]) as x) as s;
+            from unnest(k_recorte_classe) as e, unnest(array[split_part(e, ':', 1), split_part(e, ':', 2)]) as x
+          -- F72B: e o conjunto de cada uma das 24 de k_cargo_por_conjunto
+          union
+          select split_part(e, '|', 3) from unnest(k_cargo_por_conjunto) as e) as s;
   if pg_temp.assert_zero_de(
-       '16b toda função da tabela-verdade do recorte (k_recorte_classe) existe em public' ||
+       '16b toda função da tabela-verdade do recorte (k_recorte_classe) e dos conjuntos de k_cargo_por_conjunto existe em public' ||
        case when v_cnt > 0 then ' — não existe: ' || v_lista else '' end,
        v_cnt, v_univ) then
     v_ok := v_ok + 1;

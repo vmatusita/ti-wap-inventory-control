@@ -74,10 +74,11 @@ declare
     -- Modelo de acesso (0072/0073): leem `profiles`, e a policy de `profiles`
     -- chama `papel_atual()`. Precisam rodar como o DONO ou o ciclo fecha (42P17).
     -- F67 (0193): `e_dev()` SAIU — sem consumidor depois da 0186/0187 (o cargo dev numa
-    -- empresa é `e_dev_na(p_empresa)`, abaixo). `papel_atual`/`e_admin`/`pode_escrever`
-    -- ficam só como PISO de CARGO nas policies de escrita e de /admin, pareado com o recorte do
-    -- mesmo cargo (F72: a leitura das 19 não os cita mais — só o recorte).
-    'papel_atual', 'e_admin', 'pode_escrever', 'pode_escrever_filial',
+    -- empresa é `e_dev_na(p_empresa)`, abaixo).
+    -- F72B (10/12/2026, 0258): `papel_atual`, `e_admin` e `pode_escrever` SAÍRAM — o cargo sem empresa. A F72 tirou o
+    -- piso das 19 de leitura, a 0254–0257 o tirou das 24 de escrita e de /admin, e a contração os derrubou: 92 → 89. A
+    -- asserção 1c reprova a volta de qualquer um deles (e do `e_dev`), com qualquer assinatura, definer ou não.
+    'pode_escrever_filial',
     -- Gestão de contas (0074): agem sobre `profiles` e `auth.*`, com a guarda
     -- de cargo POR DENTRO. Nenhuma é chamável por quem não tem sessão.
     'apagar_usuario', 'definir_papel_usuario', 'definir_status_usuario',
@@ -380,6 +381,39 @@ begin
        '1b todo nome classificado existe e continua `security definer`' ||
        case when v_cnt > 0 then ' — fantasma(s): ' || v_lista else '' end,
        v_cnt, array_length(k_secdef, 1)::bigint) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- 1c/1d — F72B (10/12/2026, 0258): O CARGO SEM EMPRESA NÃO EXISTE MAIS. As quatro funções que davam um cargo sem dizer a
+  -- empresa — `papel_atual()` (o cargo mais forte em QUALQUER empresa), `e_admin()` e `pode_escrever()` (derivadas dele;
+  -- as três saíram na 0258) e `e_dev()` (saiu na 0193, F67) — não existem em `public` com NENHUMA assinatura, definer ou
+  -- não, função ou procedimento. A 1b só veria a volta de um nome CLASSIFICADO; esta vê a volta de qualquer um dos quatro,
+  -- inclusive como INVOKER (que a 1a não pega). A trava de mesa `cargo-sem-empresa-f72b.test.ts` reprova a migration que
+  -- os recrie antes do CI. O cargo de hoje é POR EMPRESA: `papel_na_empresa(uuid)` e as derivadas `_na`.
+  select count(*), coalesce(string_agg(nome, ', ' order by nome), '')
+    into v_cnt, v_lista
+    from unnest(array['papel_atual', 'e_admin', 'pode_escrever', 'e_dev']) as nome
+   where exists (
+     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = nome
+   );
+  if pg_temp.assert_zero_de(
+       '1c as funções do cargo sem empresa NÃO existem em public: papel_atual, e_admin, pode_escrever (0258, F72B) e e_dev (0193, F67)' ||
+       case when v_cnt > 0 then ' — voltou: ' || v_lista else '' end,
+       v_cnt, 4) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- O NÚMERO, escrito: 89 `security definer` em `public` (92 até a F72; a 0258 tirou três). A 1a e a 1b já o
+  -- implicam pela lista; o número à vista faz a próxima fase que criar ou derrubar uma definer DIZER o número novo.
+  if pg_temp.assert_zero_de(
+       '1d o número de `security definer` de public é 89 (F72B: 92 − papel_atual, e_admin, pode_escrever)' ||
+       case when v_univ <> 89 then ' — medido: ' || v_univ else '' end,
+       case when v_univ = 89 then 0 else 1 end, 1) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
