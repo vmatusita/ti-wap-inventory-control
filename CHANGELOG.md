@@ -6,6 +6,27 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 10/12/2026 — F72B · Os pisos de cargo saem, e o cargo sem empresa acaba ✅
+
+Fase **F72B** (**v1.85.0**) · **com as migrations `0254`–`0257` (o piso de cargo — `(select public.e_admin())` ou `(select
+public.pode_escrever())` em AND com o conjunto da empresa — sai das 24 policies de escrita e de `/admin`, em quatro lotes: o
+vocabulário em duas partes, os registros e vínculos, os cadastros e o movimento)** — **ADITIVAS: só `alter policy`, mesmo nome,
+mesmo comando, mesmo `to authenticated`** · **com a contração `0258` (derruba `e_admin()`, `pode_escrever()` e `papel_atual()`,
+sem `if exists` e sem `cascade`, em produção por último: depois do merge, do deploy, da prova estática e da janela do
+`pg_stat_statements` com Δ = 0)** · sem dependência nova. A escrita e o `/admin` passam a decidir só pelo conjunto do cargo na
+empresa (`empresas_de_admin()` nas 20 de administração, `empresas_de_escrita()` nas 4 de escrita; em "admin reabre" ficam o par
+de unidades e o status): o piso era redundante — o conjunto já exige o cargo naquela empresa —, e a prova é expressão a expressão
+nos corpos vivos e conta a conta nos dois bancos, emulada antes e real depois de cada lote. O banco deixa de ter cargo sem
+empresa: funções de `public` 146 → 143, `security definer` 92 → 89, o gate de tipos 133 → 130. O catálogo de policies se inverte
+(nenhuma policy cita as três; as 24 têm o texto exato do conjunto; leitura de auditoria não afrouxa para o recorte de membro),
+um roteiro novo prova a matriz de quem escreve e quem lê nas 24, uma trava de mesa recusa migration que recrie as funções do
+cargo sem empresa e o rollback `F72B-desfaz.sql` as recria e devolve o piso de qualquer estado. Para quem usa o sistema, cada
+pessoa continua alterando exatamente o que alterava. Plano em [`docs/PLAN-F72B.md`](docs/PLAN-F72B.md), ata em
+[`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-10 · F72B), relatório em [`docs/RELATORIO-F72B.md`](docs/RELATORIO-F72B.md),
+evidências em [`docs/f72b-evidencias/`](docs/f72b-evidencias/).
+
+---
+
 ## 10/12/2026 — F72 · A revogação do piso de leitura ✅
 
 Fase **F72** (**v1.84.0**) · **com as migrations `0249`–`0253` (o piso `papel_atual()` sai das 19 policies de SELECT do acervo,
