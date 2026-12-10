@@ -29,7 +29,8 @@ declare
 begin
   -- F38: perfil ATIVO e escolha DETERMINÍSTICA. O `limit 1` sem `order by` e sem
   -- filtro podia cair num perfil DESATIVADO (`papel_atual()` devolve null para ele
-  -- desde a 0070) — e aí toda guarda de cargo recusava com 42501, num roteiro que
+  -- desde a 0070, e a leitura das 19 — só o recorte `empresas_do_membro()`, vazio para o
+  -- desativado, desde a F72 — também dá zero) — e aí toda guarda de cargo recusava com 42501, num roteiro que
   -- passava verde ontem. É a mesma classe de não-determinismo da pendência nº 5 da
   -- F37, só que em quem o roteiro escolhe como autor.
   v_prof := pg_temp.perfil_ativo_mais_antigo();

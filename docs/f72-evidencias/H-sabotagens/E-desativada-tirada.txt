@@ -1,0 +1,43 @@
+F72 — SABOTAGEM E: a membership DESATIVADA e a TIRADA, SEM o piso na policy, leem ZERO em cada uma das 19 policies de leitura por empresa
+Medido em: 2026-12-10 11:11:12 -0300 — mesa PGlite (PG 17.5 WASM), dump base-0253.tgz (estado final: 0249–0253 aplicadas).
+Roteiro: supabase/tests/papeis_rls.sql, seção 4, asserções 4j..4m (novas na F72; as 4d..4i, antigas, medem seis superfícies e seguem verdes).
+Comando: node rodar.mjs roteiros --repo <raiz> --carregar base-0253.tgz supabase/tests/papeis_rls.sql --verboso 1
+
+O QUE CADA ASSERÇÃO PROVA
+  4j (1) as 19 policies de SELECT por empresa ("[tabela ]leitura operador" que citam empresas_do_membro) são lidas do CATÁLOGO (pg_policies), não de lista, e são 19.
+  4j (2) cada uma delas é EXATAMENTE (empresa_id = ANY (ARRAY( SELECT empresas_do_membro() ...))): nenhuma cita papel_atual. É o "SEM o piso": o zero das provas abaixo não pode vir de um piso na policy.
+  4j (3) o universo: cada uma das 19 tem linha na empresa, contada como postgres ANTES de qualquer "viu zero" (fixture pg_temp.f65_plantar + o acervo do roteiro).
+  4k     o CONTROLE, antes de mudar o estado: a MESMA conta, ainda ativa (operador), lê alguma linha em cada uma das 19 (114 linhas) — o zero depois é do estado da membership, não de tabela vazia nem de falta de grant.
+  4l     o DESATIVADO: a RPC de verdade (definir_situacao_na_empresa(.., false), pelo admin) deixa ativo = false e encerrado_em nulo (estado conferido); a conta lê ZERO em cada uma das 19.
+  4m     o TIRADO (0245): a RPC de verdade (tirar_da_empresa, pelo admin) deixa ativo = false E encerrado_em preenchido (estado conferido); a conta lê ZERO em cada uma das 19.
+  (as linhas "f72 ..." são avisos informativos com os números; a conta por tabela do controle está na linha "controle")
+
+SAÍDA REAL (papeis_rls.sql, base-0253) — as linhas das seis asserções antigas 4d..4i e das novas 4j..4m:
+✓ 4d desativado NÃO LÊ ativos (existem linhas, viu 0)
+✓ 4e desativado NÃO LÊ profiles (a equipe toda)
+✓ 4f desativado NÃO LISTA os .docx de termo
+✓ 4g desativado NÃO LÊ nem pela view v_estoque_atual
+✓ 4h desativado NÃO LÊ tipos_item (existem 7 linhas, viu 0)
+✓ 4i desativado NÃO LÊ colaboradores (0 de 3 conferidos)
+f72 as 19 tabelas (do catálogo): anotacoes, ativos, colaboradores, filiais, import_prefixos_patrimonio, import_termos_categoria, import_termos_estado, itens, kits_modelos, lancamentos_item, membros, motivos, movimentacoes, operador_filiais, pendencias_item, relatorios_gerados, termos_gerados, tipos_item, unidades_apelidos
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✓ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide) (0 de 19 conferidos)
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+f72 controle (antes de desativar) lê 114 linhas em: anotacoes(1) ativos(6) colaboradores(4) filiais(6) import_prefixos_patrimonio(8) import_termos_categoria(6) import_termos_estado(18) itens(3) kits_modelos(1) lancamentos_item(5) membros(7) motivos(14) movimentacoes(6) operador_filiais(2) pendencias_item(1) relatorios_gerados(1) termos_gerados(3) tipos_item(8) unidades_apelidos(14)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+f72 controle (antes de tirar) lê 114 linhas em: anotacoes(1) ativos(6) colaboradores(4) filiais(6) import_prefixos_patrimonio(8) import_termos_categoria(6) import_termos_estado(18) itens(3) kits_modelos(1) lancamentos_item(5) membros(7) motivos(14) movimentacoes(6) operador_filiais(2) pendencias_item(1) relatorios_gerados(1) termos_gerados(3) tipos_item(8) unidades_apelidos(14)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+f72 desativado lê 0 linhas em 0 das 19 tabelas
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+f72 tirado lê 0 linhas em 0 das 19 tabelas
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+FIM papeis_rls: 86 asserções, 0 falhas
+
+CONTRA-PROVA (a asserção acusa): a mesma bateria, com UMA das 19 sabotada por dentro do roteiro (alter policy "leitura operador" on public.motivos using (true), logo antes de plantar a fixture), base-0253:
+✗ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra — leu: motivos(14): 1 de 19 fora da regra
+✗ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra — leu: motivos(14): 1 de 19 fora da regra
+✗ TOTAL papeis_rls: 2 falha(s) — 4l_LE_19; 4m_LE_19; 
+FIM papeis_rls: 86 asserções, 2 falhas
+✗ papeis_rls — 2 falha(s) ; 3 ✗: ✗ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra — leu: motivos(14): 1 de 19 fora da regra | ✗ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na polic

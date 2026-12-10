@@ -14,7 +14,7 @@
 --
 -- F67 (13/11/2026; PLAN-F67, decisões 1 e 2) — o cargo "sem empresa" saiu. O VIVO de cada célula passou a ser a forma
 -- POR EMPRESA na legada (`papel_na_empresa`, `e_admin_na`, `e_dev_na`, `pode_escrever_na` de `empresa_legada()`) junto
--- do PISO que fica (`papel_atual()` = o cargo mais forte entre as memberships ativas; `e_admin()`, `pode_escrever()`);
+-- das funções-piso (`papel_atual()` = o cargo mais forte entre as memberships ativas; `e_admin()`, `pode_escrever()` — a F72 tirou o piso só da policy de LEITURA das 19, as funções ficam e a grade as mede);
 -- `e_dev()` sai na contração (0193). Com UMA membership por pessoa (a grade) os dois respondem o antigo. As mudanças
 -- DECLARADAS: a filial NULL fecha para todos (a filial antes do cargo), e na célula 5 o piso é o mais forte e a filial de
 -- B responde pelo cargo em B. O rollback da F67 (supabase/rollback/F67-desfaz.sql) devolve a ponte.
@@ -22,7 +22,7 @@
 -- cargo dev deixou de existir como membership (CHECK `membros_sem_cargo_dev`): não há mais como plantar uma pessoa
 -- "dev" na grade, então a GRADE PERDE A LINHA 'dev' (k_papeis sem 'dev': 3 papéis × ativo × arquivado × vínculo = 24
 -- pessoas, eram 32). O que era a prova de "o dev acompanha o admin" é, agora, do roteiro cargo_dev.sql (a plataforma
--- opera como dev pelo piso) e do cargo_por_empresa.sql (papel_atual() = 'dev' pelo ramo da plataforma). Esta grade é
+-- opera como dev por `papel_atual()` e pelo ramo da plataforma dos conjuntos) e do cargo_por_empresa.sql (papel_atual() = 'dev' pelo ramo da plataforma). Esta grade é
 -- prova HISTÓRICA da F61→F62 para os três cargos que seguem membros; a trava de mesa `cargo-em-membros.test.ts` (que
 -- compara o corpo antigo copiado aqui com as migrations até a 0151) não muda. A trava do último administrador também
 -- mudou (0227): `existe_outro_admin_ativo(uuid, uuid)` SEM default e só 'admin' — as chamadas passam a 2 argumentos (a

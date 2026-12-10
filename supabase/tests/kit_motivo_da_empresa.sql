@@ -29,7 +29,7 @@
 --        contra o da 0158, calculado do arquivo — e que é o mesmo `prosrc` dos dois bancos,
 --        06359abd…), e o núcleo tem 13 peças;
 --   C9 — pela SESSÃO de um admin (authenticated, RLS ligada): o gatilho INVOKER lê `motivos` pelo
---        piso de leitura — aceita o motivo da empresa do kit e recusa o da outra.
+--        policy de leitura (o recorte da empresa; sem piso desde a F72) — aceita o motivo da empresa do kit e recusa o da outra.
 -- Toda recusa provada duas vezes (a falha e, de volta como postgres, o dado intacto). Tudo por
 -- `pg_temp.assert_zero_de`, que recusa universo vazio; rótulo literal (o injetor lê por token).
 -- ESCREVE — `begin; … rollback;`: nada sobra no banco.
@@ -364,7 +364,7 @@ begin
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ==========================================================================
-  -- C9 — pela SESSÃO de um admin (RLS ligada): o gatilho INVOKER enxerga `motivos` pelo piso.
+  -- C9 — pela SESSÃO de um admin (RLS ligada): o gatilho INVOKER enxerga `motivos` pelo recorte da empresa (sem piso na policy desde a F72).
   -- ==========================================================================
   v_ruins := 0; v_rot := '';
   set local role authenticated;

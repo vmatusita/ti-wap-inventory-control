@@ -54,7 +54,7 @@
 -- F69B (04/12/2026) — O DEV É A PLATAFORMA, NÃO UM MEMBRO. As duas contas "dev" deste roteiro (`k_dev`, `k_dev2`) são
 -- contas do SUPORTE DO SISTEMA: linha em `plataforma_admins` (`pg_temp.plantar_plataforma`, em conta NOVA) e NENHUMA
 -- membership. Desde a 0230 o CHECK `membros_sem_cargo_dev` recusa `plantar_cargo(x, 'dev')`. O que mudou de sentido:
---   · 1a–1h, 3c, 3d: a plataforma opera como dev (o piso `papel_atual()` e os conjuntos da 0225), sem membership
+--   · 1a–1h, 3c, 3d: a plataforma opera como dev (a função `papel_atual()` e os conjuntos da 0225 — e, na leitura das 19, o ramo `e_plataforma()` de `empresas_do_membro()`, sem piso na policy), sem membership
 --   · 2 (admin e service role): a conta de plataforma é intocável pela `plataforma_admins` (RPC: 42501 "suporte do
 --     sistema"; `profiles_guarda_dev` pela linha da plataforma); a rede de `membros` agora recusa membership para a
 --     plataforma (2i-membros), o cargo dev (2h-membros, 2h-check, 2j-ter) e o gatilho simétrico (2j-quater)

@@ -18,6 +18,11 @@
 --       `empresas_de_escrita`/`unidades_de_escrita`) — lida da expressão DESPARSEADA pelo Postgres (`pg_get_expr`),
 --       partida no AND do topo com a profundidade de parênteses; um piso dentro de OR, ou sem o par, ou com o par de
 --       cargo mais fraco, reprova; (c) a sabotagem B prova os quatro jeitos de errar.
+--       F72 (10/12/2026): as 19 policies de SELECT por empresa NÃO citam mais `papel_atual()` (a leitura é o recorte
+--       `empresas_do_membro()` sozinho — a 6a/6a-quater de `catalogo_policies.sql` a recusam de volta). A Qb segue valendo
+--       para o que ainda cita o piso: o de CARGO (`e_admin()`, `pode_escrever()`) das policies de escrita e de /admin, e
+--       `papel_atual()` onde restar; o par `papel_atual ↔ empresas_do_membro` fica na tabela-verdade, sem policy de leitura
+--       que o exercite.
 --   D — A TRAVA DAS DESTRUTIVAS (decisão 5), no catálogo: toda função da lista nominal tem `p_empresa uuid` como 1º
 --       argumento e SEM default; `rotulo_alcance_reset` conta (`count(`); nenhum comando de uma destrutiva tem
 --       `p_filial is null` sem `empresa_id = p_empresa` NO MESMO COMANDO (o código partido por `;`); e a sentinela do
@@ -26,7 +31,7 @@
 -- F69B (04/12/2026; PLAN-F69B §5) — A PLATAFORMA SAIU DE `membros`. `k_plataforma` é SÓ uma linha em `plataforma_admins`
 -- (`pg_temp.plantar_plataforma`, sem membership: o CHECK `membros_sem_cargo_dev` da 0230 recusa o cargo dev), e o
 -- "dev membro" deixou de existir: `k_dev_a` virou ADMIN da A (as células P2/P3 dele passaram a esperar 'admin' e
--- false). O cargo da plataforma vem do ramo `e_plataforma()` do piso e dos conjuntos (0225): células novas provam
+-- false). O cargo da plataforma vem do ramo `e_plataforma()` de `papel_atual()` e dos conjuntos (0225): células novas provam
 -- `papel_atual()` = 'dev', a plataforma ARQUIVADA = ∅ e a empresa que não existe = ∅/false. O rótulo P3 trocou a
 -- frase "dev = membro dev OU plataforma" por "dev = a plataforma" (o sentido mudou; as células de P1–P6 seguem).
 --

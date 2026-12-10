@@ -38,6 +38,8 @@
 --                   recusado pela RPC de import (3i)
 --   4  desativado — `ativo=false` fecha tudo, mesmo com vínculo (revogação imediata): escrita
 --                   (4a..4c) E LEITURA (4d..4g, a 0070 — inclusive pela view)
+--                   e, desde a F72, em CADA UMA das 19 policies de SELECT por empresa, sem o piso na policy:
+--                   o desativado e o TIRADO (0245) leem zero (4j..4m, derivadas do catálogo)
 --   5  admin      — faz tudo o que o operador não pode, e o que NEM ELE pode (5f/5g); mais a
 --                   válvula da 0069 (5h/5i: alcança termo de qualquer filial, e a linha
 --                   degenerada, para poder limpar)
@@ -104,7 +106,12 @@ grant select on
   -- ⚠ A VIEW precisa de grant PRÓPRIO: `grant ... on all tables` cobria views, a lista
   -- explícita não. É a única view que alguma asserção consulta (1b-ter e 4g, os dois lados do
   -- gate da 0070 — ela tem `security_invoker = true`, então herda a RLS das tabelas-base).
-  public.v_estoque_atual
+  public.v_estoque_atual,
+  -- F72 (4j..4m): as demais tabelas das 19 policies de SELECT por empresa — lidas só para provar que o desativado e o
+  -- tirado veem zero em cada uma (SELECT e nada mais)
+  public.anotacoes, public.import_prefixos_patrimonio, public.import_termos_categoria, public.import_termos_estado,
+  public.kits_modelos, public.membros, public.motivos, public.operador_filiais, public.pendencias_item,
+  public.relatorios_gerados, public.unidades_apelidos
   to authenticated;
 
 -- ESCRITA — só as tabelas que alguma asserção tenta escrever.
@@ -144,6 +151,32 @@ begin
   end if;
 end
 $trava$;
+
+-- F72: lê, como `authenticated` com as claims de `p_pessoa`, cada tabela da lista e devolve em quantas viu alguma linha
+-- (`com_leitura`), quais (`lista`) e o total de linhas. Quem chama conta o universo antes, como postgres.
+create or replace function pg_temp.f72_lidas(p_pessoa uuid, p_tabs text[])
+returns table (com_leitura int, lista text, linhas bigint)
+language plpgsql
+as $fn$
+declare
+  v_t text;
+  v_n bigint;
+begin
+  com_leitura := 0; lista := ''; linhas := 0;
+  perform set_config('request.jwt.claims', json_build_object('sub', p_pessoa, 'role', 'authenticated')::text, true);
+  foreach v_t in array p_tabs loop
+    set local role authenticated;
+    execute format('select count(*) from public.%I', v_t) into v_n;
+    reset role;
+    linhas := linhas + v_n;
+    if v_n > 0 then
+      com_leitura := com_leitura + 1;
+      lista := lista || ' ' || v_t || '(' || v_n || ')';
+    end if;
+  end loop;
+  return next;
+end;
+$fn$;
 
 do $$
 declare
@@ -342,8 +375,9 @@ begin
     raise warning '✗ 1b consulta não conseguiu ler ativos (viu % linhas)', v_n;
   end if;
 
-  -- 1b-bis / 1b-ter. O OUTRO LADO do 4e/4g (0070): o piso de leitura passou a ser PERFIL ATIVO,
-  -- e o cargo mais fraco — ATIVO — tem de continuar lendo tudo. Sem este par, uma policy que
+  -- 1b-bis / 1b-ter. O OUTRO LADO do 4e/4g (0070): a leitura passou a exigir PERFIL ATIVO (até a F71 pelo piso
+  -- `papel_atual() is not null` na policy; desde a F72, nas 19 de empresa, pelo recorte `empresas_do_membro()`, vazio para
+  -- o desativado), e o cargo mais fraco — ATIVO — tem de continuar lendo tudo. Sem este par, uma policy que
   -- escondesse de TODOS passaria nos dois testes. `profiles` importa em especial: a policy dele
   -- passou a chamar `papel_atual()`, que LÊ `profiles` — se houvesse recursão, seria aqui
   -- (42P17), e não em produção.
@@ -363,7 +397,7 @@ begin
     raise warning '✗ 1b-ter consulta não leu v_estoque_atual — o gate da 0070 cegou a view';
   end if;
 
-  -- 1i / 1j (F37). As tabelas NOVAS entram no mesmo piso de leitura das demais: todo
+  -- 1i / 1j (F37). As tabelas NOVAS entram na mesma regra de leitura das demais (o piso até a F71, o recorte desde a F72): todo
   -- logado ATIVO lê tudo. `tipos_item` tem seed (7 linhas da 0114), então aqui a
   -- asserção é "vê as 7"; `colaboradores` nasce vazia, e para ela o que se mede é que
   -- a leitura NÃO é recusada — 0 linhas com sucesso é diferente de 42501.
@@ -372,7 +406,7 @@ begin
     v_ok := v_ok + 1; raise notice '✓ 1i consulta ATIVO lê tipos_item (% linhas)', v_n;
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1i; ';
-    raise warning '✗ 1i consulta viu só % tipo(s) de item — o piso de leitura fechou demais', v_n;
+    raise warning '✗ 1i consulta viu só % tipo(s) de item — a leitura fechou demais', v_n;
   end if;
 
   -- 1j (F48). Antes ele só provava que a leitura não foi RECUSADA — "0 linhas com
@@ -386,7 +420,7 @@ begin
       raise notice '✓ 1j consulta ATIVO lê colaboradores — viu as % de % plantadas', v_n, v_colabs;
     else
       v_falhas := v_falhas + 1; v_msgs := v_msgs || '1j; ';
-      raise warning '✗ 1j consulta ATIVO viu % de % colaboradores — o piso de leitura fechou demais', v_n, v_colabs;
+      raise warning '✗ 1j consulta ATIVO viu % de % colaboradores — a leitura (o recorte da empresa) fechou demais', v_n, v_colabs;
     end if;
   exception when others then
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1j; ';
@@ -1100,10 +1134,130 @@ begin
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '4i_LE_COLABS; ';
-    raise warning '✗ 4i desativado leu % colaborador(es) de % plantados — o piso da 0070 caiu em `colaboradores`', v_n, v_colabs;
+    raise warning '✗ 4i desativado leu % colaborador(es) de % plantados — a leitura sem piso (o recorte da empresa) deixou o desativado ler `colaboradores`', v_n, v_colabs;
   end if;
 
   reset role;
+
+  -- =========================================================================
+  -- 4j..4m — F72 (10/12/2026): SEM O PISO, o desativado e o TIRADO leem ZERO em cada uma das 19
+  -- =========================================================================
+  -- As 4d..4i acima medem o desativado em `ativos`, `profiles`, no bucket, na view, em `tipos_item` e em `colaboradores`
+  -- — seis das superfícies, não as 19 policies de SELECT por empresa. Até a F71 cada uma delas tinha o piso
+  -- `papel_atual() is not null` na policy; desde a F72 (0249–0253) a policy é o recorte SOZINHO, e quem barra o
+  -- desativado é `empresas_do_membro()` (só `membros.ativo`), vazia para ele. Estas quatro provam isso nas 19, por
+  -- NOME, derivadas do CATÁLOGO (as policies "leitura operador" de SELECT que citam `empresas_do_membro`), nunca de lista:
+  --   4j  as 19 (policy "[tabela ]leitura operador" de SELECT com `empresas_do_membro`) existem no catálogo e cada uma é EXATAMENTE o
+  --       recorte, sem `papel_atual` — o zero das próximas não pode vir de um piso na policy. (Esta é a única das quatro que
+  --       só vale no ESTADO FINAL, depois da 0253; as demais valem em qualquer parada entre os lotes 0249–0253.)
+  --   4k  o CONTROLE: uma conta ATIVA (operador) lê alguma linha em cada uma das 19 — o "zero" abaixo é do cargo
+  --       tirado, não de uma tabela vazia nem de uma conta sem grant; a mesma conta é medida de novo depois
+  --   4l  o DESATIVADO (`definir_situacao_na_empresa(.., false)`: ativo = false) lê zero em cada uma das 19
+  --   4m  o TIRADO (0245, `tirar_da_empresa`: ativo = false E encerrado_em preenchido) lê zero em cada uma das 19
+  -- A fixture planta uma linha em cada tabela (`f65_plantar`) e conta o universo como postgres antes de qualquer
+  -- "viu zero" (regra 1 do isolamento); tudo roda numa subtransação desfeita no fim (nada do que ela planta chega às seções
+  -- seguintes).
+  declare
+    c_recorte constant text := '(empresa_id = ANY (ARRAY( SELECT empresas_do_membro() AS empresas_do_membro)))';
+    k_desat   constant uuid := '00000000-f72a-4000-8000-0000000000e5';
+    k_tirado  constant uuid := '00000000-f72a-4000-8000-0000000000e6';
+    v_tabs    text[];
+    v_qt      int;
+    v_t       text;
+    v_vazias  int := 0;
+    v_lista   text := '';
+    v_n       bigint;
+    v_r       record;
+    v_enc     int;
+  begin
+    begin
+      select array_agg(p.tablename::text order by p.tablename), count(*) into v_tabs, v_qt
+        from pg_policies p
+       where p.schemaname = 'public' and p.cmd = 'SELECT' and p.policyname like '%leitura operador'
+         and p.tablename <> 'profiles' and p.qual ilike '%empresas_do_membro%';
+
+      -- 4j — as 19 do catálogo, e nenhuma com o piso
+      raise notice 'f72 as % tabelas (do catálogo): %', v_qt, array_to_string(v_tabs, ', ');
+      if pg_temp.assert_zero_de('4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista)',
+                                case when v_qt = 19 then 0 else 1 end, 19) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4j_CONTAGEM; '; end if;
+      select count(*) into v_n from pg_policies p
+       where p.schemaname = 'public' and p.cmd = 'SELECT' and p.policyname like '%leitura operador'
+         and p.tablename = any (v_tabs) and p.qual is distinct from c_recorte;
+      if pg_temp.assert_zero_de('4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide)',
+                                v_n, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4j_PISO_NA_POLICY; '; end if;
+
+      -- a fixture: duas contas ativas (operador) na empresa legada, e uma linha em cada tabela, plantada como postgres
+      insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+      values
+        (k_desat,  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'f72.desativado@wap.ind.br', '', now(), now(), now()),
+        (k_tirado, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'f72.tirado@wap.ind.br',     '', now(), now(), now());
+      perform pg_temp.plantar_cargo(k_desat,  'operador');
+      perform pg_temp.plantar_cargo(k_tirado, 'operador');
+      perform pg_temp.f65_plantar(public.empresa_legada(), 'f72pr', k_admin, 'ZZQ');
+
+      -- o universo de cada uma, contado como postgres: nenhuma pode estar vazia
+      foreach v_t in array v_tabs loop
+        execute format('select count(*) from public.%I where empresa_id = public.empresa_legada()', v_t) into v_n;
+        if v_n = 0 then v_vazias := v_vazias + 1; v_lista := v_lista || ' ' || v_t; end if;
+      end loop;
+      if pg_temp.assert_zero_de('4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero")' ||
+                                case when v_vazias > 0 then ' — vazia:' || v_lista else '' end, v_vazias, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4j_UNIVERSO_VAZIO; '; end if;
+
+      -- 4k — o controle: contas ATIVAS leem em cada uma das 19
+      select * into v_r from pg_temp.f72_lidas(k_desat, v_tabs);
+      raise notice 'f72 controle (antes de desativar) lê % linhas em:%', v_r.linhas, v_r.lista;
+      if pg_temp.assert_zero_de('4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada)' ||
+                                case when v_r.com_leitura < v_qt then ' — sem leitura em ' || (v_qt - v_r.com_leitura) || ' tabela(s)' else '' end,
+                                (v_qt - v_r.com_leitura)::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4k_CONTROLE_DESATIVADO; '; end if;
+      select * into v_r from pg_temp.f72_lidas(k_tirado, v_tabs);
+      raise notice 'f72 controle (antes de tirar) lê % linhas em:%', v_r.linhas, v_r.lista;
+      if pg_temp.assert_zero_de('4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada)' ||
+                                case when v_r.com_leitura < v_qt then ' — sem leitura em ' || (v_qt - v_r.com_leitura) || ' tabela(s)' else '' end,
+                                (v_qt - v_r.com_leitura)::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4k_CONTROLE_TIRADO; '; end if;
+
+      -- 4l — o DESATIVADO, pela RPC de verdade (o admin, com as claims dele)
+      perform set_config('request.jwt.claims', json_build_object('sub', k_admin, 'role', 'authenticated')::text, true);
+      perform public.definir_situacao_na_empresa(public.empresa_legada(), k_desat, false);
+      select count(*) into v_enc from public.membros m
+       where m.profile_id = k_desat and m.ativo = false and m.encerrado_em is null;
+      if pg_temp.assert_zero_de('4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede',
+                                case when v_enc = 1 then 0 else 1 end, 1) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4l_ESTADO; '; end if;
+      select * into v_r from pg_temp.f72_lidas(k_desat, v_tabs);
+      raise notice 'f72 desativado lê % linhas em % das 19 tabelas', v_r.linhas, v_r.com_leitura;
+      if pg_temp.assert_zero_de('4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra' ||
+                                case when v_r.com_leitura > 0 then ' — leu:' || v_r.lista else '' end,
+                                v_r.com_leitura::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4l_LE_19; '; end if;
+
+      -- 4m — o TIRADO (0245): a mesma RPC do app
+      perform set_config('request.jwt.claims', json_build_object('sub', k_admin, 'role', 'authenticated')::text, true);
+      perform public.tirar_da_empresa(public.empresa_legada(), k_tirado);
+      select count(*) into v_enc from public.membros m
+       where m.profile_id = k_tirado and m.ativo = false and m.encerrado_em is not null;
+      if pg_temp.assert_zero_de('4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede',
+                                case when v_enc = 1 then 0 else 1 end, 1) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4m_ESTADO; '; end if;
+      select * into v_r from pg_temp.f72_lidas(k_tirado, v_tabs);
+      raise notice 'f72 tirado lê % linhas em % das 19 tabelas', v_r.linhas, v_r.com_leitura;
+      if pg_temp.assert_zero_de('4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra' ||
+                                case when v_r.com_leitura > 0 then ' — leu:' || v_r.lista else '' end,
+                                v_r.com_leitura::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4m_LE_19; '; end if;
+
+      -- a sentinela: desfaz tudo o que este bloco plantou (contas, linhas, vínculo encerrado)
+      raise exception 'f72 sentinela' using errcode = 'F7201';
+    exception when sqlstate 'F7201' then
+      null;
+    end;
+  end;
 
   -- =========================================================================
   -- 5 — ADMIN: faz o que o operador não pode

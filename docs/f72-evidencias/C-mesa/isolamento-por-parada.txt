@@ -1,0 +1,117 @@
+F72 — isolamento_tenant.sql, papeis_rls.sql e plataforma_sem_membership.sql em CADA PARADA da cadeia (mesa PGlite, PG 17.5 WASM)
+Medido em: 2026-12-10 11:10:29 -0300
+Roteiros: os da ÁRVORE DE TRABALHO (inclui 4j..4m novos em papeis_rls.sql), cada parada = dump base-<n>.tgz (cadeia aplicada até a migration <n>).
+Comando: node rodar.mjs roteiros --repo <raiz> --carregar base-<n>.tgz supabase/tests/{isolamento_tenant,papeis_rls,plataforma_sem_membership}.sql
+Lotes: 0249 (4 policies), 0250 (4), 0251 (3), 0252 (4), 0253 (4) = 19 policies; 'policies ainda com o piso' = o que a 4j conta fora da forma recorte-sozinho.
+
+
+=== PARADA 0248 ===
+✓ isolamento_tenant — 53 asserções
+✗ papeis_rls — 1 falha(s) ; 2 ✗: ✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 19 de 19 fora da regra | ✗ TOTAL papeis_rls: 1 falha(s) — 4j_PISO_NA_POLICY; 
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 1 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 19 de 19 fora da regra
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+=== PARADA 0249 ===
+✓ isolamento_tenant — 53 asserções
+✗ papeis_rls — 1 falha(s) ; 2 ✗: ✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 15 de 19 fora da regra | ✗ TOTAL papeis_rls: 1 falha(s) — 4j_PISO_NA_POLICY; 
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 1 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 15 de 19 fora da regra
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+=== PARADA 0250 ===
+✓ isolamento_tenant — 53 asserções
+✗ papeis_rls — 1 falha(s) ; 2 ✗: ✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 11 de 19 fora da regra | ✗ TOTAL papeis_rls: 1 falha(s) — 4j_PISO_NA_POLICY; 
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 1 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 11 de 19 fora da regra
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+=== PARADA 0251 ===
+✓ isolamento_tenant — 53 asserções
+✗ papeis_rls — 1 falha(s) ; 2 ✗: ✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 8 de 19 fora da regra | ✗ TOTAL papeis_rls: 1 falha(s) — 4j_PISO_NA_POLICY; 
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 1 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 8 de 19 fora da regra
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+=== PARADA 0252 ===
+✓ isolamento_tenant — 53 asserções
+✗ papeis_rls — 1 falha(s) ; 2 ✗: ✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 4 de 19 fora da regra | ✗ TOTAL papeis_rls: 1 falha(s) — 4j_PISO_NA_POLICY; 
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 1 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✗ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide): 4 de 19 fora da regra
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+=== PARADA 0253 ===
+✓ isolamento_tenant — 53 asserções
+✓ papeis_rls — 86 asserções
+✓ plataforma_sem_membership — 74 asserções
+FIM isolamento_tenant: 53 asserções, 0 falhas
+FIM papeis_rls: 86 asserções, 0 falhas
+FIM plataforma_sem_membership: 74 asserções, 0 falhas
+-- papeis_rls, as asserções novas (4j..4m):
+✓ 4j as policies "leitura operador" de SELECT por empresa são 19 no catálogo (derivadas do catálogo, não de lista) (0 de 19 conferidos)
+✓ 4j nenhuma das 19 cita papel_atual: cada uma é EXATAMENTE o recorte (o piso saiu da policy; só o recorte decide) (0 de 19 conferidos)
+✓ 4j cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero") (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser desativada) (0 de 19 conferidos)
+✓ 4k controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ser tirada) (0 de 19 conferidos)
+✓ 4l a RPC desativou a conta (ativo = false, sem encerrado_em) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4l desativado (ativo = false) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio (empresas_do_membro) barra (0 de 19 conferidos)
+✓ 4m a RPC tirou a conta (ativo = false E encerrado_em preenchido) — o estado que a asserção seguinte mede (0 de 1 conferidos)
+✓ 4m tirado (ativo = false e encerrado_em) NÃO LÊ nenhuma das 19 — sem piso na policy, o recorte vazio barra (0 de 19 conferidos)
+
+LEITURA: 4k, 4l e 4m (o controle ativo, o desativado e o tirado lendo as 19 tabelas) ficam verdes em TODAS as paradas: o desativado e o tirado leem zero com o piso na policy (parada 0248) e sem ele (0253) — o recorte empresas_do_membro() é o que barra, o repouso entre lotes é seguro.
+A 4j (nenhuma das 19 cita papel_atual) só vale no ESTADO FINAL: nas paradas intermediárias ela é vermelha POR CONSTRUÇÃO e o número é o do plano (19 → 15 → 11 → 8 → 4 → 0 policies ainda com o piso). Isolamento_tenant e plataforma_sem_membership: verdes (53 e 74 asserções, 0 falhas) nas seis.

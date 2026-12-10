@@ -75,7 +75,8 @@ declare
     -- chama `papel_atual()`. Precisam rodar como o DONO ou o ciclo fecha (42P17).
     -- F67 (0193): `e_dev()` SAIU — sem consumidor depois da 0186/0187 (o cargo dev numa
     -- empresa é `e_dev_na(p_empresa)`, abaixo). `papel_atual`/`e_admin`/`pode_escrever`
-    -- ficam só como PISO de policy, pareado com o recorte do mesmo cargo.
+    -- ficam só como PISO de CARGO nas policies de escrita e de /admin, pareado com o recorte do
+    -- mesmo cargo (F72: a leitura das 19 não os cita mais — só o recorte).
     'papel_atual', 'e_admin', 'pode_escrever', 'pode_escrever_filial',
     -- Gestão de contas (0074): agem sobre `profiles` e `auth.*`, com a guarda
     -- de cargo POR DENTRO. Nenhuma é chamável por quem não tem sessão.
@@ -156,8 +157,9 @@ declare
     -- rodando como o dono.
     'checagens_integridade_nucleo',
     -- `checagens_integridade_resumo` é a porta do ALARME: guarda
-    -- `papel_atual() is not null` (o piso de leitura da 0070/0073, decisão do
-    -- Johnny de 10/09/2026) e projeção `(chave, total)` — sem a coluna
+    -- `papel_atual() is not null` (nasceu como o piso de leitura da 0070/0073,
+    -- decisão do Johnny de 10/09/2026; desde a F72 nenhuma policy das 19 o cita,
+    -- e a guarda vive só aqui, DENTRO da função) e projeção `(chave, total)` — sem a coluna
     -- `amostra`, que é a que carrega patrimônio e nome. É `authenticated` quem
     -- a executa, e é ela que o smoke agendado lê uma vez por dia com uma conta
     -- de cargo `consulta`.
@@ -173,7 +175,7 @@ declare
     -- `supabase_migrations.schema_migrations`, fora dos schemas que o PostgREST
     -- expõe — precisa ser definer pelo MESMO motivo de
     -- `checagens_integridade_resumo`, cuja guarda ela copia
-    -- (`papel_atual() is not null`). É o que `scripts/smoke/deriva-migrations.mjs`
+    -- (`papel_atual() is not null` — guarda de função, não de policy). É o que `scripts/smoke/deriva-migrations.mjs`
     -- lê pela conta `consulta` do smoke agendado, para comparar o repositório
     -- com o que já foi aplicado. 52 no total (as seis da 0150, no bloco do import,
     -- levam a 58).
