@@ -1279,7 +1279,7 @@ plano e prova: `PLAN-F72.md`; o apply e o rollback: `RUNBOOK-BANCO.md`, Anexo F7
 
 ## 28. Emenda — Os pisos de cargo saem e o cargo sem empresa acaba (F72B — 10/12/2026)
 
-**Status:** aceita (migrations `0254`–`0257`, ADITIVAS, e `0258`, a contração); a aplicação — os lotes nos dois bancos e a `0258` em produção depois da janela — é registrada no `RELATORIO-F72B.md`. Detalhe: `PLAN-F72B.md`; o apply e o rollback:
+**Status:** aceita e aplicada (migrations `0254`–`0257`, ADITIVAS, e `0258`, a contração): os lotes nos dois bancos em 10/12/2026 e a `0258` em produção no mesmo dia, às 18:26, depois do deploy da v1.85.0 e da janela — registrado no `RELATORIO-F72B.md`. Detalhe: `PLAN-F72B.md`; o apply e o rollback:
 `RUNBOOK-BANCO.md`, Anexo F72B; a ficha: `PLANO-MULTIEMPRESA.md` §7 (F72B).
 
 - **Decisão.** As 24 policies de escrita e de `/admin` que decidiam por um piso de cargo em conjunção com o conjunto da empresa
