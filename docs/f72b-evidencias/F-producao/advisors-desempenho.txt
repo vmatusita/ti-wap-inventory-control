@@ -1,0 +1,10 @@
+# F72B — advisors de DESEMPENHO, produção (pbtjcalbmepmrqzprusb), depois dos quatro lotes e antes da 0258
+# get_advisors(type=performance), observed_at 2026-12-10T20:25:02Z (17:25:02 -03). Só o nome do lint, o nível e a contagem.
+
+unindexed_foreign_keys        INFO  36
+no_primary_key                INFO   1   (public._bkp_relatorios_gerados_f6a)
+unused_index                  INFO   6
+multiple_permissive_policies  WARN   1   (pendencias_item, authenticated, UPDATE: "pendencias_item admin reabre" + "pendencias_item operador resolve")
+
+Comparação: o "depois" da F72 (RELATORIO-F72.md §7.4 e §10.2): 36 · 1 · 6 · 1 — igual. O "antes" desta fase (antes/antes-10-12.txt)
+registrou só os advisors de segurança; a comparação de desempenho é com a F72 (ata F72B, (ae)).

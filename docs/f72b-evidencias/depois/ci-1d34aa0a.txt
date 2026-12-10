@@ -1,0 +1,22 @@
+# F72B — o CI #1 da branch do código, sobre 1d34aa0a (o código congelado 42f82f5b + documentos), PR #124
+# gh run view 48631511182 (10/12/2026). Horários em UTC (−3 h para Brasília).
+
+run 48631511182 · head 1d34aa0a74e0630ea7df6b928da7bdbc15fb9e85 · pull_request · completed/success · criado 2026-12-10T19:43:29Z
+  verificar: success · 2026-12-10T19:43:36Z → 2026-12-10T19:47:42Z
+  banco-sem-docker: success · 2026-12-10T19:43:36Z → 2026-12-10T19:50:00Z
+
+## verificar (log do job)
+  2026-12-10T19:46:52.3204582Z  Test Files  359 passed (359)
+  2026-12-10T19:46:52.3232773Z       Tests  10966 passed (10966)
+  2026-12-10T19:46:52.3233414Z    Start at  19:44:49
+  2026-12-10T19:46:52.3237172Z    Duration  123.03s (transform 9.47s, setup 143ms, import 239.74s, tests 81.95s, environment 2.74s)
+  2026-12-10T19:47:21.8284726Z ✓ Compiled successfully in 12.4s
+
+## banco-sem-docker (log do job: scratchpad ci-banco-1d34.log)
+  2026-12-10T19:44:02.1678298Z HEAD is now at 11db5cf Merge 1d34aa0a74e0630ea7df6b928da7bdbc15fb9e85 into c7f6db5350f42b91df50fe3e2e7e1ab645049156
+  2026-12-10T19:45:02.5836475Z banco ....... 41 relações · 379 colunas · 130 funções
+  2026-12-10T19:45:02.5837013Z database.ts . 41 relações · 379 colunas · 130 funções
+  2026-12-10T19:45:10.1516189Z psql:supabase/tests/isolamento_tenant.sql:1990: NOTICE:  FIM isolamento_tenant: 53 asserções, 0 falhas
+  2026-12-10T19:45:10.1541170Z   1 roteiro(s), 53 asserções no total
+  2026-12-10T19:45:45.2404345Z   90 roteiro(s), 1815 asserções no total
+  2026-12-10T19:49:57.6422766Z 258/258 detectadas pelo cenário nomeado · 209207 ms no total
