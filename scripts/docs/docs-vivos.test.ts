@@ -20,7 +20,7 @@ import { claudeAninhados } from './aninhados'
 // A busca é NORMALIZADA (sem acento, sem caixa, sem crase/asterisco, espaços e quebras de linha colapsados): a formatação
 // não reprova nem deixa passar, e a frase partida em duas linhas casa.
 //
-// Para a F72: as frases que ela revogar entram em `REVOGADAS`, com o porquê e a migration.
+// Para a F72 (feito em 10/12/2026): as frases que ela revogou entraram em `REVOGADAS`, com o porquê e as migrations `0249`–`0253`.
 
 const RAIZ = process.cwd()
 
@@ -61,6 +61,28 @@ export const REVOGADAS: readonly Revogada[] = [
     porque: 'a filial é da empresa (o universo não é a WAP) e a WAP tem 6',
     revogadaPor: '0152 (F62); medição de 09/12/2026',
   },
+  // F72 (PLAN-F72 decisão 10, 10/12/2026): o que a revogação do piso de leitura tornou falso. NÃO entram `piso de leitura` (é o
+  // nome da fase e continua em frases verdadeiras) nem `papel_atual() is not null` (continua viva como guarda de função).
+  {
+    frase: 'em and com o piso',
+    porque: 'a leitura das 19 policies é só o recorte da empresa: o piso saiu do AND (o recorte já implica o mesmo filtro)',
+    revogadaPor: '0249–0253 (F72)',
+  },
+  {
+    frase: 'em conjuncao com o piso',
+    porque: 'a leitura das 19 policies é só o recorte da empresa: não há mais conjunção com o piso',
+    revogadaPor: '0249–0253 (F72)',
+  },
+  {
+    frase: '13 + 1',
+    porque: 'a contagem das policies com o piso (13 de public + 1 do bucket termos) é história: o bucket lê pela linha desde a F67B e as 19 de public leem só pelo recorte',
+    revogadaPor: '0198 (F67B), 0249–0253 (F72)',
+  },
+  {
+    frase: '19 policies de select',
+    porque: 'o número da leitura PELO PISO: as 19 policies de leitura agora são o recorte sozinho (diga "as 19 de leitura")',
+    revogadaPor: '0249–0253 (F72)',
+  },
 ]
 
 /** Uma citação histórica, CONTADA: o arquivo, a frase revogada, quantas vezes ela aparece ali, e por quê. */
@@ -84,6 +106,9 @@ export const CITACOES: readonly Citacao[] = [
   { arquivo: 'docs/prompts/README.md', frase: 'nivel unico', n: 1, motivo: 'linha da F21 (29/07/2026): "o fim do nível único", o que a fase encerrou' },
   { arquivo: 'docs/prompts/README.md', frase: 'dev ⊃ admin', n: 1, motivo: 'linha da F22 (30/07/2026): a hierarquia do quarto cargo como foi entregue' },
   { arquivo: 'docs/prompts/README.md', frase: 'e_dev()', n: 1, motivo: 'linha da F67 (13/11/2026): "e_dev() sai"' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'em and com o piso', n: 1, motivo: 'a abertura da emenda F66 (24/09/2026): "em AND com o piso de hoje, que fica por extenso", o que valia na data; a emenda F72 registra que o piso saiu' },
+  { arquivo: 'docs/MATRIZ-REGRAS.md', frase: 'em conjuncao com o piso', n: 1, motivo: 'o título da emenda F66 (24/09/2026), o nome da fase como foi entregue; a emenda F72 (R-ACC-223) registra que a conjunção acabou' },
+  { arquivo: 'docs/prompts/README.md', frase: 'em conjuncao com o piso', n: 1, motivo: 'linha da F66 (24/09/2026): "em conjunção com o piso (intacto)", a fase concluída como foi entregue' },
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,47 @@
+SABOTAGEM F — a frase revogada volta a um documento vivo (F72, decisão 10 do PLAN-F72)
+data: 10/12/2026
+frase devolvida a docs/ARQUITETURA.md (§4.1, no bullet da leitura): "a leitura é o recorte em AND com o piso" (normalizada: "em and com o piso")
+comando: npx vitest run scripts/docs/docs-vivos.test.ts
+resultado: VERMELHO (exit 1, 1 teste falhou, 12 passaram) — apontou o arquivo e a frase; desfeito logo depois (git diff: a frase não existe mais em ARQUITETURA.md; só as edições da F72 ficaram).
+
+----- saída real (recorte) -----
+
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+
+ ❯ |puro| scripts/docs/docs-vivos.test.ts (13 tests | 1 failed) 1122ms
+     × só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada 379ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |puro| scripts/docs/docs-vivos.test.ts > docs-vivos: nenhum documento vivo descreve o sistema com uma frase revogada (F71 · decisão 11) > só as citações CONTADAS casam: qualquer outra ocorrência é descrição com frase revogada
+AssertionError: 1 ocorrência(s) de frase revogada fora das citações contadas:
+  docs/ARQUITETURA.md — "em and com o piso" ×1: expected [ { …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "arquivo": "docs/ARQUITETURA.md",
++     "frase": "em and com o piso",
++     "n": 1,
++   },
++ ]
+
+ ❯ scripts/docs/docs-vivos.test.ts:239:110
+    237|       })
+    238|       .join('\n')
+    239|     expect(fora, `${fora.length} ocorrência(s) de frase revogada fora …
+       |                                                                                                              ^
+    240|   })
+    241|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  11:11:19
+   Duration  1.66s (transform 108ms, setup 0ms, import 145ms, tests 1.12s, environment 0ms)
+
