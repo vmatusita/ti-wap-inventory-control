@@ -190,12 +190,14 @@ const PAPEIS_RLS = [
     porque:
       'O recorte de leitura (`empresa_id = any (array (select public.empresas_do_membro()))`, o único termo da leitura desde a F72 — o piso da 0070 saiu) afrouxado para `true`: um perfil DESATIVADO, e quem é de OUTRA empresa, volta a ler o acervo inteiro enquanto o token não expira. É a revogação imediata deixando de valer para leitura, agora sem o piso para segurar.',
     sql: `alter policy "leitura operador" on public.ativos using (true);`,
+    // F72, revisão adversarial (10/12/2026): a prova era `like '%papel_atual%'` com espera 'f' — depois da F72 isso dá 'f' com
+    // ou sem a mutação (o piso já não está na policy) e não provava nada. Agora prova o `true` que a mutação escreve.
     prova: {
-      sql: `select coalesce(qual, '') like '%papel_atual%'
+      sql: `select coalesce(qual, '') = 'true'
               from pg_policies
              where schemaname = 'public' and tablename = 'ativos'
                and policyname = 'leitura operador'`,
-      espera: 'f',
+      espera: 't',
     },
     policies: [{ nome: 'leitura operador', tabela: 'public.ativos' }],
   },
@@ -340,7 +342,7 @@ as $$ select true $$;`,
     classe: 'rls-desligada',
     derruba: ['4i'],
     porque:
-      'Desligar a RLS de `colaboradores` expõe o cadastro de PESSOAS a perfil desativado — o mesmo piso de leitura da 0070 que a mutação de `ativos` exercita, sobre a tabela que guarda nome, setor e filial de quem recebe equipamento.',
+      'Desligar a RLS de `colaboradores` expõe o cadastro de PESSOAS a perfil desativado — o mesmo gate de leitura que a mutação de `ativos` exercita (a 0070 o pôs como piso; desde a F72, 0249–0253, ele é o recorte `empresas_do_membro()` sozinho, vazio para o desativado), sobre a tabela que guarda nome, setor e filial de quem recebe equipamento.',
     // ⚠ `derruba` é SÓ `4i`, e não `1j` — a distinção foi medida, não suposta. Com a RLS
     // desligada, o cargo `consulta` ATIVO continua vendo as duas linhas plantadas, então
     // `1j` (o lado POSITIVO do gate) não distingue e continua verde. Quem distingue é o
@@ -2515,7 +2517,7 @@ const F62_CARGO = [
     classe: 'revogacao-perdida',
     derruba: ['9e'],
     porque:
-      'O recorte de leitura por empresa esquece a membership DESATIVADA: quem foi desligado continua "membro" da empresa até a próxima troca de token — ou para sempre, se a F72 já tiver tirado o piso. É a revogação no request seguinte deixando de valer justamente na função que a F66 vai pendurar em toda policy (sabotagem C).',
+      'O recorte de leitura por empresa esquece a membership DESATIVADA: quem foi desligado continua "membro" da empresa e, como a leitura das 19 é só o recorte desde a F72 (0249–0253, sem o piso), continua lendo o acervo dela, request após request. É a revogação no request seguinte deixando de valer justamente na função que a F66 pendurou em toda policy (sabotagem C).',
     sql: mutarFuncao(
       'public.empresas_do_membro()',
       '     and m.ativo\n',
@@ -2721,7 +2723,7 @@ const F62_CARGO = [
     classe: 'efeito-colateral-perdido',
     derruba: ['6b'],
     porque:
-      'Apagar a conta deixa de desligar as memberships: a conta arquivada continua "membro ativo" das empresas, e só o excluido_em a segura. Quando a F72 tirar o piso e as funções de conjunto forem a única porta, a conta apagada volta a ler.',
+      'Apagar a conta deixa de desligar as memberships: a conta arquivada continua "membro ativo" das empresas, e só o excluido_em a segura. Desde a F72 (0249–0253) a leitura das 19 não tem piso e as funções de conjunto são a única porta: o filtro do excluido_em dentro delas vira a última barreira (medida sozinha pelo 4n de papeis_rls.sql), e as duas defesas viram uma.',
     sql: mutarFuncaoSemReplace(
       'public.apagar_usuario(uuid, uuid)',
       `  update public.membros
@@ -5048,6 +5050,10 @@ const F71_VERSOES = [
 // leitura das 19 voltar a errar depois que o `papel_atual() is not null` saiu dela: o piso volta (`6a`, `6a-quater`), o recorte
 // vira `true` (a trava de catálogo e a bateria do isolamento), e a classe da leitura aparece numa policy de escrita (`16a`).
 // Cada uma medida na mesa PGlite (docs/f72-evidencias/D-injetor/).
+// E QUATRO da revisão adversarial (10/12/2026), uma por barreira que, sem o piso, ficou SOZINHA na leitura das 19 e que nenhuma
+// mutação nomeava: o `excluido_em` do ramo de membership de `empresas_do_membro()` (o 4n de papeis_rls.sql e a P7 de
+// cargo_por_empresa.sql), o `m.ativo` da mesma função medido nas 19 (as 4l/4m), e a classe da leitura restrita às 19 na 16a
+// (a auditoria do admin lida pelo recorte). Medidas na mesa (docs/f72-evidencias/D-injetor/injetor-mesa-revisao.txt).
 /** @type {Mutacao[]} */
 const F72_PISO_REVOGADO = [
   {
@@ -5111,6 +5117,81 @@ const F72_PISO_REVOGADO = [
                              and policyname = 'f72_mutacao_escreve_so_com_o_recorte')`,
       espera: 't',
     },
+  },
+  // --- revisão adversarial da F72 (10/12/2026) ---
+  {
+    id: 'f72-empresas-do-membro-esquece-arquivado',
+    roteiro: 'papeis_rls.sql',
+    classe: 'revogacao-perdida',
+    // MEDIDO na mesa (base-0253): 4n-c (a conta arquivada lê as 19) e 4n-d (o recorte não vazio para ela). A 4n-e/4n-f
+    // (a plataforma arquivada) ficam verdes: o ramo da plataforma filtra o excluido_em dentro de e_plataforma().
+    derruba: ['4n-c', '4n-d'],
+    porque:
+      'O recorte de leitura esquece o PERFIL ARQUIVADO: o ramo de membership de `empresas_do_membro()` deixa de filtrar `p.excluido_em is null`, e a conta arquivada cuja membership ficou ativa volta a ler as 19 da empresa. Até a F72 o piso (`papel_atual()`, com o mesmo filtro) ainda a barrava; desde a 0249–0253 esse filtro é a única barreira, e nenhuma asserção o media sozinho.',
+    sql: mutarFuncao(
+      'public.empresas_do_membro()',
+      '     and p.excluido_em is null\n',
+      `     ${MARCA}\n`,
+      'f72-empresas-do-membro-esquece-arquivado',
+    ),
+    prova: provaMarca('public.empresas_do_membro()'),
+  },
+  {
+    id: 'f72-equivalencia-sem-arquivado-na-grade',
+    roteiro: 'cargo_por_empresa.sql',
+    classe: 'revogacao-perdida',
+    // MEDIDO na mesa (base-0253): só a P7 — 2 das 16 células, as duas de k_arquivado (admin com membership ativa e perfil
+    // arquivado: o recorte o reconhece, o piso não). As de k_plat_arq ficam certas: o ramo da plataforma filtra o excluido_em
+    // dentro de e_plataforma().
+    derruba: ['P7'],
+    porque:
+      'A mesma quebra da anterior (o `excluido_em` fora do ramo de membership de `empresas_do_membro()`), vista pela GRADE: a equivalência que tirou o piso — o recorte não vazio exatamente quando `papel_atual()` não é nulo — deixa de valer para o arquivado com membership ativa (o recorte o reconhece, o piso não), e a P7 mede isso conta a conta, sem depender de policy nenhuma.',
+    sql: mutarFuncao(
+      'public.empresas_do_membro()',
+      '     and p.excluido_em is null\n',
+      `     ${MARCA}\n`,
+      'f72-equivalencia-sem-arquivado-na-grade',
+    ),
+    prova: provaMarca('public.empresas_do_membro()'),
+  },
+  {
+    id: 'f72-desativado-le-pelo-recorte',
+    roteiro: 'papeis_rls.sql',
+    classe: 'revogacao-perdida',
+    // MEDIDO na mesa (base-0253): as 4l (o desativado nas 19) e 4m (o tirado nas 19), que nenhuma mutação nomeava, e com
+    // elas as superfícies do desativado da 0070 que hoje leem pelo recorte: 4d (ativos), 4e (profiles, pelos colegas), 4g (a
+    // view), 4h (tipos_item), 4i (colaboradores). A 4f (o bucket de termos) fica verde — pode_ler_arquivo_termo lê membros
+    // por conta própria, sem empresas_do_membro().
+    derruba: ['4d', '4e', '4g', '4h', '4i', '4l', '4m'],
+    porque:
+      'O recorte de leitura esquece a membership DESATIVADA (`and m.ativo` fora de `empresas_do_membro()`), medido nas 19 de uma vez: o desativado e o tirado (0245) voltam a ler cada uma delas. Sem o piso desde a F72, a revogação imediata da leitura é esse filtro e mais nada — a gêmea, em papeis_rls.sql, da `f62-empresas-do-membro-esquece-ativo` (que o isolamento_tenant.sql vê pelo 9e).',
+    sql: mutarFuncao(
+      'public.empresas_do_membro()',
+      '     and m.ativo\n',
+      `     ${MARCA}\n`,
+      'f72-desativado-le-pelo-recorte',
+    ),
+    prova: provaMarca('public.empresas_do_membro()'),
+  },
+  {
+    id: 'f72-auditoria-lida-pelo-recorte',
+    roteiro: 'catalogo_policies.sql',
+    classe: 'classe-da-leitura-fora-das-19',
+    // MEDIDO na mesa (base-0253): só a 16a, pela razão nova ("numa policy de SELECT de tabela fora de k_leitura_recorte").
+    // Com a 16a de ANTES da revisão (a classe da leitura aceita em qualquer SELECT) o catalogo_policies.sql inteiro ficava
+    // verde com esta mutação — 50 asserções, 0 falhas: era a lacuna.
+    derruba: ['16a'],
+    porque:
+      'A leitura da auditoria do admin (`eventos_admin / admin le auditoria`, `e_admin()` + `empresas_de_admin()`) é "simplificada" para o recorte das 19, copiado de uma delas: todo membro da empresa, inclusive o consulta, passa a ler a trilha de quem mexeu em conta e cargo. A classe da leitura só vale nas 19; a 6b, que só procura o piso, não vê.',
+    sql: `alter policy "admin le auditoria" on public.eventos_admin
+  using (empresa_id = any (array (select public.empresas_do_membro())));  ${MARCA}`,
+    prova: {
+      sql: `select coalesce(qual, '') = '(empresa_id = ANY (ARRAY( SELECT empresas_do_membro() AS empresas_do_membro)))'
+              from pg_policies
+             where schemaname = 'public' and tablename = 'eventos_admin' and policyname = 'admin le auditoria'`,
+      espera: 't',
+    },
+    policies: [{ nome: 'admin le auditoria', tabela: 'public.eventos_admin' }],
   },
 ]
 

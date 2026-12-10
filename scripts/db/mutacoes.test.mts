@@ -425,8 +425,16 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // das versões por empresa (0248): a leitura sem a guarda (V4–V7) e a origem recebendo a própria data — o filtro pela data
     // crua (V1, V8–V10), em versoes_por_empresa.sql. Cada uma medida morta na mesa PGlite (docs/f71-evidencias/E-injetor/).
     // 243 + 2 = 245, sem folga. Quarentena: 2 de 247.
-    expect(MUTACOES.length).toBeLessThanOrEqual(249)
-    expect(MUTACOES.length).toBe(249)
+    // ⚠ E DE 249 PARA 253 NA REVISÃO ADVERSARIAL DA F72 (10/12/2026), no número EXATO: quatro mutações, uma por barreira que, sem
+    // o piso, ficou SOZINHA na leitura das 19 e que nenhuma mutação nomeava, cada uma medida DETECTADA na mesa PGlite
+    // (docs/f72-evidencias/D-injetor/injetor-mesa-revisao.txt): o excluido_em fora do ramo de membership de empresas_do_membro()
+    // em papeis_rls.sql (4n-c, 4n-d — o perfil arquivado com membership ativa) e na grade de cargo_por_empresa.sql (P7), o m.ativo
+    // fora da mesma função medido nas 19 (4l, 4m, que nenhuma nomeava, e 4d, 4e, 4g, 4h, 4i), e a auditoria do admin lida pelo
+    // recorte (16a — a classe da leitura passou a valer só nas 19). A prova da `rls-piso-de-leitura-aberto-em-ativos` foi
+    // corrigida (`qual = 'true'`, espera 't'; a de antes dava 'f' com ou sem a mutação) e três `porque` foram reescritos no
+    // presente; nenhuma apagada, nenhum `derruba` afrouxado. 249 + 4 = 253, sem folga. Quarentena: 2 de 255.
+    expect(MUTACOES.length).toBeLessThanOrEqual(253)
+    expect(MUTACOES.length).toBe(253)
   })
 
   it('os `id` são únicos', () => {

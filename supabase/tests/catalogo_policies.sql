@@ -266,7 +266,9 @@ declare
   -- F72 (10/12/2026): a última entrada era `papel_atual:empresas_do_membro` — a classe da leitura era reconhecida pelo
   -- PISO. A F72 apagou o piso das 19 (0249–0253), e a classe da leitura passou a ser reconhecida pelo próprio recorte. Ela
   -- só vale para SELECT: uma policy de ESCRITA cuja única função seja `empresas_do_membro()` reprova na 16a (todo membro,
-  -- inclusive o consulta, escreveria) — sem essa regra, a entrada nova afrouxaria a 16a para a escrita.
+  -- inclusive o consulta, escreveria) — sem essa regra, a entrada nova afrouxaria a 16a para a escrita. E (revisão
+  -- adversarial da F72) só numa policy de SELECT de uma tabela de `k_leitura_recorte`: o SELECT de uma tabela de CARGO
+  -- (`k_piso_cargo`) reduzido ao recorte também reprova na 16a — a auditoria não vira leitura de todo membro.
   k_recorte_classe text[] := array[
     'e_admin:empresas_de_admin', 'pode_escrever_termo:empresas_de_escrita', 'pode_escrever:empresas_de_escrita',
     'unidades_de_escrita:empresas_de_escrita', 'empresas_do_membro:empresas_do_membro'
@@ -2252,6 +2254,21 @@ begin
                      where pp.schemaname || '.' || pp.tablename || ' / ' || pp.policyname = a.chave
                        and pp.cmd <> 'SELECT') then
                'a classe da leitura (empresas_do_membro) numa policy que não é de SELECT'
+             -- F72, revisão adversarial (10/12/2026): e só numa policy de SELECT de uma tabela de `k_leitura_recorte` (as
+             -- 19). Sem esta regra, uma policy de SELECT de tabela de CARGO (`eventos_admin / admin le auditoria`,
+             -- `import_logs / leitura operador`, que leem por `e_admin()` + `empresas_de_admin()`) reduzida ao recorte
+             -- `empresa_id = any (array (select public.empresas_do_membro()))` passaria verde: a classe dela viraria a da
+             -- leitura, o termo casaria, e a auditoria do admin ficaria legível por todo membro (a 6b só olha o piso).
+             -- MEDIDO no estado final (mesa PGlite, base-0253): as policies de public e de storage que citam
+             -- `empresas_do_membro` são EXATAMENTE as 19 de `k_leitura_recorte` (todas SELECT, todas no USING); nenhuma de
+             -- storage, nenhuma outra de public — então não há exceção nominal a declarar. Uma que nascer legítima fora das
+             -- 19 entra em `k_leitura_recorte` (e na 6a-quater) por decisão escrita, nunca por afrouxar esta linha.
+             when c.fn = 'empresas_do_membro' and not exists (
+                    select 1 from pg_policies pp
+                     where pp.schemaname || '.' || pp.tablename || ' / ' || pp.policyname = a.chave
+                       and pp.schemaname = 'public' and pp.cmd = 'SELECT'
+                       and pp.tablename = any (k_leitura_recorte)) then
+               'a classe da leitura (empresas_do_membro) numa policy de SELECT de tabela fora de k_leitura_recorte (as 19) — tabela de cargo lê pelo cargo (e_admin + empresas_de_admin)'
              when a.canon = '' and a.fora > 0 then 'o termo está fora da conjunção de cima (num or)'
              when a.canon = '' then 'sem o termo empresa_id = any (array (select public.' || c.fn || '()))'
              when not (c.fn = any (string_to_array(a.canon, ','))) then

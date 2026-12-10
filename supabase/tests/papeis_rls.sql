@@ -39,7 +39,8 @@
 --   4  desativado — `ativo=false` fecha tudo, mesmo com vínculo (revogação imediata): escrita
 --                   (4a..4c) E LEITURA (4d..4g, a 0070 — inclusive pela view)
 --                   e, desde a F72, em CADA UMA das 19 policies de SELECT por empresa, sem o piso na policy:
---                   o desativado e o TIRADO (0245) leem zero (4j..4m, derivadas do catálogo)
+--                   o desativado e o TIRADO (0245) leem zero (4j..4m, derivadas do catálogo); e o PERFIL ARQUIVADO
+--                   com a membership ATIVA, e a plataforma arquivada, também (4n-a..4n-f, revisão adversarial da F72)
 --   5  admin      — faz tudo o que o operador não pode, e o que NEM ELE pode (5f/5g); mais a
 --                   válvula da 0069 (5h/5i: alcança termo de qualquer filial, e a linha
 --                   degenerada, para poder limpar)
@@ -107,8 +108,8 @@ grant select on
   -- explícita não. É a única view que alguma asserção consulta (1b-ter e 4g, os dois lados do
   -- gate da 0070 — ela tem `security_invoker = true`, então herda a RLS das tabelas-base).
   public.v_estoque_atual,
-  -- F72 (4j..4m): as demais tabelas das 19 policies de SELECT por empresa — lidas só para provar que o desativado e o
-  -- tirado veem zero em cada uma (SELECT e nada mais)
+  -- F72 (4j..4n): as demais tabelas das 19 policies de SELECT por empresa — lidas só para provar que o desativado, o
+  -- tirado e o arquivado veem zero em cada uma (SELECT e nada mais)
   public.anotacoes, public.import_prefixos_patrimonio, public.import_termos_categoria, public.import_termos_estado,
   public.kits_modelos, public.membros, public.motivos, public.operador_filiais, public.pendencias_item,
   public.relatorios_gerados, public.unidades_apelidos
@@ -1254,6 +1255,187 @@ begin
 
       -- a sentinela: desfaz tudo o que este bloco plantou (contas, linhas, vínculo encerrado)
       raise exception 'f72 sentinela' using errcode = 'F7201';
+    exception when sqlstate 'F7201' then
+      null;
+    end;
+  end;
+
+  -- =========================================================================
+  -- 4n — F72, revisão adversarial (10/12/2026): o PERFIL ARQUIVADO com a membership ATIVA lê ZERO nas 19
+  -- =========================================================================
+  -- Sem o piso na policy, a única barreira da leitura das 19 para quem teve o PERFIL arquivado (`profiles.excluido_em`)
+  -- e ainda tem a membership ATIVA é o `and p.excluido_em is null` do ramo de membership de `empresas_do_membro()` (a 0225)
+  -- — e, para a PLATAFORMA arquivada, o mesmo filtro dentro de `e_plataforma()` (a 0224). Nenhuma asserção media isso: as
+  -- 4l/4m medem o desativado e o tirado (`m.ativo`), e o 6e de cargo_dev.sql lê um arquivado cujas memberships o
+  -- `apagar_usuario` já desligou (duas barreiras juntas; tirar uma não muda o resultado). Aqui a membership fica ATIVA de
+  -- propósito, para que o `excluido_em` decida SOZINHO:
+  --   4n-a  o universo e o CONTROLE, antes de arquivar qualquer perfil: as tabelas do catálogo com `empresa_id` e policy de
+  --         SELECT que não é de cargo (sem `e_admin`/`e_dev`) — escolhidas SEM olhar o recorte, para que uma policy
+  --         sabotada não saia do universo — são 19, cada uma com linha na empresa (contado como postgres); a conta operador
+  --         ATIVA lê alguma linha em cada uma, e para ela `empresas_do_membro()` não é vazio e `papel_atual()` não é null;
+  --   4n-b  o ESTADO: o perfil dela arquivado com a membership AINDA ativa (ativo, sem encerrado_em); e o da plataforma
+  --         arquivado com a linha em `plataforma_admins` ainda lá e nenhuma membership;
+  --   4n-c  a conta arquivada lê ZERO em cada uma das 19;
+  --   4n-d  para ela, `empresas_do_membro()` é vazio E `papel_atual()` é null — as duas pontas da equivalência do
+  --         PLAN-F72 §3, na MESMA conta (o recorte sem o piso decide o mesmo que o piso decidia);
+  --   4n-e  a conta da PLATAFORMA (`pg_temp.plantar_plataforma`, sem membership), com o perfil arquivado: o controle (viva,
+  --         ela lê alguma linha em cada uma das 19 e `e_plataforma()` é verdadeiro) e, arquivada, lê ZERO em cada uma;
+  --   4n-f  para a plataforma arquivada, `e_plataforma()` é falso, `empresas_do_membro()` é vazio e `papel_atual()` é null.
+  -- COMO SE ARQUIVA (lido nas migrations): o único gatilho de `profiles` é `profiles_guarda_dev` (0228). Para a conta
+  -- OPERADOR ele deixa o `update … set excluido_em` direto como postgres passar (ela não é dev: nem a coluna congelada, nem
+  -- membership dev, nem `plataforma_admins`) — e é o update direto que se quer, porque o caminho do app (`apagar_usuario`)
+  -- desligaria também as memberships, e o estado medido aqui é justamente o que sobra quando ELE não as desliga (a
+  -- mutação `f62-apagar-nao-desativa-memberships`). Para a conta da PLATAFORMA a guarda recusa o update direto (42501,
+  -- o 8c de cargo_dev.sql) fora da janela de gestão: a forma legítima é a das RPCs e dos roteiros da F69B
+  -- (plataforma_sem_membership.sql, cargo_por_empresa.sql) — abrir `estoque.gestao_usuarios`, arquivar, fechar.
+  -- Vale em QUALQUER parada da cadeia 0248–0253 (com o piso de volta o zero também sai: o piso é nulo para o arquivado).
+  -- Tudo numa subtransação desfeita no fim pela sentinela F7201 (contas, linhas, arquivamentos).
+  declare
+    k_arq      constant uuid := '00000000-f72a-4000-8000-0000000000e7';
+    k_plat_arq constant uuid := '00000000-f72a-4000-8000-0000000000e8';
+    v_tabs     text[];
+    v_qt       int;
+    v_t        text;
+    v_vazias   int := 0;
+    v_lista    text := '';
+    v_n        bigint;
+    v_r        record;
+    v_enc      int;
+    v_edm      bigint;
+    v_papel    text;
+    v_plat     boolean;
+  begin
+    begin
+      -- o universo SEM olhar o recorte: tabela de public com `empresa_id` e policy de SELECT que não decide por cargo
+      select array_agg(distinct p.tablename::text order by p.tablename::text), count(distinct p.tablename)
+        into v_tabs, v_qt
+        from pg_policies p
+       where p.schemaname = 'public' and p.cmd = 'SELECT'
+         and exists (select 1 from pg_attribute a
+                      where a.attrelid = format('public.%I', p.tablename)::regclass
+                        and a.attname = 'empresa_id' and not a.attisdropped)
+         and coalesce(p.qual, '') !~* '(e_admin|e_dev)';
+      raise notice 'f72 4n as % tabelas (do catálogo, sem olhar o recorte): %', v_qt, array_to_string(v_tabs, ', ');
+      if pg_temp.assert_zero_de('4n-a o universo: as tabelas com empresa_id e policy de SELECT que não é de cargo são 19 no catálogo (derivadas sem olhar o recorte)',
+                                case when v_qt = 19 then 0 else 1 end, 19) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-a_UNIVERSO; '; end if;
+
+      -- a fixture: uma conta operador ATIVA na empresa legada, uma conta de PLATAFORMA (sem membership) e uma linha em
+      -- cada tabela, plantadas como postgres
+      insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+      values
+        (k_arq,      '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'f72.arquivado@wap.ind.br', '', now(), now(), now()),
+        (k_plat_arq, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'f72.plataforma.arquivada@wap.ind.br', '', now(), now(), now());
+      perform pg_temp.plantar_cargo(k_arq, 'operador');
+      perform pg_temp.plantar_plataforma(k_plat_arq);
+      perform pg_temp.f65_plantar(public.empresa_legada(), 'f72pn', k_admin, 'ZZN');
+
+      -- o universo de cada uma, contado como postgres: nenhuma pode estar vazia
+      foreach v_t in array v_tabs loop
+        execute format('select count(*) from public.%I where empresa_id = public.empresa_legada()', v_t) into v_n;
+        if v_n = 0 then v_vazias := v_vazias + 1; v_lista := v_lista || ' ' || v_t; end if;
+      end loop;
+      if pg_temp.assert_zero_de('4n-a cada uma das 19 tem linha na empresa (universo contado como postgres antes de qualquer "viu zero")' ||
+                                case when v_vazias > 0 then ' — vazia:' || v_lista else '' end, v_vazias, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-a_UNIVERSO_VAZIO; '; end if;
+
+      -- 4n-a — o controle da conta operador, ANTES de arquivar: lê nas 19, e as duas funções a reconhecem
+      select * into v_r from pg_temp.f72_lidas(k_arq, v_tabs);
+      raise notice 'f72 4n controle (antes de arquivar) lê % linhas em:%', v_r.linhas, v_r.lista;
+      if pg_temp.assert_zero_de('4n-a controle: a conta ativa (operador) lê alguma linha em cada uma das 19 (antes de ter o perfil arquivado)' ||
+                                case when v_r.com_leitura < v_qt then ' — sem leitura em ' || (v_qt - v_r.com_leitura) || ' tabela(s)' else '' end,
+                                (v_qt - v_r.com_leitura)::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-a_CONTROLE; '; end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', k_arq, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      select count(*) into v_edm from public.empresas_do_membro();
+      v_papel := public.papel_atual()::text;
+      reset role;
+      if pg_temp.assert_zero_de('4n-a controle: antes de arquivar, para a mesma conta, empresas_do_membro() não é vazio e papel_atual() não é null' ||
+                                ' — viu ' || v_edm || ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL'),
+                                (case when v_edm = 0 then 1 else 0 end + case when v_papel is null then 1 else 0 end)::bigint, 2) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-a_CONTROLE_FUNCOES; '; end if;
+
+      -- 4n-e — o controle da plataforma, ANTES de arquivar: lê nas 19 (pelo ramo `e_plataforma()`), e é plataforma
+      select * into v_r from pg_temp.f72_lidas(k_plat_arq, v_tabs);
+      raise notice 'f72 4n controle da plataforma (antes de arquivar) lê % linhas em:%', v_r.linhas, v_r.lista;
+      perform set_config('request.jwt.claims', json_build_object('sub', k_plat_arq, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      v_plat := public.e_plataforma();
+      reset role;
+      if pg_temp.assert_zero_de('4n-e controle: a conta da plataforma (perfil vivo, sem membership) lê alguma linha em cada uma das 19 e e_plataforma() é verdadeiro (antes de ter o perfil arquivado)' ||
+                                case when v_r.com_leitura < v_qt then ' — sem leitura em ' || (v_qt - v_r.com_leitura) || ' tabela(s)' else '' end ||
+                                case when v_plat then '' else ' — e_plataforma() = ' || coalesce(v_plat::text, 'NULL') end,
+                                least((v_qt - v_r.com_leitura) + case when v_plat then 0 else 1 end, v_qt)::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-e_CONTROLE; '; end if;
+
+      -- 4n-b — o arquivamento: o operador por update direto (a guarda deixa: não é dev); a plataforma pela janela de gestão
+      update public.profiles set excluido_em = now() where id = k_arq;
+      perform set_config('estoque.gestao_usuarios', 'on', true);
+      update public.profiles set excluido_em = now() where id = k_plat_arq;
+      perform set_config('estoque.gestao_usuarios', '', true);
+      select count(*) into v_enc
+        from public.membros m join public.profiles p on p.id = m.profile_id
+       where m.profile_id = k_arq and m.empresa_id = public.empresa_legada()
+         and m.ativo and m.encerrado_em is null and p.excluido_em is not null;
+      if pg_temp.assert_zero_de('4n-b o perfil foi arquivado (excluido_em preenchido) com a membership AINDA ativa (ativo, sem encerrado_em) — o estado que 4n-c e 4n-d medem',
+                                case when v_enc = 1 then 0 else 1 end, 1) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-b_ESTADO; '; end if;
+      select count(*) into v_enc
+        from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id
+       where pa.profile_id = k_plat_arq and p.excluido_em is not null
+         and not exists (select 1 from public.membros m where m.profile_id = k_plat_arq);
+      if pg_temp.assert_zero_de('4n-b a plataforma foi arquivada (excluido_em preenchido) com a linha em plataforma_admins ainda lá e nenhuma membership — o estado que 4n-e e 4n-f medem',
+                                case when v_enc = 1 then 0 else 1 end, 1) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-b_ESTADO_PLATAFORMA; '; end if;
+
+      -- 4n-c — a conta arquivada, com a membership ativa, não lê nenhuma das 19
+      select * into v_r from pg_temp.f72_lidas(k_arq, v_tabs);
+      raise notice 'f72 4n arquivado (membership ativa) lê % linhas em % das 19 tabelas', v_r.linhas, v_r.com_leitura;
+      if pg_temp.assert_zero_de('4n-c arquivado (excluido_em, membership ativa) NÃO LÊ nenhuma das 19 — o recorte é vazio para ele (o excluido_em em empresas_do_membro), com ou sem o piso' ||
+                                case when v_r.com_leitura > 0 then ' — leu:' || v_r.lista else '' end,
+                                v_r.com_leitura::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-c_LE_19; '; end if;
+
+      -- 4n-d — as duas pontas da equivalência, na mesma conta
+      perform set_config('request.jwt.claims', json_build_object('sub', k_arq, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      select count(*) into v_edm from public.empresas_do_membro();
+      v_papel := public.papel_atual()::text;
+      reset role;
+      if pg_temp.assert_zero_de('4n-d para o arquivado, empresas_do_membro() é vazio E papel_atual() é null (as duas pontas da equivalência, a mesma conta)' ||
+                                case when v_edm > 0 or v_papel is not null
+                                     then ' — viu ' || v_edm || ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL') else '' end,
+                                (case when v_edm > 0 then 1 else 0 end + case when v_papel is not null then 1 else 0 end)::bigint, 2) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-d_FUNCOES; '; end if;
+
+      -- 4n-e — a plataforma arquivada não lê nenhuma das 19
+      select * into v_r from pg_temp.f72_lidas(k_plat_arq, v_tabs);
+      raise notice 'f72 4n plataforma arquivada lê % linhas em % das 19 tabelas', v_r.linhas, v_r.com_leitura;
+      if pg_temp.assert_zero_de('4n-e plataforma arquivada (excluido_em, linha em plataforma_admins) NÃO LÊ nenhuma das 19 — o ramo da plataforma (e_plataforma, com o excluido_em) fecha' ||
+                                case when v_r.com_leitura > 0 then ' — leu:' || v_r.lista else '' end,
+                                v_r.com_leitura::bigint, v_qt) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-e_LE_19; '; end if;
+
+      -- 4n-f — para a plataforma arquivada, as três funções
+      perform set_config('request.jwt.claims', json_build_object('sub', k_plat_arq, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      v_plat := public.e_plataforma();
+      select count(*) into v_edm from public.empresas_do_membro();
+      v_papel := public.papel_atual()::text;
+      reset role;
+      if pg_temp.assert_zero_de('4n-f para a plataforma arquivada, e_plataforma() é falso, empresas_do_membro() é vazio e papel_atual() é null' ||
+                                case when v_plat is distinct from false or v_edm > 0 or v_papel is not null
+                                     then ' — e_plataforma() = ' || coalesce(v_plat::text, 'NULL') || ', viu ' || v_edm ||
+                                          ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL') else '' end,
+                                (case when v_plat is distinct from false then 1 else 0 end + case when v_edm > 0 then 1 else 0 end +
+                                 case when v_papel is not null then 1 else 0 end)::bigint, 3) then
+        v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-f_FUNCOES; '; end if;
+
+      -- a sentinela: desfaz tudo o que este bloco plantou (contas, linhas, arquivamentos)
+      raise exception 'f72 sentinela 4n' using errcode = 'F7201';
     exception when sqlstate 'F7201' then
       null;
     end;
