@@ -6,6 +6,23 @@ Legenda: ✅ concluída · 🚧 pendente · 🔒 em produção. *(Corrigido pela
 
 ---
 
+## 10/12/2026 — F72 · A revogação do piso de leitura ✅
+
+Fase **F72** (**v1.84.0**) · **com as migrations `0249`–`0253` (o piso `papel_atual()` sai das 19 policies de SELECT do acervo,
+em cinco lotes de até quatro tabelas, na ordem das famílias da F66: o vocabulário do import, o do cadastro, os registros e
+vínculos, os cadastros do acervo e o movimento do acervo)** — **ADITIVAS: só `alter policy … using`, mesmo nome, mesmo `to
+authenticated`; nenhuma função, nenhuma linha, nenhuma outra policy muda** · sem contração · sem dependência nova. A leitura do
+acervo passa a ser o recorte de empresa sozinho (`empresa_id = any (array (select public.empresas_do_membro()))`): o piso era
+redundante — os dois filtram pela mesma membership ativa com o perfil vivo, ou pela plataforma —, e a prova é caso a caso nos
+corpos vivos e conta a conta nos dois bancos, antes e depois de cada lote. O catálogo de policies se inverte (nenhuma policy de
+`public` ou de `storage` cita `papel_atual()`; as 19 têm o texto exato do recorte), o isolamento entre empresas ganha um passo
+próprio no CI, uma trava recusa `using (true)` em migration nova e o rollback `F72-desfaz.sql` devolve o piso de qualquer estado.
+Os 24 pisos de cargo ficam para a próxima fase (a ficha está no plano multiempresa). Para quem usa o sistema, as telas mostram as mesmas linhas. Plano em
+[`docs/PLAN-F72.md`](docs/PLAN-F72.md), ata em [`docs/DECISOES.md`](docs/DECISOES.md) (2026-12-10 · F72), relatório em
+[`docs/RELATORIO-F72.md`](docs/RELATORIO-F72.md), evidências em [`docs/f72-evidencias/`](docs/f72-evidencias/).
+
+---
+
 ## 09/12/2026 — F71 · Os documentos alcançam o sistema ✅
 
 Fase **F71** (**v1.83.0**) · **com a migration `0248` (a função `versoes_visiveis_desde`: a partir de quando cada empresa vê

@@ -23,6 +23,16 @@ import type { EntradaVersao } from '@/lib/versoes/tipos'
 
 export const VERSOES: readonly EntradaVersao[] = [
   {
+    versao: '1.84.0',
+    data: '2026-12-10',
+    fase: 'F72',
+    titulo: 'A regra de quem lê o quê fica mais simples',
+    mudancas: [
+      'O que cada pessoa vê nas telas não muda: cada um continua vendo os equipamentos, as movimentações, os itens e os cadastros das empresas de que faz parte, e nada das outras.',
+      'A regra que decide o que cada pessoa lê ficou com uma peça a menos, a da empresa, que já era a que decidia; quem é desativado ou tirado da empresa continua sem ver nada dela a partir do clique seguinte.',
+    ],
+  },
+  {
     versao: '1.83.0',
     data: '2026-12-09',
     fase: 'F71',
