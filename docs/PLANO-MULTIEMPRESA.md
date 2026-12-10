@@ -2589,63 +2589,63 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
 
 ### F72 — A revogação do piso de leitura
 
-**Objetivo.** Remover o piso `(select public.papel_atual()) is not null` das **16 policies de SELECT** que o carregam hoje — 15 em `public` e 1 em `storage.objects` —, deixando só o recorte de tenant.
+> **Ficha reescrita em 10/12/2026**, no dia da fase, com o que a medição trouxe. O texto de antes — 16 policies, `0171`–`0174`, o
+> check à parte, a janela "combinada" — é o que o `PLAN-F72.md` §1 remediu; o que ficou abaixo é o escopo real. **Marcas:** ✅ feito
+> na branch `f72-revogacao-do-piso-de-leitura` · ⏳ é do fechamento (apply, CI do SHA, deploy) e o `RELATORIO-F72.md` o preenche.
 
-> **Cuidado com o número herdado.** A `0070` aplicou o piso a 13 policies de `public` + 1 de Storage, mas **duas migrations posteriores nasceram já com ele** (`0112_colaboradores.sql:147-149` e `0114_tipos_item.sql:94-96`). Quem partir de "13" deixa duas policies com o piso aberto depois de a fase fechar. A lista sai do catálogo, nunca de memória — e a forma na `pg_policies` é `(select public.papel_atual()) is not null`, não `papel_atual() is not null`: um grep pela segunda string dá **zero** resultados.
+**Objetivo.** Remover o piso `(select public.papel_atual()) is not null` das **19 policies de SELECT** que o carregam, deixando só o recorte de tenant `empresa_id = any (array (select public.empresas_do_membro()))` — uma por tabela, mesmo nome, mesmo `to authenticated`, `alter policy` literal.
 
-> *(Nota F66, 24/09/2026 — o número, de novo: não são 16.)* Depois da F66, o piso aparece em **20 policies de SELECT de
-> `public`** — as 20 tabelas de `k_piso_papel` (`catalogo_policies.sql`): **19 com o termo de empresa ao lado** (a
-> tabela-verdade do PLAN-F66 §2) e `profiles / leitura operador` (sem `empresa_id` — F69) — mais a de Storage. Derivar do catálogo, como a F66 fez; e a direção B de `isolamento_tenant.sql` (o piso neutralizado dentro
-> da transação) já prova, no CI, que o recorte sozinho corta — é a asserção que esta fase transforma no estado real.
+**Os números, de 16 a 19 (a lista sai do catálogo, nunca de memória).** A ficha original dizia 16 (15 em `public` + 1 em `storage.objects`): a `0070` aplicou o piso a 13 + 1, e duas migrations posteriores (`0112`, `0114`) já nasceram com ele; a F56 acrescentou as quatro do vocabulário do import; a F66 contou 20 com `profiles` (que sai da conta na F69, ao trocar para a leitura por colega); e a medição de 10/12/2026 nos dois bancos fechou **19**, igual à lista congelada do catálogo (`k_leitura_recorte`, antes `k_piso_papel`). **O Storage já estava sem o piso desde a F67B** (a `0198`: `pode_ler_arquivo_termo` decide por `papel_na_empresa(t.empresa_id)`; nenhuma das 8 policies de `storage.objects` cita `papel_atual`): a "1 em `storage.objects`" da ficha original não existe mais.
 
-**Por que ela é pequena.** O predicado novo está no ar, medido e provado desde a F66. Esta fase **apaga o termo redundante** da conjunção — não introduz nada. É a diferença entre "escrever o recorte" e "apagar o piso", e é a razão pela qual este plano não tem ponto de não retorno com prazo de minutos.
+**Por que ela é pequena.** O predicado novo está no ar, medido e provado desde a F66. Esta fase **apaga o termo redundante** da conjunção — não introduz nada. A prova de que apagar não muda uma linha é estrutural (PLAN-F72 §3, MATRIZ R-ACC-224): `papel_atual()` e `empresas_do_membro()` aplicam o MESMO filtro (membership ativa, perfil vivo, `auth.uid()`), e a plataforma entra pelo mesmo ramo nas duas; logo, recorte verdadeiro ⇒ piso não nulo.
 
 **Entra.**
 
-- Remoção do primeiro termo da conjunção, **em lotes de 3 a 4 policies** (as 16, derivadas do catálogo), com `isolamento_tenant.sql` verde entre cada lote.
-- `catalogo_policies.sql` **inverte** a asserção que congelou na F48: o piso antigo não pode aparecer em policy nenhuma, e a linha de base nova é essa.
-- Asserção nova: nenhuma migration acima do PISO faz `alter policy … using (true)`. **Cuidado obrigatório** — a `0070:122-135` contém treze linhas exatamente com esse comando, **em comentário**, na seção de reversão; um grep cru daria falso positivo. Usar o filtro de comentário que `funcoesDefinidas()` já implementa.
-- Regra reafirmada em `docs/MATRIZ-REGRAS.md`: **`force row level security` continua proibido**, com o `42P17` esperado ao lado e a lista de tabelas escritas por `security definer` derivada do catálogo, não escrita à mão.
-- **A janela, escrita com o que ninguém costuma escrever.** Ordem SQL-antes-de-deploy (`RUNBOOK-BANCO.md:31`), com o **rollback de deploy ensaiado antes** — o rollback da Vercel é instantâneo e o do banco não é, e código que espera ler tudo contra um banco que já recorta dá telas vazias para todos. Mais os três cenários de sessão viva que precisam estar previstos:
-  - **operador com o wizard de movimentação aberto** (rascunho em `sessionStorage`, lote de ativos bipados) que submete durante a janela — a escrita passa por `criar_movimentacao_com_itens`, e se o código velho não passar escopo a recusa é 42501 e o lote se perde. Escolher: janela fora do horário de operação, ou aviso na tela, ou os dois;
-  - **visualizador com aba aberta**: `ViewerAutoRefresh` dispara `router.refresh()` a cada 60 s, para sempre — dizer o que ele vê;
-  - **Realtime**: `supabase_realtime` publica `movimentacoes`, `lancamentos_item` e `anotacoes`, e a checagem de RLS dele é por linha e por assinante — trocar 16 policies com N WebSockets vivos não é o mesmo que trocar com ninguém conectado.
+- ✅ **Cinco migrations ADITIVAS, em lotes por família (`0249`–`0253`)**, não as `0171`–`0174` da ficha antiga: vocabulário do import (4 tabelas), vocabulário do cadastro (4), registros e vínculos (3), cadastros do acervo (4) e movimento do acervo (4, o mais quente, por último). Cada uma com `set lock_timeout = '2s'`, a verificação pós-apply e o `ROLLBACK` no rodapé; `npm run db:lock` em cada commit. ⏳ O apply, lote a lote, no ensaio e em produção (RUNBOOK, Anexo F72).
+- ✅ **O catálogo invertido** (`catalogo_policies.sql`): a 6a reprova qualquer policy de `public` ou de `storage` que cite `papel_atual`; a 6a-quater exige das 19 o `qual` IGUAL ao recorte; a 16a reconhece a classe da leitura pelo próprio recorte, **só para SELECT**. A linha de base nova é essa (R-ACC-225).
+- ✅ **A trava de predicado literal `true`** — o teste de mesa `using-true-f72.test.ts` lê as migrations com o lexer do classificador (que descarta comentário e corpo de função não executado) e reprova qualquer `create`/`alter policy` EXECUTADO com `using (true)` ou `with check (true)` acima da `0070`. O "cuidado obrigatório" da ficha antiga — as treze linhas em comentário da `0070:122-135` — é exatamente o falso positivo que o teste prova evitar (R-ACC-227).
+- ✅ **`force row level security` segue proibido** (R-ACC-228): o dono (`postgres`, BYPASSRLS) e o `service_role` ficam fora da RLS por desenho (R-ACC-29), e a premissa é travada pelo cenário 9o de `isolamento_tenant.sql`.
+- ✅ **O passo "Isolamento entre empresas" no job `banco-sem-docker`** (decisão 10/12-3), não um check à parte do PR: `bash scripts/db/rodar-roteiros.sh supabase/tests/isolamento_tenant.sql`, imediatamente antes do passo cheio, sem `if:`, sem `continue-on-error`, sem `|| true`; `ci-passos.test.ts` (describe 10) cobra tudo (R-ACC-226).
+- ✅ **O conta a conta da fase** (`scripts/perf/conta-a-conta.mjs`, o bloco `f72-antes`/`f72-depois`): o MESMO bloco antes (emulado) e depois (real) de cada lote, nos dois bancos, com a sabotagem uma vez no ensaio; 0 divergência na mesa em todas as seis paradas da cadeia (`0248` … `0253`). ⏳ Nos dois bancos vivos.
+- ✅ **O rollback, UM arquivo** (`supabase/rollback/F72-desfaz.sql`, idempotente, de qualquer estado intermediário), o PRIMEIRO da cadeia, antes do `F71-desfaz.sql`; ensaiado por `tests/f72_rollback.sql` (R-ACC-229).
+- ✅ **A janela, com o que ninguém costuma escrever** (`PLAN-F72.md` §5): o `alter policy` só dá o lock; o conjunto de linhas que cada sessão lê é o mesmo antes, durante e depois. Os três cenários de sessão viva — o assistente de movimentação (escreve por `criar_movimentacao_com_itens`, `security invoker`), o visualizador (`relatorio_publico_dados`, que não passa por policy de `authenticated`) e o Realtime (a checagem é por assinante e por evento, com a sessão dele) — foram medidos no código e no catálogo; no pior caso um instante de espera pelo lock, ≤ 2 s por tabela, e nenhuma perda. A ordem SQL-antes-de-deploy do RUNBOOK-BANCO.md segue valendo, e o app não depende da fase.
+- ✅ **Os documentos** (Frente E): a emenda F72 da MATRIZ (R-ACC-223 a R-ACC-229), `ARQUITETURA.md` §4, os `CLAUDE.md` de `src/lib/auth` e `supabase`, o Anexo F72 do RUNBOOK, as frases revogadas de `docs-vivos.test.ts` e a ata.
 
-- *(Nota F69, 01/12/2026 — `profiles` não tem o que apagar.)* A F69 trocou a policy "leitura operador" de `profiles` pela forma
-  por colega (`id = any (array (select public.perfis_de_colegas()))`): **`profiles` não tem mais o piso `papel_atual()` nem a
-  legada** — saiu de `k_piso_legada` para `k_piso_colegas` (6a-ter) no catálogo. Das 20 policies de SELECT com o piso (nota F66),
-  `profiles` já não conta; a lista desta fase sai do catálogo de novo. A tabela nova `empresa_dominios` é deny-all (sem policy):
-  nada a apagar nela.
+**Não entra.** Os 24 pisos de CARGO (`e_admin()` e `pode_escrever()` dentro das policies de escrita e de `/admin`) — só o censo e a ficha da F72B, abaixo; a F73; qualquer função criada, recriada ou apagada; qualquer policy fora das 19 (as de escrita, `profiles`, `_bkp_relatorios_gerados_f6a`, as 8 do Storage); a porta pública; o código do app (só o registro de versões e os testes).
 
-- *(Nota F69B, 04/12/2026 — o piso e os conjuntos ganharam o ramo da plataforma.)* O piso `papel_atual()` e as quatro funções de
-  conjunto (`empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin`, `unidades_de_escrita`) trazem, desde a `0225`, um ramo
-  `where public.e_plataforma()` que dá à plataforma TODAS as empresas e TODAS as filiais, sem membership. **A revogação do piso
-  precisa preservá-lo.** Quando esta fase apagar o termo `papel_atual()` redundante das policies, e quando recriar qualquer das
-  cinco funções, três coisas têm de continuar valendo: (1) o ramo `where public.e_plataforma()` em `papel_atual`,
-  `empresas_do_membro`, `empresas_de_escrita`, `empresas_de_admin` e `unidades_de_escrita` — e, do mesmo ramo, em `papel_na_empresa`
-  (2º teste), `de_escrita`/`de_admin` e `perfis_de_colegas` (o ramo 2, "todos, se plataforma"); sem ele, a plataforma, que não é
-  membro de nada, fica sem ler uma linha; (2) o piso `papel_atual()` deixa de ser o lugar onde a plataforma é dev: se a F72 o
-  remover de uma policy, a leitura da plataforma passa a depender SÓ do conjunto (`empresas_do_membro()` etc.), que já tem o ramo; o
-  teste de mesa de que a plataforma lê as duas empresas (`plataforma_sem_membership.sql`) é o que prova a troca; (3) o ramo 3 de
-  `perfis_de_colegas()` (os perfis da plataforma para todo membro ativo) não é "piso": é a decisão 01/12-6 e fica. A catraca da
-  F69B (`legada-no-sql.test.ts`) exige que nenhuma dessas funções volte a citar `empresa_legada()`; quem recriar uma delas
-  parte do corpo VIVO (memória "corpo vivo diverge do arquivo"), nunca do arquivo.
+**Entregas.** Migrations `0249`–`0253`, `supabase/rollback/F72-desfaz.sql` e `tests/f72_rollback.sql`, `supabase/tests/catalogo_policies.sql`, `src/lib/validators/using-true-f72.test.ts` e `rollback-f72.test.ts`, o passo do `ci.yml`, o bloco `f72` do `conta-a-conta.mjs`, `docs/MATRIZ-REGRAS.md`, `docs/RUNBOOK-BANCO.md` (Anexo F72), `docs/PLAN-F72.md`, `docs/f72-evidencias/`, `RELATORIO-F72.md` (⏳) e a versão `1.84.0`.
 
-- *(Nota F71, 09/12/2026 — duas coisas que a F71 deixou para cá.)* (1) **A função nova não lê pelo piso.** `versoes_visiveis_desde(p_empresa)` (`0248`) decide por `papel_na_empresa(p_empresa)` — que lê `membros` direto (e o ramo da plataforma), **não** `papel_atual()`. Quando esta fase apagar o termo `papel_atual()` das policies, a função não muda e não deve ser recriada por causa disso; a asserção 4 de `definer_sem_tenant.sql` a mantém em `k_escopo_ok`. (2) **A trava de documento ganha as frases que esta fase revogar.** `scripts/docs/docs-vivos.test.ts` tem a lista `REVOGADAS` (cada frase com o porquê e a migration que a revogou): a F72 acrescenta ali as frases que ela tornar falsas nos documentos vivos (por exemplo, as que descrevem o piso `papel_atual()` como o termo que decide a leitura), com o porquê e o número das migrations dela, e corrige no lugar as descrições de hoje que as usarem; a citação histórica de documento datado entra em `CITACOES`, contada por arquivo e frase, com motivo.
+**Pronto quando.** Nenhuma policy de `public` ou de `storage` cita `papel_atual`, conferido pelo catálogo e não por grep, e as 19 são exatamente o recorte; `isolamento_tenant.sql` verde como passo próprio do CI; o conta a conta com 0 divergência nos dois bancos, antes e depois de cada lote; o conferidor com 0 recusadas; as 13 checagens iguais; smoke verde. ⏳ o fechamento mede.
 
-**Não entra.** Absolutamente mais nada. Esta fase é deliberadamente a menor possível.
+**Trava.** A asserção invertida (6a e 6a-quater) + o passo "Isolamento entre empresas" (decisão 10/12-3) + a trava de predicado literal `true` + `docs-vivos.test.ts` com as frases da fase em `REVOGADAS`.
 
-**Entregas.** Migrations `0171`–`0174` (um lote por migration), `supabase/tests/catalogo_policies.sql`, `docs/MATRIZ-REGRAS.md`, ata da janela.
+**Dependências.** Todas (F66 e a F67B em especial; a F71 para a trava de documento).
 
-**Pronto quando.** Nenhuma policy de SELECT cita o piso isolado, conferido pelo catálogo e não por grep; `isolamento_tenant.sql` verde; `catalogo_policies.sql` afirmando que o piso não voltou; smoke verde.
+**Risco.** Se o predicado estiver errado, **todo mundo deixa de ver tudo** — falha barulhenta e imediata. Em vez de uma migration única, cinco lotes de 3 a 4 tabelas com `lock_timeout` de 2 s, cada um num repouso válido, com o conta a conta antes e depois de cada um: o desvio aparece no primeiro lote, que é o menos quente. Ensaiado no job `banco-sem-docker` (Postgres real, migrations do zero, duas empresas fictícias) e no projeto de ensaio.
 
-**Trava.** A asserção invertida + `isolamento_tenant.sql` como **required check nomeado à parte**, para que seja impossível mergear o commit que revoga o piso sem ele verde.
+**Reversão.** `F72-desfaz.sql`: `alter policy` recolocando o piso, em segundos, idempotente, de qualquer estado intermediário; o app não depende da fase, então o rollback não tem o app primeiro (RUNBOOK, Anexo F72).
 
-**Dependências.** Todas.
+---
 
-**Risco.** Se o predicado estiver errado, **todo mundo deixa de ver tudo** — falha barulhenta e imediata, que é a boa notícia. E esta é a **única migration do plano que não pode ser ensaiada em `begin/rollback` contra produção**: durante a transação a RLS nova vale para quem estiver usando o sistema, e o `statement_timeout` de 8 s do `authenticated` faz o rollback não-garantido ser risco real, não teórico. Ensaiar no job `banco` (Postgres real, migrations do zero, seed de duas empresas) e no projeto de ensaio.
+### F72B — Os pisos de cargo (proposta; só o censo e a pergunta — não é ordem)
 
-**Reversão.** `alter policy` recolocando o piso — devolve o comportamento anterior em segundos, e o código novo continua funcionando porque a conjunção era inerte.
+**Objetivo.** Decidir se os **24 pisos de CARGO** que a F72 não tocou saem das policies: `e_admin()` ou `pode_escrever()` em conjunção com `empresas_de_admin()` / `empresas_de_escrita()`. Nada aqui é executado antes de o Johnny responder as perguntas abaixo.
+
+**O censo (medido em 10/12/2026, leitura do repositório; `docs/f72-evidencias/A-censo/pisos-de-cargo.md`).** 24 policies: **2 SELECT** (`eventos_admin / admin le auditoria`, `import_logs / leitura operador`), **10 INSERT**, **7 UPDATE** e **5 DELETE**. Por cargo no corpo: **20** por `e_admin()` e **4** por `pode_escrever()` (`anotacoes / operador anota`, `colaboradores / escrita cria colaborador`, `itens / escrita cria item`, `relatorios_gerados / operador gera`). Funções vigentes de `public` que chamam `e_admin()` ou `pode_escrever()` no corpo: **0**; chamadas de RPC ou SQL a elas no app (`src/`, fora de teste): **0** (só o espelho TS de `papeis.ts`, que não depende do banco). ⚠ O `prosrc` vivo das 24 e das funções-base ainda não foi conferido no catálogo de produção: é a primeira tarefa da fase (a memória do projeto avisa que o corpo vivo pode divergir do arquivo).
+
+**A implicação a provar** — a mesma forma da F72, para escrita: `empresa_id ∈ empresas_de_admin()` ⇒ `e_admin()`, e `empresa_id ∈ empresas_de_escrita()` ⇒ `pode_escrever()`. Os dois conjuntos filtram como o cargo (membership ativa, perfil vivo, o cargo no conjunto de `{dev, admin}` ou `{dev, admin, operador}`, mais a plataforma em ambos pelo ramo de `e_plataforma()`), e `e_admin()`/`pode_escrever()` são `coalesce(…, false)`, nunca NULL. Doze casos no censo (admin, dev, admin em X e operador em Y, operador, consulta, desativado, tirado, arquivado, plataforma sem e com membership, plataforma arquivada, sem sessão): em todos, a implicação vale. É prova lógica pelos corpos, não medição no banco — a F72B confirma por ensaio (os 24 pares estado × linha antes e depois, na mesa e nos dois bancos). **Ponto de atenção:** `papel_atual()` não é por empresa (o cargo "mais forte" pode vir de outra empresa); a conjunção com o conjunto de empresa já resolvia isso na policy de hoje e continua resolvendo sem o piso.
+
+**O que a F72 deixa pronto para ela:** o bloco conta a conta (`conta-a-conta.mjs`, o molde `f72`: o mesmo bloco antes/depois, a sabotagem, o universo escolhido do catálogo sem olhar o recorte); o passo "Isolamento entre empresas" no CI; a trava de predicado literal `true`; o catálogo com a 6a já reprovando `papel_atual` em policy de leitura (a F72B a estende às de escrita, ou a 6a passa a valer para todo verbo); e o `F72-desfaz.sql` como o molde do rollback de um arquivo só.
+
+**Perguntas ao Johnny (nenhuma é de quem executa decidir):**
+
+1. **Apagar `e_admin()` e `pode_escrever()`, ou só deixar de usá-las em policy?** Depois da F72B, nenhuma função nem policy as chama (medido). Apagar é DDL de função e entra na contração de uma fase destrutiva (R-ACC-50, a trava de assinatura); deixar de usar é só `alter policy`, reversível em segundos, e o comentário de `papel_atual()` segue verdadeiro até a última delas sair.
+2. **`papel_atual()`:** manter, para o app mostrar o cargo, ou apagar também? Depois da F72 e da F72B o único uso no banco seria dentro das duas funções; no app, aparece só como entrada de mapa em `rpc.ts` e em dois testes.
+3. **Os comentários** que citam as policies `e_admin()`/`pode_escrever()` (as actions de admin, colaboradores, itens, kits, tipos, conflitos; `mesa-conflitos.tsx`; as tabelas de auditoria) são atualizados na F72B ou numa fase de documentos?
+4. **Basta a prova lógica do censo, ou a ordem exige ensaio em banco antes do apply?** (A recomendação é as duas: o argumento lógico para o desenho e o conta a conta para o apply, como na F72.)
+5. **Confirmar que não existe arquivamento de empresa** (só de perfil e de conta): a busca por "arquivad" nas migrations achou só perfil e conta. Se existir, a linha 8 do censo muda.
+
+**Não entra:** a F73; escrita por filial (as seis de `k_recorte_unidade` ficam como estão); qualquer coisa que dependa de uma resposta acima.
 
 ---
 
@@ -2698,6 +2698,7 @@ citação histórica virar descrição de hoje (a exceção é contada, com moti
   (2 a 4 letras); uma sigla de 5 ou 6 caracteres, ou com dígito, cai no neutro `AB`.
 
 - *(Nota F71, 09/12/2026 — o que a F71 deixa para o piloto.)* (1) **A primeira empresa nova vê as versões a partir da data dela:** a `0248` devolve para ela o dia da criação (fuso de São Paulo), e a empresa de origem (a WAP) segue vendo a lista inteira. O piloto confere, com a conta do primeiro admin da empresa nova, que a tela Versões começa na data certa (ou mostra o estado vazio se ainda não houve versão nova). (2) **As telas sem sessão** (login, `/auth/**`, a porta) **ainda mostram a marca da WAP** (08/12-4, e a spec v2.0 diz isso como "ainda não existe"): ao entrar o cliente real a decisão volta, junto com a nota da F70B. (3) **Os nomes de filial dos exemplos da ajuda** (Matriz, Linhares, Afonso Pena) e o exemplo de patrimônio `WAP0001234` ficaram por decisão (09/12-6); trocá-los é do piloto, **só se o cliente pedir**, com a mesma regra contada de `sem-sigla.test.ts`.
+- *(Nota F72, 10/12/2026 — o que a F72 deixa para o piloto.)* (1) **A leitura de toda empresa é o recorte, sozinho.** Desde a `0249`–`0253` as 19 policies de leitura não têm o piso: o isolamento da leitura entre a WAP e o cliente novo depende SÓ de `empresas_do_membro()` e da membership dele; o "canário de isolamento" da Parte B (acima) afirma exatamente isso com sessões reais. (2) **O passo "Isolamento entre empresas" já roda em todo CI** (job `banco-sem-docker`, antes do passo cheio) com duas empresas fictícias: a F73 não cria o isolamento, acrescenta o par real em produção. (3) **O bloco conta a conta da F72** (`conta-a-conta.mjs`, `f72-antes`/`f72-depois`) é o molde de "nada mudou para a WAP" ao entrar a segunda empresa: a mesma contagem, com a empresa nova no universo. (4) **A trava de predicado literal `true`** (`using-true-f72.test.ts`) vale para a migration que criar as policies de qualquer coisa nova do piloto: não há como afrouxar uma leitura para "todos" sem reprovar. (5) **O bucket `termos` já lia pela linha desde a `0198`**: a linha do R-ACC-21 que ainda diz "perfil ATIVO" é a história; não há piso de Storage a revogar no piloto. (6) **Os 24 pisos de cargo seguem nas policies de escrita** até a F72B decidir; a segunda empresa não depende disso (os dois conjuntos já são por empresa).
 
 **Pronto quando.** Um restore por tenant voltou de verdade, uma vez, com termo `.docx` incluído; o segundo cliente opera uma semana e o canário roda sem acusar nada.
 
@@ -2871,7 +2872,8 @@ Perguntas que o plano não pode responder sozinho, agrupadas pelo momento em que
 | F70B | A cara da empresa (a sigla, o nome e a cor da empresa na moldura com o contraste por construção, a régua do patrimônio por empresa, o termo na tela, a marca na porta pública) | virada | 4 migrations aditivas (`0237`–`0240`) + 1 de contração (`0241`, planejada, PR próprio) + código |
 | F70C | A governança na tela (os domínios de cada empresa numa aba, escritos só pela plataforma; "Tirar da empresa" com o vínculo encerrado e o reconvite que reabre; a reconciliação do login com o banco; a 14ª checagem fora do alarme; as contas do suporte no `/dev`; o "(suporte do sistema)" pelo conjunto) | virada | 6 migrations aditivas (`0242`–`0247`) + código; sem contração |
 | F71 | Os documentos alcançam o sistema (a spec com a camada de empresa, a `PLANEJAMENTO` e a `ARQUITETURA`, o `CLAUDE.md` enxuto com a trava do mapa, o índice gerado da ata, as versões por empresa, a ajuda sem o nome da empresa, o espelho que sai, as duas travas de documento) — ✅ v1.83.0 (09/12/2026) | virada | 1 migration aditiva (`0248`) + docs + código |
-| F72 | A revogação do piso de leitura | virada | **janela combinada** |
+| F72 | A revogação do piso de leitura (as 19 policies de leitura ficam só com o recorte; o conta a conta lote a lote; o catálogo invertido; o passo "Isolamento entre empresas" no CI; a trava de predicado `true`; o rollback de um arquivo) — v1.84.0 (10/12/2026) | virada | 5 migrations aditivas (`0249`–`0253`, só `alter policy`) + docs + testes |
+| F72B | Os pisos de cargo (os 24: `e_admin()` e `pode_escrever()` nas policies de escrita) — **proposta**, só o censo e as perguntas ao Johnny; fora da contagem abaixo até ele decidir | virada | — |
 | F73 | O piloto | virada | segundo cliente |
 
 **Dezessete fases de preparação. Quinze de virada. Uma fronteira, no fim da F61, a partir da qual nada do que veio antes foi desperdiçado.**
