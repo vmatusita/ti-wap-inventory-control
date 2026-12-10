@@ -1,0 +1,16 @@
+# F72 · o smoke da branch contra PRODUÇÃO ANTES de qualquer apply (o app no ar é a v1.83.0; a F72 não muda o app)
+# node --env-file=.env.local scripts/smoke/smoke-prod.mjs (sem flag) — só o resumo
+inicio 10/12/2026 11:09:46 -0300
+  [OK   ] /ajuda/tipos-de-movimentacao — HTTP 200 (122301 bytes)
+  [OK   ] /ajuda/itens-por-quantidade — HTTP 200 (118141 bytes)
+  [OK   ] /ajuda/limites-e-atalhos — HTTP 200 (123372 bytes)
+  [OK   ] /ajuda/versoes-do-sistema — HTTP 200 (102353 bytes)
+  [OK   ] /ajuda/mensagens-de-erro — HTTP 200 (205218 bytes)
+  [OK   ] /ajuda/problemas-comuns — HTTP 200 (122245 bytes)
+  [OK   ] /ajuda/problemas-import-e-acesso — HTTP 200 (133284 bytes)
+  sessão encerrada (signOut local).
+
+========================================================================
+RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+========================================================================
+fim 11:10:33
