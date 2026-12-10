@@ -352,3 +352,12 @@ checagens (não sobem); smoke 0 falha; conferidor 0 recusadas; advisors sem acha
 policy fora das 19 (as de escrita, `profiles`, `_bkp_relatorios_gerados_f6a`, as 8 do Storage); a porta pública; o código do
 app em `src/` (só o registro de versões, testes e — se a decisão 6 extraísse — o filtro de comentário; ela não extrai: o
 filtro já é exportado pelo classificador); a proteção da `main`; em `.github/workflows/**`, só o passo novo do `ci.yml`.
+
+---
+
+## 12. O SHA de código congelado (Frente F, passo 3)
+
+**`b71f4ab5`** (10/12/2026 12:02) — o último commit do PR que toca `src/**`, `scripts/**`, `supabase/**` ou `.github/**`, depois
+da revisão adversarial e das correções dela. Sobre ele: `npm run test` 357 arquivos / 10.813 casos verdes, `tsc --noEmit` e
+`npm run lint` limpos, `npm run build` limpo (12:02:55–12:03:21), injetor na mesa 253 mutações / 0 problema. Daqui até o merge,
+neste PR, só `docs/**`, os `CLAUDE.md` aninhados e o `CHANGELOG.md`.

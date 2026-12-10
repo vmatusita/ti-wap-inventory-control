@@ -16250,3 +16250,33 @@ sobem); 09/12-5 a 09/12-7 (as versões por empresa, a ajuda sem o nome da empres
   coordenador.
 - **(g) `k_piso_legada` e `k_piso_colegas` (o P3 do censo) não mudam.** 10/12 · só `k_piso_papel` foi renomeada
   (`k_leitura_recorte`); as outras duas listas existem no catálogo e a frase de `supabase/CLAUDE.md` sobre a F69 continua exata.
+
+**O que a revisão adversarial mudou** (cinco lentes e um cético por achado, sobre o SHA `94abc968`, 10/12 ~11:22–11:34; a
+equivalência foi confirmada — nenhuma sessão ganha linha):
+- **(h) O coordenador corrigiu (b) e (f) depois da Frente E.** 10/12 · `INVENTARIO-CREDENCIAIS.md:75` passou a dizer que a leitura é
+  o recorte sozinho desde a F72; a R-ACC-21 ganhou uma PONTE entre parênteses (o SELECT do bucket `termos` superado pela `0198`) sem
+  reescrever a regra; a nota de escopo da emenda F49 e a R-ACC-36 ganharam o verbo no passado com ponte para a R-ACC-223. A frase da
+  emenda F72 que dizia que a nota F49 "seguia como foi escrita" passou a contar o que mudou e aponta o texto de antes na tag
+  `v1.83.0`. O ADR-002 ganhou a §27 (curta, datada, a decisão e o porquê), o `docs/README.md` ("Antes de mexer numa policy") deixou de
+  mandar manter o piso no AND, o `docs/prompts/README.md` ganhou a linha da F72 e a ficha F72 aponta as notas antigas na tag. *Motivo:*
+  achados médios da revisão (descrições no presente que a F72 tornou falsas) — uma ponte datada, nunca reescrita da emenda antiga.
+- **(i) A equivalência ganhou prova em DADOS no CI.** 10/12 · a P7 de `cargo_por_empresa.sql` (o recorte não vazio ⇔ o piso não
+  nulo, para as dez contas da grade; o recorte vazio para o desativado, o arquivado com membership ativa e a plataforma arquivada)
+  e a 4n de `papeis_rls.sql` (o perfil arquivado com membership ATIVA lê zero nas 19), com mutações que tiram o
+  `p.excluido_em is null` de `empresas_do_membro()`. *Motivo:* achado médio — nenhum teste exercia o filtro do perfil arquivado
+  no recorte; sem o piso, ele é a única coisa entre um perfil arquivado e a leitura. O comentário de `cargo_por_empresa.sql` que
+  dizia o par "provado na tabela-verdade" foi corrigido.
+- **(j) A 16a aceita a classe `empresas_do_membro` só nas SELECT das 19.** 10/12 · uma policy de cargo (`eventos_admin`,
+  `import_logs`) lida só pelo recorte passava; agora reprova, com mutação própria. *Motivo:* achado alto rebaixado a médio pelo
+  cético (não há policy assim hoje), mas é a trava que impede a F72B de afrouxar o cargo por engano.
+- **(k) O `F72-desfaz.sql` pelo `execute_sql` é uma transação só.** 10/12 · o cabeçalho e o RUNBOOK dizem: um `55P03`/`40P01`
+  desfaz a chamada inteira; repetir, ou um bloco de lote por chamada; nunca subir o `lock_timeout`. A ordem dos comandos NÃO
+  mudou (os testes de rollback a travam e ela espelha os lotes). *Motivo:* achado médio sobre a ordem de lock inversa à do app.
+- **(l) Travas de mesa mais justas.** 10/12 · o texto das `0249`–`0253` no disco é conferido por `rollback-f72.test.ts` (classe,
+  um `set`/`reset lock_timeout`, só `alter policy` das 19 na forma exata, rodapé); o passo novo do CI tem o `DATABASE_URL` IGUAL ao
+  do passo cheio (não por substring) e sem `shell:`/`working-directory:`; o limite da trava de `using (true)` (SQL dinâmico,
+  predicado equivalente a verdadeiro escrito de outro jeito) está declarado no cabeçalho dela, com o catálogo como rede.
+- **(m) Achados registrados sem mudança.** 10/12 · o PLAN chama de "6a-bis" a asserção que o código chama de 6a-quater (o PLAN é
+  datado, não se reescreve; o relatório registra); a ficha F72 reescrita perdeu as notas datadas F66/F69/F69B/F71, que estão na tag
+  `v1.83.0` (a ficha agora aponta para lá); o CHANGELOG fala do conta a conta "depois" antes de ele rodar — vira verdade antes do
+  merge, e o relatório o prova.
