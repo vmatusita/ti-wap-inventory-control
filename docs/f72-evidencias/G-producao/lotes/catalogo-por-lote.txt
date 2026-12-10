@@ -1,0 +1,38 @@
+# PRODUÇÃO (pbtjcalbmepmrqzprusb, rotulo NULL) — a prova de cada lote, só catálogo (instrumentos.sql bloco 4 + o ledger),
+# e a conta a conta REAL de cada lote (scripts/perf/conta-a-conta.mjs; o JSON ao lado). Horas locais (-03), 10/12/2026.
+# Apply pelo MCP `apply_migration` com o texto EXATO do arquivo; o md5 do texto gravado no ledger = o md5 do arquivo (LF).
+
+0249 — apply 12:21:37 (ledger 20261210122137) · prova 12:21:50
+  as_19_existem 19 · na_forma_do_recorte 4 · com_o_piso 15 · citam_papel_atual 15 · pol_n 62
+  tabelas_sem_piso import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 894985dc42ee7e5c68010dc5c18f9bb1 (= mesa = ensaio) · ledger_n 239 · ledger_md5_texto 8f46b4dcc314127e587abffebc908cdd (= arquivo)
+  conta a conta real (12:22:26): 0 divergência · corrida 0 · 14 contas + sem conta · 19 tabelas (15 com piso) · 285 leituras
+
+0250 — apply 12:22:48 (ledger 20261210122248) · prova 12:23:01
+  as_19_existem 19 · na_forma_do_recorte 8 · com_o_piso 11 · citam_papel_atual 11 · pol_n 62
+  tabelas_sem_piso filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,kits_modelos,motivos,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 8fa41898e8b6a007deb454269da0cee7 (= mesa = ensaio) · ledger_n 240 · ledger_md5_texto e12a9b4dd42bc77f43fb3d529914953f (= arquivo)
+  conta a conta real (12:23:36): 0 divergência · corrida 0 · 14 contas + sem conta · 19 tabelas (11 com piso) · 285 leituras
+
+0251 — apply 12:23:51 (ledger 20261210122351) · prova 12:24:04
+  as_19_existem 19 · na_forma_do_recorte 11 · com_o_piso 8 · citam_papel_atual 8 · pol_n 62
+  tabelas_sem_piso filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,kits_modelos,membros,motivos,operador_filiais,relatorios_gerados,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 c53360f25e7e3add188602b08b95dea5 (= mesa = ensaio) · ledger_n 241 · ledger_md5_texto 233b6320effd872d638c61feafa34aae (= arquivo)
+  conta a conta real (12:24:38): 0 divergência · corrida 0 · 14 contas + sem conta · 19 tabelas (8 com piso) · 285 leituras
+
+0252 — apply 12:24:51 (ledger 20261210122451) · prova 12:25:03
+  as_19_existem 19 · na_forma_do_recorte 15 · com_o_piso 4 · citam_papel_atual 4 · pol_n 62
+  tabelas_sem_piso anotacoes,colaboradores,filiais,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,membros,motivos,operador_filiais,relatorios_gerados,termos_gerados,tipos_item,unidades_apelidos
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=)
+  pol_md5 7d56d5b4dbf2a867ab499dcf423dd968 (= mesa = ensaio) · ledger_n 242 · ledger_md5_texto ef7362f85a9f19572e9cae63f467525c (= arquivo)
+  conta a conta real (12:25:38): 0 divergência · corrida 0 · 14 contas + sem conta · 19 tabelas (4 com piso) · 285 leituras
+
+0253 — apply 12:25:52 (ledger 20261210122552) · prova 12:26:07
+  as_19_existem 19 · na_forma_do_recorte 19 · com_o_piso 0 · citam_papel_atual 0 · pol_n 62
+  por esquema/comando: public.DELETE 6 · INSERT 14 · SELECT 23 · UPDATE 11 · storage.DELETE 2 · INSERT 2 · SELECT 2 · UPDATE 2
+  pol_md5_resto 6bfbf8ab162e134c4ed65fe1578ee35f (=) · fn_md5 9bf73623657d015e6a6a6181b69a6c25 (=) · funções 146 · definer 92 (=)
+  pol_md5 5cfcce34089520eb66d61b5541bb08b1 (= mesa = ensaio: PARIDADE no estado final) · ledger_n 243 · ledger_md5_texto 5f580070a91d304d795d07bc7e741417 (= arquivo)
+  conta a conta real (12:26:42): 0 divergência · corrida 0 · 14 contas + sem conta · 19 tabelas (0 com piso) · 285 leituras

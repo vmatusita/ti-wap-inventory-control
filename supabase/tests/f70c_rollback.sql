@@ -29,6 +29,8 @@ begin;
 
 -- F71 (09/12/2026): este roteiro mede o seu universo SEM a F71 (a 0248, versoes_visiveis_desde): o F71-desfaz.sql roda
 -- ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f71_rollback.sql).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 
 create function pg_temp.f70c_impressao() returns text
@@ -194,6 +196,8 @@ select set_config('f70crb.linhas_pos_fixture_dominio', pg_temp.f70c_linhas(), tr
 
 -- o rollback
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 select set_config('f70crb.depois1', pg_temp.f70c_impressao(), true),
@@ -203,6 +207,8 @@ select set_config('f70crb.depois1', pg_temp.f70c_impressao(), true),
 
 -- de novo (idempotente)
 -- F71 (09/12/2026): a 0248 por cima de tudo — o desfaz dela sai PRIMEIRO (a versoes_visiveis_desde).
+-- F72 (10/12/2026): a revogação do piso (0249–0253) fica por cima de tudo — o desfaz dela sai ANTES do F71-desfaz.
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 \ir ../rollback/F70C-desfaz.sql
 select set_config('f70crb.depois2', pg_temp.f70c_impressao(), true),

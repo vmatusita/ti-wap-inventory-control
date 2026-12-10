@@ -132,8 +132,9 @@ importa para quem mexe NESTE código: implementação, não a política.
   falso sucesso. Por isso até o ramo "admin escreve em qualquer filial" faz UMA chamada a
   `lerVinculo`.
 - **Desde a F67 o cargo de navegação é POR EMPRESA, e desde a F70 é o da EMPRESA ESCOLHIDA**: `cargoDoRequest` lê o contexto da
-  sessão (`contexto_com_marca` desde a F70B — a `contexto_da_sessao` na F70 —, `src/lib/empresa/contexto.ts`) e devolve o cargo e a empresa da escolhida; `papel_atual()` (o piso — o cargo mais forte entre as memberships) é só de policy pareada e
-  nenhum código do app o chama (a catraca o recusa). Toda RPC que decide por cargo recebe `p_empresa` como 1º argumento,
+  sessão (`contexto_com_marca` desde a F70B — a `contexto_da_sessao` na F70 —, `src/lib/empresa/contexto.ts`) e devolve o cargo e a empresa da escolhida; `papel_atual()` (o cargo mais forte entre as memberships) não está em policy de LEITURA nenhuma desde a F72 — a leitura é só o
+  recorte da empresa, `empresas_do_membro()` —; só vive pareado dentro de `e_admin()`/`pode_escrever()`, nos 24 pisos de cargo
+  das policies de escrita e de `/admin`, e nenhum código do app o chama (a catraca o recusa). Toda RPC que decide por cargo recebe `p_empresa` como 1º argumento,
   sem default — o tipo gerado a exige, e o banco confere a linha, a filial e o alvo (42501, frase pt-BR em
   `src/lib/supabase/erros-do-banco.ts`).
 - **O `getOperador` NÃO lê `membros` para saber o cargo (F69B).** O cargo vem do contexto da sessão (desde a F70; antes,
@@ -166,7 +167,7 @@ POR EMPRESA — `papel_na_empresa`/`e_admin_na`/`e_dev_na`/`pode_escrever_na`/`p
 mais forte, as cinco RPCs de gestão com `p_empresa`, e a função `e_dev` removida) · `0218`–`0223` (F69: a identidade por empresa — `empresa_dominios` e `email_casa_dominio`, as leituras `conta_por_email`/`contas_da_empresa`/`senhas_acesso_da_empresa`, `vincular_conta`/`definir_situacao_na_empresa`/`conferir_troca_de_email`, `perfis_de_colegas` e a policy de `profiles`, o `handle_new_user` em duas etapas `0222`/`0223`) · `0224`–`0230` (F69B: a plataforma fora de `membros` — `e_plataforma()` sem membership, o ramo da plataforma no piso e nos quatro conjuntos, o nome dela em `perfis_de_colegas`, a trava só do `admin`, o cargo dev fora da gestão por empresa, a observabilidade sem a legada, e a contração com o CHECK `membros_sem_cargo_dev` e os dois gatilhos) · `0231`–`0234` (F70: `contexto_da_sessao` — a empresa da sessão, o banco escolhe e o cookie só seleciona —, os cinco índices de lista por empresa e o `filial_id` em três views) · `0242`–`0247` (F70C: a governança na tela — o vínculo encerrado `membros.encerrado_em`, a recusa do encerrado em `exigir_gestao_de`, a lista e a escrita de domínios por tela com trilha, `tirar_da_empresa` e o reconvite que reabre, o login desejado e a 14ª checagem, a lista das contas da plataforma e o conjunto do rótulo) · `0213`–`0217` (F68B: o ao vivo pela porta — três auxiliares de leitura, os 25 pedidos `ler_*` e a contração de
 `registrar_tentativa_senha`/`senha_tentativas`) · `0208`–`0212` (F68: a porta pública por empresa — `sessoes_visualizador`, `porta_tentativas` e as
 duas funções de `anon`, `relatorio_publico_abrir`/`relatorio_publico_dados` — e a gestão das senhas de acesso por empresa,
-por função do banco). Porquê e
+por função do banco) · `0249`–`0253` (F72: o piso `papel_atual() is not null` sai das 19 policies de leitura, que ficam só com o recorte da empresa). Porquê e
 como funciona por baixo: ADR-002 §13 (cargo dev), §14 (zona destrutiva), §15 (o cargo por
 empresa) §17 (o cargo por empresa nas funções, F67) §20 (a porta pública, F68) §22 (a identidade por empresa, F69) §23 (a plataforma fora de `membros`, F69B) §24 (a empresa da sessão, F70), §25 (a cara da empresa, F70B) e §26 (a governança na tela, F70C) — não repita aqui, edite lá se o comportamento mudar.
 

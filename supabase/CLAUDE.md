@@ -19,8 +19,11 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   como 1º argumento, sem default, e recusam linha/filial/alvo de outra empresa (42501). Uma assinatura nova com o MESMO
   nome nasce ao lado da antiga e a antiga só sai na contração, depois da janela (RUNBOOK, Anexo F67) — nenhuma sobrecarga
   pode ter default que colapse a aridade (o PostgREST resolve pelo conjunto de argumentos nomeados). O cargo dentro das
-  `security definer` é o POR EMPRESA (`papel_na_empresa` e as derivadas, `pode_escrever_unidade`); o piso `papel_atual()`
-  só vale pareado numa policy (`cargo_por_empresa.sql`, Qa/Qb).
+  `security definer` é o POR EMPRESA (`papel_na_empresa` e as derivadas, `pode_escrever_unidade`); o `papel_atual()`
+  **não está em policy de leitura nenhuma desde a F72** (`0249`–`0253`: as 19 leem só pelo recorte da empresa; a 6a de
+  `catalogo_policies.sql` reprova qualquer policy de `public` ou de `storage` que o cite). Ele só vive dentro de `e_admin()` e
+  `pode_escrever()`, nos 24 pisos de CARGO das policies de escrita e de `/admin`, e ali só vale pareado com o recorte do mesmo cargo
+  (`cargo_por_empresa.sql`, Qa/Qb).
 - **A RPC `apagar_ativos_conflito_filiais`** trava o grupo inteiro em dois tempos e serializa
   por `pg_advisory_xact_lock` (`0100`) — não simplifique para um lock único sem reler por que
   (deadlock entre duas sessões travando as mesmas linhas em ordens opostas; ver
@@ -47,7 +50,7 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   <não-volátil>`, sem `update`, com `lock_timeout` por `set`/`reset`.
 - **`supabase/rollback/`** guarda os rollbacks de fase (fora do ledger e da trava de hash), cada um ensaiado no CI por um
   roteiro `f<N>_rollback.sql`. O de uma fase pressupõe o das fases posteriores (o da F62 roda o da F64 e o da F63
-  antes; o da F63, o da F64). Desde a v1.80.1, o `v1.80.1-desfaz.sql` (a `v_conflitos_filiais` de volta ao corpo da `0191` — desfaz a `0235` e a `0236` juntas) vem
+  antes; o da F63, o da F64). **Desde a F72, o `F72-desfaz.sql` é o PRIMEIRO rollback de todo roteiro, IMEDIATAMENTE antes do `F71-desfaz.sql`** (as 19 policies de leitura de volta ao texto de antes, com o piso por extenso, na ordem inversa dos lotes `0253` → `0249`; idempotente, só catálogo, sem tocar o ledger), e os roteiros `f68b`, `f69` e `f70`, que reaplicam até a `0248`, reaplicam `0249`–`0253` depois dela (`rollback-f72.test.ts`; o ensaio é `tests/f72_rollback.sql`). Desde a F71, o `F71-desfaz.sql` (a função `versoes_visiveis_desde`) roda antes do `F70C-desfaz.sql`. Desde a v1.80.1, o `v1.80.1-desfaz.sql` (a `v_conflitos_filiais` de volta ao corpo da `0191` — desfaz a `0235` e a `0236` juntas) vem
   IMEDIATAMENTE antes de cada `F70-desfaz.sql` dos `f6x_rollback.sql`, e `f68b`/`f69` reaplicam a `0235` e a `0236` depois da `0234`
   (`rollback-v1-80-1.test.ts`; o `f70_rollback.sql` fica de fora — não desfaz nada antes da `0191`). Desde a F70, o `F70-desfaz.sql` (a função `contexto_da_sessao`, os cinco índices `*_empresa_*_idx` e as três views `v_estoque_atual`/`v_pendencias`/`v_fila_pendencias` de volta às formas da `0006`/`0060`/`0052`, sem dado) é o PRIMEIRO rollback de todo roteiro, antes do `F69B-1-desfaz-contracao.sql`, e a reaplicação vai até a `0234` (o ensaio é `tests/f70_rollback.sql`). Desde a F69B, o `F69B-1-desfaz-contracao.sql` e o `F69B-2-desfaz-expansao.sql` rodam ANTES do `F69-desfaz.sql` em todos os roteiros (e a reaplicação deles vai até a `0230`, e a da F70 depois dela, até a `0234`; o ensaio é `tests/f69b_rollback.sql`). Desde a F69, o `F69-desfaz.sql` roda ANTES do `F68B-desfaz.sql` em todos os roteiros (o gatilho de conta nova, as leituras e o vínculo por empresa saem primeiro; o ensaio é `tests/f69_rollback.sql`). Desde a F68B, o `F68B-desfaz.sql` roda ANTES do `F68-desfaz.sql` em todos os roteiros (o ao vivo da porta sai primeiro; o ensaio é `tests/f68b_rollback.sql`). Desde a F68, o `F68-desfaz.sql` roda ANTES do `F67C-desfaz.sql` em todos os roteiros de rollback (a porta pública e a
   gestão das senhas por empresa saem primeiro; o ensaio é `tests/f68_rollback.sql`). Desde a F67C, o `F67C-desfaz.sql` roda antes do primeiro `F67B-desfaz.sql` de cada roteiro
@@ -149,7 +152,7 @@ mesmo commit — já está na raiz. Aqui, o detalhe de cada subpasta.
   (`_asserts.sql`); `plantar_cargo(x,'dev')` só funciona dentro de um roteiro que rodou antes o `F69B-1` (o estado de expansão).
 - **O ramo da plataforma.** `papel_atual()`, `empresas_do_membro()`, `empresas_de_escrita()`, `empresas_de_admin()`, `unidades_de_escrita()`
   e `perfis_de_colegas()` têm um ramo `where public.e_plataforma()` (todas as empresas, todas as filiais, todos os perfis; `papel_atual` dá
-  `'dev'` ANTES da membership). **Quem RECRIAR qualquer das seis (a F72, a F70) precisa MANTER o ramo**, e parte do corpo VIVO, não do
+  `'dev'` ANTES da membership). **Quem RECRIAR qualquer das seis (a F72B, a F73 — a F72 só trocou texto de policy, nenhuma função) precisa MANTER o ramo**, e parte do corpo VIVO, não do
   arquivo. É `union`, nunca `union all`; os ramos de membership ficam como estão. As 62 policies NÃO mudam de texto (`catalogo_policies.sql`).
 - **A trava do último administrador** (`0227`): `existe_outro_admin_ativo(uuid, uuid)` **sem default**, conta só `admin` ativo na empresa; escopo
   NULL dá `false` (falha fechada). Uma assinatura nova com o mesmo nome continua pedindo `drop` antes (R-ACC-50).

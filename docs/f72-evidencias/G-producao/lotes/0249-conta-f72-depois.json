@@ -1,0 +1,62 @@
+{
+  "rotulo": "f72-conta-a-conta-producao-conta-f72-depois",
+  "canal": "MCP da Supabase (execute_sql), bloco do … raise exception",
+  "sha_codigo": "c2c24ada92243975694bec4641e8dfee297d1978",
+  "gerado_em": "2026-12-10T15:22:26.614Z",
+  "metodo": "para cada conta (todo perfil com conta no Auth, mais a sessão sem conta; identidade escolhida DENTRO do banco; nenhum id sai) e cada tabela de public com empresa_id e policy de SELECT que não é de cargo (do catálogo; 19): como o dono, com as claims dela, os dois ORÁCULOS no mesmo statement — o recorte sozinho (a policy depois da F72) e o piso ∧ o recorte (a policy antes) — e a implicação (empresas_do_membro() não vazio ⇒ papel_atual() não nulo); como authenticated, o count pela policy VIVA. Compara o visto × o recorte, o visto × o piso, os oráculos entre si e a conta sem piso que lê alguma linha. transaction_read_only = on; o bloco termina em raise exception.",
+  "alvo": "producao",
+  "fase": "f72-depois",
+  "contas": 14,
+  "classes": {
+    "ativas": 12,
+    "tiradas": 0,
+    "sem_piso": 1,
+    "arquivadas": 0,
+    "plataforma": 2,
+    "desativadas": 0,
+    "sem_membership": 2
+  },
+  "corrida": 0,
+  "sabotar": false,
+  "tabelas": 19,
+  "leituras": 285,
+  "postgres": "17.6",
+  "divergencias": {
+    "oraculos": 0,
+    "implicacao": 0,
+    "sem_piso_le": 0,
+    "leitura_x_piso": 0,
+    "leitura_x_recorte": 0
+  },
+  "tabelas_lidas": [
+    "anotacoes",
+    "ativos",
+    "colaboradores",
+    "filiais",
+    "import_prefixos_patrimonio",
+    "import_termos_categoria",
+    "import_termos_estado",
+    "itens",
+    "kits_modelos",
+    "lancamentos_item",
+    "membros",
+    "motivos",
+    "movimentacoes",
+    "operador_filiais",
+    "pendencias_item",
+    "relatorios_gerados",
+    "termos_gerados",
+    "tipos_item",
+    "unidades_apelidos"
+  ],
+  "sessao_sem_conta": 1,
+  "tabelas_com_piso": 15,
+  "tabelas_em_corrida": [],
+  "divergencias_de_leitura_por_tabela": {},
+  "veredito": {
+    "total": 0,
+    "zero": true,
+    "corrida": 0,
+    "universo": true
+  }
+}

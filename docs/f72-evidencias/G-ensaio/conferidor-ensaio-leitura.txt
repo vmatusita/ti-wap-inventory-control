@@ -1,0 +1,19 @@
+# Conferidor contra o ENSAIO, depois dos cinco lotes — a leitura (10/12/2026 12:19–12:20, HEAD c2c24ada, código = b71f4ab5)
+# Comando: NODE_OPTIONS=--conditions=react-server npx tsx --env-file=.env.local scripts/formas/conferir.mts --alvo=ensaio
+#          --saida=docs/f72-evidencias/G-ensaio/conferidor-ensaio.json
+
+253 pontos · 88243 linhas · 0 recusadas · 3 com erro · 4 reprovados (saída 1)
+
+Os 4 reprovados são os MESMOS da F71 no ensaio (docs/f71-evidencias/G-ensaio/conferidor-ensaio.json: 253 pontos, 88239
+linhas, 0 recusadas, 3 com erro, 4 reprovados), e nenhum é leitura das 19:
+  admin.senhas-acesso · admin.contas-da-empresa · admin.dominios-da-empresa (empresa legada): 42501 · HTTP 403 — a conta
+    do conferidor não é admin no ensaio; as três são RPCs `security definer` que conferem `e_admin_na()` antes de ler
+    (0219), fora das 19 policies;
+  itens.saldo-colaborador: "a grade de argumentos não gerou célula no alvo" — o ensaio não tem colaborador para chamar
+    (a mesma reprovação desde a F65).
+
+Ponto a ponto contra a F71: 251 dos 253 pontos idênticos (lidas, count, recusadas, erros, problemas). Os 2 que diferem:
+  relatorios.rel-estoque-asof · consolidado · data 3   399 → 401
+  relatorios.rel-estoque-asof · filial #1 · data 3     333 → 335
+  — a "data 3" da grade é relativa ao dia da run (09/12 na F71, 10/12 agora): é o recorte de data que andou, não a
+  leitura; nenhum ponto perdeu linha, nenhum passou a recusar.

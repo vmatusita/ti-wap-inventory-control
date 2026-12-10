@@ -16167,3 +16167,116 @@ migration `0248` com a ordem de rollback (§6) e a ordem dos commits (§7). O c�
   da F71 (o ✅ da ficha e da tabela do PLANO, o link do relatório no `docs/README.md`, as cinco células `⟨G: a medir⟩` da emenda
   F71 da MATRIZ). *Motivo:* são status de documento de uma fase já entregue, sem efeito no sistema; deixá-la ao lado das da
   F71, já corrigidas, seria texto falso.
+
+## 2026-12-10 · F72 (v1.84.0) · a revogação do piso de leitura (as 19 policies de leitura só com o recorte)
+
+**Contexto.** A ordem `docs/prompts/F72-revogacao-do-piso-de-leitura-ultracode.md` foi colada em 10/12, com a `main` em `v1.83.0`
+(`de0602d7`). O gabarito é o `docs/PLAN-F72.md`: os 16 fatos remedidos (§1), as 19 policies e os cinco lotes (§2), a equivalência
+caso a caso (§3), os censos (§4), a ata da janela (§5), as treze decisões (§6), a ordem das migrations, dos applies e do rollback
+(§7), a mesa (§8), o conta a conta (§9) e os documentos (§10). A ficha antiga do `PLANO-MULTIEMPRESA.md` (16 policies, `0171`–`0174`,
+check à parte) tinha três números superados; o plano os remediu e a ficha foi reescrita. Esta entrada é a ata da Frente E (os
+documentos); as medições e o apply são do fechamento (`RELATORIO-F72.md`).
+
+**As decisões do Johnny que esta fase aplica.** **10/12-3** — o isolamento entre empresas é um passo próprio do job
+`banco-sem-docker`, não um check à parte do PR. **Herdadas:** 13/11-1, 13/11-2 e 13/11-3 (o #84 travado: as 13 checagens não
+sobem); 09/12-5 a 09/12-7 (as versões por empresa, a ajuda sem o nome da empresa, o `CLAUDE.md` enxuto); a F71, que deixou a
+`REVOGADAS` pronta para receber as frases desta fase.
+
+**As treze decisões da fase** (o texto inteiro, com o motivo, no PLAN §6; aqui o que cada uma fixou):
+1. **Os lotes.** Cinco, na ordem de lock da F66: vocabulário do import (4 tabelas), vocabulário do cadastro (4), registros e
+   vínculos (3), cadastros do acervo (4) e movimento do acervo (4, o mais quente, por último). Entre dois lotes o banco está num
+   repouso válido, provado na mesa e no conta a conta; o catálogo invertido só vale para o estado final. O teto de lock por lote
+   (4 × 2 s) fica abaixo dos 8 s do `authenticated`.
+2. **A forma final.** `empresa_id = any (array (select public.empresas_do_membro()))`, a R2 da doutrina do predicado, conferida
+   pelo `predicado-policies.mjs` (0 violações, 0 ilegíveis); normalizada, é o texto exato que o catálogo invertido exige. O
+   recorte verdadeiro implica o piso não nulo (os dois corpos aplicam o mesmo filtro), então apagar o piso não muda uma linha.
+3. **A classe.** `-- classe: ADITIVA` nas cinco: o classificador deu ADITIVA, 0 motivos de BACKFILL ou DESTRUTIVA, 0 escritas.
+4. **O rollback.** Um arquivo só, `supabase/rollback/F72-desfaz.sql`, idempotente (o mesmo `alter policy` em qualquer estado),
+   na ordem inversa dos lotes, sem `begin`/`commit`; o PRIMEIRO da cadeia, imediatamente antes do `F71-desfaz.sql`; `f68b`, `f69`
+   e `f70` reaplicam `0249`–`0253` depois da `0248`; o ensaio é `tests/f72_rollback.sql`, também de um estado intermediário.
+5. **A inversão do catálogo.** `k_piso_papel` vira `k_leitura_recorte`; a 6a reprova qualquer policy de `public` ou de `storage`
+   que cite `papel_atual`; a 6a-quater exige das 19 o `qual` igual ao recorte; a `k_recorte_classe` troca
+   `papel_atual:empresas_do_membro` por `empresas_do_membro:empresas_do_membro`, só para SELECT (a 16a segue reprovando uma
+   escrita só com o recorte). `force row level security` segue proibido: o dono e o `service_role` ficam fora da RLS por desenho
+   (R-ACC-29).
+6. **A trava de predicado literal `true`.** `using-true-f72.test.ts` lê as migrations com o lexer do classificador e reprova
+   `create`/`alter policy` EXECUTADO com `using (true)` ou `with check (true)` acima da `0070`, sem exceção nominal (a `0070` o
+   cita em comentário e passa).
+7. **O passo do CI.** "Isolamento entre empresas" no `banco-sem-docker`, antes do passo cheio, sem `if:`, sem
+   `continue-on-error`, sem `|| true`; `ci-passos.test.ts` ganha o describe 10. Aplica a decisão 10/12-3 do Johnny.
+8. **O conta a conta.** O bloco `do $f72$` de `conta-a-conta.mjs`, o mesmo antes (emulado) e depois (real) de cada lote, nos dois
+   bancos, com a sabotagem uma vez no ensaio; o universo sai do catálogo SEM olhar o recorte e o veredito exige 19 (o furo que a
+   mesa achou numa primeira versão).
+9. **O injetor.** Mutações novas (o piso de volta, o recorte trocado por `true`, a classe da leitura numa escrita); as citações
+   de `papel_atual` em `mutacoes.mjs` lidas uma a uma, a que perdeu o sentido reescrita (nunca apagada); o teto sobe para o número
+   que o injetor contar.
+10. **As frases revogadas.** Entram em `REVOGADAS`: `em and com o piso`, `em conjuncao com o piso`, `13 + 1` e `19 policies de
+    select`, com o porquê e as migrations. NÃO entram `piso de leitura` (o nome da fase, verdadeiro em contexto) nem
+    `papel_atual() is not null` (continua viva como guarda de função: `checagens_integridade_resumo`, `ledger_de_migracoes`).
+11. **A ficha F72B.** Escrita no `PLANO-MULTIEMPRESA.md`: o censo dos 24 pisos de cargo (2 SELECT, 10 INSERT, 7 UPDATE, 5 DELETE; 20
+    por `e_admin()`, 4 por `pode_escrever()`), a implicação a provar, o que a F72 deixa pronto e as perguntas ao Johnny (apagar
+    as duas funções ou só deixar de usá-las). É proposta; nada dela se executa antes da resposta.
+12. **A versão e o registro.** `1.84.0` (fase → MINOR); a entrada do `registry.ts` em linguagem de operador: o que cada pessoa vê
+    nas telas não muda; a regra que decide o que cada um lê ficou com uma peça a menos.
+13. **O comentário de `papel_atual()`.** Fica como está, sem `comment on function`: "só vale pareado numa policy com o termo de
+    empresa" continua verdade para os 24 pisos de cargo; mudar o comentário é DDL de função, fora da ordem. A nota vai na emenda
+    F72 da MATRIZ.
+
+**O que a execução da Frente E decidiu além do PLAN** (cada item com o motivo):
+- **(a) A emenda F72 da MATRIZ numera R-ACC-223 a R-ACC-229.** 10/12 · sete regras: a leitura pelo recorte (223), a implicação
+  (224), o catálogo invertido (225), o passo do CI (226), a trava de predicado `true` (227), `force row level security`
+  reafirmado (228) e o rollback de um arquivo (229). *Motivo:* o molde das emendas anteriores, uma regra por prova.
+- **(b) R-ACC-02, R-ACC-25, R-ACC-32 e a forma-alvo da R-ACC-68 foram reescritas no lugar; a R-ACC-21 NÃO.** 10/12 · as quatro
+  descreviam a leitura "com o piso" no presente; o piso virou história datada dentro delas. A R-ACC-21 (o bucket `termos`) diz
+  "perfil ATIVO" no SELECT, o que a `0198` (F67B) já tornou falso: ficou como está e a emenda F72 registra a correção em
+  "Emendas às regras anteriores". *Motivo:* o censo de documentos classificou a R-ACC-21 e o trecho `RUNBOOK-BANCO.md:127–130` como
+  verdadeiros "até a F73", e a medição de 10/12 mostrou o contrário (`pode_ler_arquivo_termo` decide por
+  `papel_na_empresa(t.empresa_id)` desde a `0198`, e nenhuma das 8 policies de `storage.objects` cita `papel_atual`). O trecho do
+  RUNBOOK foi marcado como a descrição da `0129`, superada pela `0198`, sem apagar a história; a linha da R-ACC-21 não se reescreve
+  por ser de emenda datada.
+- **(c) A R-ACC-111 e as notas de escopo da F66 que dizem "a F72 tira o piso" ficam como foram escritas.** 10/12 · são o que valia
+  na data; a emenda F72 diz que o prazo foi cumprido e que a R-ACC-111 (toda policy é `to authenticated`) segue valendo sem o piso
+  para a salvar de `anon`. *Motivo:* citação histórica de emenda datada não se reescreve (regra 6 do índice).
+- **(d) As três citações históricas contadas.** 10/12 · em `CITACOES` entram: `em and com o piso` ×1 e `em conjuncao com o piso` ×1
+  em `MATRIZ-REGRAS.md` (a abertura e o título da emenda F66) e `em conjuncao com o piso` ×1 em `prompts/README.md` (a linha da
+  F66). `13 + 1` e `19 policies de select` ficam com zero, e `ARQUITETURA.md` com zero. O texto novo evita as quatro frases
+  (diz "as 19 de leitura", "o piso saiu do AND"). *Motivo:* a lista só encolhe.
+- **(e) A receita do Anexo F66 do RUNBOOK ganha uma nota datada.** 10/12 · "não copie o piso de volta": a receita ensinava o
+  `alter policy` com o piso por extenso e quem a reusasse depois da F72 o reintroduziria. *Motivo:* P2 do censo de frases vivas; a
+  receita segue valendo no que ensina (um `alter policy` por policy, a expressão inteira).
+- **(f) Fora do escopo desta frente, apontado e não editado.** 10/12 · `docs/INVENTARIO-CREDENCIAIS.md:75` ("como todo logado ativo
+  já lê (o piso da `0070`/`0073`)") descreve o piso como o mecanismo de leitura e fica falso com a F72; o ADR-002 e a spec §3 não
+  têm descrição de hoje (o censo achou zero). *Motivo:* a lista de arquivos da Frente E não inclui o inventário; vai ao
+  coordenador.
+- **(g) `k_piso_legada` e `k_piso_colegas` (o P3 do censo) não mudam.** 10/12 · só `k_piso_papel` foi renomeada
+  (`k_leitura_recorte`); as outras duas listas existem no catálogo e a frase de `supabase/CLAUDE.md` sobre a F69 continua exata.
+
+**O que a revisão adversarial mudou** (cinco lentes e um cético por achado, sobre o SHA `94abc968`, 10/12 ~11:22–11:34; a
+equivalência foi confirmada — nenhuma sessão ganha linha):
+- **(h) O coordenador corrigiu (b) e (f) depois da Frente E.** 10/12 · `INVENTARIO-CREDENCIAIS.md:75` passou a dizer que a leitura é
+  o recorte sozinho desde a F72; a R-ACC-21 ganhou uma PONTE entre parênteses (o SELECT do bucket `termos` superado pela `0198`) sem
+  reescrever a regra; a nota de escopo da emenda F49 e a R-ACC-36 ganharam o verbo no passado com ponte para a R-ACC-223. A frase da
+  emenda F72 que dizia que a nota F49 "seguia como foi escrita" passou a contar o que mudou e aponta o texto de antes na tag
+  `v1.83.0`. O ADR-002 ganhou a §27 (curta, datada, a decisão e o porquê), o `docs/README.md` ("Antes de mexer numa policy") deixou de
+  mandar manter o piso no AND, o `docs/prompts/README.md` ganhou a linha da F72 e a ficha F72 aponta as notas antigas na tag. *Motivo:*
+  achados médios da revisão (descrições no presente que a F72 tornou falsas) — uma ponte datada, nunca reescrita da emenda antiga.
+- **(i) A equivalência ganhou prova em DADOS no CI.** 10/12 · a P7 de `cargo_por_empresa.sql` (o recorte não vazio ⇔ o piso não
+  nulo, para as dez contas da grade; o recorte vazio para o desativado, o arquivado com membership ativa e a plataforma arquivada)
+  e a 4n de `papeis_rls.sql` (o perfil arquivado com membership ATIVA lê zero nas 19), com mutações que tiram o
+  `p.excluido_em is null` de `empresas_do_membro()`. *Motivo:* achado médio — nenhum teste exercia o filtro do perfil arquivado
+  no recorte; sem o piso, ele é a única coisa entre um perfil arquivado e a leitura. O comentário de `cargo_por_empresa.sql` que
+  dizia o par "provado na tabela-verdade" foi corrigido.
+- **(j) A 16a aceita a classe `empresas_do_membro` só nas SELECT das 19.** 10/12 · uma policy de cargo (`eventos_admin`,
+  `import_logs`) lida só pelo recorte passava; agora reprova, com mutação própria. *Motivo:* achado alto rebaixado a médio pelo
+  cético (não há policy assim hoje), mas é a trava que impede a F72B de afrouxar o cargo por engano.
+- **(k) O `F72-desfaz.sql` pelo `execute_sql` é uma transação só.** 10/12 · o cabeçalho e o RUNBOOK dizem: um `55P03`/`40P01`
+  desfaz a chamada inteira; repetir, ou um bloco de lote por chamada; nunca subir o `lock_timeout`. A ordem dos comandos NÃO
+  mudou (os testes de rollback a travam e ela espelha os lotes). *Motivo:* achado médio sobre a ordem de lock inversa à do app.
+- **(l) Travas de mesa mais justas.** 10/12 · o texto das `0249`–`0253` no disco é conferido por `rollback-f72.test.ts` (classe,
+  um `set`/`reset lock_timeout`, só `alter policy` das 19 na forma exata, rodapé); o passo novo do CI tem o `DATABASE_URL` IGUAL ao
+  do passo cheio (não por substring) e sem `shell:`/`working-directory:`; o limite da trava de `using (true)` (SQL dinâmico,
+  predicado equivalente a verdadeiro escrito de outro jeito) está declarado no cabeçalho dela, com o catálogo como rede.
+- **(m) Achados registrados sem mudança.** 10/12 · o PLAN chama de "6a-bis" a asserção que o código chama de 6a-quater (o PLAN é
+  datado, não se reescreve; o relatório registra); a ficha F72 reescrita perdeu as notas datadas F66/F69/F69B/F71, que estão na tag
+  `v1.83.0` (a ficha agora aponta para lá); o CHANGELOG fala do conta a conta "depois" antes de ele rodar — vira verdade antes do
+  merge, e o relatório o prova.

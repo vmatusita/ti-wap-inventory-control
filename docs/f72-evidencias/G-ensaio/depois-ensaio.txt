@@ -1,0 +1,28 @@
+# ENSAIO (sgmvldiizsrjbxzzpmhh, rotulo 'desenvolvimento') — o "depois" dos cinco lotes (instrumentos.sql, blocos 1, 2 e 3)
+# 10/12/2026 12:19:29 (-03), pelo execute_sql do MCP, depois do `notify pgrst, 'reload schema'` (12:18:58); só contagem,
+# hash e nome de objeto.
+
+(1) fn_n 146 · fn_secdef 92 · fn_md5 9bf73623657d015e6a6a6181b69a6c25                       (= antes)
+    pol_n 62 (public 54 · storage 8) · SELECT de public 23                                     (= antes)
+    pol_md5 5cfcce34089520eb66d61b5541bb08b1                                                   (= o estado final da mesa)
+    pol_piso (citam papel_atual) 0                                                             (antes 19)
+    empresas 1 · membros 5 · profiles 5                                                        (= antes)
+    ledger 250 (último 20261210121805 piso_revogado_movimento_do_acervo)                       (antes 245; +5 lotes)
+    PG 17.11
+
+(2) 13 checagens: operador_sem_filial 1, as outras 12 em 0 · 14ª (login divergente) 1          (= antes, a linha travada)
+
+(3) os corpos que não podem mudar — md5 do corpo / 8 primeiros do md5 do comentário:
+    e_admin 29f6697fe061c10995a9e67cd1bb0cf8/7ba8da88 · e_plataforma 99785673dcf5938fcbc5988b50ad84c3/3a1f258a
+    empresas_de_admin 8b8aaadf7964cf789490d7c44e1f8ba1/ef2d8c79 · empresas_de_escrita 5e3026b25291604f8d011338c8c2b97d/496c6b1b
+    empresas_do_membro ad30c2d1905a21da73df9aaaf29bddd3/df65f1aa · papel_atual 2ae86edc36e779c1d8c5873bba53cf51/d394876f
+    papel_na_empresa cc7e9733ca47a0b2f7571cf318eeebbf/822fd0f5 · pode_escrever 16ce537bed3169b8498d157303dfb5fa/a0e7a3bd
+    = antes, os oito, byte a byte
+
+Advisors do ensaio depois (get_advisors, 15:18:58Z security · 15:19:08Z performance):
+  security: rls_enabled_no_policy 8 · anon_security_definer_function_executable 2 ·
+            authenticated_security_definer_function_executable 59 · auth_leaked_password_protection 1        (= antes)
+  performance: unindexed_foreign_keys 36 · no_primary_key 1 · multiple_permissive_policies 1 (pendencias_item UPDATE,
+            fora das 19) · unused_index 33 (antes 34: um índice passou a ser usado no ensaio — uso depende das leituras
+            do ambiente; a F72 não cria nem remove índice)
+  Nenhum achado novo, nenhum que cite uma das 19 policies.

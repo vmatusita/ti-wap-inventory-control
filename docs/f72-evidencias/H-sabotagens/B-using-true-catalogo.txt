@@ -1,0 +1,9 @@
+# F72 · sabotagem B-using-true · catalogo_policies.sql na mesa PGlite sobre base-0253 + o SQL abaixo
+# 10/12/2026 10:58:17 -0300
+```sql
+alter policy "leitura operador" on public.tipos_item using (true);
+```
+✗ 5 nenhuma policy com predicado equivalente a `true` — sempre-verdadeira(s): public.tipos_item / leitura operador: 1 de 62 fora da regra
+✗ 6a-quater as 19 policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro())) — fora da forma: tipos_item: 1 de 19 fora da regra
+✗ 16a toda policy de public em tabela com empresa_id cita o termo empresa_id = any (array (select public.<fn>())) da CLASSE dela, em cada árvore, na conjunção de cima — public.tipos_item / leitura operador (using): sem classe na tabela-verdade (k_recorte_classe): 1 de 61 fora da regra
+FIM catalogo_policies: 50 asserções, 3 falhas

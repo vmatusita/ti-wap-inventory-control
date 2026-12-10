@@ -387,6 +387,14 @@ const DA_F38 = [
   // F71 (09/12/2026) — as versões por empresa. A `0248` cria `versoes_visiveis_desde` (security definer, `stable`, lê só
   // `empresas`, devolve só a data). ADITIVA; nenhum intocável, enum ou acervo; nenhuma recriação.
   '0248',
+  // F72 (10/12/2026) — a revogação do piso de leitura, em cinco lotes. A `0249`–`0253` só fazem `alter policy … using` nas 19
+  // policies "leitura operador" de SELECT (o piso `papel_atual()` sai; fica o recorte de empresa). ADITIVAS; nenhuma função
+  // criada ou recriada, nenhum intocável, enum ou acervo; nenhuma linha muda.
+  '0249',
+  '0250',
+  '0251',
+  '0252',
+  '0253',
 ]
 
 /**

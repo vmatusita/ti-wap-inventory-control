@@ -1,0 +1,21 @@
+# mesa PGlite (PG 17.5) — roteiros de rollback sobre base-0253.tgz — 2026-12-10 10:57
+# f67/f67b: as 2 falhas cada são de ambiente (md5 de policies contra a constante do CI); iguais em base-0248 com a versão do HEAD (policies:48cba67f…:62 e b8d14dfa…:62 nos dois). O CI decide.
+✓ f62_rollback — 4 asserções
+✓ f63_rollback — 5 asserções
+✓ f64_rollback — 5 asserções
+✓ f65_rollback — 5 asserções
+✓ f66_rollback — 6 asserções
+✓ f66b_rollback — 5 asserções
+✗ f67_rollback — 2 falha(s) ; 2 ✗: ✗ rb2 as policies de public e de storage depois do rollback são as do CI antes da 0185 — policies:48cba67f59b48cfd39c1c88f614b1bfc:62, esperado policies:df23857 | ✗ rb6 o só-expansão (0185–0192 reaplicadas, sem a contração): o rollback devolve o esquema do CI antes da 0185 — funcoes:e5a982611889d7d2a1059069e4b701bc:106|ga
+✗ f67b_rollback — 2 falha(s) ; 2 ✗: ✗ rb4 as policies de public e de storage depois do rollback são as do CI na cadeia até a 0193 — policies:b8d14dfa7cc1fbebefac8af378c638e4:62, esperado policies: | ✗ rb7 o só-expansão (0194–0197 reaplicadas, sem a contração): o rollback devolve o esquema do CI na cadeia até a 0193: 1 de 1 fora da regra
+✓ f67c_rollback — 11 asserções
+✓ f68_rollback — 7 asserções
+✓ f68b_rollback — 9 asserções
+✓ f69_rollback — 10 asserções
+✓ f69b_rollback — 15 asserções
+✓ f70_rollback — 8 asserções
+✓ f70b_rollback — 8 asserções
+✓ f70c_rollback — 9 asserções
+✓ f71_rollback — 6 asserções
+✓ f72_rollback — 6 asserções
+18 roteiro(s), 135 asserções; 2 com problema

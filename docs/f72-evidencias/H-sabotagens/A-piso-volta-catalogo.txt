@@ -1,0 +1,9 @@
+# F72 · sabotagem A-piso-volta · catalogo_policies.sql na mesa PGlite sobre base-0253 + o SQL abaixo
+# 10/12/2026 10:58:14 -0300
+```sql
+alter policy "leitura operador" on public.tipos_item
+  using ((select public.papel_atual()) is not null and empresa_id = any (array (select public.empresas_do_membro())));
+```
+✗ 6a nenhuma policy de public ou de storage cita o piso papel_atual() (a F72 o revogou) — cita o piso: public.tipos_item / leitura operador: 1 de 62 fora da regra
+✗ 6a-quater as 19 policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro())) — fora da forma: tipos_item: 1 de 19 fora da regra
+FIM catalogo_policies: 50 asserções, 2 falhas

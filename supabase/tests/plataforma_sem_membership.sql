@@ -5,7 +5,7 @@
 -- e uma conta de plataforma SEM membership nenhuma. Prova:
 --   P1   e_plataforma(): a plataforma é; o admin de A não é; o perfil de plataforma ARQUIVADO não é; sem sessão não é;
 --   P2   a plataforma é dev em A e em B (papel_na_empresa, e_dev_na, pode_escrever_unidade, papel_atual) sem membership;
---   P3   a plataforma LÊ e ESCREVE nas duas empresas, uma tabela por família da §3 do PLAN (os ramos dos conjuntos e do piso);
+--   P3   a plataforma LÊ e ESCREVE nas duas empresas, uma tabela por família da §3 do PLAN (os ramos dos conjuntos — a leitura das 19 é só o recorte `empresas_do_membro()`, com o ramo `e_plataforma()` dele — e, na escrita, do cargo);
 --   P4   os perfis: a plataforma lê todos; o membro de A lê o perfil da plataforma (arquivada inclusive) e não o de quem é só
 --        de B; o desativado e a conta sem membership leem zero;
 --   P5   a trava do último administrador NÃO conta a plataforma (nem o escopo NULL), e a RPC recusa rebaixar o único admin;
@@ -15,7 +15,7 @@
 --   P9   a observabilidade: só a plataforma lê a /dev; o resumo e o ledger, também qualquer membro ativo; desativado, não;
 --   P10  a sessão só de A contra B (a tabela da decisão 14): nenhum conjunto de B, nenhum cargo em B, nenhum vínculo em B;
 --   P11  o estado de EXPANSÃO (o F69B-1-desfaz-contracao.sql rodado AQUI): com a membership dev da plataforma plantada,
---        o piso, os quatro conjuntos, os perfis e e_plataforma respondem IGUAL com e sem ela.
+--        a função papel_atual(), os quatro conjuntos, os perfis e e_plataforma respondem IGUAL com e sem ela.
 -- Tudo numa transação desfeita (rollback). Fixtures 100% fictícias. Rótulos literais (o injetor de mutações só reconhece
 -- `✗ <rótulo>`).
 -- =====================================================================================================================
@@ -192,13 +192,13 @@ begin
       public.pode_escrever_unidade(v_a, v_fa), public.pode_escrever_unidade(v_b, v_fb);
   end if;
   if public.papel_atual() = 'dev' then
-    v_ok := v_ok + 1; raise notice '✓ P2d papel_atual() da plataforma é dev (o piso, antes da membership)';
+    v_ok := v_ok + 1; raise notice '✓ P2d papel_atual() da plataforma é dev (a função, antes da membership)';
   else
     v_falhas := v_falhas + 1; raise warning '✗ P2d papel_atual() da plataforma é % (esperava dev)', public.papel_atual();
   end if;
 
   -- ================================================================= P3 lê e escreve nas duas empresas
-  -- LEITURA do operador (piso ∧ empresas_do_membro): filiais, movimentacoes, ativos
+  -- LEITURA do operador (desde a F72 só `empresas_do_membro()`, que devolve todas as empresas à plataforma pelo ramo `e_plataforma()` — sem piso na policy): filiais, movimentacoes, ativos
   select count(*) into v_n from public.filiais f where f.id = v_fa and f.empresa_id = v_a;
   select count(*) into v_m from public.filiais f where f.id = v_fb and f.empresa_id = v_b;
   if v_n = 1 and v_m = 1 then

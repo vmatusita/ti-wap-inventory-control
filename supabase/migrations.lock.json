@@ -250,6 +250,11 @@
     "0245_tirar_e_reconvite.sql": "e16cb8e8471df5b35bed65c10de16338d23c990b521365c288041db0111fdc8c",
     "0246_login_desejado.sql": "d898d99d25e4516fff6c62c5234d7c776753a2cd902ed0d04c71c0b54c920562",
     "0247_suporte_do_sistema.sql": "9c87d55b3c5168a7d031377de56296b4c780b69c124139b2e360142f7d9df7c9",
-    "0248_versoes_por_empresa.sql": "b135a46c645428238bbede30c5d169a6bde37f9ee0bd7c7d98cb161261bd340b"
+    "0248_versoes_por_empresa.sql": "b135a46c645428238bbede30c5d169a6bde37f9ee0bd7c7d98cb161261bd340b",
+    "0249_piso_revogado_vocabulario_do_import.sql": "870635861036f07fa9d20be163f9a266344848bdf8c9f1a067ac3784e2215cbf",
+    "0250_piso_revogado_vocabulario_do_cadastro.sql": "8336989126f517f0440fd9bceaf2b77412c9b75d11ec91b841183035bd7eaf48",
+    "0251_piso_revogado_registros_e_vinculos.sql": "a53b39ad1a9e98413081ea0b5e571375550da4ca823a241233e9522202058258",
+    "0252_piso_revogado_cadastros_do_acervo.sql": "2dd628862c7248d249f3945532ee42600b0ca9710e8db787e7a320763e35fdd0",
+    "0253_piso_revogado_movimento_do_acervo.sql": "22426eb8a57df404571f0446d6ea8eb0dfc6e71ff8e97c4d2c2ff5656e9311e6"
   }
 }

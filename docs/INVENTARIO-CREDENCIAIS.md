@@ -72,7 +72,8 @@ pessoa digita no navegador.
 ### A conta `consulta` do agendamento
 
 - **Cargo `consulta`**, o cargo que **não escreve nada**: não movimenta, não importa, não gere conta, não
-  alcança `/admin` nem `/dev`. Ela lê — como todo logado ativo já lê (o piso da `0070`/`0073`).
+  alcança `/admin` nem `/dev`. Ela lê — como todo membro ativo lê a sua empresa (o recorte de empresa nas policies de
+  leitura; desde a F72, `0249`–`0253`, o recorte sozinho, sem o piso da `0070`/`0073`).
 - **Zero vínculo** em `operador_filiais`, conferido no nascimento.
 - **Endereço derivado por sub-endereçamento** (`+agendado`) do endereço da conta de smoke que já existia,
   para que a caixa seja a mesma pessoa. Inventar um endereço no domínio da WAP arriscaria a caixa de

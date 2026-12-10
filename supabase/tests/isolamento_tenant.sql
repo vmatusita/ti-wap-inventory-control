@@ -38,6 +38,15 @@
 -- empresa, Storage, Realtime, as guardas F52) é da F67; tirar o piso das policies de leitura é da F72;
 -- `profiles` (a tabela sem `empresa_id`, com as suas duas policies de exceção) é da F69.
 --
+-- F72 (10/12/2026) — A REVOGAÇÃO DO PISO DE LEITURA. As 19 policies de SELECT por empresa (as "leitura operador")
+-- deixaram de citar `papel_atual()`: a leitura é o RECORTE SOZINHO, `empresa_id = any (array (select
+-- empresas_do_membro()))`. Quem está desativado, tirado (0245: ativo = false + encerrado_em) ou arquivado lê ZERO
+-- porque `empresas_do_membro()` é vazia para ele — não porque um piso o barre na policy. O que as seções 10 e 11
+-- provam (lido pelo catálogo, sem lista) é exatamente isso: o membro só da B não lê a A, nem a A lê a B, com a
+-- policy vivendo só do recorte. Onde os comentários abaixo dizem "o piso" para a LEITURA, é o estado da F66/F67
+-- (conjunção piso ∧ recorte), mantido como história; `papel_atual()` segue existindo como função (9g) e como
+-- piso de cargo fora das 19 (`profiles`, Storage, ledger).
+--
 -- (Texto da F48, mantido como registro:) Hoje existe UMA empresa, e escrever "a empresa A não
 -- vê o dado da empresa B" com uma empresa só produziria um ✓ sobre conjunto vazio:
 -- falsa segurança, que é o defeito exato que este roteiro existe para não ter.
@@ -156,7 +165,7 @@ begin;
 -- F66: a bateria de leitura (seção 10) lê como `authenticated` TODA tabela de public com `empresa_id` e policy de
 -- SELECT — as 21 (as 19 de negócio com policy, `membros` e `operador_filiais`); `senhas_acesso` (deny-all) não entra.
 grant select on
-  public.ativos,            -- 8: o operador de outra filial LÊ o ativo (o piso), mas não escreve; 10, 11
+  public.ativos,            -- 8: o operador de outra filial LÊ o ativo (o recorte da empresa), mas não escreve; 10, 11
   public.filiais,           -- resolução de filial nas fixtures; 10
   public.profiles,          -- 7: o grant de COLUNA, e a asserção que o mede
   public.membros,           -- 9i: o espelho do projeto hospedado (SELECT sim, escrita não — 0153); 10
@@ -809,7 +818,7 @@ begin
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
   -- ---------------------------------------------------------------
-  -- 9g — O PISO papel_atual() é DETERMINÍSTICO para quem tem duas memberships.
+  -- 9g — A FUNÇÃO papel_atual() é DETERMINÍSTICA para quem tem duas memberships.
   --      ⚠ F67 (13/11/2026) — A PONTE SAIU, DECLARADO. Até a F67 esta asserção provava a PONTE
   --      da F62: o cargo vinha da membership na empresa LEGADA ("nunca a mais forte"), e quem só
   --      tinha membership em B não tinha cargo. A F67 (0188) faz de papel_atual() o PISO — o cargo
@@ -829,10 +838,10 @@ begin
   reset role;
   if v_antes = 'admin/admin' and v_depois = 'operador' then
     v_ok := v_ok + 1;
-    raise notice '✓ 9g o piso é o cargo mais forte, determinístico: consultor=admin (duas vezes), só-em-B=operador';
+    raise notice '✓ 9g papel_atual() é o cargo mais forte, determinístico: consultor=admin (duas vezes), só-em-B=operador';
   else
     v_falhas := v_falhas + 1;
-    raise warning '✗ 9g o piso papel_atual() não é o cargo mais forte entre as memberships: consultor=% só-em-B=%', v_antes, v_depois;
+    raise warning '✗ 9g papel_atual() não é o cargo mais forte entre as memberships: consultor=% só-em-B=%', v_antes, v_depois;
   end if;
 
   -- ---------------------------------------------------------------
@@ -1102,14 +1111,14 @@ begin
   -- (`pg_temp.f65_plantar`, _asserts.sql), e é CONTADA como postgres antes de qualquer "viu zero" (regra 1).
   --
   -- O QUE CADA CENÁRIO PROVA, E O QUE NÃO PROVA:
-  --   10a/10b — DIREÇÃO A, com as policies REAIS: o admin só da A vê TODA linha da A e NENHUMA da B. Prova o recorte da
-  --             conjunção (o piso passa para ele; é o termo de empresa que tira a B).
+  --   10a/10b — DIREÇÃO A, com as policies REAIS: o admin só da A vê TODA linha da A e NENHUMA da B. Prova o recorte
+  --             (desde a F72 a leitura é só ele; até a F71 era a conjunção com o piso, e o termo de empresa já tirava a B).
   --   10c/10d — DIREÇÃO B, com as policies REAIS desde a F67 (até ela, com o piso NEUTRALIZADO numa subtransação, porque
   --             o piso da F62 respondia só pela empresa legada): o admin só da B vê toda linha da B e nenhuma da A.
   --   10e     — O 10e INVERTIDO (F67): com as policies reais, quem é SÓ da B (o operador da B) vê o que é DELE — toda
-  --             linha da B pelo piso, nenhuma nas de cargo, nenhuma da A. Até a F67 ele afirmava a PONTE ("não vê nada").
+  --             linha da B pelo recorte, nenhuma nas de cargo, nenhuma da A. Até a F67 ele afirmava a PONTE ("não vê nada").
   --   10f     — O MEMBRO DAS DUAS (admin na A, consulta na B), com as policies reais: vê as duas nas tabelas de leitura
-  --             pelo piso; nas de leitura por CARGO (auditoria, trilha do import), só a A — ele não administra a B.
+  --             pelo recorte; nas de leitura por CARGO (auditoria, trilha do import), só a A — ele não administra a B.
   --   10g/10h — A ESCRITA CRUZADA: o admin da A (e o membro das duas) inserindo com `empresa_id` da B — com pais da B,
   --             para a FK composta não ser quem recusa — leva 42501 pelo WITH CHECK; atualizando ou apagando linha da
   --             B, afeta 0 linhas; de volta como postgres, a B está intacta (regra 2); e o par legítimo (a mesma escrita
@@ -1215,7 +1224,8 @@ begin
 
   -- 10e — O 10e INVERTIDO (F67, declarado: até a F67 ele afirmava a PONTE — "quem é só da B não vê nada"). Com as policies
   -- reais, quem é SÓ da B (o operador da B) vê o que é DELE: toda linha da B nas tabelas de leitura pelo piso, nenhuma
-  -- nas de leitura por CARGO (ele não administra), e nenhuma da A em lugar nenhum.
+  -- nas de leitura por CARGO (ele não administra), e nenhuma da A em lugar nenhum. (Desde a F72 "leitura pelo recorte"
+  -- é a policy de SELECT sem piso; até a F71 era piso ∧ recorte.)
   v_soma := 0; v_viu_b := 0; v_tabs_erro := '';
   perform set_config('request.jwt.claims', json_build_object('sub', k_oper_b, 'role', 'authenticated')::text, true);
   for v_k in 1 .. v_n_tab loop
@@ -1230,7 +1240,7 @@ begin
                      || (case when v_t_adm[v_k] then 0 else v_t_ub[v_k] end) || ')';
     end if;
   end loop;
-  if pg_temp.assert_zero_de('10e quem é só da B vê o que é dela: o operador da B vê toda linha da B nas tabelas de leitura pelo piso, nenhuma nas de cargo, e nenhuma da A (as policies reais; o inverso da ponte)' ||
+  if pg_temp.assert_zero_de('10e quem é só da B vê o que é dela: o operador da B vê toda linha da B nas tabelas de leitura pelo recorte (sem piso na policy), nenhuma nas de cargo, e nenhuma da A (as policies reais; o inverso da ponte)' ||
        case when v_viu_b > 0 then ' — diferente:' || v_tabs_erro else '' end,
        v_viu_b, v_n_tab) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
@@ -1249,7 +1259,7 @@ begin
                      || (case when v_t_adm[v_k] then 0 else v_t_ub[v_k] end) || ')';
     end if;
   end loop;
-  if pg_temp.assert_zero_de('10f o membro das duas vê as duas nas tabelas de leitura pelo piso, e só a A nas de leitura por cargo (ele consulta a B, não a administra)' ||
+  if pg_temp.assert_zero_de('10f o membro das duas vê as duas nas tabelas de leitura pelo recorte (sem piso na policy), e só a A nas de leitura por cargo (ele consulta a B, não a administra)' ||
        case when v_viu_b > 0 then ' — diferente:' || v_tabs_erro else '' end, v_viu_b, v_n_tab) then
     v_ok := v_ok + 1; else v_falhas := v_falhas + 1; end if;
 
@@ -1306,7 +1316,7 @@ begin
   if v_cnt > 0 then v_ruins := v_ruins + 1; v_rotulos := v_rotulos || ' consultor-update-colaborador'; end if;
   -- ⚠ O ATOR CERTO PARA CADA CLASSE (sabotagem E da F66, medida na mesa): o admin só da A NÃO lê a B, e o `where` de um
   -- UPDATE/DELETE aplica também a policy de SELECT — a recusa dele pode vir da LEITURA, não da policy de escrita. O
-  -- membro das duas LÊ a B (o piso e o termo de leitura deixam) e é admin pela ponte: é ele quem revela uma policy de
+  -- membro das duas LÊ a B (o recorte de leitura deixa) e é admin pela ponte: é ele quem revela uma policy de
   -- escrita que confere o cargo e esquece o termo. Uma tentativa por classe: a escrita (`pode_escrever`), o DELETE de
   -- cargo (`e_admin`) e a unidade (os pares). O motivo da B não é citado por movimentação nenhuma (a fixture o planta
   -- solto), então apagá-lo não esbarra em FK: 0 linhas é a policy.

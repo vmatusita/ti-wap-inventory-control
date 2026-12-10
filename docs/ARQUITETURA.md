@@ -79,14 +79,19 @@ cada escrita (`login-desejado.ts`), e o `/dev` ganha a lista das contas do supor
 
 *(Emenda F71, 09/12/2026 — os documentos alcançam o sistema: o §2, o §4.1 e o §4.5 passam a descrever o que existe hoje — filial por empresa, senha de acesso em bcrypt dentro do banco, a porta pública `/r/<slug>` sem client administrativo, o cargo `dev` como o da plataforma —, as checagens do `/dev` são 13 mais a 14ª de diagnóstico, e o §10 ganha as linhas de "quem vê cada versão" e de "escrever na ajuda sobre a empresa".)*
 
+*(Emenda F72, 10/12/2026 — a revogação do piso de leitura: as 19 policies de leitura do acervo e dos cadastros (`0249`–`0253`) decidem só pelo recorte da empresa; o termo `papel_atual() is not null` saiu delas, e nenhuma policy de `public` ou de `storage` cita `papel_atual()`. A frase "só o PISO de policy" da emenda F67 acima é a história: valeu até a F72. O §4.1 e o §4.2 descrevem o estado de hoje.)*
+
 ### 4.1 Login — três cargos por empresa e o dev da plataforma
 
 Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela (tabela `empresa_dominios`, lida por `dominios_da_empresa` e mudada só pela plataforma, na aba "Domínios" de Administração › Usuários — F70C; o trigger `handle_new_user`, migration `0041`, lê a tabela desde a `0222`). Não há espelho TypeScript da lista: saiu na F71, e `espelho-dominios.test.ts` segura a ausência. O seed da WAP vive na `0218`, e o D1 de `dominios_login.sql` o confere. **`admin ⊃ operador ⊃ consulta`** é a hierarquia que uma EMPRESA concede (`CARGOS_CONCEDIVEIS`, `src/lib/auth/papeis.ts`); o `dev` é o cargo da PLATAFORMA — vale em toda empresa e não tem membership (F69B, migrations `0224`–`0230`; CHECK `membros_sem_cargo_dev`). O enum `papel_usuario` (migrations `0061`/`0071`) guarda os quatro valores — `dev` entrou na F22 sobre o modelo de 3 cargos da F21. **Desde a F62 (22/09/2026) o cargo mora em `membros`** (`empresa_id`, `profile_id`, `papel`, `ativo` — uma linha por empresa em que a pessoa trabalha); `profiles.papel`/`ativo` estão **congelados** (legado, rede de reversão) e `profiles` guarda o que é da conta: nome, e-mail, arquivamento.
 
-- **Piso de leitura:** quem está logado e ATIVO lê o acervo da SUA empresa (a plataforma lê o de todas) — o piso é `papel_atual() is not null`, e **desde a F66
-  (24/09/2026) "o acervo" é o da EMPRESA dele:** toda policy de tabela com `empresa_id` cita, em AND com o piso, o termo
-  `empresa_id = any (array (select public.<fn>()))` da classe dela (MATRIZ R-ACC-108) — com uma empresa só, inerte; o
-  piso sai na F72.
+- **Leitura pelo recorte da empresa:** quem está logado e ATIVO lê o acervo da SUA empresa (a plataforma lê o de todas) — e
+  **desde a F66 (24/09/2026) "o acervo" é o da EMPRESA dele:** toda policy de tabela com `empresa_id` cita o termo
+  `empresa_id = any (array (select public.<fn>()))` da classe dela (MATRIZ R-ACC-108). **Desde a F72 (10/12/2026) esse termo é
+  tudo o que as 19 policies de leitura dizem** (`0249`–`0253`, na forma `empresas_do_membro()`): o antigo piso
+  `papel_atual() is not null` saiu delas e é história — vigorou da `0070` (F21) à F72. Nada se perdeu, porque o recorte já só
+  devolve empresa a quem tem membership ativa e perfil vivo (ou à plataforma): o mesmo filtro de que o piso era a segunda cópia
+  (MATRIZ, emenda F72).
   Membership desativada (`membros.ativo = false` desde a F62; antes `profiles.ativo`) **ou**
   perfil arquivado (`profiles.excluido_em`, migration `0073`) não lê nem escreve (migrations `0070`/`0073`). Desativar vale no
   **request seguinte**, para leitura E escrita.
@@ -111,9 +116,12 @@ Conta Supabase restrita aos domínios que a EMPRESA aceita: a lista é DADO dela
   `pode_escrever_na(p)` derivam dela. `pode_escrever_unidade(p_empresa, p_filial)` testa **a empresa da filial antes do
   cargo** e fecha com argumento nulo; é a primitiva das RPCs que escrevem por filial. É por estas que as `security definer`
   decidem (a asserção 4 de `definer_sem_tenant.sql` exige uma delas no corpo).
-- `papel_atual()` (`0061`/`0062`; a ponte da `0158`; **o PISO desde a F67, `0188`**) — o cargo MAIS FORTE entre as
-  memberships ativas de quem pede, ou `null`. Só vale PAREADO numa policy com o recorte do mesmo cargo (a trava Qa/Qb de
-  `cargo_por_empresa.sql`): pareado, é "este cargo nesta empresa". Nenhum corpo de função o chama sozinho.
+- `papel_atual()` (`0061`/`0062`; a ponte da `0158`; foi o PISO de policy desde a F67, `0188`, até a F72) — o cargo MAIS FORTE
+  entre as memberships ativas de quem pede, ou `null`. **Desde a F72 nenhuma policy de leitura o cita** (nem de `public`, nem de
+  `storage`): ele só vive dentro de `e_admin()` e `pode_escrever()`, nos 24 pisos de CARGO das policies de escrita e de
+  `/admin`, PAREADO com o recorte do mesmo cargo (a trava Qa/Qb de `cargo_por_empresa.sql`): pareado, é "este cargo nesta
+  empresa". Nenhum corpo de função o chama sozinho. O comentário da função ("só vale pareado numa policy") continua verdadeiro
+  para esses 24 e não foi tocado — mudá-lo seria DDL de função, fora da F72.
 - `e_admin()` (`0072`) — o piso de **nível administrador** (`admin` OU `dev`, pelo cargo mais forte); as policies de
   `/admin` o pareiam com `empresas_de_admin()`.
 - `e_dev` (a versão sem empresa, sem parâmetro) — **saiu na F67** (`0193`): sem consumidor depois da conversão; o dev por empresa é `e_dev_na(p)`, que só a plataforma satisfaz.

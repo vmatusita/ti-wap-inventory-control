@@ -1,0 +1,30 @@
+F72 — SABOTAGEM D: o instrumento conta a conta com uma comparação invertida, SÓ no ensaio, devolve divergência > 0
+
+Instrumento: scripts/perf/conta-a-conta.mjs (modo gerar … --sabotar), bloco F72. A sabotagem inverte UMA comparação
+dentro do bloco (a leitura de "anotacoes" de UMA conta é comparada ao contrário), nada mais muda: mesmas contas, mesmas
+tabelas, mesmo canal (MCP execute_sql, bloco do … transaction_read_only … raise exception). Só no ensaio
+(sgmvldiizsrjbxzzpmhh, rotulo_de_ambiente() = 'desenvolvimento'); em produção a sabotagem nunca rodou.
+Saem só contagens; nenhum id, nome, e-mail ou valor de coluna.
+
+DUAS RODADAS, as duas com a saída real gravada nesta pasta de evidências:
+
+1) ANTES do primeiro apply (fase f72-antes, a forma EMULADA, 10/12/2026 11:02 -0300 = 14:02:32Z):
+   arquivo: docs/f72-evidencias/G-ensaio/conta-f72-antes-sabotada.json
+   par limpo: docs/f72-evidencias/G-ensaio/conta-f72-antes.json (0 divergência)
+   sabotar true · 5 contas + sessão sem conta · 114 leituras
+   divergências: oraculos 0 · implicacao 0 · sem_piso_le 1 · leitura_x_piso 1 · leitura_x_recorte 1
+   veredito: total 3 · zero false · corrida 0 · universo true · por tabela: anotacoes 1
+
+2) No PRIMEIRO lote real (fase f72-depois, 0249 aplicada no ensaio, 10/12/2026 12:14 -0300 = 15:14:36Z):
+   arquivo: docs/f72-evidencias/G-ensaio/lotes/0249-conta-f72-depois-sabotada.json
+   par limpo, 33 s antes: docs/f72-evidencias/G-ensaio/lotes/0249-conta-f72-depois.json (0 divergência, veredito zero true)
+   sabotar true · 5 contas + sessão sem conta · 114 leituras
+   divergências: oraculos 0 · implicacao 0 · sem_piso_le 1 · leitura_x_piso 1 · leitura_x_recorte 1
+   veredito: total 3 · zero false · corrida 0 · universo true · por tabela: anotacoes 1
+
+O QUE ISTO PROVA: o "0 divergência" de cada lote, nos dois bancos, não é um instrumento que sempre diz zero — a mesma
+geração, com uma comparação invertida, acusa 3 divergências na tabela sabotada, nas três comparações que a leem
+(sem_piso_le, leitura_x_piso, leitura_x_recorte), e nenhuma nos oráculos nem na implicação (que não leem aquela linha).
+
+O QUE NÃO PROVA: que toda forma de erro do instrumento seria acusada — só a inversão de uma comparação de leitura. A
+mesa (docs/f72-evidencias/C-mesa/conta-a-conta-mesa.txt) e o teste conta-a-conta.test.mts cobrem as outras.

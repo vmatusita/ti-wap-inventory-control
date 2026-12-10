@@ -104,6 +104,12 @@ function rotuloExisteNoFonte(fonte: string, rotulo: string): boolean {
 
 describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
   it('tem entre 20 e 151 mutações ATIVAS', () => {
+    // ⚠ E DE 245 PARA 249 NA F72 (10/12/2026), no número EXATO: quatro mutações (PLAN-F72 decisão 9), uma por jeito de a leitura das 19
+    // voltar a errar depois que o piso saiu dela (0249–0253): o piso de volta em conjunção com o recorte (6a, 6a-quater), o recorte
+    // trocado por `true` em kits_modelos (5, 6a-quater, 16a) e a gêmea de comportamento em ativos (10a, 10c, 10e), e a classe da
+    // leitura numa policy de escrita (16a). As 15 mutações que citavam papel_atual dentro de policy foram lidas uma a uma e nenhuma
+    // deixou de aplicar: seis tiveram a sql reescrita para o recorte (ou `true`), oito o porque, duas o derruba (catalogo-policy-volta-a-ser-sempre-verdadeira e f69b-piso-sem-ramo
+    // da-plataforma: P2d, P3c, P3d, P3e) — ver docs/f72-evidencias/D-injetor/. 245 + 4 = 249, sem folga. Quarentena: 2 de 251.
     // ⚠ E DE 150 PARA 151 NA REVISÃO ADVERSARIAL DA MESMA F66 (24/09/2026): o revisor achou que o 16c contava os pares sem
     // conferir o segundo membro; o conserto passou a conferi-lo, e a mutação `f66-par-com-segundo-membro-literal` (a forma
     // nova mantida, só o segundo membro trocado por um literal) é a que só o 16c vê.
@@ -419,8 +425,16 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // das versões por empresa (0248): a leitura sem a guarda (V4–V7) e a origem recebendo a própria data — o filtro pela data
     // crua (V1, V8–V10), em versoes_por_empresa.sql. Cada uma medida morta na mesa PGlite (docs/f71-evidencias/E-injetor/).
     // 243 + 2 = 245, sem folga. Quarentena: 2 de 247.
-    expect(MUTACOES.length).toBeLessThanOrEqual(245)
-    expect(MUTACOES.length).toBe(245)
+    // ⚠ E DE 249 PARA 253 NA REVISÃO ADVERSARIAL DA F72 (10/12/2026), no número EXATO: quatro mutações, uma por barreira que, sem
+    // o piso, ficou SOZINHA na leitura das 19 e que nenhuma mutação nomeava, cada uma medida DETECTADA na mesa PGlite
+    // (docs/f72-evidencias/D-injetor/injetor-mesa-revisao.txt): o excluido_em fora do ramo de membership de empresas_do_membro()
+    // em papeis_rls.sql (4n-c, 4n-d — o perfil arquivado com membership ativa) e na grade de cargo_por_empresa.sql (P7), o m.ativo
+    // fora da mesma função medido nas 19 (4l, 4m, que nenhuma nomeava, e 4d, 4e, 4g, 4h, 4i), e a auditoria do admin lida pelo
+    // recorte (16a — a classe da leitura passou a valer só nas 19). A prova da `rls-piso-de-leitura-aberto-em-ativos` foi
+    // corrigida (`qual = 'true'`, espera 't'; a de antes dava 'f' com ou sem a mutação) e três `porque` foram reescritos no
+    // presente; nenhuma apagada, nenhum `derruba` afrouxado. 249 + 4 = 253, sem folga. Quarentena: 2 de 255.
+    expect(MUTACOES.length).toBeLessThanOrEqual(253)
+    expect(MUTACOES.length).toBe(253)
   })
 
   it('os `id` são únicos', () => {

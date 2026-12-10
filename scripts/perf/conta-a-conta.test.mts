@@ -3,17 +3,22 @@ import {
   comandoConta,
   comandoContaF67,
   comandoContaF67B,
+  comandoContaF72,
   DECLARADAS_F67B,
   FASES,
   FASES_F67,
   FASES_F67B,
+  FASES_F72,
   involucroDoCanal,
   lerPayload,
+  TABELAS_F72,
   validarComando,
   validarComandoF67,
   validarComandoF67B,
+  validarComandoF72,
   veredito,
   vereditoF67B,
+  vereditoF72,
 } from './conta-a-conta.mjs'
 import { validarComando as validarMedicao } from './medir-rls.mjs'
 import { blocoMesmoNome, lerCorposMesmoNome, validarBloco as validarEquivalencia } from './equivalencia-rel.mjs'
@@ -321,6 +326,95 @@ describe('6. o bloco da F67B (f67b-antes | f67b-depois | f67b-contraida), contra
     expect(vereditoF67B({ ...lido, fase: 'f67b-depois' }).total).toBe(42 + 81 + 348)
     expect(lerPayload('ERROR:  P0001: F67B_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento\nCONTEXT')).toEqual({
       recusa: 'F67B_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento',
+    })
+  })
+})
+
+describe('7. o bloco da F72 (f72-antes | f72-depois — o piso de leitura), contra o modelo fechado', () => {
+  const ANTES = comandoContaF72({ alvo: 'producao', fase: 'f72-antes' })
+  const DEPOIS = comandoContaF72({ alvo: 'producao', fase: 'f72-depois' })
+  const SABOTADO = comandoContaF72({ alvo: 'ensaio', fase: 'f72-depois', sabotar: true })
+
+  it('só f72-antes|f72-depois, e a sabotagem só no ensaio', () => {
+    expect(FASES_F72).toEqual(['f72-antes', 'f72-depois'])
+    expect(() => comandoContaF72({ alvo: 'ensaio', fase: 'emulada' })).toThrow(/não existe/)
+    expect(() => comandoContaF72({ alvo: 'producao', fase: 'f72-depois', sabotar: true })).toThrow(/só no ensaio/)
+  })
+
+  it('os comandos do modelo passam (as duas fases, os dois alvos, e a sabotagem do ensaio)', () => {
+    for (const c of [ANTES, DEPOIS, SABOTADO, comandoContaF72({ alvo: 'ensaio', fase: 'f72-antes' })]) {
+      expect(validarComandoF72(c)).toBe(c)
+    }
+  })
+
+  it('o BANCO confere o alvo, a sabotagem fora do ensaio e o fim em raise exception; o papel troca duas vezes', () => {
+    expect(DEPOIS).toContain("raise exception 'F72_ALVO_RECUSADO")
+    expect(DEPOIS).toContain("raise exception 'F72_SABOTAGEM_FORA_DO_ENSAIO")
+    expect(DEPOIS.trim()).toMatch(/raise exception 'F72_CONTA %', jsonb_build_object\([\s\S]*\);\s*end \$f72\$;$/)
+    expect(DEPOIS).toMatch(/begin\s+perform set_config\('transaction_read_only', 'on', true\);/)
+    expect(DEPOIS.match(/set_config\('role'/g)).toHaveLength(2)
+  })
+
+  it('os dois oráculos no MESMO statement (o recorte sozinho e o piso ∧ o recorte), e a implicação por conta', () => {
+    expect(DEPOIS).toContain(
+      "count(*) filter (where empresa_id = any (array (select public.empresas_do_membro()))), count(*) filter (where (select public.papel_atual()) is not null and empresa_id = any (array (select public.empresas_do_membro())))",
+    )
+    expect(DEPOIS).toContain('coalesce(array_length(array(select public.empresas_do_membro()), 1), 0) > 0 and not v_papeis[v_a]')
+    // a sessão SEM conta entra no universo (as claims sem sub)
+    expect(DEPOIS).toContain('order by p.id) || null::uuid;')
+  })
+
+  it('o universo vem do catálogo SEM olhar o recorte — uma policy sabotada (aberta, só o piso) fica nele; e o veredito exige as 19', () => {
+    expect(DEPOIS).toContain("having not bool_or(p.qual ilike '%e_admin%' or p.qual ilike '%e_dev%')")
+    expect(DEPOIS).not.toMatch(/p\.qual ilike '%empresas_do_membro%'/)
+    expect(TABELAS_F72).toBe(19)
+    const p = { tabelas: 19, corrida: 0, divergencias: { leitura_x_recorte: 0, leitura_x_piso: 0, oraculos: 0, implicacao: 0, sem_piso_le: 0 } }
+    expect(vereditoF72(p)).toEqual({ total: 0, zero: true, corrida: 0, universo: true })
+    expect(vereditoF72({ ...p, tabelas: 18 })).toEqual({ total: 1, zero: false, corrida: 0, universo: false })
+    expect(vereditoF72({ ...p, divergencias: { ...p.divergencias, sem_piso_le: 2 } }).total).toBe(2)
+  })
+
+  it('a sabotagem só soma 1 à primeira leitura — o resto do bloco é o mesmo', () => {
+    const desfeita = SABOTADO.replace('v_sabotar  constant boolean := true;', 'v_sabotar  constant boolean := false;').replace(
+      "v_alvo     constant text    := 'ensaio';",
+      "v_alvo     constant text    := 'producao';",
+    )
+    expect(desfeita).toBe(DEPOIS)
+  })
+
+  it('nenhum id, nome ou e-mail sai no payload — só contagens, nomes de tabela, a fase e a versão do servidor', () => {
+    const payload = /jsonb_build_object\(\s*'_canal'[\s\S]*\);\s*end \$f72\$;/.exec(DEPOIS)![0]
+    expect(payload).not.toMatch(/v_uid\b|v_uids\)|email|nome/)
+  })
+
+  it.each([
+    ['uma escrita', (s: string) => s.replace('into v_visto;', 'into v_visto; update public.ativos set observacao = null;')],
+    ['um execute fora do modelo', (s: string) => s.replace('v_leituras := v_leituras + 1;', "v_leituras := v_leituras + 1; execute 'select 1';")],
+    ['uma função fora da lista', (s: string) => s.replace('v_a := v_a + 1;', 'v_a := v_a + 1; perform public.apagar_usuario(null, v_uid);')],
+    ['troca de papel', (s: string) => s.replace("perform set_config('transaction_read_only', 'on', true);", "perform set_config('transaction_read_only', 'on', true);\n  perform set_config('role', 'service_role', true);")],
+    ['sem o transaction_read_only', (s: string) => s.replace("perform set_config('transaction_read_only', 'on', true);", '')],
+    ['um segundo bloco', (s: string) => `${s}\ndo $f72$ begin null; end $f72$;`],
+    ['uma linha que o modelo não gera', (s: string) => s.replace('v_visto := v_visto + 1;', 'v_visto := v_visto + 2;')],
+  ])('recusa %s', (_nome, mexer) => {
+    expect(() => validarComandoF72(mexer(DEPOIS))).toThrow(/RECUSADO/)
+  })
+
+  it('o invólucro do canal serve ao bloco da F72 com o validador DELE (e os outros o recusam)', () => {
+    expect(involucroDoCanal(DEPOIS, validarComandoF72)).toContain(`execute $bloco$${DEPOIS.trim()}$bloco$;`)
+    expect(() => involucroDoCanal(DEPOIS, validarComando)).toThrow(/RECUSADO/)
+    expect(() => validarComandoF72(EMULADA)).toThrow(/RECUSADO/)
+  })
+
+  it('lê o payload F72_CONTA e a recusa F72_ALVO_RECUSADO', () => {
+    const p72 = {
+      alvo: 'producao', fase: 'f72-depois', sabotar: false, contas: 9, tabelas: 19, tabelas_com_piso: 0, leituras: 190,
+      divergencias: { leitura_x_recorte: 0, leitura_x_piso: 0, oraculos: 0, implicacao: 0, sem_piso_le: 0 }, corrida: 0,
+    }
+    const lido = lerPayload(`ERROR:  P0001: F72_CONTA ${JSON.stringify({ _canal: '..', ...p72 })}\nCONTEXT:  …`)
+    expect(lido._canal).toBeUndefined()
+    expect(vereditoF72(lido).zero).toBe(true)
+    expect(lerPayload('ERROR:  P0001: F72_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento\nCONTEXT')).toEqual({
+      recusa: 'F72_ALVO_RECUSADO alvo=producao rotulo=desenvolvimento',
     })
   })
 })

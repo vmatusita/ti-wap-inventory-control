@@ -1,0 +1,9 @@
+# F72 · sabotagem C16-escrita-com-recorte · catalogo_policies.sql na mesa PGlite sobre base-0253 + o SQL abaixo
+# 10/12/2026 10:58:20 -0300
+```sql
+create policy "f72 sabotagem escrita pelo recorte" on public.anotacoes for insert to authenticated
+  with check (empresa_id = any (array (select public.empresas_do_membro())));
+```
+✗ 10a toda policy de public está no universo congelado da doutrina — fora do universo (decida e congele): anotacoes / f72 sabotagem escrita pelo recorte: 1 de 55 fora da regra
+✗ 16a toda policy de public em tabela com empresa_id cita o termo empresa_id = any (array (select public.<fn>())) da CLASSE dela, em cada árvore, na conjunção de cima — public.anotacoes / f72 sabotagem escrita pelo recorte (with check): a classe da leitura (empresas_do_membro) numa policy que não é de SELECT: 1 de 62 fo
+FIM catalogo_policies: 50 asserções, 2 falhas

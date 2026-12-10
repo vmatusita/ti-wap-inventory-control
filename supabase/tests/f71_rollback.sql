@@ -18,6 +18,10 @@
 
 begin;
 
+-- F72 (10/12/2026): este roteiro mede o seu universo SEM a F72 (as 19 policies de leitura sem o piso, 0249–0253): o F72-desfaz.sql
+-- roda ANTES de qualquer medida (ele é idempotente; o ensaio dele é tests/f72_rollback.sql) — e é o primeiro rollback do roteiro.
+\ir ../rollback/F72-desfaz.sql
+
 create function pg_temp.f71_impressao() returns text
 language sql as $f$
   with
@@ -118,12 +122,16 @@ select set_config('f71rb.antes', pg_temp.f71_impressao(), true),
        set_config('f71rb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+-- F72 (10/12/2026): o desfaz da F72 sai antes do F71-desfaz (já aplicado no topo; idempotente).
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 select set_config('f71rb.depois1', pg_temp.f71_impressao(), true),
        set_config('f71rb.n_depois1', pg_temp.f71_objetos()::text, true),
        set_config('f71rb.linhas_depois1', pg_temp.f71_linhas(), true);
 
 -- de novo (idempotente)
+-- F72 (10/12/2026): o desfaz da F72 sai antes do F71-desfaz (já aplicado no topo; idempotente).
+\ir ../rollback/F72-desfaz.sql
 \ir ../rollback/F71-desfaz.sql
 select set_config('f71rb.depois2', pg_temp.f71_impressao(), true),
        set_config('f71rb.linhas_depois2', pg_temp.f71_linhas(), true);

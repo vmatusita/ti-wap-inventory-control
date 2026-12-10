@@ -250,8 +250,9 @@ declare
   -- F66 (24/09/2026) — O RECORTE DE EMPRESA NAS POLICIES (bloco 6, asserções 16a–16g)
   --
   -- A TABELA-VERDADE classe → função (decisão 2 do PLAN-F66), a FONTE ÚNICA que a trava da forma lê. A classe de
-  -- uma policy é a PRIMEIRA função desta lista (na ordem) que a árvore dela cita — o piso de hoje (`e_admin`,
-  -- `pode_escrever_termo`, `pode_escrever`, `papel_atual`) ou a forma de pares (`unidades_de_escrita`) —, e a função
+  -- uma policy é a PRIMEIRA função desta lista (na ordem) que a árvore dela cita — o piso de cargo (`e_admin`,
+  -- `pode_escrever_termo`, `pode_escrever`), a forma de pares (`unidades_de_escrita`) ou o próprio recorte da leitura
+  -- (`empresas_do_membro`; até a F72, o piso `papel_atual`) —, e a função
   -- de conjunto depois dos dois-pontos é a que o termo `empresa_id = any (array (select public.<fn>()))` TEM de usar,
   -- em USING e em WITH CHECK, na conjunção de cima:
   --   · e_admin             → empresas_de_admin   (a leitura de cargo — auditoria, trilha do import — e a escrita de
@@ -259,12 +260,18 @@ declare
   --   · pode_escrever_termo → empresas_de_escrita (as três de escrita de termos_gerados);
   --   · pode_escrever       → empresas_de_escrita (a escrita no nível de empresa);
   --   · unidades_de_escrita → empresas_de_escrita (a escrita por unidade: os pares decidem a filial, o termo dá o índice);
-  --   · papel_atual         → empresas_do_membro  (a leitura pelo piso — todo logado ativo lê a empresa de que é membro).
+  --   · empresas_do_membro  → empresas_do_membro  (a LEITURA — todo membro ativo lê a empresa de que é membro).
   -- A ordem é a precedência: uma policy que cita `e_admin` e os pares é de admin. Policy de tabela com a coluna que não
-  -- cita nenhuma destas REPROVA ("sem classe") — é decisão, não omissão. ⚠ A F72, ao apagar o piso, reescreve esta lista.
+  -- cita nenhuma destas REPROVA ("sem classe") — é decisão, não omissão.
+  -- F72 (10/12/2026): a última entrada era `papel_atual:empresas_do_membro` — a classe da leitura era reconhecida pelo
+  -- PISO. A F72 apagou o piso das 19 (0249–0253), e a classe da leitura passou a ser reconhecida pelo próprio recorte. Ela
+  -- só vale para SELECT: uma policy de ESCRITA cuja única função seja `empresas_do_membro()` reprova na 16a (todo membro,
+  -- inclusive o consulta, escreveria) — sem essa regra, a entrada nova afrouxaria a 16a para a escrita. E (revisão
+  -- adversarial da F72) só numa policy de SELECT de uma tabela de `k_leitura_recorte`: o SELECT de uma tabela de CARGO
+  -- (`k_piso_cargo`) reduzido ao recorte também reprova na 16a — a auditoria não vira leitura de todo membro.
   k_recorte_classe text[] := array[
     'e_admin:empresas_de_admin', 'pode_escrever_termo:empresas_de_escrita', 'pode_escrever:empresas_de_escrita',
-    'unidades_de_escrita:empresas_de_escrita', 'papel_atual:empresas_do_membro'
+    'unidades_de_escrita:empresas_de_escrita', 'empresas_do_membro:empresas_do_membro'
   ];
 
   -- AS POLICIES DE ESCRITA POR UNIDADE (decisão 3 do PLAN-F66): as seis que chamavam `pode_escrever_filial(filial_id)`
@@ -393,22 +400,26 @@ declare
                                'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios'];
 
   -- =======================================================================
-  -- O PISO DE LEITURA CONGELADO (R-ACC-25, migration 0070).
+  -- A LEITURA PELO RECORTE (F72, 10/12/2026, migrations 0249–0253).
   --
-  -- `profiles.ativo = false` fecha também a LEITURA, no request seguinte. O piso é
-  -- `(select public.papel_atual()) is not null`, e ele está EXATAMENTE nestas 20
-  -- policies de SELECT de `public` — nem uma a mais, nem uma a menos (15 até a F55;
-  -- a F56 acrescenta as quatro tabelas do vocabulário do import, mesmo piso; a F62, a
-  -- de `membros` — o espelho EXATO da leitura de `profiles`, porque o app lê o cargo
-  -- pela sessão).
+  -- HISTÓRIA (até a F72): "o piso de leitura congelado" (R-ACC-25, migration 0070). O
+  -- piso era `(select public.papel_atual()) is not null` e estava EXATAMENTE nas
+  -- policies de SELECT destas tabelas (15 até a F55; a F56 acrescentou as quatro do
+  -- vocabulário do import; a F62, `membros`); a F66 (0175–0178) pôs o recorte de
+  -- empresa em AND com ele, e a 6a de então exigia que cada uma CITASSE o piso.
   --
-  -- ⚠ A comparação é por `ilike '%papel_atual%'` e NÃO por igualdade de texto:
-  -- `pg_policies.qual` devolve a expressão NORMALIZADA pelo Postgres. O que a
-  -- migration escreveu como `(select public.papel_atual()) is not null` pode voltar
-  -- como `((SELECT papel_atual() AS papel_atual) IS NOT NULL)`. Casar texto exato
-  -- reprovaria por reescrita do planejador, que é ruído, não defeito.
+  -- HOJE: a F72 apagou o piso das 19. A leitura delas é o RECORTE sozinho,
+  -- `empresa_id = any (array (select public.empresas_do_membro()))` — o desativado, o
+  -- tirado e o arquivado continuam lendo zero, agora porque `empresas_do_membro()` é
+  -- vazia para eles (o mesmo filtro de membership ativa e perfil vivo que dava o piso
+  -- nulo — a prova caso a caso no PLAN-F72.md §3). A asserção 6a se INVERTEU: nenhuma
+  -- policy de `public` ou de `storage` cita `papel_atual()`; a 6a-quater exige das 19 o
+  -- texto EXATO do recorte, na forma que o Postgres guarda — a igualdade de texto, como a
+  -- 6a-ter faz para `profiles` (a normalização do `pg_policies.qual` é estável: o mesmo
+  -- comando sempre volta como `(empresa_id = ANY (ARRAY( SELECT empresas_do_membro() AS
+  -- empresas_do_membro)))`).
   -- =======================================================================
-  k_piso_papel text[] := array[
+  k_leitura_recorte text[] := array[
     'anotacoes', 'ativos', 'colaboradores', 'filiais', 'import_prefixos_patrimonio',
     'import_termos_categoria', 'import_termos_estado', 'itens', 'kits_modelos',
     'lancamentos_item', 'membros', 'motivos', 'movimentacoes', 'operador_filiais',
@@ -432,8 +443,8 @@ declare
   -- leitor está no conjunto). Sem piso `papel_atual` e sem a legada. A 6a-ter confere a forma; a 6c a aceita no universo.
   k_piso_colegas text[] := array['profiles'];
 
-  -- As TRÊS que decidem por CARGO em vez do piso, e por quê — congeladas junto, para
-  -- que uma delas afrouxar para `papel_atual()` (que é MAIS permissivo) reprove:
+  -- As TRÊS que decidem por CARGO em vez do recorte, e por quê — congeladas junto, para
+  -- que uma delas afrouxar para `papel_atual()` (o piso de antes da F72, MAIS permissivo) reprove:
   --   · eventos_admin (0065) e import_logs (0063) — `e_admin()`: auditoria e trilha do
   --     import não são matéria de todo logado.
   --   · _bkp_relatorios_gerados_f6a (0128) — `e_dev()`: histórico congelado.
@@ -459,8 +470,11 @@ declare
   -- diretamente e passou a chamar a função nova, que o encapsula. Sem o nome aqui,
   -- esta asserção acusaria a policy de "decidir só por bucket_id" — exatamente o
   -- oposto do que a 0129 fez.
+  -- F72 (10/12/2026): `papel_atual` SAIU desta lista. Nenhuma das 8 a cita (a 0198 trocou o corpo de
+  -- `pode_ler_arquivo_termo` para `papel_na_empresa(t.empresa_id)`), e a 6a invertida reprova a policy de
+  -- `storage` que a cite; com o nome aqui, uma policy de Storage só com o piso passaria nesta asserção 7.
   k_funcoes_acesso text[] := array[
-    'papel_atual', 'e_admin', 'e_dev', 'pode_escrever', 'pode_escrever_filial',
+    'e_admin', 'e_dev', 'pode_escrever', 'pode_escrever_filial',
     'pode_escrever_termo', 'pode_escrever_arquivo_termo', 'pode_ler_arquivo_termo',
     -- F67B (16/11/2026): o backup pela EMPRESA DO CAMINHO (a 0199) — o nome por extenso, não por acaso de substring
     'empresas_de_admin', 'empresa_do_caminho_backup', 'caminho_backup_legado'
@@ -850,25 +864,59 @@ begin
   end if;
 
   -- ---------------------------------------------------------------
-  -- 6 — O PISO `papel_atual()` ESTÁ EXATAMENTE ONDE ESTÁ HOJE, nos dois sentidos.
-  --     6a: tabela do piso cuja policy de SELECT deixou de citá-lo → o gate da 0070
-  --         caiu naquela tabela, e o desativado volta a ler.
-  --     6b: tabela FORA do piso cuja policy de SELECT passou a citá-lo → alguém
+  -- 6 — A LEITURA É O RECORTE, e o piso `papel_atual()` não está em policy nenhuma.
+  --     Até a F72 a 6a exigia o piso nas policies de SELECT congeladas; a F72 (0249–0253)
+  --     o apagou e a asserção se INVERTEU (decisão 5 do PLAN-F72):
+  --     6a: NENHUMA policy de `public` ou de `storage` cita `papel_atual()`, no USING ou
+  --         no WITH CHECK → a volta do piso (que é redundante com o recorte e, sozinho,
+  --         daria a quem é membro de uma empresa a leitura de todas) reprova aqui.
+  --     6a-quater: as policies de SELECT de `k_leitura_recorte` são EXATAMENTE o recorte —
+  --         o texto normalizado, nome, SELECT, `{authenticated}`, permissiva, sem WITH CHECK.
+  --         Um `using (true)`, uma função de conjunto trocada ou um termo a mais reprovam.
+  --     6b: tabela de CARGO cuja policy de SELECT passou a citar o piso → alguém
   --         afrouxou um SELECT de cargo (`e_admin`/`e_dev`) para "todo logado ativo".
   -- ---------------------------------------------------------------
+  select count(*) into v_univ
+    from pg_policies p where p.schemaname in ('public', 'storage');
+
+  select count(*), coalesce(string_agg(p.schemaname || '.' || p.tablename || ' / ' || p.policyname, ', '
+                                       order by p.schemaname, p.tablename, p.policyname), '')
+    into v_cnt, v_lista
+    from pg_policies p
+   where p.schemaname in ('public', 'storage')
+     and (coalesce(p.qual, '') ilike '%papel_atual%' or coalesce(p.with_check, '') ilike '%papel_atual%');
+  if pg_temp.assert_zero_de(
+       '6a nenhuma policy de public ou de storage cita o piso papel_atual() (a F72 o revogou)' ||
+       case when v_cnt > 0 then ' — cita o piso: ' || v_lista else '' end,
+       v_cnt, v_univ) then
+    v_ok := v_ok + 1;
+  else
+    v_falhas := v_falhas + 1;
+  end if;
+
+  -- 6a-quater — F72: as policies de SELECT de `k_leitura_recorte` leem pelo recorte e por mais nada. Uma por tabela
+  -- (o nome de hoje: "leitura operador", e "pendencias_item leitura operador" em `pendencias_item`), na forma exata.
+  -- Tabela da lista com policy de SELECT a mais (permissiva ou não) também reprova: a leitura é UMA decisão.
   select count(*), coalesce(string_agg(nome, ', ' order by nome), '')
     into v_cnt, v_lista
-    from unnest(k_piso_papel) as nome
-   where not exists (
+    from unnest(k_leitura_recorte) as nome
+   where (select count(*) from pg_policies p
+           where p.schemaname = 'public' and p.tablename = nome and p.cmd = 'SELECT') <> 1
+      or not exists (
      select 1 from pg_policies p
       where p.schemaname = 'public' and p.tablename = nome and p.cmd = 'SELECT'
-        and coalesce(p.qual, '') ilike '%papel_atual%'
+        and p.policyname = case when nome = 'pendencias_item' then 'pendencias_item leitura operador'
+                                else 'leitura operador' end
+        and p.permissive = 'PERMISSIVE'
+        and p.roles = array['authenticated']::name[]
+        and coalesce(p.qual, '') = '(empresa_id = ANY (ARRAY( SELECT empresas_do_membro() AS empresas_do_membro)))'
+        and p.with_check is null
    );
   if pg_temp.assert_zero_de(
-       '6a o piso `papel_atual()` continua nas ' || array_length(k_piso_papel, 1) ||
-       ' policies de SELECT congeladas' ||
-       case when v_cnt > 0 then ' — perdeu o piso: ' || v_lista else '' end,
-       v_cnt, array_length(k_piso_papel, 1)::bigint) then
+       '6a-quater as ' || array_length(k_leitura_recorte, 1) ||
+       ' policies de leitura do acervo são EXATAMENTE o recorte empresa_id = any (array (select empresas_do_membro()))' ||
+       case when v_cnt > 0 then ' — fora da forma: ' || v_lista else '' end,
+       v_cnt, array_length(k_leitura_recorte, 1)::bigint) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
@@ -951,7 +999,8 @@ begin
   --     assimetria não tinha razão de ser.
   --
   --     O universo é o conjunto das tabelas com policy de SELECT em `public`: toda uma
-  --     tem de estar em UMA das duas listas — a do piso ou a do cargo.
+  --     tem de estar em UMA das listas — a do recorte (a do piso até a F72), a do cargo,
+  --     a da legada (vazia) ou a dos colegas.
   -- ---------------------------------------------------------------
   select count(distinct p.tablename) into v_univ
     from pg_policies p
@@ -961,12 +1010,12 @@ begin
     into v_cnt, v_lista
     from pg_policies p
    where p.schemaname = 'public' and p.cmd = 'SELECT'
-     and not (p.tablename = any (k_piso_papel))
+     and not (p.tablename = any (k_leitura_recorte))
      and not (p.tablename = any (k_piso_cargo))
      and not (p.tablename = any (k_piso_legada))
      and not (p.tablename = any (k_piso_colegas));
   if pg_temp.assert_zero_de(
-       '6c toda policy de SELECT de public está numa das listas do piso (papel, cargo, legada vazia, colegas)' ||
+       '6c toda policy de SELECT de public está numa das listas da leitura (recorte, cargo, legada vazia, colegas)' ||
        case when v_cnt > 0 then ' — não decidida(s): ' || v_lista else '' end,
        v_cnt, v_univ) then
     v_ok := v_ok + 1;
@@ -1919,7 +1968,8 @@ begin
   -- ===============================================================
   -- BLOCO 6 — O RECORTE DE EMPRESA NAS POLICIES (F66, 24/09/2026)
   --
-  -- A F66 escreve o recorte de empresa nas policies de `public`, EM CONJUNÇÃO com o piso de hoje, na forma içada da
+  -- A F66 escreve o recorte de empresa nas policies de `public`, EM CONJUNÇÃO com o piso de então (a F72 apagou o piso
+  -- `papel_atual` das 19 de leitura: o recorte ficou sozinho nelas), na forma içada da
   -- doutrina: `empresa_id = any (array (select public.<fn>()))`, com a <fn> da CLASSE da policy (`k_recorte_classe`).
   -- A escrita por unidade passa à forma de PARES sobre `unidades_de_escrita()` (`k_recorte_unidade`). Este bloco é a
   -- trava que reprova a volta — e reprova, derivada do CATÁLOGO, a policy de tabela com a coluna que:
@@ -2198,6 +2248,27 @@ begin
     select a.chave, a.tipo,
            case
              when c.fn is null then 'sem classe na tabela-verdade (k_recorte_classe)'
+             -- F72: a classe da leitura (o recorte sozinho, sem função de cargo nem de escrita) só vale para SELECT
+             when c.fn = 'empresas_do_membro' and exists (
+                    select 1 from pg_policies pp
+                     where pp.schemaname || '.' || pp.tablename || ' / ' || pp.policyname = a.chave
+                       and pp.cmd <> 'SELECT') then
+               'a classe da leitura (empresas_do_membro) numa policy que não é de SELECT'
+             -- F72, revisão adversarial (10/12/2026): e só numa policy de SELECT de uma tabela de `k_leitura_recorte` (as
+             -- 19). Sem esta regra, uma policy de SELECT de tabela de CARGO (`eventos_admin / admin le auditoria`,
+             -- `import_logs / leitura operador`, que leem por `e_admin()` + `empresas_de_admin()`) reduzida ao recorte
+             -- `empresa_id = any (array (select public.empresas_do_membro()))` passaria verde: a classe dela viraria a da
+             -- leitura, o termo casaria, e a auditoria do admin ficaria legível por todo membro (a 6b só olha o piso).
+             -- MEDIDO no estado final (mesa PGlite, base-0253): as policies de public e de storage que citam
+             -- `empresas_do_membro` são EXATAMENTE as 19 de `k_leitura_recorte` (todas SELECT, todas no USING); nenhuma de
+             -- storage, nenhuma outra de public — então não há exceção nominal a declarar. Uma que nascer legítima fora das
+             -- 19 entra em `k_leitura_recorte` (e na 6a-quater) por decisão escrita, nunca por afrouxar esta linha.
+             when c.fn = 'empresas_do_membro' and not exists (
+                    select 1 from pg_policies pp
+                     where pp.schemaname || '.' || pp.tablename || ' / ' || pp.policyname = a.chave
+                       and pp.schemaname = 'public' and pp.cmd = 'SELECT'
+                       and pp.tablename = any (k_leitura_recorte)) then
+               'a classe da leitura (empresas_do_membro) numa policy de SELECT de tabela fora de k_leitura_recorte (as 19) — tabela de cargo lê pelo cargo (e_admin + empresas_de_admin)'
              when a.canon = '' and a.fora > 0 then 'o termo está fora da conjunção de cima (num or)'
              when a.canon = '' then 'sem o termo empresa_id = any (array (select public.' || c.fn || '()))'
              when not (c.fn = any (string_to_array(a.canon, ','))) then

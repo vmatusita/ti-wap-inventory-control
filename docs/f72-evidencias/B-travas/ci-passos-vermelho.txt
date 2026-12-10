@@ -1,0 +1,19 @@
+Saída real de 'npx vitest run src/lib/ci-passos.test.ts --reporter=verbose' com o describe 10 escrito e o ci.yml SEM o passo novo (esperado: vermelho).
+Gerado em: 2026-12-10 10:53:25
+ ✓ |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > (guarda do próprio teste) o recorte de passos achou os passos conhecidos 0ms
+ × |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > existe, no job `banco-sem-docker`, um passo com o nome EXATO "Isolamento entre empresas" 5ms
+   → o passo "Isolamento entre empresas" não existe no job banco-sem-docker: expected -1 to be greater than -1
+ × |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > ele roda exatamente `rodar-roteiros.sh supabase/tests/isolamento_tenant.sql` 4ms
+   → o passo tem de ter UM run: expected [] to have a length of 1 but got +0
+ × |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > ele usa o mesmo `DATABASE_URL` do passo cheio 0ms
+   → o passo novo sem DATABASE_URL cairia no banco local do Supabase CLI: expected '' to contain 'DATABASE_URL: postgresql://postgres:p…'
+ × |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > vem DEPOIS das migrations e ANTES do passo cheio e do injetor 0ms
+   → expected -1 to be greater than -1
+ × |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > não é condicional e não mascara erro (passo pulado por `if:` reporta SUCESSO) 0ms
+   → expected '' to contain '- name: Isolamento entre empresas'
+ ✓ |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > o passo cheio continua chamando o runner SEM argumento — o roteiro não foi excluído 0ms
+ ✓ |puro| src/lib/ci-passos.test.ts > 10. o passo "Isolamento entre empresas" existe, vem antes e não é contornável > o runner não tem filtro que tire `isolamento_tenant.sql` da lista 1ms
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 166 passed (171)
+   Start at  10:53:16

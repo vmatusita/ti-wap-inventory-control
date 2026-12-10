@@ -1,0 +1,62 @@
+F72 — o "antes" dos dois bancos (10/12/2026, 10:27–10:33 -03), SÓ LEITURA pelo MCP da Supabase (`execute_sql`).
+Instrumentos: docs/f72-evidencias/instrumentos.sql, blocos (1) a (4). Só nome de objeto, texto de esquema, contagem e hash.
+Nenhuma `amostra`, id, e-mail, nome ou patrimônio. Os advisors estão em antes/advisors-antes.md.
+
+== (0) O repositório ==
+main em de0602d7 (merge do PR #121), tag v1.83.0, package.json 1.83.0; árvore limpa exceto a ordem desta fase (sem
+rastreio), commitada em 6cb2d02f na branch f72-revogacao-do-piso-de-leitura. Última migration: 0248 (247 arquivos; a 0029 é
+um gap real). Esta fase começa na 0249. Medido às 10:26:10 (`date`).
+
+== (1) O catálogo ==
+                          PRODUÇÃO (pbtj…, PG 17.6)            ENSAIO (sgmv…, PG 17.11)
+fn_n (public)             146                                  146
+fn_secdef                 92                                   92
+fn_md5                    9bf73623657d015e6a6a6181b69a6c25     9bf73623657d015e6a6a6181b69a6c25   (paridade)
+pol_n (public+storage)    62  (public 54 · storage 8)          62  (public 54 · storage 8)
+pol_md5                   4b47960002a1d5c030801e850a5af8e8     4b47960002a1d5c030801e850a5af8e8   (paridade; = o da F71)
+SELECT de public          23                                   23
+pol_piso (papel_atual)    19                                   19
+  textos distintos        1                                    1
+  formas                  SELECT/{authenticated}/wc=false      SELECT/{authenticated}/wc=false
+  texto                   ((( SELECT papel_atual() AS papel_atual) IS NOT NULL) AND (empresa_id = ANY (ARRAY( SELECT empresas_do_membro() AS empresas_do_membro))))
+  lista                   anotacoes, ativos, colaboradores, filiais, import_prefixos_patrimonio, import_termos_categoria,
+                          import_termos_estado, itens, kits_modelos, lancamentos_item, membros, motivos, movimentacoes,
+                          operador_filiais, pendencias_item, relatorios_gerados, termos_gerados, tipos_item,
+                          unidades_apelidos — "leitura operador" em 18, "pendencias_item leitura operador" em 1
+                          (IGUAL nos dois bancos)
+pol_md5_resto (por texto) 6bfbf8ab162e134c4ed65fe1578ee35f     6bfbf8ab162e134c4ed65fe1578ee35f
+pol_md5_resto (por nome)  6bfbf8ab162e134c4ed65fe1578ee35f     6bfbf8ab162e134c4ed65fe1578ee35f   (bloco 4; o mesmo conjunto)
+bloco (4)                 19 existem · 0 na forma do recorte · 19 com o piso · citam papel_atual 19   (nos dois)
+empresas_n                1                                    1
+ledger_n                  238                                  245
+ledger_ultimo             20261209155800 versoes_por_empresa   20261209155402 versoes_por_empresa
+rótulo do banco           NULL                                 desenvolvimento
+Storage                   0 das 8 policies de storage.objects citam papel_atual (fato 4 confirmado)
+force row level security  nenhuma tabela de public com relforcerowsecurity (produção)
+
+== (2) As 13 checagens (só chave e total) e a 14ª ==
+PRODUÇÃO (10:30:02): n=13 · backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+  detentor_em_estado_sem_dono 1 · as outras 9 em 0 · 14ª (login divergente, como o dono pela regra da 0246) 0
+ENSAIO   (10:30:05): n=13 · operador_sem_filial 1 · as outras 12 em 0 · 14ª 1
+(= os números travados da F70C/F71: esta é a LINHA TRAVADA da F72)
+
+== (3) Os corpos que não podem mudar (fato 5) — md5 do corpo VIVO, nos dois bancos, × o calculado do ARQUIVO ==
+                     corpo (prod = ensaio)               len   arquivo (0225/0224)                  comentário md5
+papel_atual()        2ae86edc36e779c1d8c5873bba53cf51    475   2ae86edc… (0225) ✓                    d394876f…
+empresas_do_membro() ad30c2d1905a21da73df9aaaf29bddd3    271   ad30c2d1… (0225) ✓                    df65f1aa…
+empresas_de_escrita() 5e3026b25291604f8d011338c8c2b97d   320   5e3026b2… (0225) ✓                    496c6b1b…
+empresas_de_admin()  8b8aaadf7964cf789490d7c44e1f8ba1    308   8b8aaadf… (0225) ✓                    ef2d8c79…
+e_plataforma()       99785673dcf5938fcbc5988b50ad84c3    208   99785673… (0224) ✓                    3a1f258a…
+e_admin()            29f6697fe061c10995a9e67cd1bb0cf8     68   (0072)                                7ba8da88…
+pode_escrever()      16ce537bed3169b8498d157303dfb5fa     80   (0072)                                a0e7a3bd…
+papel_na_empresa(uuid) cc7e9733ca47a0b2f7571cf318eeebbf  774   (0185)                                822fd0f5…
+Os cinco corpos que a equivalência usa são o do ARQUIVO, byte a byte, nos dois bancos (a memória "corpo vivo diverge do
+arquivo" não se aplica a eles). `membros.papel` é NOT NULL (enum papel_usuario), `membros.ativo` NOT NULL; CHECK
+membros_sem_cargo_dev e membros_encerrado_inativo ((encerrado_em IS NULL) OR (NOT ativo)). As 19 tabelas têm `empresa_id`
+NOT NULL.
+
+== (4) Configuração dos papéis e Realtime ==
+anon: bypassrls=false, statement_timeout=3s · authenticated: bypassrls=false, statement_timeout=8s ·
+service_role: bypassrls=true (nos dois bancos)
+supabase_realtime publica public.anotacoes, public.lancamentos_item, public.movimentacoes (nos dois bancos) — as três entre
+as 19.

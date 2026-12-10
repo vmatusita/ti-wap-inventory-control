@@ -1,0 +1,12 @@
+# Trava de using (true) — contagem medida — 2026-12-10 10:53
+# teste: src/lib/validators/using-true-f72.test.ts (43 testes, 43 verdes; npx vitest run <arquivo>)
+# método: comandosExecutados() do scripts/db/classificar-migration.mjs sobre cada supabase/migrations/*.sql;
+#         conta comando create/alter policy cujo texto mascarado casa (using|with check) ( (…true…) ).
+comandos executados com using (true)/with check (true), migrations <= 0070 : 34   (plano: 34, todas <= 0063)
+comandos executados com using (true)/with check (true), migrations  > 0070 :  0
+linhas cruas só em comentário (cru menos semComentarios), acima/na 0070:
+  0070_papeis_leitura_perfil_ativo.sql : 15
+  0103_reabrir_pendencia_item_admin.sql :  1
+  0112_colaboradores.sql                :  1
+  0149_escrita_atomica_ativos_anotacao.sql : 2
+(a medida foi feita com um script descartável em scripts/_tmp, já apagado; o teste (a) reafirma o 0 acima da 0070 a cada execução)

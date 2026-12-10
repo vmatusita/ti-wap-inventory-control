@@ -1,0 +1,61 @@
+F72 — SABOTAGEM G: o F72-desfaz.sql a partir do estado final e a partir de dois lotes aplicados; os rollbacks da F62 à F72
+
+Fonte: o CI #2 do PR #122 (commit c2c24ada = código congelado b71f4ab5), job banco-sem-docker 149254658460,
+run 48575467632, passo "Rodar os roteiros de teste SQL" — PostgreSQL do CI, cadeia 0001–0253 aplicada do zero.
+Extrato literal das linhas do log (só o texto depois de NOTICE / o resumo do rodador); nada de dado real: o CI só tem fixtures.
+A mesa PGlite (docs/f72-evidencias/E-rollback/mesa-rollbacks.txt) rodou os mesmos 18 roteiros antes do push.
+
+== f72_rollback.sql (o ensaio do F72-desfaz.sql) ==
+2026-12-10T15:06:21.4934721Z  ✓ rb0 antes do rollback as 19 policies de leitura existem e estão na forma do recorte (qual exato, mesmo nome, SELECT, {authenticated}, permissive, with_check nulo) e nenhuma cita papel_atual (0 de 57 conferidos)
+2026-12-10T15:06:21.4937290Z  ✓ rb1 depois do F72-desfaz as 19 estão na forma do piso (qual exato, mesmo nome, SELECT, {authenticated}, permissive, with_check nulo) e o resto do catálogo é o MESMO (funções, tabelas, colunas, views, restrições, índices, gatilhos, as policies de fora) (0 de 47 conferidos)
+2026-12-10T15:06:21.4939110Z  ✓ rb2 rodar o F72-desfaz de novo é igual a rodar uma vez (idempotente) (0 de 2 conferidos)
+2026-12-10T15:06:21.4940946Z  ✓ rb3 reaplicar 0249–0253 devolve a impressão inteira ao estado final, byte a byte (o ciclo), com as 19 no recorte e nenhuma citando papel_atual (0 de 58 conferidos)
+2026-12-10T15:06:21.4942883Z  ✓ rb4 de um estado intermediário (0249 e 0250 reaplicadas: 8 no recorte, 11 com o piso) o mesmo F72-desfaz devolve as 19 ao piso, com a mesma impressão do rb1 (0 de 60 conferidos)
+2026-12-10T15:06:21.4945064Z  ✓ rb5 o rollback não toca dado (as 19 tabelas, empresas, membros, profiles, a trilha, plataforma_admins), não encerra a transação (sem begin/commit: o txid não muda) e o ledger não é reescrito, em nenhum passo (0 de 7 conferidos)
+2026-12-10T15:06:21.4946474Z  FIM f72_rollback: 6 asserções, 0 falhas
+
+== os rollbacks da F62 à F72, cada um com o seu FIM ==
+2026-12-10T15:06:15.8817026Z  FIM f62_rollback: 4 asserções, 0 falhas
+2026-12-10T15:06:16.1602424Z  FIM f63_rollback: 5 asserções, 0 falhas
+2026-12-10T15:06:16.4759890Z  FIM f64_rollback: 5 asserções, 0 falhas
+2026-12-10T15:06:16.8688425Z  FIM f65_rollback: 5 asserções, 0 falhas
+2026-12-10T15:06:17.1295398Z  FIM f66_rollback: 6 asserções, 0 falhas
+2026-12-10T15:06:17.2829046Z  FIM f66b_rollback: 5 asserções, 0 falhas
+2026-12-10T15:06:17.6567398Z  FIM f67_rollback: 7 asserções, 0 falhas
+2026-12-10T15:06:17.8877430Z  FIM f67b_rollback: 9 asserções, 0 falhas
+2026-12-10T15:06:18.1186822Z  FIM f67c_rollback: 11 asserções, 0 falhas
+2026-12-10T15:06:18.3523918Z  FIM f68_rollback: 7 asserções, 0 falhas
+2026-12-10T15:06:19.3798650Z  FIM f68b_rollback: 9 asserções, 0 falhas
+2026-12-10T15:06:19.8245172Z  FIM f69_rollback: 10 asserções, 0 falhas
+2026-12-10T15:06:20.2877447Z  FIM f69b_rollback: 15 asserções, 0 falhas
+2026-12-10T15:06:20.5438851Z  FIM f70_rollback: 8 asserções, 0 falhas
+2026-12-10T15:06:20.8253798Z  FIM f70b_rollback: 8 asserções, 0 falhas
+2026-12-10T15:06:21.0780670Z  FIM f70c_rollback: 9 asserções, 0 falhas
+2026-12-10T15:06:21.2416002Z  FIM f71_rollback: 6 asserções, 0 falhas
+2026-12-10T15:06:21.4946474Z  FIM f72_rollback: 6 asserções, 0 falhas
+
+== o resumo do rodador (as linhas dos rollbacks e o total) ==
+  ✓ f62_rollback — 4 asserções
+  ✓ f63_rollback — 5 asserções
+  ✓ f64_rollback — 5 asserções
+  ✓ f65_rollback — 5 asserções
+  ✓ f66_rollback — 6 asserções
+  ✓ f66b_rollback — 5 asserções
+  ✓ f67_rollback — 7 asserções
+  ✓ f67b_rollback — 9 asserções
+  ✓ f67c_rollback — 11 asserções
+  ✓ f68_rollback — 7 asserções
+  ✓ f68b_rollback — 9 asserções
+  ✓ f69_rollback — 10 asserções
+  ✓ f69b_rollback — 15 asserções
+  ✓ f70_rollback — 8 asserções
+  ✓ f70b_rollback — 8 asserções
+  ✓ f70c_rollback — 9 asserções
+  ✓ f71_rollback — 6 asserções
+  ✓ f72_rollback — 6 asserções
+  88 roteiro(s), 1791 asserções no total
+
+LEITURA: rb1 é o estado final (0249–0253) → F72-desfaz → as 19 com o piso, resto do catálogo idêntico; rb4 é o estado
+intermediário (só 0249 e 0250: 8 no recorte, 11 com o piso) → o MESMO F72-desfaz → a MESMA impressão do rb1. rb2 a
+idempotência, rb3 o ciclo (reaplicar devolve o estado final byte a byte), rb5 nenhum dado, nenhuma transação encerrada,
+ledger intocado. Os 17 roteiros de rollback anteriores (F62–F71) rodam o F72-desfaz.sql primeiro e seguem verdes.

@@ -1,0 +1,38 @@
+# Sabotagem B (mesa) — trava de using (true) — 2026-12-10 10:53
+# comando: npx vitest run src/lib/validators/using-true-f72.test.ts
+
+## 1) 0999 com o comando EXECUTADO (esperado: VERMELHO)
+conteudo: alter policy "leitura operador" on public.tipos_item using (true);
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+ ❯ |puro| src/lib/validators/using-true-f72.test.ts (43 tests | 1 failed) 89ms
+     × as migrations reais acima da 0070 não têm nenhum comando executado com using (true) 77ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |puro| src/lib/validators/using-true-f72.test.ts > trava de using (true) em migration > 0070 > as migrations reais acima da 0070 não têm nenhum comando executado com using (true)
+AssertionError: expected [ Array(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "0999_sabotagem_using_true.sql: alter policy \"leitura operador\" on public.tipos_item using (true)",
++ ]
+ ❯ src/lib/validators/using-true-f72.test.ts:61:62
+     59|   it('as migrations reais acima da 0070 não têm nenhum comando executa…
+     60|     const achados = arquivos().flatMap((f) => trava(f, readFileSync(jo…
+     61|     expect(achados.map((o) => `${o.arquivo}: ${o.comando}`)).toEqual([…
+       |                                                              ^
+     62|   })
+     63|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 42 passed (43)
+   Start at  10:53:35
+   Duration  409ms (transform 65ms, setup 0ms, import 92ms, tests 89ms, environment 0ms)
+exit(pipe): ver 'Tests' acima
+
+## 2) 0999 com o comando SO em comentario (esperado: VERDE)
+conteudo: -- alter policy "leitura operador" on public.tipos_item using (true);
+ RUN  v4.1.11 C:/Users/victor.matusita/ti-wap-inventory-control
+ Test Files  1 passed (1)
+      Tests  43 passed (43)
+   Start at  10:53:39
+   Duration  594ms (transform 106ms, setup 0ms, import 146ms, tests 214ms, environment 0ms)
