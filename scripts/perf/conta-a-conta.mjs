@@ -956,6 +956,288 @@ export function validarComandoF69(sql) {
 }
 
 // ---------------------------------------------------------------------------
+// F72 (10/12/2026) — a REVOGAÇÃO DO PISO DE LEITURA, conta a conta (PLAN-F72, decisão 8)
+// ---------------------------------------------------------------------------
+// A F72 apaga o piso `(select public.papel_atual()) is not null` das 19 policies de SELECT que o carregam em AND com o
+// recorte `empresa_id = any (array (select public.empresas_do_membro()))`. A troca é inerte se, para TODA sessão, o
+// recorte verdadeiro implica o piso não nulo (fato 5 da ordem). Este bloco prova isso no banco de verdade, para CADA
+// conta (todo perfil com conta no Auth — ativa, desativada, tirada, arquivada, sem membership, plataforma) e para a
+// sessão SEM conta (as claims sem `sub`), em CADA tabela de `public` com `empresa_id` e policy de SELECT que não é de
+// cargo (lidas do catálogo SEM olhar o recorte — uma policy sabotada fica no universo; 19 antes e depois, e o veredito
+// recusa outro número). Sai só contagem.
+//   1. como o DONO (sem RLS), com as claims da conta: os dois ORÁCULOS de cada tabela, no MESMO statement —
+//        recorte = count(*) filter (where o recorte)                  — a policy DEPOIS da F72;
+//        piso   = count(*) filter (where o piso and o recorte)         — a policy ANTES da F72;
+//      e, por conta, a IMPLICAÇÃO: o conjunto `empresas_do_membro()` não vazio com `papel_atual()` nulo é violação;
+//   2. como `authenticated`, com as claims da conta: o que a POLICY VIVA deixa ver (`count(*)`);
+//   3. compara, nas DUAS fases (o mesmo bloco serve antes e depois de cada lote — no meio da cadeia há policy com e sem
+//      piso, e as duas comparações valem para as duas formas): o visto × o recorte (a forma nova EMULADA, enquanto a
+//      policy ainda tem o piso), o visto × o piso (a forma velha, depois que ela saiu), os dois oráculos entre si, e a
+//      conta sem piso que lê alguma linha (a sessão que não é membro ativo nem plataforma lê zero em toda tabela);
+//   4. de volta ao dono, o total de cada tabela de novo: se mudou no meio do bloco (o app escrevendo), a tabela é
+//      CORRIDA — contada à parte, e o bloco se roda de novo; não é divergência nem aprovação.
+// `f72-antes` é o bloco rodado ANTES de um lote (o visto × o recorte é a prova emulada daquele lote); `f72-depois`,
+// DEPOIS (o visto × o piso é a prova real). O bloco depois do lote N é também o antes do lote N+1.
+// A SABOTAGEM (só no ensaio): o visto da 1ª leitura ganha +1 — as duas comparações de leitura TÊM de divergir.
+// O bloco troca de papel exatamente duas vezes (para authenticated e de volta ao dono).
+
+export const FASES_F72 = ['f72-antes', 'f72-depois']
+
+/** O bloco da prova conta a conta da F72 (o piso de leitura). `sabotar` só no ensaio. */
+export function comandoContaF72({ alvo, fase, sabotar = false }) {
+  if (!['ensaio', 'producao'].includes(alvo)) recusar(`alvo ${alvo}`)
+  if (!FASES_F72.includes(fase)) recusar(`--fase "${fase}" não existe — só ${FASES_F72.join('|')}.`)
+  if (typeof sabotar !== 'boolean') recusar('sabotar tem de ser booleano.')
+  if (sabotar && alvo !== 'ensaio') recusar('a sabotagem roda só no ensaio.')
+  return `do $f72$
+declare
+  v_alvo     constant text    := '${alvo}';
+  v_fase     constant text    := '${fase}';
+  v_sabotar  constant boolean := ${sabotar};
+  v_rotulo   text;
+  v_tabs     text[];
+  v_com_piso int;
+  v_tot      bigint[] := '{}';
+  v_total    bigint;
+  v_uid      uuid;
+  v_uids     uuid[];
+  v_recs     bigint[] := '{}';
+  v_pisos    bigint[] := '{}';
+  v_papeis   boolean[] := '{}';
+  v_rec      bigint;
+  v_pis      bigint;
+  v_visto    bigint;
+  v_n        int;
+  v_a        int := 0;
+  v_k        int;
+  v_i        int;
+  v_leituras int := 0;
+  v_ativas   int := 0;
+  v_plat     int := 0;
+  v_desat    int := 0;
+  v_tiradas  int := 0;
+  v_arquiv   int := 0;
+  v_sem_memb int := 0;
+  v_sem_piso int := 0;
+  v_div_rec  int := 0;
+  v_div_pis  int := 0;
+  v_div_ora  int := 0;
+  v_div_imp  int := 0;
+  v_div_sem  int := 0;
+  v_corrida  int := 0;
+  v_por_tab  jsonb := '{}';
+  v_corridas jsonb := '[]';
+-- nada nesta transação grava; e ela nunca se confirma (termina em raise exception)
+begin
+  perform set_config('transaction_read_only', 'on', true);
+
+  -- o BANCO confirma o alvo, antes de qualquer leitura
+  v_rotulo := public.rotulo_de_ambiente();
+  if (v_alvo = 'ensaio' and v_rotulo is distinct from 'desenvolvimento')
+     or (v_alvo = 'producao' and v_rotulo is not null) then
+    raise exception 'F72_ALVO_RECUSADO alvo=% rotulo=%', v_alvo, coalesce(v_rotulo, '(null)');
+  end if;
+  if v_sabotar and v_alvo <> 'ensaio' then
+    raise exception 'F72_SABOTAGEM_FORA_DO_ENSAIO alvo=%', v_alvo;
+  end if;
+
+  -- 1. as TABELAS, do catálogo: as de public com empresa_id e policy de SELECT que NÃO é de cargo (nenhuma cita e_admin/
+  --    empresas_de_admin nem e_dev/e_dev_na) — escolhidas SEM olhar o recorte, para que uma policy sabotada (aberta, ou só
+  --    com o piso) continue no universo e apareça como divergência; quantas citam o piso. O universo esperado é 19.
+  select array_agg(t.tabela order by t.tabela), count(*) filter (where t.piso)
+    into v_tabs, v_com_piso
+    from (select p.tablename::text as tabela, bool_or(p.qual ilike '%papel_atual%') as piso
+            from pg_policies p
+           where p.schemaname = 'public' and p.cmd = 'SELECT'
+             and exists (select 1 from pg_attribute a
+                          where a.attrelid = ('public.' || quote_ident(p.tablename))::regclass
+                            and a.attname = 'empresa_id' and not a.attisdropped)
+           group by p.tablename
+          having not bool_or(p.qual ilike '%e_admin%' or p.qual ilike '%e_dev%')) as t;
+  v_n := coalesce(array_length(v_tabs, 1), 0);
+  for v_k in 1 .. v_n loop
+    execute format('select count(*) from public.%I', v_tabs[v_k]) into v_total;
+    v_tot := v_tot || v_total;
+  end loop;
+
+  -- 2. as CONTAS (todo perfil com conta no Auth, mais a sessão sem conta), as classes de cada uma (das tabelas-base, como
+  --    o dono) e, com as claims dela, a implicação e os dois ORÁCULOS de cada tabela
+  v_uids := array(select p.id from public.profiles p join auth.users u on u.id = p.id order by p.id) || null::uuid;
+  foreach v_uid in array v_uids loop
+    v_a := v_a + 1;
+    if v_uid is not null then
+      if exists (select 1 from public.membros m join public.profiles p on p.id = m.profile_id
+                  where m.profile_id = v_uid and m.ativo and p.excluido_em is null) then
+        v_ativas := v_ativas + 1;
+      end if;
+      if exists (select 1 from public.plataforma_admins pa join public.profiles p on p.id = pa.profile_id
+                  where pa.profile_id = v_uid and p.excluido_em is null) then
+        v_plat := v_plat + 1;
+      end if;
+      if exists (select 1 from public.membros m where m.profile_id = v_uid and not m.ativo and m.encerrado_em is null) then
+        v_desat := v_desat + 1;
+      end if;
+      if exists (select 1 from public.membros m where m.profile_id = v_uid and m.encerrado_em is not null) then
+        v_tiradas := v_tiradas + 1;
+      end if;
+      if exists (select 1 from public.profiles p where p.id = v_uid and p.excluido_em is not null) then
+        v_arquiv := v_arquiv + 1;
+      end if;
+      if not exists (select 1 from public.membros m where m.profile_id = v_uid) then
+        v_sem_memb := v_sem_memb + 1;
+      end if;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+    v_papeis := v_papeis || (public.papel_atual() is not null);
+    if not v_papeis[v_a] then
+      v_sem_piso := v_sem_piso + 1;
+    end if;
+    if coalesce(array_length(array(select public.empresas_do_membro()), 1), 0) > 0 and not v_papeis[v_a] then
+      v_div_imp := v_div_imp + 1;
+    end if;
+    for v_k in 1 .. v_n loop
+      execute format('select count(*) filter (where empresa_id = any (array (select public.empresas_do_membro()))), count(*) filter (where (select public.papel_atual()) is not null and empresa_id = any (array (select public.empresas_do_membro()))) from public.%I', v_tabs[v_k]) into v_rec, v_pis;
+      v_recs := v_recs || v_rec;
+      v_pisos := v_pisos || v_pis;
+    end loop;
+  end loop;
+
+  -- 3. como authenticated, com as claims de cada conta: o que a POLICY VIVA deixa ver, contra os dois oráculos
+  perform set_config('role', 'authenticated', true);
+  v_a := 0;
+  foreach v_uid in array v_uids loop
+    v_a := v_a + 1;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+    for v_k in 1 .. v_n loop
+      v_leituras := v_leituras + 1;
+      v_i := (v_a - 1) * v_n + v_k;
+      execute format('select count(*) from public.%I', v_tabs[v_k]) into v_visto;
+      if v_sabotar and v_leituras = 1 then
+        v_visto := v_visto + 1;
+      end if;
+      if v_visto is distinct from v_recs[v_i] then
+        v_div_rec := v_div_rec + 1;
+        v_por_tab := jsonb_set(v_por_tab, array[v_tabs[v_k]], to_jsonb(coalesce((v_por_tab ->> v_tabs[v_k])::int, 0) + 1));
+      end if;
+      if v_visto is distinct from v_pisos[v_i] then
+        v_div_pis := v_div_pis + 1;
+      end if;
+      if v_recs[v_i] is distinct from v_pisos[v_i] then
+        v_div_ora := v_div_ora + 1;
+      end if;
+      if not v_papeis[v_a] and v_visto <> 0 then
+        v_div_sem := v_div_sem + 1;
+      end if;
+    end loop;
+  end loop;
+
+  -- 4. de volta ao dono: o total de novo — se mudou no meio do bloco, a tabela é CORRIDA, não divergência
+  perform set_config('role', 'none', true);
+  for v_k in 1 .. v_n loop
+    execute format('select count(*) from public.%I', v_tabs[v_k]) into v_total;
+    if v_total is distinct from v_tot[v_k] then
+      v_corrida := v_corrida + 1;
+      v_corridas := v_corridas || to_jsonb(v_tabs[v_k]);
+    end if;
+  end loop;
+
+  raise exception 'F72_CONTA %', jsonb_build_object(
+    '_canal', repeat('.', 120000),
+    'alvo', v_alvo, 'fase', v_fase, 'sabotar', v_sabotar,
+    'postgres', current_setting('server_version'),
+    'contas', coalesce(array_length(v_uids, 1), 0) - 1, 'sessao_sem_conta', 1,
+    'classes', jsonb_build_object('ativas', v_ativas, 'plataforma', v_plat, 'desativadas', v_desat, 'tiradas', v_tiradas,
+                                  'arquivadas', v_arquiv, 'sem_membership', v_sem_memb, 'sem_piso', v_sem_piso),
+    'tabelas', v_n, 'tabelas_com_piso', v_com_piso, 'tabelas_lidas', to_jsonb(v_tabs), 'leituras', v_leituras,
+    'divergencias', jsonb_build_object('leitura_x_recorte', v_div_rec, 'leitura_x_piso', v_div_pis, 'oraculos', v_div_ora,
+                                       'implicacao', v_div_imp, 'sem_piso_le', v_div_sem),
+    'divergencias_de_leitura_por_tabela', v_por_tab,
+    'corrida', v_corrida, 'tabelas_em_corrida', v_corridas);
+end $f72$;`
+}
+
+/** O universo da F72: as 19 policies de SELECT do piso de leitura (fato 3 da ordem). */
+export const TABELAS_F72 = 19
+
+/** O veredito da F72: a soma das divergências, e o universo tem de ser as 19 (uma tabela a menos é policy que mudou de classe). */
+export function vereditoF72(p) {
+  const v = veredito(p)
+  const universo = p.tabelas === TABELAS_F72
+  return { ...v, total: v.total + (universo ? 0 : 1), zero: v.zero && universo, universo }
+}
+
+/** As ÚNICAS funções que o bloco da F72 chama, pelo nome (o último, sem schema). */
+const FUNCOES_PERMITIDAS_F72 = new Set([
+  'set_config', 'current_setting', 'rotulo_de_ambiente', 'papel_atual', 'empresas_do_membro',
+  'json_build_object', 'jsonb_build_object', 'jsonb_set', 'to_jsonb', 'array_agg', 'bool_or', 'coalesce',
+  'array_length', 'format', 'count', 'quote_ident', 'repeat',
+])
+/** Os ÚNICOS `execute` do bloco da F72 — o texto exato, espaço normalizado. */
+const EXECUTES_PERMITIDOS_F72 = new Set(
+  [
+    "execute format('select count(*) from public.%I', v_tabs[v_k]) into v_total;",
+    "execute format('select count(*) filter (where empresa_id = any (array (select public.empresas_do_membro()))), count(*) filter (where (select public.papel_atual()) is not null and empresa_id = any (array (select public.empresas_do_membro()))) from public.%I', v_tabs[v_k]) into v_rec, v_pis;",
+    "execute format('select count(*) from public.%I', v_tabs[v_k]) into v_visto;",
+  ].map((s) => s.replace(/\s+/g, ' ')),
+)
+
+/** Recusa o comando que não seja o bloco da prova da F72, só leitura. Devolve o comando se passar. */
+export function validarComandoF72(sql) {
+  if (typeof sql !== 'string' || sql.length === 0) recusar('comando vazio.')
+  const t = sql.trim()
+  if (!t.startsWith('do $f72$') || !t.endsWith('end $f72$;')) recusar('comando fora do modelo (do $f72$ … end $f72$;).')
+  if (t.split('$f72$').length !== 3) recusar('delimitador $f72$ repetido — um segundo bloco escondido.')
+  const corpo = t.slice('do $f72$'.length, t.length - '$f72$;'.length)
+  const { palavras, chamadas, comentarios } = palavrasDeCodigo(corpo)
+  const codigo = corpo.split('')
+  for (const [a, b] of comentarios) for (let k = a; k < b; k++) codigo[k] = ' '
+  const semComentario = codigo.join('')
+
+  if (!/\bbegin\s+perform set_config\('transaction_read_only', 'on', true\);/.test(semComentario)) {
+    recusar('o bloco não liga transaction_read_only antes de tudo.')
+  }
+  if (!/raise exception 'F72_CONTA %', jsonb_build_object\([\s\S]*\);\s*end\s*$/.test(semComentario)) {
+    recusar('o bloco não termina em raise exception — ele poderia se confirmar.')
+  }
+  for (const p of PROIBIDAS) {
+    if (palavras.includes(p)) recusar(`palavra proibida no comando: "${p}".`)
+  }
+  for (const f of chamadas) {
+    if (!FUNCOES_PERMITIDAS_F72.has(f)) recusar(`chamada a função fora do modelo: "${f}(…)".`)
+  }
+  const porGuc = new Map()
+  for (const m of semComentario.matchAll(/set_config\(\s*'([^']+)'\s*,\s*([^,]+),/g)) {
+    if (!GUCS_PERMITIDOS.includes(m[1])) recusar(`set_config de "${m[1]}" fora da lista permitida.`)
+    if (m[1] === 'role' && !["'authenticated'", "'none'"].includes(m[2].trim())) {
+      recusar('troca de papel para outro que não authenticated (ou a volta ao dono).')
+    }
+    if (m[1] === 'transaction_read_only' && m[2].trim() !== "'on'") recusar('transaction_read_only com valor que não é on.')
+    porGuc.set(m[1], (porGuc.get(m[1]) ?? 0) + 1)
+  }
+  if (porGuc.get('transaction_read_only') !== 1) recusar('transaction_read_only ligado mais de uma vez — ou nenhuma.')
+  if ((porGuc.get('role') ?? 0) !== 2) recusar('o papel troca exatamente duas vezes (para authenticated e de volta).')
+  if (palavras.filter((p) => p === 'set_config').length !== [...semComentario.matchAll(/set_config\(\s*'[^']+'\s*,/g)].length) {
+    recusar('set_config com nome de parâmetro que não é literal.')
+  }
+  const executes = [...semComentario.matchAll(/\bexecute\b[\s\S]*?;/g)].map((m) => m[0].replace(/\s+/g, ' '))
+  for (const e of executes) {
+    if (!EXECUTES_PERMITIDOS_F72.has(e)) recusar(`execute fora do modelo: "${e.slice(0, 120)}".`)
+  }
+  if (palavras.filter((p) => p === 'execute').length !== executes.length) recusar('execute fora do modelo.')
+  // O FECHO: byte a byte o que este script gera para os parâmetros que o próprio comando declara.
+  try {
+    const alvo = /v_alvo\s+constant text\s+:= '([a-z]+)';/.exec(t)?.[1]
+    const fase = /v_fase\s+constant text\s+:= '([a-z0-9-]+)';/.exec(t)?.[1]
+    const sabotar = /v_sabotar\s+constant boolean := (true|false);/.exec(t)?.[1] === 'true'
+    if (t !== comandoContaF72({ alvo, fase, sabotar }).trim()) recusar('o comando não é, byte a byte, um comando que este script gera.')
+  } catch (err) {
+    if (err instanceof Recusa) throw err
+    recusar('o comando não é, byte a byte, um comando que este script gera.')
+  }
+  return sql
+}
+
+// ---------------------------------------------------------------------------
 // A guarda — roda sobre TODO comando antes de ele sair do processo
 // ---------------------------------------------------------------------------
 
@@ -1110,13 +1392,14 @@ export function lerPayload(texto) {
       break
     }
   }
-  const recusa = /F6(?:6|7|7B|9)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
+  const recusa = /F(?:6(?:6|7|7B|9)|72)_(ALVO_RECUSADO|SABOTAGEM_FORA_DO_ENSAIO)[^\n"]*/.exec(msg)
   if (recusa) return { recusa: recusa[0] }
   // F67: o bloco da F67 fala `F67_CONTA {…}`; o da F66, `F66_CONTA {…}`; o da F67B, `F67B_CONTA {…}` — o mesmo canal, o
   // mesmo leitor. ⚠ F67B: o início do JSON sai do comprimento do MARCADOR ACHADO — o `'F66_CONTA '.length` fixo de antes
   // cortaria um caractere a mais do `F67B_CONTA ` (11) e o JSON.parse falharia.
-  const marcador = /F6(?:6|7|7B|9)_CONTA \{/.exec(msg)
-  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA/F69_CONTA — o bloco não chegou ao fim.')
+  // F72: o bloco da F72 fala `F72_CONTA {…}` — o mesmo leitor.
+  const marcador = /F(?:6(?:6|7|7B|9)|72)_CONTA \{/.exec(msg)
+  if (!marcador) recusar('resposta sem F66_CONTA/F67_CONTA/F67B_CONTA/F69_CONTA/F72_CONTA — o bloco não chegou ao fim.')
   const inicio = marcador.index + marcador[0].length - 1
   let prof = 0
   for (let k = inicio; k < msg.length; k++) {
@@ -1205,10 +1488,12 @@ async function main() {
               ? validarComandoF67B
               : o.instrumento === 'conta-f69'
                 ? validarComandoF69
+              : o.instrumento === 'conta-f72'
+                ? validarComandoF72
               : o.instrumento === 'equivalencia'
                 ? validarEquivalencia
                 : null
-    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|conta-f69|equivalencia.')
+    if (!validar) recusar('--instrumento medir-rls|conta|conta-f67|conta-f67b|conta-f69|conta-f72|equivalencia.')
     const destino = o.arquivo.replace(/.sql$/, '.canal.sql')
     writeFileSync(destino, involucroDoCanal(readFileSync(o.arquivo, 'utf8'), validar))
     console.log(`gravado ${destino}`)
@@ -1225,8 +1510,10 @@ async function main() {
   const daF67B = FASES_F67B.includes(fase)
   // F69: as fases f69-antes|f69-depois usam o bloco da LEITURA DE PERFIS (os dois oráculos), com o validador dele.
   const daF69 = FASES_F69.includes(fase)
-  const gerarBloco = daF69 ? comandoContaF69 : daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
-  const validarBloco = daF69 ? validarComandoF69 : daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
+  // F72: as fases f72-antes|f72-depois usam o bloco do PISO DE LEITURA (os dois oráculos, a implicação), com o validador dele.
+  const daF72 = FASES_F72.includes(fase)
+  const gerarBloco = daF72 ? comandoContaF72 : daF69 ? comandoContaF69 : daF67B ? comandoContaF67B : daF67 ? comandoContaF67 : comandoConta
+  const validarBloco = daF72 ? validarComandoF72 : daF69 ? validarComandoF69 : daF67B ? validarComandoF67B : daF67 ? validarComandoF67 : validarComando
   if (o.modo === 'gerar') {
     const sql = validarBloco(gerarBloco({ alvo, fase, sabotar }))
     mkdirSync(o.dir, { recursive: true })
@@ -1241,13 +1528,20 @@ async function main() {
   const p = lerPayload(readFileSync(arq, 'utf8'))
   if (p.recusa) recusar(`o banco recusou: ${p.recusa}`)
   if (p.alvo !== alvo || p.fase !== fase || p.sabotar !== sabotar) recusar('a resposta não corresponde ao comando.')
-  const v = daF67B ? vereditoF67B(p) : veredito(p)
+  const v = daF72 ? vereditoF72(p) : daF67B ? vereditoF67B(p) : veredito(p)
   const saida = {
-    rotulo: `${daF69 ? 'f69' : daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
+    rotulo: `${daF72 ? 'f72' : daF69 ? 'f69' : daF67B ? 'f67b' : daF67 ? 'f67' : 'f66'}-conta-a-conta-${nome}`,
     canal: 'MCP da Supabase (execute_sql), bloco do … raise exception',
     sha_codigo: shaDoCodigo(),
     gerado_em: new Date().toISOString(),
-    metodo: daF69
+    metodo: daF72
+      ? 'para cada conta (todo perfil com conta no Auth, mais a sessão sem conta; identidade escolhida DENTRO do banco; nenhum ' +
+        'id sai) e cada tabela de public com empresa_id e policy de SELECT que não é de cargo (do catálogo; 19): como o dono, ' +
+        'com as claims dela, os dois ORÁCULOS no mesmo statement — o recorte sozinho (a policy depois da F72) e o piso ∧ o ' +
+        'recorte (a policy antes) — e a implicação (empresas_do_membro() não vazio ⇒ papel_atual() não nulo); como ' +
+        'authenticated, o count pela policy VIVA. Compara o visto × o recorte, o visto × o piso, os oráculos entre si e a conta ' +
+        'sem piso que lê alguma linha. transaction_read_only = on; o bloco termina em raise exception.'
+      : daF69
       ? 'para cada conta (todo perfil com conta no Auth; identidade escolhida DENTRO do banco; nenhum id sai): como o dono, ' +
         'os dois ORÁCULOS das tabelas-base — velho (a 0187: membership ativa na legada com perfil vivo → todos os perfis; ' +
         'senão 0) e novo (os perfis com membership numa empresa em que a conta é membro ativo); como authenticated, com as ' +
@@ -1276,7 +1570,9 @@ async function main() {
   }
   writeFileSync(join(RAIZ, o.saida), JSON.stringify(saida, null, 2) + '\n')
   console.log(
-    daF69
+    daF72
+      ? `gravado ${o.saida}: divergências ${v.total} · corrida ${v.corrida} · contas ${p.contas} (+1 sem conta) · tabelas ${p.tabelas} (com piso ${p.tabelas_com_piso}) · leituras ${p.leituras} · classes ${JSON.stringify(p.classes)}`
+      : daF69
       ? `gravado ${o.saida}: divergências ${v.total} · contas ${p.contas} · perfis ${p.perfis} · histograma ${JSON.stringify(p.histograma_visto)}`
       : daF67B
       ? `gravado ${o.saida}: divergências não declaradas ${v.total} · memberships ${p.memberships} · avaliações ${p.avaliacoes} · objetos ${JSON.stringify(p.objetos)}`

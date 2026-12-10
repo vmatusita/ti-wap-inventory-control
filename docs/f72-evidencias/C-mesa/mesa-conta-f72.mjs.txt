@@ -1,0 +1,90 @@
+// Mesa da F72: o bloco conta a conta (comandoContaF72) rodado no PGlite, com uma fixture 100% fictícia de duas empresas
+// e contas em cada situação, ao longo da cadeia 0249..0253, mais as sabotagens. Fora do repositório; o CI é a autoridade.
+//   node mesa-conta-f72.mjs --repo <raiz> --carregar base-0248.tgz
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+const args = process.argv.slice(2)
+const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined }
+const REPO = resolve(opt('repo') ?? '.')
+const url = (p) => 'file:///' + join(REPO, p).replace(/\\/g, '/')
+const { comandoContaF72, validarComandoF72, lerPayload, vereditoF72: veredito } = await import(url('scripts/perf/conta-a-conta.mjs'))
+
+const db = await PGlite.create({ extensions: { pgcrypto }, loadDataDir: new Blob([readFileSync(resolve(opt('carregar')))]) })
+await db.query(`set search_path to "$user", public`)
+await db.exec(readFileSync(join(REPO, 'supabase/tests/_asserts.sql'), 'utf8'))
+
+// a fixture (fictícia): a empresa B com o domínio alfa.example; contas em cada situação; uma linha em cada uma das 20 por empresa
+await db.exec(`
+grant select on public.anotacoes, public.ativos, public.colaboradores, public.filiais, public.import_prefixos_patrimonio,
+  public.import_termos_categoria, public.import_termos_estado, public.itens, public.kits_modelos, public.lancamentos_item,
+  public.membros, public.motivos, public.movimentacoes, public.operador_filiais, public.pendencias_item,
+  public.relatorios_gerados, public.termos_gerados, public.tipos_item, public.unidades_apelidos to authenticated;
+do $fx$
+declare
+  v_a uuid := public.empresa_legada();
+  v_b uuid;
+  k uuid[] := array['00000000-f72a-4000-8000-0000000000a1', '00000000-f72a-4000-8000-0000000000b2',
+                    '00000000-f72a-4000-8000-0000000000c3', '00000000-f72a-4000-8000-0000000000d4',
+                    '00000000-f72a-4000-8000-0000000000e5', '00000000-f72a-4000-8000-0000000000f6',
+                    '00000000-f72a-4000-8000-0000000000a7', '00000000-f72a-4000-8000-0000000000b8']::uuid[];
+  n text[] := array['admin.a', 'oper.b', 'dupla', 'desativada', 'tirada', 'arquivada', 'plataforma', 'sem.vinculo'];
+  i int;
+begin
+  insert into public.empresas (slug, nome, sigla) values ('f72-mesa-b', 'Empresa Alfa (mesa F72)', 'ALFA') returning id into v_b;
+  insert into public.filiais (nome, slug, empresa_id) values ('Alfa Matriz', 'f72-mesa-b-matriz', v_b);
+  insert into public.empresa_dominios (empresa_id, dominio) values (v_b, '@alfa.example');
+  for i in 1 .. 8 loop
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+    values (k[i], '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'f72.' || n[i] || '@alfa.example',
+            '', now(), now(), now());
+  end loop;
+  perform pg_temp.plantar_cargo(k[1], 'admin', true, v_a);
+  perform pg_temp.plantar_cargo(k[2], 'operador', true, v_b);
+  perform pg_temp.plantar_cargo(k[3], 'admin', true, v_a);
+  perform pg_temp.plantar_cargo(k[3], 'consulta', true, v_b);
+  perform pg_temp.plantar_cargo(k[4], 'operador', false, v_a);
+  perform pg_temp.plantar_cargo(k[5], 'operador', false, v_a);
+  update public.membros set encerrado_em = now() where profile_id = k[5];
+  perform pg_temp.plantar_cargo(k[6], 'operador', true, v_a);
+  update public.profiles set excluido_em = now() where id = k[6];
+  perform pg_temp.plantar_plataforma(k[7]);
+  perform pg_temp.f65_plantar(v_a, 'f72-mesa-a', k[1], 'ZZA');
+  perform pg_temp.f65_plantar(v_b, 'f72-mesa-b', k[1], 'ZZB');
+end
+$fx$;`)
+
+async function bloco(rotulo, alvo, fase, sabotar = false) {
+  const sql = validarComandoF72(comandoContaF72({ alvo, fase, sabotar }))
+  let msg = null
+  try { await db.exec(sql) } catch (e) { msg = e.message }
+  try { await db.exec('rollback') } catch {}
+  await db.query(`set search_path to "$user", public`)
+  const p = lerPayload(JSON.stringify({ message: msg }))
+  if (p.recusa) { console.log(`${rotulo}: RECUSA ${p.recusa}`); return }
+  const v = veredito(p)
+  console.log(`${rotulo}: contas ${p.contas} (+1 sem conta) · tabelas ${p.tabelas} (com piso ${p.tabelas_com_piso}) · leituras ${p.leituras} · ` +
+    `classes ${JSON.stringify(p.classes)} · divergências ${JSON.stringify(p.divergencias)} · corrida ${p.corrida} → total ${v.total}` +
+    (Object.keys(p.divergencias_de_leitura_por_tabela).length ? ` · por tabela ${JSON.stringify(p.divergencias_de_leitura_por_tabela)}` : ''))
+}
+
+await bloco('0248 (antes de tudo)', 'producao', 'f72-antes')
+for (const m of ['0249', '0250', '0251', '0252', '0253']) {
+  const arq = (await import('node:fs')).readdirSync(join(REPO, 'supabase/migrations')).find((f) => f.startsWith(m + '_'))
+  await db.exec(readFileSync(join(REPO, 'supabase/migrations', arq), 'utf8'))
+  await bloco(`depois da ${m}`, 'producao', 'f72-depois')
+}
+// a sabotagem do instrumento (só no ensaio): o banco da mesa vira "ensaio" pela linha de ambiente
+await db.exec(`insert into public.ambiente (rotulo) values ('desenvolvimento') on conflict do nothing`)
+await bloco('sabotagem do instrumento (+1 na 1ª leitura, ensaio)', 'ensaio', 'f72-depois', true)
+await bloco('alvo trocado (producao num banco de ensaio)', 'producao', 'f72-depois')
+// sabotagens do BANCO: uma policy das 19 aberta (using true) e outra só com o piso (sem o recorte)
+await db.exec(`alter policy "leitura operador" on public.tipos_item using (true)`)
+await bloco('tipos_item com using (true)', 'ensaio', 'f72-depois')
+await db.exec(`alter policy "leitura operador" on public.tipos_item using (empresa_id = any (array (select public.empresas_do_membro())))`)
+await db.exec(`alter policy "leitura operador" on public.motivos using ((select public.papel_atual()) is not null)`)
+await bloco('motivos só com o piso (sem o recorte)', 'ensaio', 'f72-depois')
+await db.exec(`alter policy "leitura operador" on public.motivos using (empresa_id = any (array (select public.empresas_do_membro())))`)
+await bloco('restaurado', 'ensaio', 'f72-depois')
