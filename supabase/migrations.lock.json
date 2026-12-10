@@ -256,6 +256,7 @@
     "0251_piso_revogado_registros_e_vinculos.sql": "a53b39ad1a9e98413081ea0b5e571375550da4ca823a241233e9522202058258",
     "0252_piso_revogado_cadastros_do_acervo.sql": "2dd628862c7248d249f3945532ee42600b0ca9710e8db787e7a320763e35fdd0",
     "0253_piso_revogado_movimento_do_acervo.sql": "22426eb8a57df404571f0446d6ea8eb0dfc6e71ff8e97c4d2c2ff5656e9311e6",
-    "0254_piso_de_cargo_revogado_vocabulario_i.sql": "8beeb631a8db82473655058b406c57f172b761539be6b6bab252298b265a0d23"
+    "0254_piso_de_cargo_revogado_vocabulario_i.sql": "8beeb631a8db82473655058b406c57f172b761539be6b6bab252298b265a0d23",
+    "0255_piso_de_cargo_revogado_vocabulario_ii.sql": "43058523b1b8fde7fc7d6ae85516fcc1c08fb23adb0f49f9c0ce0ce7fe7e7a40"
   }
 }
