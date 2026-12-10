@@ -30,6 +30,7 @@ Os documentos estão em sete categorias, **nesta ordem** (cada uma tem a sua se�
 | Saber quem pode fazer o quê | [`ADR-002-papeis-e-permissoes.md`](ADR-002-papeis-e-permissoes.md) e [`ADR-001-rls-por-filial.md`](ADR-001-rls-por-filial.md) |
 | Mudar quem vê cada versão em `/versoes`, ou escrever na ajuda sobre a empresa | [`ARQUITETURA.md`](ARQUITETURA.md) §10 (as duas linhas da F71) e a seção "Os documentos e as versões alcançam o sistema (F71)" abaixo |
 | Mexer numa policy de leitura, ou aplicar ou desfazer a F72 | a seção "A revogação do piso de leitura (F72)" abaixo, o Anexo F72 do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md) e a emenda F72 da [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) |
+| Mexer numa policy de escrita ou de cargo, numa função de autorização, ou aplicar ou desfazer a F72B | a seção "Os pisos de cargo (F72B)" abaixo, o Anexo F72B do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md) e a emenda F72B da [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) |
 | Executar a próxima fase | [`prompts/README.md`](prompts/README.md), depois a ordem `F*` correspondente |
 | Entender para onde o sistema vai (F45 → F73) | [`PLANO-MULTIEMPRESA.md`](PLANO-MULTIEMPRESA.md) — o plano de preparação e virada multiempresa: §1 as 8 decisões travadas, §4 as 10 regras comuns a todas as fases, §5 a ficha de cada uma |
 | Saber o que está torto e ainda não foi consertado | [`DIVIDA-TECNICA.md`](DIVIDA-TECNICA.md) e [`BACKLOG-UX.md`](BACKLOG-UX.md) — registros datados: leia a data da seção antes de confiar no estado que ela descreve |
@@ -194,6 +195,7 @@ Este índice tem **uma linha por fase** (ou por pasta de evidência): o relatór
 | F70C | [`RELATORIO-F70C.md`](RELATORIO-F70C.md) | [`PLAN-F70C.md`](PLAN-F70C.md) | [`prompts/F70C-governanca-na-tela-ultracode.md`](prompts/F70C-governanca-na-tela-ultracode.md) | [`f70c-evidencias/`](f70c-evidencias/) | Relatório: a F70C — a governança na tela (o índice anterior dizia "a escrever no fechamento"; o arquivo já existe em disco). Plano: a governança na tela: os 16 fatos remedidos, as 20 decisões, as tabelas-verdade da membership, dos domínios, do "Quem fez" e das travas, as migrations `0242`–`0247` e o rollback. Evidências: `f70c-evidencias/` (os instrumentos SQL em `instrumentos.sql`; o "antes" de 09/12/2026 dos dois bancos — só contagem, nome de função, texto de esquema e hash —, a régua de tempo e as fotos das telas em `antes/`; as travas vermelhas na mesa e no SQL em `B-travas/`; a mesa PGlite com as nove mutações do injetor em `E-injetor/`; as fotos das telas depois, com a WAP e a Empresa Alfa fictícia, em `depois/`) |
 | F71 | [`RELATORIO-F71.md`](RELATORIO-F71.md) | [`PLAN-F71.md`](PLAN-F71.md) | [`prompts/F71-documentos-alcancam-o-sistema-ultracode.md`](prompts/F71-documentos-alcancam-o-sistema-ultracode.md) | [`f71-evidencias/`](f71-evidencias/) | Relatório: a F71 — v1.83.0, entregue em 09/12/2026 (a `0248` nos dois bancos, o roteiro do Johnny no topo, o pós-deploy). Os documentos vivos, o `CLAUDE.md` da raiz, o índice da ata, as versões por empresa e a ajuda. |
 | F72 | [`RELATORIO-F72.md`](RELATORIO-F72.md) | [`PLAN-F72.md`](PLAN-F72.md) | [`prompts/F72-revogacao-do-piso-de-leitura-ultracode.md`](prompts/F72-revogacao-do-piso-de-leitura-ultracode.md) | [`f72-evidencias/`](f72-evidencias/) | Relatório: a F72 — v1.84.0, entregue em 10/12/2026 (as `0249`–`0253` nos dois bancos, lote a lote, com o conta a conta real limpo a cada lote; o roteiro do Johnny no topo, o pós-deploy). As 19 policies de leitura ficam só com o recorte. A pasta de evidências guarda os censos (`A-censo/`: as travas, as frases vivas, os 24 pisos de cargo, a janela), as travas vermelhas (`B-travas/`), a mesa, o injetor, o rollback, os documentos (`F-docs/`), as provas conta a conta nos dois bancos (`G-ensaio/`, `G-producao/`) e as sabotagens (`H-sabotagens/`), o build (`depois/`) e o pós-deploy (`G-producao/pos-deploy-10-12.txt`). |
+| F72B | [`RELATORIO-F72B.md`](RELATORIO-F72B.md) | [`PLAN-F72B.md`](PLAN-F72B.md) | [`prompts/F72B-pisos-de-cargo-ultracode.md`](prompts/F72B-pisos-de-cargo-ultracode.md) | [`f72b-evidencias/`](f72b-evidencias/) | Relatório: a F72B — v1.85.0, entregue em 10/12/2026 (as `0254`–`0257` lote a lote e a contração `0258` por último, com o conta a conta e a janela do `pg_stat_statements`; o roteiro do Johnny no topo, o pós-deploy). As 24 policies de escrita e de `/admin` ficam só com o conjunto do cargo e `e_admin()`, `pode_escrever()` e `papel_atual()` saem do banco. A pasta de evidências guarda o que o plano mediu (`antes/`, os censos de `A-censo/` — as 24, as frases vivas, os chamadores, as travas e os comentários —, as travas vermelhas de `B-travas/`, a mesa PGlite de `C-mesa/`) e, depois, o ensaio (`D-ensaio/`), a produção (`E-producao/`) e a janela (`F-janela/`). |
 
 ### Entregas avulsas, retomadas e pastas fora do padrão `F*`
 
@@ -240,7 +242,7 @@ trabalha —, e `profiles.papel`/`profiles.ativo` estão **congelados**. O porqu
 | se você vai… | leia | a trava |
 |---|---|---|
 | ler ou gravar o cargo, em SQL, TypeScript ou roteiro | [`ARQUITETURA.md`](ARQUITETURA.md) §4 e §10 | `src/lib/validators/cargo-em-membros.test.ts` + `supabase/tests/cargo_em_membros.sql` — o cargo em `profiles` reprova |
-| mexer em `papel_atual()` ou numa função de autorização | [`ADR-002`](ADR-002-papeis-e-permissoes.md) §15.3 | `supabase/tests/cargo_equivalencia.sql` — o corpo antigo × o vivo, célula a célula |
+| mexer numa função de autorização (o cargo por empresa e os conjuntos; o cargo sem empresa saiu na F72B) | [`ADR-002`](ADR-002-papeis-e-permissoes.md) §15.3 | `supabase/tests/cargo_equivalencia.sql` — o corpo antigo × o vivo, célula a célula |
 | criar rota de topo nova em `src/app/` | a lista de reservados da `0152` | `src/lib/validators/empresas-slug.test.ts` — rota nova sem slug reservado reprova |
 | desfazer a F62 | [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md), "O rollback da F62" (e o da F63 ANTES) | `supabase/tests/f62_rollback.sql` — sem a cópia de volta, o desligado recupera o cargo |
 
@@ -303,8 +305,9 @@ Desde a F66 (24/09/2026) toda policy de `public` cuja tabela tem `empresa_id` ci
 `empresa_id = any (array (select public.<fn>()))`, com `empresas_do_membro()` na leitura, `empresas_de_escrita()` na
 escrita e `empresas_de_admin()` no cargo —, e a escrita por unidade é o PAR `(empresa_id, filial_id)` sobre
 `unidades_de_escrita()`. **Desde a F72 (10/12/2026, `0249`–`0253`) a leitura das 19 é o recorte SOZINHO**, sem o piso
-`papel_atual()` (a 6a e a 6a-quater de `catalogo_policies.sql` recusam a volta dele); a escrita e o cargo seguem com o termo
-de cargo (`e_admin()`, `pode_escrever()`) em AND com o conjunto do mesmo cargo — os 24 pisos de cargo são a ficha F72B. As regras estão na **emenda F66** de
+`papel_atual()` (a 6a e a 6a-quater de `catalogo_policies.sql` recusam a volta dele); **desde a F72B (10/12/2026, `0254`–`0258`) a escrita e o cargo
+também são o conjunto SOZINHO** — as 24 policies decidem por `empresas_de_admin()` ou `empresas_de_escrita()`, e `e_admin()`, `pode_escrever()` e
+`papel_atual()` não existem mais (a 6a e a 6a-quinquies recusam a volta). As regras estão na **emenda F66** de
 [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) (R-ACC-108 a R-ACC-116); as receitas, no Anexo F66 do
 [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md); o plano medido, em [`PLAN-F66.md`](PLAN-F66.md).
 
@@ -339,7 +342,7 @@ a R-ACC-123); as receitas, no Anexo F66B do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.m
 
 Desde a F67 (13/11/2026) o cargo é POR EMPRESA: `papel_na_empresa(p_empresa)` e as derivadas (`e_admin_na`, `e_dev_na`,
 `pode_escrever_na`), `pode_escrever_unidade(p_empresa, p_filial)` com a empresa da filial ANTES do cargo; o piso
-`papel_atual()` (o cargo mais forte) só vale pareado numa policy; toda RPC destrutiva, de conta, a mesa e o import recebem
+`papel_atual()` (o cargo mais forte) valeu pareado numa policy até a F72B, que o apagou com `e_admin()` e `pode_escrever()` (`0258`) — hoje o cargo no banco é só por empresa; toda RPC destrutiva, de conta, a mesa e o import recebem
 `p_empresa uuid` 1º, sem default. As regras estão na **emenda F67** de [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) (R-ACC-124 a
 R-ACC-130); o porquê, no [`ADR-002`](ADR-002-papeis-e-permissoes.md) §17; as receitas, no Anexo F67 do
 [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md); as tabelas-verdade, em [`PLAN-F67.md`](PLAN-F67.md) §2–§4.
@@ -428,7 +431,7 @@ Desde a F69B (v1.79.0) as duas contas da plataforma não são membros de empresa
 | se você vai… | leia | a trava |
 |---|---|---|
 | conceder, tirar ou arquivar uma conta de plataforma | Anexo F69B do `RUNBOOK-BANCO.md`, receitas (a) e (b) | `supabase/tests/plataforma_sem_membership.sql` (P8: a plataforma nunca é membro) |
-| recriar `papel_atual`, uma função de conjunto ou `perfis_de_colegas` | `supabase/CLAUDE.md` ("A plataforma fora de `membros`") e a tabela-verdade do `PLAN-F69B.md` §2 | `plataforma_sem_membership.sql` (P2–P4, P10, P11) e `catalogo_policies.sql` (as 62 não mudam) |
+| recriar uma função de conjunto ou `perfis_de_colegas` (as de cargo sem empresa não existem mais: a trava recusa recriá-las) | `supabase/CLAUDE.md` ("A plataforma fora de `membros`") e a tabela-verdade do `PLAN-F69B.md` §2 | `plataforma_sem_membership.sql` (P2–P4, P10, P11) e `catalogo_policies.sql` (as 62 não mudam) |
 | mexer na trava do último administrador | `src/lib/auth/CLAUDE.md` e a decisão 4 do `PLAN-F69B.md` | `ultimo-admin-tres-camadas.test.ts` |
 | mexer nos cargos do seletor, do convite ou da edição | `src/lib/auth/CLAUDE.md` (`CARGOS_CONCEDIVEIS` × `PAPEIS`) | `cargos-concediveis.test.ts` |
 | uma função nova que tenta chamar `empresa_legada()` | `src/lib/auth/legada-permanente.ts` | `legada-no-sql.test.ts` |
@@ -514,6 +517,18 @@ Desde a F72 (v1.84.0) as 19 policies de leitura do acervo e dos cadastros decide
 | aplicar ou desfazer a F72 | Anexo F72 do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md) (lote a lote, o conta a conta antes e depois, o `lock_timeout` de 2 s) e `supabase/rollback/F72-desfaz.sql` (o PRIMEIRO rollback da cadeia, antes do `F71-desfaz.sql`) | `supabase/tests/f72_rollback.sql` e `src/lib/validators/rollback-f72.test.ts` |
 | escrever uma migration de policy | nenhuma pode executar `create`/`alter policy` com predicado literal `true` acima da `0070` | `src/lib/validators/using-true-f72.test.ts` |
 | saber de que passo do CI vem o isolamento entre empresas | o passo "Isolamento entre empresas" do job `banco-sem-docker` (`.github/workflows/ci.yml`) | `src/lib/ci-passos.test.ts` (describe 10) |
+
+## Os pisos de cargo (F72B — as 24 policies de escrita só com o conjunto, as três funções do cargo sem empresa que saem e o rollback que vem primeiro)
+
+Desde a F72B (v1.85.0) as 24 policies de escrita e de `/admin` decidem só pelo conjunto do cargo — `empresas_de_admin()` nas 20 de admin, `empresas_de_escrita()` nas 4 de escrita —, sem o termo `e_admin()`/`pode_escrever()` (as migrations `0254`–`0257`, só `alter policy`); as outras 38 das 62 policies ficam como estavam. A `0258` apaga `e_admin()`, `pode_escrever()` e `papel_atual()`: o cargo no banco é só por empresa (`papel_na_empresa`, `e_admin_na`, `pode_escrever_na`, `e_dev_na` e os conjuntos). Funções de `public` 146 → 143; `security definer` 92 → 89. O espelho `eAdmin`/`podeEscrever` de `src/lib/auth/papeis.ts` fica (é do app). A regra está na emenda F72B da [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md); o plano medido, em [`PLAN-F72B.md`](PLAN-F72B.md); a ficha entregue, em [`PLANO-MULTIEMPRESA.md`](PLANO-MULTIEMPRESA.md).
+
+| se você vai… | leia | a trava |
+|---|---|---|
+| criar ou alterar uma policy de ESCRITA ou de cargo de tabela de negócio | a emenda F72B da `MATRIZ-REGRAS.md` e o §4 da [`ARQUITETURA.md`](ARQUITETURA.md): só o conjunto do cargo, nunca `e_admin()`, `pode_escrever()` ou `papel_atual()` | `supabase/tests/catalogo_policies.sql` (6a, 6a-quinquies, 6b, 16a/16b) |
+| recriar ou renomear `e_admin`, `pode_escrever`, `papel_atual` ou `e_dev` | não se recria: o cargo é por empresa (`papel_na_empresa` e as derivadas) | `src/lib/validators/cargo-sem-empresa-f72b.test.ts` (mesa) e `supabase/tests/catalogo_secdef.sql` (1c, 1d) |
+| conferir o COMPORTAMENTO das 24 por cargo (admin, operador, consulta, desativado, tirado, arquivado, admin de outra empresa, plataforma) | `supabase/tests/cargo_por_conjunto.sql` (M0–M8) | o próprio roteiro, no job `banco-sem-docker` |
+| aplicar ou desfazer a F72B | Anexo F72B do [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md) (os lotes a qualquer hora, o conta a conta antes e depois; a `0258` por último, depois do deploy, da prova estática e da janela de 30 min) e `supabase/rollback/F72B-desfaz.sql` (o PRIMEIRO rollback de toda cadeia, imediatamente antes do `F72-desfaz.sql`) | `supabase/tests/f72b_rollback.sql` e `src/lib/validators/rollback-f72b.test.ts` |
+| provar que o piso saiu sem mudar uma linha | o bloco `f72b-antes`/`f72b-depois` de `scripts/perf/conta-a-conta.mjs` (as 31 expressões das 24, com e sem o piso) | `scripts/perf/conta-a-conta.test.mts` |
 
 ## Regras para quem escreve documentação aqui
 
