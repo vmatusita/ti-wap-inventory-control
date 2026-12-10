@@ -1,0 +1,46 @@
+F72 — PRODUÇÃO DEPOIS DO DEPLOY (v1.84.0 no ar). Em série, nunca juntos: o smoke, o tempo por rota (medir.mjs), a Parte B.
+Só contagens, hashes, rotas e tempos; nenhum valor de linha.
+
+== (0) O merge ==
+    #122 mergeado às 12:53:54 (merge normal, `gh pr merge 122 --merge`; `date` 12:53:49) → 5278dc68, com `verificar` e
+    `banco-sem-docker` verdes no último commit (fa40c531, run 48584635857), o check da Vercel verde e o estado CLEAN.
+    O código desse commit é o congelado b71f4ab5 (depois dele, só docs/**).
+
+== (1) O deploy ==
+    /api/saude (12:54:39): {"ok":true,"versao":"1.84.0","commit":"5278dc6","banco":"ok","ms":201}
+
+== (2) O smoke da `main` (5278dc68), sem flag, com a v1.84.0 no ar (12:54:47–12:55:33) ==
+     node --env-file=.env.local scripts/smoke/smoke-prod.mjs
+     saída 0 · RESUMO · 117 OK · 1 aviso · 0 n/a · 0 falha
+     [OK   ] /api/saude — banco ok · versao 1.84.0 · commit 5278dc6
+     [AVISO] kits_modelos · anon NÃO lê (RLS) — anon leu 0 linhas, mas não há kit cadastrado — RLS não comprovada
+             (o mesmo aviso de antes do apply e de depois dos lotes; produção não tem kit)
+     = o smoke da branch antes do apply (11:09:46) e depois dos cinco lotes (12:27:25): 117 · 1 · 0 · 0 nas três.
+
+== (3) O tempo por rota (medir.mjs, 12:55:37–12:57:40), contra a régua escrita antes do "antes" (antes/regua-de-tempo.md) ==
+     node --env-file=.env.local scripts/perf/medir.mjs --rotulo f72-depois-deploy --saida docs/f72-evidencias/G-producao/tempo-depois.json
+     mediana dos p50 das 18 rotas logadas: antes 453,2 ms · depois dos applies 428,3 ms · DEPOIS DO DEPLOY 394,7 ms
+     teto 1,15 × 453,2 = 521,2 ms → DENTRO (razão 0,871), na primeira medida, sem remedição
+     rotas acima de max(1,30 × p50 antes, p50 antes + 150 ms): 0 de 22 (as 18 logadas, /login, a sonda do getUser,
+     a porta pública e o controle estático)
+     maiores altas: /itens/conferencia +0,2 ms · /login +0,1 ms · /vercel.svg 0,0 ms; maior queda: / (dashboard) −130,4 ms
+     a porta pública /r/wap/relatorios/acesso 142,4 → 132,0 ms (teto 292,4)
+
+== (4) A Parte B do saude.yml, disparada à mão (12:57:45; run 48586675815; concluída 12:59:5x) ==
+     gh workflow run saude.yml -f alvo=producao -f partes=b
+     SONDA DE INTEGRIDADE · alvo=producao
+       [OK   ] sessão aberta com a conta de consulta (conta mascarada)
+       [OK   ] leitura de filiais com sessão (1 linha)
+       [OK   ] leitura de ativos com sessão (1 linha)
+       [OK   ] resumo de integridade: 13 chaves
+       [OK   ] releitura: 2 → 2 achado(s)
+       [FALHA] backup_orfao: passou da linha de base (10 → 12)
+       [FALHA] detentor_em_estado_sem_dono: passou da linha de base (0 → 1)
+       [AVISO] conflito_entre_filiais: hoje 54, base 69 — a linha de base pode DESCER
+       [OK   ] deriva de migrations: 0 pendente(s) · a mais nova no ledger é 0253_piso_revogado_movimento_do_acervo.sql
+     VEREDITO: VERMELHO (2 achado(s)) — o #84, corpo atualizado, estado inalterado.
+
+     A comparação: a execução AGENDADA de hoje cedo (run 48516293338, 09:36Z = 06:36, antes de qualquer apply da F72) saiu
+     linha a linha igual, com UMA diferença — a deriva terminava na 0248_versoes_por_empresa.sql. Os mesmos 2 achados de
+     dados do #84, o mesmo aviso, a mesma releitura. A conta de consulta (a sessão da sonda) segue lendo filiais e ativos
+     pelas policies novas. Nenhum achado novo: a Parte B está "limpa" no sentido da ordem (nada que a fase tenha causado).

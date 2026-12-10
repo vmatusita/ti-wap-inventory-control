@@ -16280,3 +16280,35 @@ equivalência foi confirmada — nenhuma sessão ganha linha):
   datado, não se reescreve; o relatório registra); a ficha F72 reescrita perdeu as notas datadas F66/F69/F69B/F71, que estão na tag
   `v1.83.0` (a ficha agora aponta para lá); o CHANGELOG fala do conta a conta "depois" antes de ele rodar — vira verdade antes do
   merge, e o relatório o prova.
+
+**O fecho (até o merge do PR de código).**
+- **O código** congelado em `b71f4ab5` (12:02:45); o CI verde sobre ele em `c2c24ada` (run 48575467632) e de novo no último commit
+  do PR, `fa40c531` (run 48584635857), que só acrescentou `docs/**` (as evidências do apply e o `RELATORIO-F72.md`).
+- **O ensaio (12:11–12:20):** o "antes" refeito igual ao da manhã; os cinco lotes pelo `apply_migration`, cada um com o texto
+  EXATO do arquivo (o md5 do texto no ledger = o do arquivo), o catálogo do lote = o da mesa, as 43 policies de fora e as 146
+  funções byte a byte, e o conta a conta real com 0 divergência (5 contas + a sessão sem conta, 114 leituras); a sabotagem do
+  instrumento no 1º lote acusou 3 divergências; o "depois" com as 13 checagens e as contagens iguais; os advisors sem achado novo
+  (`unused_index` 34 → 33 pelo uso do ensaio); o conferidor com 0 recusadas e os 4 reprovados de ambiente da F71.
+- **Produção (12:21–12:35):** o "antes" refeito; os cinco lotes (ledger 12:21:37 → 12:25:52, 1 h 26 min depois do commit das
+  migrations), com as mesmas provas e a paridade de `pol_md5` com o ensaio a cada lote; o conta a conta real com 0 divergência a
+  cada lote (14 contas + a sessão sem conta, 285 leituras); as 13 checagens nos números travados e a 14ª = 0; os advisors iguais
+  ao "antes", nenhum citando uma das 19. Em série, com a v1.83.0 no ar: o smoke da branch 117 OK · 1 aviso · 0 falha; o
+  conferidor com 277 pontos · 115.912 linhas · 0 recusadas · 0 reprovados; o tempo por rota 453,2 → 428,3 ms (teto 521,2, 0
+  rotas acima); o `medir-rls` com o `InitPlan` do piso fora do plano e a leitura real igual ou mais rápida nas quatro células.
+  Nenhuma função de escrita rodou. Nenhum rollback. Detalhe: `RELATORIO-F72.md` §6–§9.
+
+**(n) O pós-deploy (PR de documentação).**
+- **O merge:** o #122 foi mergeado às 12:53:54 (`5278dc68`), com merge normal, depois do CI verde no último commit (`fa40c531`,
+  run 48584635857) e do estado CLEAN.
+- **O deploy:** `/api/saude` com `1.84.0` · `5278dc6` · banco ok às 12:54:39.
+- **O smoke sem a flag** (da `main`, 12:54:47–12:55:33): 117 OK · 1 aviso (o do kit) · 0 falha — o mesmo resultado de antes do
+  apply e de depois dos lotes.
+- **O tempo por rota** (12:55:37–12:57:40): dentro da régua na primeira medida. A mediana dos p50 logados foi de 453,2 para
+  394,7 ms (teto 521,2), com 0 rotas acima do teto.
+- **A Parte B, disparada à mão** (run 48586675815): igual à execução agendada de hoje cedo (run 48516293338, antes de qualquer
+  apply), linha a linha, com uma única diferença: a deriva termina na `0253`, com 0 pendentes. O vermelho é pelos mesmos 2
+  achados do #84.
+- Evidência: `G-producao/pos-deploy-10-12.txt` e `G-producao/tempo-depois.json`.
+- **A limpeza junto:** a marca "a escrever no fechamento" do `RELATORIO-F71.md` no `docs/README.md` (a seção da F71) saiu no mesmo
+  PR, com as da F72 (o ✅ da ficha e da tabela do PLANO, o link do relatório no `docs/README.md`). *Motivo:* status de documento
+  de uma fase já entregue, sem efeito no sistema; deixá-la ao lado das da F72, já corrigidas, seria texto falso.
