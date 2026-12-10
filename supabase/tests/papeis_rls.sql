@@ -128,7 +128,7 @@ grant insert, update, delete on
   public.itens,              -- 3c
   public.import_logs,        -- 3f-bis (forjar a trilha)
   -- F37 — `colaboradores` é a ÚNICA tabela de cadastro que o OPERADOR escreve
-  -- (INSERT por `pode_escrever()`, porque ele cria a pessoa inline no meio do fluxo);
+  -- (INSERT por `pode_escrever_na(empresa)`, porque ele cria a pessoa inline no meio do fluxo);
   -- UPDATE continua sendo do nível administrador. As duas metades são medidas: 2j
   -- (operador CRIA) e 3c-ter (operador NÃO edita).
   public.colaboradores,      -- 1i-bis, 2j, 3c-ter
@@ -359,12 +359,12 @@ begin
     json_build_object('sub', k_consulta, 'role', 'authenticated')::text, true);
 
   -- 1a. papel resolvido
-  select public.papel_atual()::text into v_papel;
+  select public.papel_na_empresa(public.empresa_legada())::text into v_papel;
   if v_papel = 'consulta' then
-    v_ok := v_ok + 1; raise notice '✓ 1a papel_atual() = consulta';
+    v_ok := v_ok + 1; raise notice '✓ 1a papel_na_empresa(empresa_legada()) = consulta';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '1a; ';
-    raise warning '✗ 1a papel_atual() devolveu % (esperado consulta)', v_papel;
+    raise warning '✗ 1a papel_na_empresa(empresa_legada()) devolveu % (esperado consulta)', v_papel;
   end if;
 
   -- 1b. LÊ os ativos (a leitura tem de continuar ampla — ADR-001)
@@ -817,7 +817,7 @@ begin
   -- 2j (F37). A METADE POSITIVA do par com 3c-ter, e a asserção que a ordem F37 pede
   -- por escrito no critério 7: o OPERADOR cria colaborador. Se isso falhar, o campo de
   -- colaborador do wizard quebra na mão dele — é a razão de `colaboradores` ter INSERT
-  -- por `pode_escrever()` e não por `e_admin()` como os outros cadastros.
+  -- por `pode_escrever_na(empresa)` e não por `e_admin_na(empresa)` como os outros cadastros.
   --
   -- Note que NÃO há recorte por filial aqui: cadastro de pessoa não é matéria de
   -- filial (`filial_id` é atributo). O operador vinculado só à filial 1 cadastra uma
@@ -875,7 +875,7 @@ begin
 
   -- 3c-quater (F41). A METADE NEGATIVA: o operador CRIA item, mas NÃO edita nem
   -- desativa — isso é do nível administrador, igualzinho a colaborador. Sem esta
-  -- asserção, uma policy de UPDATE escrita por engano com `pode_escrever()` daria ao
+  -- asserção, uma policy de UPDATE escrita por engano com `pode_escrever_na(empresa)` (até a F72B, `pode_escrever()`) daria ao
   -- operador o poder de renomear qualquer item do catálogo, e nada acusaria.
   --
   -- Molde do 3c-ter: UPDATE sob RLS não lança erro, apenas não atinge linha nenhuma.
@@ -922,7 +922,7 @@ begin
   -- 3c-ter (F37). A METADE NEGATIVA do par com 2j: o operador CRIA colaborador
   -- (porque cadastra a pessoa no meio do fluxo), mas NÃO edita nem desativa — isso é
   -- do nível administrador. Sem esta asserção, uma policy de UPDATE escrita por
-  -- engano com `pode_escrever()` daria ao operador o poder de renomear qualquer
+  -- engano com `pode_escrever_na(empresa)` (até a F72B, `pode_escrever()`) daria ao operador o poder de renomear qualquer
   -- pessoa do cadastro, e nada acusaria.
   begin
     update public.colaboradores set nome = 'Renomeado pelo operador' where id = v_colab_f37;
@@ -1049,11 +1049,11 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_inativo, 'role', 'authenticated')::text, true);
 
-  if public.papel_atual() is null then
-    v_ok := v_ok + 1; raise notice '✓ 4a papel_atual() é NULL para perfil desativado';
+  if public.papel_na_empresa(public.empresa_legada()) is null then
+    v_ok := v_ok + 1; raise notice '✓ 4a papel_na_empresa(empresa_legada()) é NULL para perfil desativado';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '4a; ';
-    raise warning '✗ 4a papel_atual() devolveu % para perfil desativado', public.papel_atual();
+    raise warning '✗ 4a papel_na_empresa(empresa_legada()) devolveu % para perfil desativado', public.papel_na_empresa(public.empresa_legada());
   end if;
 
   if not public.pode_escrever_filial(v_f1) then
@@ -1149,7 +1149,7 @@ begin
   -- desativado é `empresas_do_membro()` (só `membros.ativo`), vazia para ele. Estas quatro provam isso nas 19, por
   -- NOME, derivadas do CATÁLOGO (as policies "leitura operador" de SELECT que citam `empresas_do_membro`), nunca de lista:
   --   4j  as 19 (policy "[tabela ]leitura operador" de SELECT com `empresas_do_membro`) existem no catálogo e cada uma é EXATAMENTE o
-  --       recorte, sem `papel_atual` — o zero das próximas não pode vir de um piso na policy. (Esta é a única das quatro que
+  --       recorte, sem piso de cargo (até a F72B, `papel_atual`) — o zero das próximas não pode vir de um piso na policy. (Esta é a única das quatro que
   --       só vale no ESTADO FINAL, depois da 0253; as demais valem em qualquer parada entre os lotes 0249–0253.)
   --   4k  o CONTROLE: uma conta ATIVA (operador) lê alguma linha em cada uma das 19 — o "zero" abaixo é do cargo
   --       tirado, não de uma tabela vazia nem de uma conta sem grant; a mesma conta é medida de novo depois
@@ -1270,17 +1270,17 @@ begin
   -- `apagar_usuario` já desligou (duas barreiras juntas; tirar uma não muda o resultado). Aqui a membership fica ATIVA de
   -- propósito, para que o `excluido_em` decida SOZINHO:
   --   4n-a  o universo e o CONTROLE, antes de arquivar qualquer perfil: as tabelas do catálogo com `empresa_id` e policy de
-  --         SELECT que não é de cargo (sem `e_admin`/`e_dev`) — escolhidas SEM olhar o recorte, para que uma policy
+  --         SELECT que não é de cargo (sem `e_admin_na`/`e_dev_na`) — escolhidas SEM olhar o recorte, para que uma policy
   --         sabotada não saia do universo — são 19, cada uma com linha na empresa (contado como postgres); a conta operador
-  --         ATIVA lê alguma linha em cada uma, e para ela `empresas_do_membro()` não é vazio e `papel_atual()` não é null;
+  --         ATIVA lê alguma linha em cada uma, e para ela `empresas_do_membro()` não é vazio e `papel_na_empresa(empresa_legada())` não é null;
   --   4n-b  o ESTADO: o perfil dela arquivado com a membership AINDA ativa (ativo, sem encerrado_em); e o da plataforma
   --         arquivado com a linha em `plataforma_admins` ainda lá e nenhuma membership;
   --   4n-c  a conta arquivada lê ZERO em cada uma das 19;
-  --   4n-d  para ela, `empresas_do_membro()` é vazio E `papel_atual()` é null — as duas pontas da equivalência do
+  --   4n-d  para ela, `empresas_do_membro()` é vazio E `papel_na_empresa(empresa_legada())` é null — as duas pontas da equivalência do
   --         PLAN-F72 §3, na MESMA conta (o recorte sem o piso decide o mesmo que o piso decidia);
   --   4n-e  a conta da PLATAFORMA (`pg_temp.plantar_plataforma`, sem membership), com o perfil arquivado: o controle (viva,
   --         ela lê alguma linha em cada uma das 19 e `e_plataforma()` é verdadeiro) e, arquivada, lê ZERO em cada uma;
-  --   4n-f  para a plataforma arquivada, `e_plataforma()` é falso, `empresas_do_membro()` é vazio e `papel_atual()` é null.
+  --   4n-f  para a plataforma arquivada, `e_plataforma()` é falso, `empresas_do_membro()` é vazio e `papel_na_empresa(empresa_legada())` é null.
   -- COMO SE ARQUIVA (lido nas migrations): o único gatilho de `profiles` é `profiles_guarda_dev` (0228). Para a conta
   -- OPERADOR ele deixa o `update … set excluido_em` direto como postgres passar (ela não é dev: nem a coluna congelada, nem
   -- membership dev, nem `plataforma_admins`) — e é o update direto que se quer, porque o caminho do app (`apagar_usuario`)
@@ -1351,9 +1351,9 @@ begin
       perform set_config('request.jwt.claims', json_build_object('sub', k_arq, 'role', 'authenticated')::text, true);
       set local role authenticated;
       select count(*) into v_edm from public.empresas_do_membro();
-      v_papel := public.papel_atual()::text;
+      v_papel := public.papel_na_empresa(public.empresa_legada())::text;
       reset role;
-      if pg_temp.assert_zero_de('4n-a controle: antes de arquivar, para a mesma conta, empresas_do_membro() não é vazio e papel_atual() não é null' ||
+      if pg_temp.assert_zero_de('4n-a controle: antes de arquivar, para a mesma conta, empresas_do_membro() não é vazio e papel_na_empresa(empresa_legada()) não é null' ||
                                 ' — viu ' || v_edm || ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL'),
                                 (case when v_edm = 0 then 1 else 0 end + case when v_papel is null then 1 else 0 end)::bigint, 2) then
         v_ok := v_ok + 1; else v_falhas := v_falhas + 1; v_msgs := v_msgs || '4n-a_CONTROLE_FUNCOES; '; end if;
@@ -1403,9 +1403,9 @@ begin
       perform set_config('request.jwt.claims', json_build_object('sub', k_arq, 'role', 'authenticated')::text, true);
       set local role authenticated;
       select count(*) into v_edm from public.empresas_do_membro();
-      v_papel := public.papel_atual()::text;
+      v_papel := public.papel_na_empresa(public.empresa_legada())::text;
       reset role;
-      if pg_temp.assert_zero_de('4n-d para o arquivado, empresas_do_membro() é vazio E papel_atual() é null (as duas pontas da equivalência, a mesma conta)' ||
+      if pg_temp.assert_zero_de('4n-d para o arquivado, empresas_do_membro() é vazio E papel_na_empresa(empresa_legada()) é null (as duas pontas da equivalência, a mesma conta)' ||
                                 case when v_edm > 0 or v_papel is not null
                                      then ' — viu ' || v_edm || ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL') else '' end,
                                 (case when v_edm > 0 then 1 else 0 end + case when v_papel is not null then 1 else 0 end)::bigint, 2) then
@@ -1424,9 +1424,9 @@ begin
       set local role authenticated;
       v_plat := public.e_plataforma();
       select count(*) into v_edm from public.empresas_do_membro();
-      v_papel := public.papel_atual()::text;
+      v_papel := public.papel_na_empresa(public.empresa_legada())::text;
       reset role;
-      if pg_temp.assert_zero_de('4n-f para a plataforma arquivada, e_plataforma() é falso, empresas_do_membro() é vazio e papel_atual() é null' ||
+      if pg_temp.assert_zero_de('4n-f para a plataforma arquivada, e_plataforma() é falso, empresas_do_membro() é vazio e papel_na_empresa(empresa_legada()) é null' ||
                                 case when v_plat is distinct from false or v_edm > 0 or v_papel is not null
                                      then ' — e_plataforma() = ' || coalesce(v_plat::text, 'NULL') || ', viu ' || v_edm ||
                                           ' empresa(s) e o cargo ' || coalesce(v_papel, 'NULL') else '' end,
@@ -1448,11 +1448,11 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', k_admin, 'role', 'authenticated')::text, true);
 
-  if public.e_admin() then
-    v_ok := v_ok + 1; raise notice '✓ 5a e_admin() = true';
+  if public.e_admin_na(public.empresa_legada()) then
+    v_ok := v_ok + 1; raise notice '✓ 5a e_admin_na(empresa_legada()) = true';
   else
     v_falhas := v_falhas + 1; v_msgs := v_msgs || '5a; ';
-    raise warning '✗ 5a e_admin() = false para papel admin';
+    raise warning '✗ 5a e_admin_na(empresa_legada()) = false para papel admin';
   end if;
 
   -- 5b. admin escreve em QUALQUER filial, sem precisar de vínculo
