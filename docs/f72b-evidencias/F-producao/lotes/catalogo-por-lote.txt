@@ -1,0 +1,50 @@
+F72B — PRODUÇÃO (pbtjcalbmepmrqzprusb, PG 17.6, rotulo_de_ambiente() NULL), 10/12/2026: os quatro lotes, um a um.
+Apply pelo conector (apply_migration) com o texto EXATO do arquivo; prova de catálogo pelo bloco (4) de
+docs/f72b-evidencias/instrumentos.sql; o ledger por md5(array_to_string(statements,'')) = md5 do arquivo (com o \n final);
+a conta a conta REAL depois de cada lote (scripts/perf/conta-a-conta.mjs, canal producao-conta-f72b-depois, sem sabotagem —
+a sabotagem D é só no ensaio). Nenhum id, nome, e-mail ou texto de linha: só catálogo, contagens e hashes.
+A 0258 (a contração) NÃO roda aqui: em produção ela é a última coisa da fase, depois do merge, do deploy e da janela.
+
+ANTES (refeito 17:02–17:03, = o de 14:47 em antes/antes-10-12.txt)
+  bloco 4 (17:03:19): as24 24/24 · conjunto 0 · piso 24 · fora 0 · citam_tres 24 · resto 2a1b7f4db8a8261cd0f25063e763be01/38 ·
+    pol_md5 5cfcce34089520eb66d61b5541bb08b1 · fn 146/92 9bf73623657d015e6a6a6181b69a6c25 · tres 3 · ledger 243
+    (20261210122552 piso_revogado_movimento_do_acervo)
+  13 checagens (17:02:32): backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 · detentor_em_estado_sem_dono 1 ·
+    as outras 9 em 0 · 14ª 0 · empresas 1
+  pg_stat_statements (17:02:35): track top · dealloc 9 · stats_reset 2026-07-09 12:30:38-03 · papel_atual authenticated
+    7.761 (forma RPC, 1 forma — o contador histórico do lerPapel(), = 14:48) · service_role e anon 0 · postgres/supabase_admin
+    (dono e painel, fora do critério)
+  advisors de segurança (17:03:41): rls_enabled_no_policy 8 · anon_security_definer 2 · authenticated_security_definer 59
+    (inclui e_admin, papel_atual, pode_escrever) · auth_leaked_password 1
+
+0254 — ledger 20261210170404 · md5 bf18f83c55a242a4a4470007ef71c7db (= arquivo) · ledger_n 244 · prova 17:04:09/17:04:48
+  as24 24/24 · conjunto 7 · piso 17 · fora 0 · citam_tres 17 · resto 2a1b7f4d…/38 (=) · pol_md5 85bfcb1a3c2d5faf779e8ca72789d30d
+  (= mesa e ensaio) · fn 146/92 9bf73623… (=) · tres 3
+  conta a conta REAL: 0 divergência · 14 contas + sem conta · 24 / 31 (vivas: com piso 22, sem 9) · 1.710 avaliações ·
+    classes ativas 12, plataforma 2, sem_membership 2 — 0254-conta-f72b-depois.json · notify pgrst 17:05:47
+
+0255 — ledger 20261210170600 · md5 f49a7921980075fe4a17026f1d84243c (= arquivo) · ledger_n 245 · prova 17:06:05/17:06:44
+  conjunto 13 · piso 11 · fora 0 · citam_tres 11 · resto (=) · pol_md5 fbe693aac3c1449f38acc82d74791492 (= mesa e ensaio) ·
+  fn (=) · tres 3
+  conta a conta REAL: 0 divergência · 1.710 avaliações (vivas: com piso 14, sem 17) — 0255-conta-f72b-depois.json ·
+    notify pgrst 17:07:38
+
+0256 — ledger 20261210170749 · md5 60c78329c74395a19c30b1317d9033cc (= arquivo) · ledger_n 246 · prova 17:07:53/17:08:33
+  conjunto 17 · piso 7 · fora 0 · citam_tres 7 · resto (=) · pol_md5 b3658fb2e317a364dca0f7b2ab15c4fd (= mesa e ensaio) ·
+  fn (=) · tres 3
+  conta a conta REAL: 0 divergência · 1.710 avaliações (vivas: com piso 10, sem 21) — 0256-conta-f72b-depois.json ·
+    notify pgrst 17:09:27
+
+0257 — ledger 20261210170942 · md5 e5a9c2ef4c520e2d43b848380f4ef4a2 (= arquivo) · ledger_n 247 · prova 17:09:46/17:10:25
+  as24 24/24 · conjunto 24 · piso 0 · fora 0 · citam_tres 0 · resto (=) · pol_md5 a18abe7a3f7d870dea3d4abe12e4bf89 (= mesa e
+  ensaio) · fn 146/92 9bf73623… (=) · tres 3
+  conta a conta REAL: 0 divergência · 1.710 avaliações (vivas: com piso 0, sem 31) — 0257-conta-f72b-depois.json ·
+    notify pgrst 17:11:19
+
+DEPOIS DOS QUATRO LOTES
+  13 checagens (17:11:23): iguais ao antes, chave a chave (backup_orfao 12 · arquivo_termo_orfao 3 · conflito_entre_filiais 54 ·
+    detentor_em_estado_sem_dono 1 · as outras 9 em 0 · 14ª 0)
+  pg_stat_statements (17:11:23): dealloc 9 (=) · stats_reset (=) · papel_atual authenticated 7.761 (Δ 0) · service_role e anon 0
+  advisors de segurança (17:11:27): 8 · 2 · 59 · 1 — iguais ao antes; nenhum achado cita uma das 24 (o advisor de
+    authenticated_security_definer só cai na 0258)
+  Nenhum 55P03 (lock_timeout de 2 s): os quatro applies na 1ª tentativa.

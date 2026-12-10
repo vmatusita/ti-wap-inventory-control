@@ -1,0 +1,59 @@
+F72B — o custo das 2 leituras de auditoria das 24 (eventos_admin, import_logs), PRODUÇÃO, depois dos lotes 0254–0257
+==================================================================================================================
+
+Quando: 10/12/2026, `now()` do bloco 17:19:52-03 (depois dos quatro lotes, ANTES da 0258 — a `e_admin()` ainda existe, e é
+por isso que a forma "com o piso" ainda se emula). PostgreSQL 17.6. Canal: o `execute_sql` do conector, um bloco
+`do $f72b_custo$ … $f72b_custo$;` com `transaction_read_only = on` no começo e `raise exception 'F72B_CUSTO %'` no fim (nada
+se confirma), o alvo conferido pelo banco (`rotulo_de_ambiente()` NULL em produção). O texto do bloco fica fora do repositório
+(scratchpad, md5 a562ba0ce6ce5df548e8f73122584840); a forma é a do `scripts/perf/medir-rls.mjs` (F59/F66), que não cobre estas
+duas tabelas (as `TABELAS` dele são `ativos` e `movimentacoes`, e o script está congelado no SHA de código desta fase).
+
+O método (o mesmo da F66, "F0-depois × F4-antes"):
+- as identidades escolhidas DENTRO do banco, como o dono, antes do `set role` (o id nunca sai): o primeiro perfil (por id) com
+  membership ATIVA na empresa legada, não arquivado, de cargo `admin`/`dev` ("admin") e de cargo `operador` com filial
+  vinculada ("operador");
+- as formas, com a projeção da tela (`LEITURA_EVENTOS_ADMIN` sem o embed do autor; a lista de `listarImportLogs` sem os embeds),
+  `where empresa_id = <a empresa>` (o `daEmpresa` do app), a ordem da tela e `limit 50`:
+    F0 = a leitura com a RLS de HOJE (a policy SELECT das 24 só com o conjunto `empresas_de_admin()`, desde a 0256);
+    FP = a mesma + `and (select public.e_admin())` — o piso de ANTES emulado por cima (o termo que a 0256 tirou da policy);
+- como `authenticated` com `request.jwt.claims` da identidade; 1 aquecimento por forma, N = 9 repetições intercaladas F0 → FP;
+  `explain (analyze, buffers, verbose, format json)`; só números saem (tempo, custo estimado, linhas, nome de subplano).
+
+O controle:
+- esperado como o dono (o recorte da empresa, limitado a 50): eventos_admin 50 · import_logs 12;
+- como `authenticated` SEM identidade (controle negativo): eventos_admin 0 · import_logs 0 — a RLS vale no bloco;
+- admin: as linhas de F0 e de FP = o esperado (50 e 12) nas 9 repetições; operador: 0 linha nas duas formas (o operador não lê a
+  auditoria nem o log de import — `empresas_de_admin()` não tem a empresa dele), nas 9.
+
+O resultado (tempo de execução em ms, MEDIANA das 9; custo estimado do plano; subplanos da 1ª repetição):
+
+| tabela · identidade | F0 (hoje) exec | FP (com o piso) exec | F0 custo | FP custo | subplanos F0 | subplanos FP |
+|---|---:|---:|---:|---:|---|---|
+| eventos_admin · admin | 0,643 | 1,437 | 15,57 | 15,83 | InitPlan 1 | InitPlan 1, InitPlan 2 |
+| import_logs · admin | 0,645 | 1,273 | 7,58 | 7,84 | InitPlan 1 | InitPlan 1, InitPlan 2 |
+| eventos_admin · operador | 0,547 | 0,589 | 15,57 | 15,83 | InitPlan 1 | InitPlan 1, InitPlan 2 |
+| import_logs · operador | 0,597 | 0,669 | 7,58 | 7,84 | InitPlan 1 | InitPlan 1, InitPlan 2 |
+
+As 9 amostras de exec (ms), na ordem:
+- eventos_admin · admin · F0: 0,731 0,709 0,636 0,626 0,616 0,643 0,868 0,650 0,621
+- eventos_admin · admin · FP: 1,704 1,373 1,299 1,594 1,409 1,437 1,414 1,509 1,785
+- import_logs · admin · F0: 0,622 0,642 0,677 0,621 0,643 0,695 0,670 0,688 0,645
+- import_logs · admin · FP: 1,273 1,241 1,306 1,261 1,241 1,432 1,400 1,341 1,249
+- eventos_admin · operador · F0: 0,574 0,546 0,540 0,547 0,541 0,545 0,548 0,639 0,621
+- eventos_admin · operador · FP: 0,641 0,573 0,592 0,578 0,605 0,581 0,589 0,585 0,663
+- import_logs · operador · F0: 0,564 0,580 0,687 0,595 0,597 0,585 0,619 0,609 0,714
+- import_logs · operador · FP: 0,746 0,589 0,712 0,645 0,632 0,784 0,625 0,732 0,669
+
+A leitura:
+- o piso era um InitPlan a mais por consulta (`e_admin()` → `papel_atual()`, que lê `plataforma_admins`, `profiles` e `membros`);
+  sem ele, a leitura do admin ficou ~0,8 ms (eventos) e ~0,6 ms (import) mais curta por consulta, e o custo estimado caiu 0,26 nas
+  duas tabelas; para o operador, ~0,04–0,07 ms (o conjunto vazio já zerava a leitura);
+- as linhas não mudaram (as mesmas 50 e 12 para o admin; 0 para o operador) — o conta a conta real (0 divergência, nos quatro
+  lotes) é a prova de equivalência; este é só o custo.
+
+O que este número NÃO prova: é a consulta isolada no banco (não o request inteiro — o tempo por rota é o `medir.mjs`), N = 9, com o
+volume de hoje; e o FP é o piso emulado na consulta, não na policy (o plano equivalente ao de antes da 0256, com o mesmo InitPlan).
+
+Um defeito do próprio bloco, declarado: o indicador `piso_no_plano` (regex `e_admin\(\)` na saída do plano) deu `true` também em
+F0 — casa DENTRO de `empresas_de_admin()`, a mesma armadilha que o censo da Frente A achou em `like '%e_admin%'` (PLAN §4.1).
+O indicador foi descartado; a evidência do piso no plano é a contagem de subplanos (F0 1 InitPlan, FP 2), que não depende de texto.

@@ -1,0 +1,22 @@
+# Conferidor contra PRODUÇÃO, depois dos quatro lotes (0254–0257) — a leitura (10/12/2026 17:12:43–17:13:28, HEAD a3320d1e,
+# código = 42f82f5b; árvore limpa em src/ e scripts/)
+# Comando: NODE_OPTIONS=--conditions=react-server npx tsx --env-file=.env.local scripts/formas/conferir.mts --alvo=producao
+#          --saida=docs/f72b-evidencias/F-producao/conferidor-producao.json
+# Em SÉRIE: o smoke terminou às 17:12:29 (smoke-depois-dos-lotes.txt) antes deste começar; o medir.mjs só depois deste.
+
+277 pontos · 115.990 linhas · 0 recusadas · 0 com erro · 0 reprovados (saída 0)
+2 descritores sem linha no alvo (kits.ativos, kits.admin — produção não tem kit cadastrado; os mesmos da F72).
+
+Ponto a ponto contra a F72 em produção, depois dos cinco lotes dela (docs/f72-evidencias/G-producao/conferidor-producao.json,
+12:28–12:29 de hoje: 277 pontos, 115.912 linhas, 0/0/0): 247 dos 277 pontos idênticos (lidas, count, aceitas, recusadas,
+erros, problemas). Os 30 que diferem são TODOS o volume do dia, entre 12:29 e 17:12:
+  movimentações 4.090 → 4.093 (19 pontos que leem movimentações: listas, linha do tempo, backups, sugestões, duplicatas);
+  termos gerados 365 → 368 (7 pontos: do ativo, do conjunto, url, backups);
+  anotações 69 → 70 (4 pontos: do ativo e backups);
+  movimentacoes.sugestao-colaborador 1.651 → 1.652 e movimentacoes.sugestao-setor 567 → 568.
+Em todos, lidas = count; nenhum ponto perdeu linha, nenhum passou a recusar, nenhum erro. Os 24 textos que mudaram são de
+ESCRITA e de /admin (INSERT/UPDATE/DELETE, mais as duas SELECT de auditoria — import_logs e eventos_admin). Das duas SELECT:
+`eventos-admin.listar` (a auditoria, 132 linhas) está entre os 247 idênticos — a conta da sessão do smoke é admin em
+produção e leu o mesmo que de manhã; o histórico de imports (`listarImportLogs`, a SELECT de import_logs) NÃO é ponto do
+conferidor — a prova dela é a conta a conta real (a expressão viva = a de oráculo, 0 divergência) e o smoke
+(/admin/importar HTTP 200, a mesma página que antes dos lotes).

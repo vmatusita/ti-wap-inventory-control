@@ -1,0 +1,46 @@
+{
+  "rotulo": "f72b-conta-a-conta-producao-conta-f72b-depois",
+  "canal": "MCP da Supabase (execute_sql), bloco do … raise exception",
+  "sha_codigo": "a3320d1e268e36d8391f14ea7f367738136806fe",
+  "gerado_em": "2026-12-10T20:11:15.575Z",
+  "metodo": "para cada conta (todo perfil com conta no Auth, mais a sessão sem conta; identidade escolhida DENTRO do banco; nenhum id sai) e cada uma das 24 policies por NOME (31 expressões: USING/WITH CHECK do comando), a expressão VIVA de pg_policy e os dois oráculos escritos no bloco (com e sem o piso de cargo), avaliados com as claims da conta para cada empresa (as que existem e uma ausente) e, em admin reabre, cada filial e cada status. Compara viva × sem piso, viva × com piso, os oráculos entre si e a viva fora das duas formas do catálogo. transaction_read_only = on; sem troca de papel; o bloco termina em raise exception. Só roda antes da 0258.",
+  "alvo": "producao",
+  "fase": "f72b-depois",
+  "chaves": {
+    "filiais": 7,
+    "empresas": 2
+  },
+  "contas": 14,
+  "classes": {
+    "ativas": 12,
+    "tiradas": 0,
+    "arquivadas": 0,
+    "plataforma": 2,
+    "desativadas": 0,
+    "sem_membership": 2
+  },
+  "sabotar": false,
+  "postgres": "17.6",
+  "politicas": 24,
+  "avaliacoes": 1710,
+  "expressoes": 31,
+  "divergencias": {
+    "com_x_sem_piso": 0,
+    "fora_das_formas": 0,
+    "viva_x_com_piso": 0,
+    "viva_x_sem_piso": 0
+  },
+  "formas_vivas": {
+    "com_piso": 0,
+    "sem_piso": 31
+  },
+  "sessao_sem_conta": 1,
+  "avaliacoes_vivas_verdadeiras": 184,
+  "divergencias_viva_x_sem_por_tabela": {},
+  "veredito": {
+    "total": 0,
+    "zero": true,
+    "corrida": 0,
+    "universo": true
+  }
+}
