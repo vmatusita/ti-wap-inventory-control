@@ -251,7 +251,7 @@ própria (contas fictícias criadas pelo Auth admin do ensaio, senha aleatória 
 
 **D18 — Rollback.** `supabase/rollback/F73-desfaz.sql`: derruba as funções novas, devolve `checagens_integridade_resumo()` ao corpo
 da `0229` (texto colado e conferido por `rollback-f73.test.ts`), copia as linhas de `eventos_plataforma` e `snapshots_empresa` para
-`backups_migration` (uma por linha, `migration = 'F73-desfaz'`) e só então derruba as duas tabelas; o bucket e os objetos FICAM
+`backups_migration` (uma por linha, `migration = '0259_censo_da_empresa.sql'`, tabela `public.<nome>`, coluna `linha` — a forma dos CHECKs da 0159; achado da mesa) e só então derruba as duas tabelas; o bucket e os objetos FICAM
 (objeto não se apaga por SQL — `protect_objects_delete` — e o bucket com objeto não se apaga). Idempotente (`if exists`). É o
 PRIMEIRO rollback de todo roteiro, imediatamente antes do `F72B-desfaz.sql`; ensaio no CI: `supabase/tests/f73_rollback.sql`.
 

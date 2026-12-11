@@ -181,7 +181,8 @@ reset lock_timeout;
 --   tabelas com RLS ligada, NENHUMA policy, NENHUM grant e 0 linhas; md5(prosrc) das três = o do arquivo.
 --
 -- ROLLBACK (supabase/rollback/F73-desfaz.sql, o bloco 0259 — o ÚLTIMO, porque as funções das 0261–0265 leem o censo e
--- escrevem nas tabelas): as linhas das duas tabelas copiadas para backups_migration (migration = 'F73-desfaz'), depois
+-- escrevem nas tabelas): as linhas das duas tabelas copiadas para backups_migration (migration = '0259_censo_da_empresa.sql',
+-- tabela public.<nome>, coluna 'linha' — a forma dos CHECKs da 0159), depois
 --   drop table if exists public.snapshots_empresa; drop table if exists public.eventos_plataforma;
 --   drop function if exists public.impressao_do_esquema_da_empresa(); drop function if exists public.conferir_censo();
 --   drop function if exists public.censo_da_empresa();
