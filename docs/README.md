@@ -60,6 +60,7 @@ Mantidos atualizados; dizem a verdade sobre o sistema de hoje, e a trava `script
 | [`RUNBOOK-BANCO.md`](RUNBOOK-BANCO.md) | Procedimento de migrations, o "gate", rollback, a janela do `drop` de assinatura velha, o rollback da F62 (a cópia de volta primeiro), a disciplina de backup de migração e o rollback da F63 (a classe no cabeçalho, a receita BACKFILL, o `add column` sem reescrita, a ordem de rollback entre fases), armadilhas — o anexo A é histórico |
 | [`RUNBOOK-ALARME.md`](RUNBOOK-ALARME.md) | O alarme de saúde e de integridade (F55): o que cada uma das doze checagens quer dizer (a 13ª, `kit_motivo_orfao` da F64, e a 14ª, de diagnóstico, da F70C, ainda não estão nele), o que fazer quando a issue chega, e o que NUNCA fazer (subir a linha de base, plantar estado em produção, apagar achado) |
 | [`INVENTARIO-CREDENCIAIS.md`](INVENTARIO-CREDENCIAIS.md) | Onde cada credencial vive, quem a lê, quem é dona e quando gira — **por NOME, nunca o valor** (F55) |
+| [`RETENCAO.md`](RETENCAO.md) | O dado retido de pessoa (F73): por categoria, o que guarda, quem alcança, o prazo ("definido em contrato com cada empresa; sem contrato, até a empresa pedir"), como se apaga e o que a ferramenta não alcança |
 | [`MATRIZ-REGRAS.md`](MATRIZ-REGRAS.md) | Matriz viva: cada regra de negócio, onde ela mora e o que a prova. A **emenda F59** é a doutrina do predicado de RLS; a **emenda F60**, o recorte obrigatório das RPCs de relatório |
 | [`prompts/`](prompts/) | As ordens de serviço, uma por fase (índice em [`prompts/README.md`](prompts/README.md)) |
 
