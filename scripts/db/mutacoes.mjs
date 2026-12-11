@@ -72,7 +72,7 @@ import { corpoVigente, fimDoComando, trocarNoCorpo } from './corpo-vigente.mjs'
  * @property {string} porque
  * @property {string} sql
  * @property {string} indetectavel por que o rig de hoje não a acusa
- * @property {string} fase a fase que a adota (`F48`, `F52`…)
+ * @property {string} fase a fase que a adota (`F48`, `F52`…) ou `backlog` — esta, só com o id citado no backlog PATCH do `docs/PLANO-MULTIEMPRESA.md` §9 (F73)
  */
 
 /** Reescreve uma função trocando UM trecho do corpo vigente. */
@@ -5344,6 +5344,201 @@ alter policy "admin apaga" on public.motivos
   },
 ]
 
+// F73 (11/12/2026) — a rede do piloto (0259–0265). DOZE mutações, uma por recusa que o PLAN-F73 nomeia como o que separa
+// "ferramenta de empresa inteira" de "apagar o sistema por engano": a guarda da plataforma em quem nasce, pede snapshot, remove e
+// expurga; a origem e o membro de outra empresa na remoção; o pedido de uso único do snapshot; a linha de outra empresa e o
+// snapshot do estado atual na restauração; o EXECUTE da restauração (só o servidor) e o bucket dos snapshots sem policy; e o
+// resumo de integridade por empresa (o membro lendo o sistema inteiro). Os cenários que elas derrubam usam a SENTINELA
+// (`raise exception 'f73_sentinela'` dentro do bloco): a chamada que passa sem a recusa é desfeita, o roteiro chega ao FIM e o
+// rótulo cai pelo nome — sem ela, a remoção indevida apagaria a empresa de prova e o roteiro morreria antes de contar.
+// Cada uma medida na mesa PGlite (docs/f73-evidencias/C-injetor/).
+/** @type {Mutacao[]} */
+const F73_REDE = [
+  {
+    id: 'f73-nascer-sem-plataforma',
+    roteiro: 'f73_rede.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['N1'],
+    porque:
+      'A criação de empresa perde a guarda da plataforma: o administrador de QUALQUER empresa passa a criar empresas novas — com domínio de login, filial e vocabulário — e, com o domínio, a abrir a porta de cadastro para contas que nenhuma empresa convidou. É a ferramenta que a decisão 11/12-1 reservou ao suporte do sistema.',
+    sql: mutarFuncaoSemReplace(
+      'public.nascer_empresa(text, text, text, text, smallint, text, text, text, text, text, text)',
+      `  if not public.e_plataforma() then raise exception 'Só a plataforma cria uma empresa.' using errcode = '42501'; end if;`,
+      `  if false then raise exception 'Só a plataforma cria uma empresa.' using errcode = '42501'; end if;  ${MARCA}`,
+      'f73-nascer-sem-plataforma',
+    ),
+    prova: provaMarca('public.nascer_empresa(text, text, text, text, smallint, text, text, text, text, text, text)'),
+  },
+  {
+    id: 'f73-pedir-snapshot-sem-plataforma',
+    roteiro: 'f73_rede.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['S2'],
+    porque:
+      'O pedido de snapshot perde a guarda da plataforma: o administrador de uma empresa passa a pedir o snapshot de QUALQUER empresa — e o pedido é o que autoriza o servidor a gravar no bucket o acervo inteiro dela (nomes de colaborador, patrimônios, termos). O snapshot é a cópia mais completa que existe de uma empresa.',
+    sql: mutarFuncaoSemReplace(
+      'public.pedir_snapshot(uuid, text)',
+      `  if not public.e_plataforma() then raise exception 'Só a plataforma pede o snapshot de uma empresa.' using errcode = '42501'; end if;`,
+      `  if false then raise exception 'Só a plataforma pede o snapshot de uma empresa.' using errcode = '42501'; end if;  ${MARCA}`,
+      'f73-pedir-snapshot-sem-plataforma',
+    ),
+    prova: provaMarca('public.pedir_snapshot(uuid, text)'),
+  },
+  {
+    id: 'f73-remover-sem-plataforma',
+    roteiro: 'f73_rede.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['X1'],
+    porque:
+      'A remoção de empresa perde a guarda da plataforma: o administrador de uma empresa passa a remover OUTRA (bastam o slug dela e um snapshot recente). As outras recusas continuam lá, e é por isso que o X1 lê a MENSAGEM: sem ela, a recusa do snapshot ausente (também 42501) mascarava a falta da guarda.',
+    sql: mutarFuncaoSemReplace(
+      'public.remover_empresa(uuid, uuid, text)',
+      `  if not public.e_plataforma() then raise exception 'Só a plataforma remove uma empresa.' using errcode = '42501'; end if;`,
+      `  if false then raise exception 'Só a plataforma remove uma empresa.' using errcode = '42501'; end if;  ${MARCA}`,
+      'f73-remover-sem-plataforma',
+    ),
+    prova: provaMarca('public.remover_empresa(uuid, uuid, text)'),
+  },
+  {
+    id: 'f73-expurgo-sem-plataforma',
+    roteiro: 'f73_rede.sql',
+    classe: 'guarda-de-plataforma-perdida',
+    derruba: ['E1'],
+    porque:
+      'O expurgo perde a guarda da plataforma: o administrador de uma empresa passa a apagar, sem cópia, as correções do import, o detalhe da auditoria e os relatórios gerados de QUALQUER empresa — inclusive a trilha de quem mexeu nele. O expurgo é a única ferramenta do sistema que apaga sem backup (decisão 11/12-4), e por isso é só do suporte. A prévia (só leitura) tem a sua guarda; esta é a do expurgo em si.',
+    sql: mutarFuncaoSemReplace(
+      'public.expurgar_retidos(uuid, text, timestamptz, text, text)',
+      `  if not public.e_plataforma() then raise exception 'Só a plataforma expurga dados retidos.' using errcode = '42501'; end if;`,
+      `  if false then raise exception 'Só a plataforma expurga dados retidos.' using errcode = '42501'; end if;  ${MARCA}`,
+      'f73-expurgo-sem-plataforma',
+    ),
+    prova: provaMarca('public.expurgar_retidos(uuid, text, timestamptz, text, text)'),
+  },
+  {
+    id: 'f73-remover-aceita-a-origem',
+    roteiro: 'f73_rede.sql',
+    classe: 'recusa-de-origem-perdida',
+    derruba: ['X1'],
+    porque:
+      'A remoção deixa de recusar a empresa de ORIGEM (a primeira criada, a WAP em produção): com um snapshot recente dela, a plataforma apaga o acervo inteiro do único cliente em produção por um clique na empresa errada. A recusa é a única barreira que não depende de a pessoa ler o slug com atenção.',
+    sql: mutarFuncaoSemReplace(
+      'public.remover_empresa(uuid, uuid, text)',
+      '  if v_origem = p_empresa then',
+      `  if false then  ${MARCA}`,
+      'f73-remover-aceita-a-origem',
+    ),
+    prova: provaMarca('public.remover_empresa(uuid, uuid, text)'),
+  },
+  {
+    id: 'f73-remover-ignora-membro-de-outra',
+    roteiro: 'f73_rede.sql',
+    classe: 'recusa-de-vinculo-perdida',
+    derruba: ['X2'],
+    porque:
+      'A remoção deixa de recusar a empresa que tem membro também de OUTRA empresa: essa pessoa perde só este vínculo, sem aviso, e a conta continua ativa na outra — a regra da F69 (bane só quem fica sem vínculo) passa a ser decidida pela ordem em que as empresas foram removidas, e não por alguém ter olhado.',
+    sql: mutarFuncaoSemReplace(
+      'public.remover_empresa(uuid, uuid, text)',
+      '  if v_outras > 0 then',
+      `  if false then  ${MARCA}`,
+      'f73-remover-ignora-membro-de-outra',
+    ),
+    prova: provaMarca('public.remover_empresa(uuid, uuid, text)'),
+  },
+  {
+    id: 'f73-pedido-de-snapshot-reusavel',
+    roteiro: 'f73_rede.sql',
+    classe: 'uso-unico-perdido',
+    derruba: ['S3'],
+    porque:
+      'O registro do snapshot sob demanda deixa de conferir que o pedido não foi usado: um pedido da plataforma passa a autorizar quantos snapshots o servidor quiser gravar nos 15 minutos seguintes (a unicidade da coluna ainda recusa, mas com 23505 e a mensagem de chave duplicada, não a recusa do pedido). O S3 espera a recusa do pedido (42501).',
+    sql: mutarFuncaoSemReplace(
+      'public.registrar_snapshot(uuid, text, text, text, text, jsonb, bigint, integer, uuid)',
+      `       and ev.detalhe->>'motivo' = p_motivo and ev.quando > now() - interval '15 minutes'
+       and not exists (select 1 from public.snapshots_empresa s where s.pedido = p_pedido);`,
+      `       and ev.detalhe->>'motivo' = p_motivo and ev.quando > now() - interval '15 minutes';  ${MARCA}`,
+      'f73-pedido-de-snapshot-reusavel',
+    ),
+    prova: provaMarca('public.registrar_snapshot(uuid, text, text, text, text, jsonb, bigint, integer, uuid)'),
+  },
+  {
+    id: 'f73-restaurar-aceita-linha-alheia',
+    roteiro: 'f73_rede.sql',
+    classe: 'guarda-de-empresa-perdida',
+    derruba: ['R1'],
+    porque:
+      'A restauração deixa de recusar o arquivo com linha de OUTRA empresa: um snapshot adulterado (ou montado à mão a partir de dois) passa a escrever no acervo de uma empresa que não é a que está sendo restaurada. A recusa da falta do snapshot do estado atual também é 42501 — o R1 lê a mensagem para não confundi-las.',
+    sql: mutarFuncaoSemReplace(
+      'public.restaurar_empresa(uuid, jsonb, jsonb, uuid)',
+      `              where t.key <> 'empresas' and (r.value ->> 'empresa_id') is distinct from p_empresa::text) then`,
+      `              where false and (r.value ->> 'empresa_id') is distinct from p_empresa::text) then  ${MARCA}`,
+      'f73-restaurar-aceita-linha-alheia',
+    ),
+    prova: provaMarca('public.restaurar_empresa(uuid, jsonb, jsonb, uuid)'),
+  },
+  {
+    id: 'f73-restaurar-sem-snapshot-atual',
+    roteiro: 'f73_rede.sql',
+    classe: 'backup-antes-perdido',
+    derruba: ['R1'],
+    porque:
+      'A restauração de uma empresa que existe deixa de exigir o snapshot do estado ATUAL dela: o que estava lá antes da restauração é apagado sem cópia, e uma restauração com o arquivo errado vira perda definitiva. É a regra do backup antes do destrutivo (CLAUDE.md, autoproteção) dentro da própria função.',
+    sql: mutarFuncaoSemReplace(
+      'public.restaurar_empresa(uuid, jsonb, jsonb, uuid)',
+      `    if not exists (select 1 from public.snapshots_empresa s
+                    where s.id = p_snapshot_atual`,
+      `    if false and not exists (select 1 from public.snapshots_empresa s  ${MARCA}
+                    where s.id = p_snapshot_atual`,
+      'f73-restaurar-sem-snapshot-atual',
+    ),
+    prova: provaMarca('public.restaurar_empresa(uuid, jsonb, jsonb, uuid)'),
+  },
+  {
+    id: 'f73-restaurar-para-a-sessao',
+    roteiro: 'f73_rede.sql',
+    classe: 'execute-ampliado',
+    derruba: ['G1'],
+    porque:
+      'A restauração ganha EXECUTE para authenticated: qualquer sessão logada passa a chamar pela API a função que apaga e reescreve o acervo de uma empresa inteira, sem a guarda de produção do script, sem o desbloqueio nomeado e sem passar pela plataforma — a função confia em quem a chama porque só o service role a alcançava.',
+    sql: `grant execute on function public.restaurar_empresa(uuid, jsonb, jsonb, uuid) to authenticated;  ${MARCA}`,
+    prova: {
+      sql: `select has_function_privilege('authenticated', 'public.restaurar_empresa(uuid, jsonb, jsonb, uuid)', 'execute')`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f73-bucket-snapshots-legivel',
+    roteiro: 'f73_rede.sql',
+    classe: 'policy-permissiva',
+    derruba: ['G2'],
+    porque:
+      'O bucket dos snapshots ganha uma policy de leitura para authenticated: toda sessão logada passa a baixar o snapshot de qualquer empresa — o acervo inteiro, com nomes, patrimônios e os .docx dos termos. O bucket existe para ser alcançado só pelo servidor (service role) e pela plataforma, por URL assinada que o servidor gera.',
+    sql: `create policy f73_mutacao_le_snapshots on storage.objects for select to authenticated using (bucket_id = 'snapshots');  ${MARCA}`,
+    prova: {
+      sql: `select exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'f73_mutacao_le_snapshots')`,
+      espera: 't',
+    },
+  },
+  {
+    id: 'f73-resumo-membro-le-o-sistema',
+    roteiro: 'integridade_alarme.sql',
+    classe: 'recorte-de-empresa-perdido',
+    derruba: ['b1b', 'b1d'],
+    porque:
+      'O resumo de integridade volta a dar a TODO membro os números do sistema inteiro: com duas empresas, o consulta de uma lê quantos conflitos, órfãos e operadores sem filial a OUTRA tem — o vazamento que a 0265 fecha e que o canário da Parte B mede em produção. Com uma empresa só, os números são os mesmos: só o roteiro de duas empresas vê.',
+    sql: mutarFuncao(
+      'public.checagens_integridade_resumo()',
+      `  if public.e_plataforma() then
+    return query
+    select n.chave, n.total from public.checagens_integridade_nucleo() n;`,
+      `  if true then  ${MARCA}
+    return query
+    select n.chave, n.total from public.checagens_integridade_nucleo() n;`,
+      'f73-resumo-membro-le-o-sistema',
+    ),
+    prova: provaMarca('public.checagens_integridade_resumo()'),
+  },
+]
+
 export const MUTACOES = [
 
   ...PAPEIS_RLS,
@@ -5381,6 +5576,7 @@ export const MUTACOES = [
   ...F71_VERSOES,
   ...F72_PISO_REVOGADO,
   ...F72B_PISO_DE_CARGO,
+  ...F73_REDE,
 ]
 
 /**
@@ -5451,7 +5647,21 @@ export const QUARENTENA = [
     // a capacidade que falta aqui — e a F55 deixou a Parte B do smoke agendado
     // desenhada para receber a segunda sessão sem ser reescrita
     // (`scripts/smoke/integridade.mjs`, cabeçalho).
-    fase: 'F73',
+    //
+    // ⚠ REAPONTADA PELA F73 (11/12/2026), de F73 para o BACKLOG — e o motivo, de novo,
+    // escrito, porque reapontar em silêncio é mover uma promessa.
+    //
+    // O argumento da F55 era que o canário da F73 construiria um provador com DUAS
+    // sessões simultâneas. Não constrói: o canário (`scripts/smoke/canario.mjs`) abre
+    // uma sessão por empresa, EM SÉRIE, e afirma que cada uma lê só a sua — isolamento
+    // de leitura, não concorrência. Nada nele trava linhas, e nada nele precisa de duas
+    // conexões ao mesmo tempo. A capacidade que esta entrada exige (dois `psql` travando
+    // as mesmas linhas em ordens opostas) continua sem dono, e nenhuma ficha do plano a
+    // pede. Ela vai para o backlog PATCH do `docs/PLANO-MULTIEMPRESA.md` §9, nomeada
+    // pelo id, como entrega avulsa (um harness em Node, do tamanho do
+    // `run-mutation-tests.mjs`); `mutacoes.test.mts` exige que o §9 a cite enquanto a
+    // `fase` for `backlog`. Ata: `docs/DECISOES.md`, 2026-12-11 · F73.
+    fase: 'backlog',
   },
   {
     id: 'f53-view-de-conflitos-perde-o-desempate',

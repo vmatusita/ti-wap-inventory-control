@@ -2805,6 +2805,11 @@ Um plano que só acrescenta é covarde. Estes itens apareceram no dossiê, têm 
   `'empresa_id,nome_chave'` (o unique por empresa da `0172`/`0174`; o seed não roda em banco nenhum até lá).
 - *(Nota F65 — do `RELATORIO-F60.md`.)* **A paginação keyset e a troca `created_at desc, id desc` → `ordem desc`** nas
   listas de movimentação: muda a ordem VISÍVEL no empate, e por isso é entrega própria, com o operador avisado.
+- *(Nota F73, 11/12/2026 — decisão da ordem F73, item 8.)* **O provador de concorrência com duas conexões** que a quarentena
+  `conflito-serializacao-por-advisory-lock` (`scripts/db/mutacoes.mjs`) exige: dois `psql` travando as mesmas linhas em ordens
+  opostas, para que remover o `pg_advisory_xact_lock` de `apagar_ativos_conflito_filiais` derrube um cenário. A F55 a mandou para
+  a F73 contando com o canário; o canário abre uma sessão por empresa EM SÉRIE e mede isolamento de leitura, não concorrência —
+  a capacidade continua sem dono e vira entrega avulsa (um harness em Node do tamanho do `run-mutation-tests.mjs`).
 
 - **A decomposição de `PassoMovimentacao` (29 props, 10 callbacks).** Dívida real de manutenção e testabilidade. Se for feita, o contexto para o estático nasce em `nova/contexto.tsx`, **nunca** dentro de `nova/config.ts` — que é módulo puro testado e viraria dependente de React (a armadilha do `checklist-lote.ts`, registrada no `CLAUDE.md`). E `validarLote` extraída como função pura **antes** de mexer nas props.
 - **`nova-compra-form.tsx` (1.412 linhas, 32 `useState`) e `importar-wizard.tsx` (1.041, 13 `useState`).** O que vale sozinho é extrair `camposObrigatoriosFaltando()` e `ORDEM_CAMPOS_OBRIGATORIOS` para `src/lib/ativos/obrigatorios.ts` — hoje elas decidem o foco num formulário de 1.412 linhas **sem teste nenhum**. **Não** mexer no `agoraRascunho`: a divergência com o wizard é decisão documentada (congelar no instante da LEITURA vs. da MONTAGEM), e a guarda `&& agoraRascunho` já impede o "salvo há 56 anos".
