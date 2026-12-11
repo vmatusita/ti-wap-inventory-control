@@ -16,7 +16,7 @@ where n.nspname='public' and c.relkind='r'
 group by c.relname, c.relrowsecurity order by 1;
 ```
 
-Resultado IGUAL nos dois bancos: 31 tabelas em `public`; **23 com `empresa_id`** (anotacoes, ativos, colaboradores, empresa_dominios,
+Resultado IGUAL nos dois bancos: 31 tabelas em `public`; **24 com `empresa_id`** (anotacoes, ativos, colaboradores, empresa_dominios,
 eventos_admin, filiais, import_logs, import_prefixos_patrimonio, import_termos_categoria, import_termos_estado, itens, kits_modelos,
 lancamentos_item, membros, motivos, movimentacoes, operador_filiais, pendencias_item, relatorios_gerados, senhas_acesso,
 sessoes_visualizador, termos_gerados, tipos_item, unidades_apelidos); 8 sem (`_bkp_relatorios_gerados_f6a`, ambiente,

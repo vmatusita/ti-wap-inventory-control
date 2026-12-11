@@ -44,7 +44,7 @@ regressão; esta fase não mexe em dado de produção nem na linha travada.)
 ## 2. O censo das tabelas da empresa (derivado do catálogo dos DOIS bancos — idênticos)
 
 Fonte: `pg_class`/`pg_attribute`/`pg_constraint`/`pg_trigger` de `public`, lidos nos dois bancos (consultas em
-`docs/f73-evidencias/A-censo/`). **23 tabelas têm `empresa_id`** (todas `NOT NULL`, RLS ligada, FK `→ empresas(id)` NO ACTION);
+`docs/f73-evidencias/A-censo/`). **24 tabelas têm `empresa_id`** (todas `NOT NULL`, RLS ligada, FK `→ empresas(id)` NO ACTION);
 **nenhuma tabela pertence a uma empresa só por FK** (sem coluna própria): toda filha tem a coluna e a FK composta
 `(empresa_id, x) → (empresa_id, id)` do pai (F65). A raiz é a linha de `empresas`.
 

@@ -1,0 +1,12 @@
+1       Tests  61 failed | 18 passed (79)
+1  FAIL  |puro| scripts/db/restaurar-empresa-guarda.test.mts [ scripts/db/restaurar-empresa-guarda.test.mts ]
+2  FAIL  |puro| scripts/docs/horizonte-f73.test.ts
+1  FAIL  |puro| scripts/smoke/canario.test.mts [ scripts/smoke/canario.test.mts ]
+2  FAIL  |puro| src/lib/actions/backup-formato.test.ts
+1  FAIL  |puro| src/lib/empresa/censo.test.ts [ src/lib/empresa/censo.test.ts ]
+57  FAIL  |puro| src/lib/empresa/ferramentas-plataforma.test.ts
+1  Test Files  6 failed (6)
+1 ⎯⎯⎯⎯⎯⎯ Failed Tests 61 ⎯⎯⎯⎯⎯⎯⎯
+
+# mesa PGlite (scratchpad/mesa, base até a 0258), 10:10
+f73_censo: vermelho — ERROR: function public.censo_da_empresa() does not exist (sem linha FIM)
