@@ -269,7 +269,26 @@ declare
     -- só a data (nunca nome, sigla ou id). search_path vazio, `stable`, SQL fixo, EXECUTE SÓ de authenticated; guarda
     -- papel_na_empresa(p_empresa) não nulo ANTES de qualquer leitura (em definer_sem_tenant.sql; o roteiro é
     -- versoes_por_empresa.sql).
-    'versoes_visiveis_desde'
+    'versoes_visiveis_desde',
+    -- F73 (11/12/2026, 0259–0265) — VINTE, 109 no total: a rede do piloto (docs/PLAN-F73.md). Todas search_path vazio, SQL
+    -- fixo, sem tabela/coluna/SQL como parâmetro (src/lib/empresa/ferramentas-plataforma.test.ts):
+    --   · conferir_censo, impressao_do_esquema_da_empresa (0259)  — leem o catálogo; sem EXECUTE para ninguém;
+    --   · hash_da_empresa, snapshot_da_empresa, empresas_para_snapshot, registrar_snapshot, snapshots_para_podar,
+    --     registrar_poda_de_snapshots (0261)                       — SÓ o service role (o servidor, depois da guarda);
+    --   · pedir_snapshot (0261), nascer_empresa, empresas_da_plataforma (0262), remover_empresa (0263), previa_do_expurgo,
+    --     expurgar_retidos (0264)                                  — SÓ a plataforma (e_plataforma() antes de qualquer leitura,
+    --                                                                42501), EXECUTE só de authenticated;
+    --   · apagar_linhas_da_empresa (0263), alvos_do_expurgo (0264), checagens_integridade_por_empresa (0265) — INTERNAS, sem
+    --                                                                EXECUTE para ninguém (só as definer acima as chamam);
+    --   · restaurar_empresa (0263)                                 — SÓ o service role (scripts/db/restaurar-empresa.ts);
+    --   · idade_dos_snapshots, quantas_empresas (0265)             — plataforma ou membro ativo, só números (o alarme e o
+    --                                                                canário da Parte B).
+    -- A censo_da_empresa (0259) é INVOKER e sem EXECUTE para ninguém (conta só na 1e).
+    'conferir_censo', 'impressao_do_esquema_da_empresa', 'hash_da_empresa', 'snapshot_da_empresa',
+    'empresas_para_snapshot', 'registrar_snapshot', 'snapshots_para_podar', 'registrar_poda_de_snapshots',
+    'pedir_snapshot', 'nascer_empresa', 'empresas_da_plataforma', 'remover_empresa', 'previa_do_expurgo',
+    'expurgar_retidos', 'apagar_linhas_da_empresa', 'alvos_do_expurgo', 'checagens_integridade_por_empresa',
+    'restaurar_empresa', 'idade_dos_snapshots', 'quantas_empresas'
   ];
 
   -- -----------------------------------------------------------------------
@@ -408,27 +427,27 @@ begin
     v_falhas := v_falhas + 1;
   end if;
 
-  -- O NÚMERO, escrito: 89 `security definer` em `public` (92 até a F72; a 0258 tirou três). A 1a e a 1b já o
+  -- O NÚMERO, escrito: 109 `security definer` em `public` (89 até a F72B; a F73 pôs vinte; 92 até a F72, e a 0258 tirou três). A 1a e a 1b já o
   -- implicam pela lista; o número à vista faz a próxima fase que criar ou derrubar uma definer DIZER o número novo.
   if pg_temp.assert_zero_de(
-       '1d o número de `security definer` de public é 89 (F72B: 92 − papel_atual, e_admin, pode_escrever)' ||
-       case when v_univ <> 89 then ' — medido: ' || v_univ else '' end,
-       case when v_univ = 89 then 0 else 1 end, 1) then
+       '1d o número de `security definer` de public é 109 (F73: 89 + as vinte da rede do piloto)' ||
+       case when v_univ <> 109 then ' — medido: ' || v_univ else '' end,
+       case when v_univ = 109 then 0 else 1 end, 1) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;
   end if;
 
   -- 1e — F72B (10/12/2026, a revisão adversarial, sec-1): o número de TODAS as funções de `public` (`prokind = 'f'`, definer
-  -- ou não), escrito: 143 (146 até a F72B; a 0258 tirou três). A 1d só vê definer; uma INVOKER nova nasceria calada. Como na
+  -- ou não), escrito: 164 (143 até a F72B — a F73 pôs vinte e uma, a censo_da_empresa INVOKER entre elas; 146 até a F72, e a 0258 tirou três). A 1d só vê definer; uma INVOKER nova nasceria calada. Como na
   -- 1d, a fase que criar ou derrubar uma função de `public` diz o número novo aqui.
   select count(*) into v_cnt
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prokind = 'f';
   if pg_temp.assert_zero_de(
-       '1e o número de funções de public é 143 (F72B: 146 − papel_atual, e_admin, pode_escrever)' ||
-       case when v_cnt <> 143 then ' — medido: ' || v_cnt else '' end,
-       case when v_cnt = 143 then 0 else 1 end, 1) then
+       '1e o número de funções de public é 164 (F73: 143 + as vinte e uma da rede do piloto)' ||
+       case when v_cnt <> 164 then ' — medido: ' || v_cnt else '' end,
+       case when v_cnt = 164 then 0 else 1 end, 1) then
     v_ok := v_ok + 1;
   else
     v_falhas := v_falhas + 1;

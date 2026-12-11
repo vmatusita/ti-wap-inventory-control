@@ -109,9 +109,28 @@ describe('os domínios de login: o seed da WAP é a lista que o roteiro do CI ex
         texto = texto.slice(0, i) + texto.slice(f)
         excecoes++
       }
+      // F73 (11/12/2026): a SEGUNDA exceção é o corpo de `apagar_linhas_da_empresa` (0263) — a função INTERNA (sem EXECUTE
+      // para ninguém) que a restauração e a remoção de UMA empresa chamam: apaga as linhas DAQUELA empresa de toda tabela do
+      // censo, os domínios dela entre elas, com o censo conferido antes. A remoção recusa a empresa de origem; a restauração
+      // devolve os domínios do snapshot na mesma transação, com o hash conferido (tests/f73_rede.sql, R2 e X4).
+      if (arquivo === '0263_restaurar_e_remover_empresa.sql') {
+        const iniF73 = 'create function public.apagar_linhas_da_empresa('
+        const i = texto.indexOf(iniF73)
+        const f = texto.indexOf('$$;', texto.indexOf('as $$', i) + 5)
+        expect(i, 'a 0263 cria apagar_linhas_da_empresa').toBeGreaterThan(-1)
+        const corpo = texto.slice(i, f)
+        expect(corpo.indexOf('perform public.conferir_censo();'), 'o censo conferido antes').toBeGreaterThan(-1)
+        expect(corpo.indexOf('perform public.conferir_censo();')).toBeLessThan(corpo.search(/delete\s+from/i))
+        expect(corpo.match(/delete\s+from\s+public\.empresa_dominios\s+where\s+empresa_id\s*=\s*p_empresa\s*;/gi), 'um delete só, pela empresa').toHaveLength(1)
+        expect(corpo, 'nenhum update').not.toMatch(/\bupdate\s+public\./i)
+        expect(texto).toContain('revoke all on function public.apagar_linhas_da_empresa(uuid) from public, anon, authenticated, service_role;')
+        expect(texto).not.toMatch(/grant\s+execute\s+on\s+function\s+public\.apagar_linhas_da_empresa/i)
+        texto = texto.slice(0, i) + texto.slice(f)
+        excecoes++
+      }
       expect(texto, `${arquivo} apaga/altera empresa_dominios`).not.toMatch(/(delete\s+from|update)\s+public\.empresa_dominios\b/i)
     }
-    expect(excecoes).toBe(1)
+    expect(excecoes).toBe(2)
   })
 
   it('cada domínio semeado começa com @, é minúsculo e só tem [a-z0-9.-] depois dele (a forma do CHECK da tabela)', () => {

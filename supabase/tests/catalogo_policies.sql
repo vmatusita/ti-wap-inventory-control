@@ -211,6 +211,14 @@ declare
   -- nenhuma das vinte e fica fora deste universo.
   --   · acrescentar_dominio_da_empresa (0244) — empresa_dominios;
   --   · retirar_dominio_da_empresa     (0244) — empresa_dominios.
+  -- F73 (11/12/2026) — OITO, a classe da F69 (o recorte da security definer pela empresa INFORMADA, docs/PLAN-F73.md): a
+  -- rede do piloto lê e escreve UMA empresa inteira, sempre pela empresa informada (p_empresa), depois da guarda dela
+  -- (a plataforma, ou o service role atrás do servidor), e cada comando cita só as tabelas da lista:
+  --   · hash_da_empresa, snapshot_da_empresa (0261) — as linhas da empresa de cada tabela do censo (o hash e o snapshot);
+  --   · apagar_linhas_da_empresa, restaurar_empresa (0263) — apagam e reinserem as linhas da empresa;
+  --   · remover_empresa (0263) — os caminhos dos .docx da empresa (termos_gerados) antes de apagar;
+  --   · checagens_integridade_por_empresa (0265) — as treze checagens com a empresa de cada achado (integridade);
+  --   · alvos_do_expurgo, expurgar_retidos (0264) — as linhas retidas da empresa nas três categorias com linha.
   k_leitura_tenant text[] := array[
     'guarda_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
     'termo_da_empresa:termos_gerados,movimentacoes,ativos',
@@ -243,7 +251,15 @@ declare
     'senhas_acesso_da_empresa:senhas_acesso',
     'textos_de_colaboradores_por_empresa:movimentacoes,lancamentos_item,filiais,colaboradores',
     'acrescentar_dominio_da_empresa:empresa_dominios',
-    'retirar_dominio_da_empresa:empresa_dominios'
+    'retirar_dominio_da_empresa:empresa_dominios',
+    'hash_da_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
+    'snapshot_da_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
+    'apagar_linhas_da_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
+    'restaurar_empresa:anotacoes,ativos,colaboradores,eventos_admin,filiais,import_logs,import_prefixos_patrimonio,import_termos_categoria,import_termos_estado,itens,kits_modelos,lancamentos_item,motivos,movimentacoes,pendencias_item,relatorios_gerados,senhas_acesso,termos_gerados,tipos_item,unidades_apelidos',
+    'remover_empresa:termos_gerados',
+    'checagens_integridade_por_empresa:ativos,filiais,termos_gerados,pendencias_item,movimentacoes,lancamentos_item,itens,kits_modelos,motivos,import_logs,eventos_admin',
+    'alvos_do_expurgo:import_logs,eventos_admin,relatorios_gerados',
+    'expurgar_retidos:import_logs,eventos_admin,relatorios_gerados'
   ];
 
   -- =======================================================================
@@ -393,10 +409,19 @@ declare
   --                                como dono), não do acervo: sem guarda_empresa (escrita só por migration ou SQL da
   --                                plataforma, nunca pela API) e sem policy (deny-all). A leitura do administrador pela tela é
   --                                a F70 — a policy nasce com ela.
+  -- F73 (11/12/2026) — treze no total:
+  --   · eventos_plataforma (0259)   — F73: a trilha da PLATAFORMA (empresa removida, restaurada, snapshot gerado, pedido, podado,
+  --                                expurgo do sistema). É do MECANISMO, e de propósito SEM empresa_id: o registro sobrevive à
+  --                                remoção da empresa que ele cita (empresa_ref, sem FK). Deny-all, sem grant: só as funções
+  --                                da F73 (definer) a escrevem.
+  --   · snapshots_empresa (0259)    — F73: o REGISTRO dos snapshots por empresa (caminho no bucket, hash, contagens). Do
+  --                                MECANISMO de guarda, sem empresa_id pelo mesmo motivo (o snapshot antes de remover é o que
+  --                                vale depois da remoção). Deny-all, sem grant.
   k_infra text[] := array[
     'profiles', 'operador_filiais', 'ambiente',
     '_bkp_relatorios_gerados_f6a', 'empresas', 'membros', 'plataforma_admins',
-    'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios'
+    'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios',
+    'eventos_plataforma', 'snapshots_empresa'
   ];
 
   -- =======================================================================
@@ -431,13 +456,16 @@ declare
   --   · sessoes_visualizador — F68 (0209): a sessão da porta pública do relatório; só as duas portas (definer) a leem e a escrevem, e o token nunca chega a um client.
   --   · porta_tentativas — F68 (0210): o contador da porta pública; só relatorio_publico_abrir (definer) o lê e o escreve, antes de qualquer senha.
   --   · empresa_dominios — F69 (0218): os domínios aceitos por empresa; só o gatilho handle_new_user e as funções da F69 (definer) a leem, como dono; a leitura do administrador é da F70, com a tela.
+  --   · eventos_plataforma — F73 (0259): a trilha da plataforma da rede do piloto; só as funções da F73 (definer) a escrevem, e nenhuma tela a lê nesta fase.
+  --   · snapshots_empresa — F73 (0259): o registro dos snapshots por empresa; só as funções da F73 (definer) o leem e o escrevem (o painel lê pela função da plataforma).
   --
   -- ⚠ A asserção 4 confere esta lista no SENTIDO CONTRÁRIO: nome aqui que passe a TER
   -- policy de SELECT também REPROVA. Exceção não sobrevive ao motivo que a criou.
   -- =======================================================================
   -- (F68B: senha_tentativas saiu — a 0217 a derrubou; a lista de mão dupla reprova a volta.)
   k_sem_select text[] := array['senhas_acesso', 'ambiente', 'empresas', 'plataforma_admins',
-                               'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios'];
+                               'backups_migration', 'sessoes_visualizador', 'porta_tentativas', 'empresa_dominios',
+                               'eventos_plataforma', 'snapshots_empresa'];
 
   -- =======================================================================
   -- A LEITURA PELO RECORTE (F72, 10/12/2026, migrations 0249–0253).

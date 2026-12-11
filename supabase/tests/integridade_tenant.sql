@@ -640,7 +640,15 @@ begin
                           -- F71 (0248): a NOVA — a partir de que dia a empresa vê as versões do sistema
                           'versoes_visiveis_desde',
                           -- F72B (0258): as DUAS que a contração derruba nominalmente (papel_atual já está acima, desde a F67)
-                          'e_admin', 'pode_escrever');
+                          'e_admin', 'pode_escrever',
+                          -- F73 (0259–0265): as VINTE E UMA novas da rede do piloto (checagens_integridade_resumo, que a 0265
+                          -- recria, já está acima)
+                          'censo_da_empresa', 'conferir_censo', 'impressao_do_esquema_da_empresa', 'hash_da_empresa',
+                          'snapshot_da_empresa', 'empresas_para_snapshot', 'pedir_snapshot', 'registrar_snapshot',
+                          'snapshots_para_podar', 'registrar_poda_de_snapshots', 'nascer_empresa', 'empresas_da_plataforma',
+                          'apagar_linhas_da_empresa', 'restaurar_empresa', 'remover_empresa', 'alvos_do_expurgo',
+                          'previa_do_expurgo', 'expurgar_retidos', 'checagens_integridade_por_empresa', 'idade_dos_snapshots',
+                          'quantas_empresas');
   raise notice '(medição) L4: md5 das funções de public fora das três da F65 e das duas da F66: % (% funções)', v_m0,
     (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
         and p.proname not in ('guarda_empresa', 'termo_da_empresa', 'vocabulario_unidades_guarda',
@@ -697,7 +705,15 @@ begin
                           -- F71 (0248): a NOVA — a partir de que dia a empresa vê as versões do sistema
                           'versoes_visiveis_desde',
                           -- F72B (0258): as DUAS que a contração derruba nominalmente (papel_atual já está acima, desde a F67)
-                          'e_admin', 'pode_escrever'));
+                          'e_admin', 'pode_escrever',
+                          -- F73 (0259–0265): as VINTE E UMA novas da rede do piloto (checagens_integridade_resumo, que a 0265
+                          -- recria, já está acima)
+                          'censo_da_empresa', 'conferir_censo', 'impressao_do_esquema_da_empresa', 'hash_da_empresa',
+                          'snapshot_da_empresa', 'empresas_para_snapshot', 'pedir_snapshot', 'registrar_snapshot',
+                          'snapshots_para_podar', 'registrar_poda_de_snapshots', 'nascer_empresa', 'empresas_da_plataforma',
+                          'apagar_linhas_da_empresa', 'restaurar_empresa', 'remover_empresa', 'alvos_do_expurgo',
+                          'previa_do_expurgo', 'expurgar_retidos', 'checagens_integridade_por_empresa', 'idade_dos_snapshots',
+                          'quantas_empresas'));
   if pg_temp.assert_zero_de(
        'L4 o corpo das funções de public que a F65 não cria nem recria (e as fases seguintes não recriam nominalmente) é o de antes da 0165 (md5 contra a constante do CI)' ||
        case when v_m0 is distinct from k_funcoes_pre_0165 then ' — ' || coalesce(v_m0, '∅') || ', esperado ' || k_funcoes_pre_0165 else '' end,

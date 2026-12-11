@@ -79,7 +79,16 @@ declare
                                                   -- F70B (0240): a partição das views de colaboradores por empresa (junção)
                                                   'textos_de_colaboradores_por_empresa',
                                                   -- F70C (0244): a escrita de domínio da plataforma, pela empresa informada
-                                                  'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa'];
+                                                  'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa',
+                                                  -- F73 (0261–0265): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+                                                  'hash_da_empresa',
+                                                  'snapshot_da_empresa',
+                                                  'apagar_linhas_da_empresa',
+                                                  'restaurar_empresa',
+                                                  'remover_empresa',
+                                                  'checagens_integridade_por_empresa',
+                                                  'alvos_do_expurgo',
+                                                  'expurgar_retidos'];
   k_autor   constant uuid := '63000000-0000-4000-8000-000000000001';
   -- uma empresa que NÃO existe (o v4 fictício) — o alvo da FK
   k_fantasma constant uuid := '63000000-0000-4000-8000-0000000000f0';

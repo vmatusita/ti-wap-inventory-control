@@ -404,6 +404,18 @@ const DA_F38 = [
   '0256',
   '0257',
   '0258',
+  // F73 (11/12/2026) — a rede do piloto. A `0259` cria o censo (três funções) e os dois registros deny-all da plataforma
+  // (`eventos_plataforma`, `snapshots_empresa`); a `0260` o bucket `snapshots` sem policy; a `0261`–`0264` as ferramentas
+  // nomeadas de snapshot, nascimento, restauração, remoção e expurgo (funções NOVAS); a `0265` a leitura por empresa do
+  // resumo de integridade e RECRIA `checagens_integridade_resumo` (não é intocável). Nenhuma toca intocável, enum ou o corpo
+  // de função do acervo; a restauração e a remoção escrevem no acervo só dentro da janela `estoque.dev_destrutivo`, pelo censo.
+  '0259',
+  '0260',
+  '0261',
+  '0262',
+  '0263',
+  '0264',
+  '0265',
 ]
 
 /**
