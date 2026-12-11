@@ -264,6 +264,7 @@
     "0259_censo_da_empresa.sql": "1fa9cec1ce844bf4c2be3447373f65c803a64f6ff8869a7faf2086f46f56b507",
     "0260_bucket_snapshots.sql": "40294386cd4452e5078587f153b46d177f9271b1f93a1e2184fada8a3a977023",
     "0261_snapshot_e_hash_da_empresa.sql": "3fa49de9d8a696b170f609a407e29fab056048178f33714cdb6d5344d3d9ba15",
-    "0262_nascer_empresa.sql": "5d8d066a32a5aee33ec81aef34445e15ddd76492a816ead085c155a41104467f"
+    "0262_nascer_empresa.sql": "5d8d066a32a5aee33ec81aef34445e15ddd76492a816ead085c155a41104467f",
+    "0263_restaurar_e_remover_empresa.sql": "cd0c6d0d4bafd660c695b6c7d184a871f93f9897e65d7f298cee8226f3dd85e2"
   }
 }
