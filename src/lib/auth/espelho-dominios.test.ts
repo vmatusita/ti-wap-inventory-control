@@ -23,7 +23,7 @@ const DOMINIO_REAL = /wap\.ind\.br|stefanini\.com/i
 
 /** Os literais com domínio real que ficam, CONTADOS (arquivo → nº de literais), com o motivo. */
 const DOMINIOS_PERMANENTES: Readonly<Record<string, number>> = {
-  // o placeholder do campo "E-mail" da tela sem sessão (as telas sem sessão com a marca da WAP até a F73: 08/12-4)
+  // o placeholder do campo "E-mail" da tela sem sessão (as telas sem sessão com a marca da WAP até a F73B: 08/12-4, 11/12-1)
   'src/app/login/page.tsx': 1,
   // o histórico: a entrada de 22/07/2026 que anunciou os domínios da Stefanini (entrada antiga não se reescreve)
   'src/lib/versoes/registry.ts': 2,

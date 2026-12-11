@@ -11,7 +11,7 @@ import { semComentarios } from '@/lib/layout/texto-fonte'
 // layout de `(app)`). Ela existe para o dia em que a F70B passar a identidade por empresa nas telas — a tentação óbvia é
 // "já que o contexto sabe a sigla, o login também lê". Não pode: sem sessão não há empresa escolhida, e `contextoDoApp()`
 // sem sessão devolve `semEmpresa`/`falha` (a tela quebraria ou redirecionaria em laço). Essas telas mostram o PADRÃO da
-// instância (`identidadeDoSistema()`, a WAP) até a F73 (nota da decisão 13).
+// instância (`identidadeDoSistema()`, a WAP) até a F73B (nota da decisão 13; 11/12-1).
 //
 // As telas: /login, /auth/confirm, /auth/definir-senha, o `not-found` da raiz, `error` e `global-error`, o `not-found` da
 // porta (`/r/[empresa]`, slug que não existe) e o casco de autenticação que as três primeiras compartilham.

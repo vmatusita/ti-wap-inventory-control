@@ -46,7 +46,7 @@ lugares que uma rota nova toca).
 A marca é da EMPRESA ESCOLHIDA e chega por PROP; o cromo nunca lê o contexto.
 
 - **`marca.tsx`** recebe `sigla` e `label` por prop (sem prop, o padrão da instância de `identidade/sistema.ts`: é o que as telas
-  sem sessão mostram até a F73, decisão 08/12-4). O chip pinta com `bg-marca-acento` + `text-marca-acento-texto`. O rótulo
+  sem sessão mostram até a F73B, decisões 08/12-4 e 11/12-1). O chip pinta com `bg-marca-acento` + `text-marca-acento-texto`. O rótulo
   ("Estoque TI") é do produto. O `(app)/layout.tsx` passa a sigla do `contextoDoApp()` ao `AppHeader`; a porta, a do endereço.
 - **`marca-da-empresa.tsx`** — Server Component, o ÚNICO que escreve os tokens da moldura: um `<style>` com
   `:root{--marca-acento:#rrggbb;--marca-acento-texto:#rrggbb}`. O texto CSS sai SÓ de `derivarCoresDaMarca` (`src/lib/identidade/cor.ts`,

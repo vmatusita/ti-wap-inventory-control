@@ -25,7 +25,7 @@
 //
 // `identidadeDoSistema()` é o PADRÃO da instância (`SIGLA_PADRAO`, a WAP): o que
 // mostram as telas SEM sessão (login, convite, definir senha, `not-found` e erros
-// da raiz, o `not-found` da porta) até a F73 (08/12-4), e o `metadata` raiz.
+// da raiz, o `not-found` da porta) até a F73B (08/12-4; 11/12-1), e o `metadata` raiz.
 //
 // ============================================================================
 // O QUE ESTE MÓDULO NÃO É

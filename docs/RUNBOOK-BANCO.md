@@ -2886,7 +2886,7 @@ se a cor mudou.
 
 ### O que este anexo NÃO promete
 
-- Que exista tela para mudar sigla, cor ou régua: é migration até a F73.
+- Que exista tela para mudar sigla, cor ou régua: é migration (a F73 dá a marca só no nascimento, `nascer_empresa`).
 - Que a segunda empresa real funcione ponta a ponta (F73): a F70B provou com fixtures desfeitas na mesa, no CI e no ensaio.
 - Que o pixel de produção seja o de antes: a prova é a prévia da WAP antes × depois e os marcadores do smoke no HTML.
 - A governança na tela (F70C).
