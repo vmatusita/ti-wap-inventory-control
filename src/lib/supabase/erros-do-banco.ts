@@ -283,6 +283,14 @@ export const MSG_SQL = {
   dominioInvalido: ['domínio inválido', 'dominio invalido'],
   dominioForaDaLista: ['este domínio não está na lista', 'este dominio nao esta na lista'],
   empresaFicariaSemDominio: ['ficaria sem nenhum domínio', 'ficaria sem nenhum dominio'],
+  // F73 (0262/0263/0261) — as ferramentas da plataforma na rede do piloto: recusas com frase PRÓPRIA. As de 42501 precisam vir
+  // antes do genérico de 42501 em erros.ts (a pessoa tem o cargo certo; é a AÇÃO que não cabe).
+  empresaJaExiste: ['já existe uma empresa com este endereço', 'ja existe uma empresa com este endereco'],
+  empresaDeOrigemNaoSeRemove: ['a empresa de origem do sistema não se remove', 'a empresa de origem do sistema nao se remove'],
+  membrosEmOutraEmpresa: ['perderia(m) só este vínculo', 'perderia(m) so este vinculo'],
+  faltaSnapshotAntesDeRemover: ['falta o snapshot desta empresa imediatamente antes da remoção', 'falta o snapshot desta empresa imediatamente antes da remocao'],
+  totalDaPreviaMudou: ['digite o total da prévia', 'digite o total da previa'],
+  empresaInformadaNaoExiste: ['a empresa informada não existe', 'a empresa informada nao existe'],
   // raises P0001 da RPC do import
   estadoDaFilialMudou: ['estado da filial mudou'],
   planoVazio: ['plano de import vazio'],

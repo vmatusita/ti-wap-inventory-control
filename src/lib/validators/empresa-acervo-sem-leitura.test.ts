@@ -449,6 +449,17 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     trechos: [".from('motivos') .update({ rotulo, aplica_a, ativo }) .eq('empresa_id"],
     motivo: 'F67C (fato 25, leitor (b)): atualizarMotivo — o UPDATE por código só alcança a empresa de quem escreve',
   },
+  'src/lib/queries/rede-empresas.ts': {
+    trechos: [
+      "r membrosAtivos: number ultimoSnapshot: string | null criadaEm: string } const formaDaLinha = z.strictObject({ empresa_id",
+      "throw new Error('Falha ao conferir a resposta das empresas da plataforma.') return lidas.data.map((l) => ({ id: l.empresa_id",
+    ],
+    motivo: 'F73: a coluna da função da plataforma (empresas_da_plataforma) — o código da empresa devolvido, não leitura do acervo',
+  },
+  'src/app/api/cron/snapshots/route.ts': {
+    trechos: ["const ids = (empresas ?? []).map((e) => e.empresa_id"],
+    motivo: 'F73: a coluna de empresas_para_snapshot (o código de cada empresa que a rotina semanal fotografa) — não é leitura do acervo',
+  },
   'src/lib/queries/vocabulario-import.ts': {
     trechos: [
       ".from('filiais').select('id, nome, ativo').eq('empresa_id",
@@ -572,6 +583,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — a catraca do litera
       'src/lib/queries/ativos.ts',
       'src/lib/queries/conflitos.ts',
       'src/lib/escopo/pertencimento.ts',
+      'src/lib/queries/rede-empresas.ts',
+      'src/app/api/cron/snapshots/route.ts',
     ])
     // F70: trecho que termina no NOME DA FAMÍLIA do `todas` (4º argumento de recortarPorUnidade) ou no TIPO do cast do helper:
     // o `.from(` do começo é da consulta vizinha, e o literal é um nome, não uma leitura da coluna.

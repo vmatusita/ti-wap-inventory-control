@@ -34,9 +34,11 @@ export async function GET(request: Request) {
   let linhas = 0
   let podados = 0
   let falhas = 0
-  for (const e of empresas ?? []) {
+  // o código de cada empresa, como empresas_para_snapshot o devolve (não é leitura do acervo)
+  const ids = (empresas ?? []).map((e) => e.empresa_id)
+  for (const empresaId of ids) {
     try {
-      const s = await gerarSnapshot(admin, { empresaId: e.empresa_id, motivo: 'semanal', pedido: null })
+      const s = await gerarSnapshot(admin, { empresaId, motivo: 'semanal', pedido: null })
       gerados += 1
       linhas += s.linhas
     } catch (erro) {
@@ -45,7 +47,7 @@ export async function GET(request: Request) {
       continue
     }
     try {
-      const p = await podarSemanais(admin, e.empresa_id, SEMANAIS_GUARDADOS)
+      const p = await podarSemanais(admin, empresaId, SEMANAIS_GUARDADOS)
       podados += p.podados
       if (p.falhas.length) {
         falhas += 1
