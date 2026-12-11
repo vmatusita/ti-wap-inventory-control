@@ -86,6 +86,18 @@ const DECLARADOS: Record<string, Declaracao> = {
     guarda:
       '`exigirDev` nos exports que chegam até aqui (apagarAtivo, resetarBloco, limparTermosSemLinha), além da guarda interna dentro de cada RPC (`exigir_dev_para_destruir()`; `e_plataforma()` em `registrar_limpeza_termos_sem_linha`) — e só a lista que a RPC DEVOLVEU é copiada/removida.',
   },
+  'src/lib/actions/rede-empresas.ts': {
+    motivo:
+      'F73 (PLAN-F73 D4/D7/D9): as ferramentas da PLATAFORMA sobre a rede de empresas — o snapshot (lê o banco como service role e grava no bucket `snapshots`, que não tem policy nenhuma por desenho), a remoção dos objetos de Storage de uma empresa removida e do expurgo (`termos`, `backups-import`, `snapshots`), e o bloqueio de login (`auth.admin.updateUserById`) das contas que ficaram sem vínculo ativo em empresa nenhuma. Storage e Auth administrativo: nenhum tem equivalente por client de sessão.',
+    guarda:
+      '`exigirDev` no topo de cada export (nascerEmpresa, pedirSnapshotSobDemanda, previaDoExpurgo, expurgarRetidos, removerEmpresa) e, ANTES de cada `createAdminClient()`, a RPC com a SESSÃO de quem clicou (`pedir_snapshot`, `expurgar_retidos`, `remover_empresa`), que confere `e_plataforma()` (42501) e grava a trilha; o Storage só opera sobre a lista que a RPC DEVOLVEU, e o ban só sobre `contas_sem_vinculo` (a regra da F69).',
+  },
+  'src/app/api/cron/snapshots/route.ts': {
+    motivo:
+      'F73 (PLAN-F73 D4/D14): a rotina SEMANAL dos snapshots, chamada pelo Vercel Cron sem sessão de ninguém — lê cada empresa como service role (snapshot_da_empresa, revogada de authenticated) e grava no bucket `snapshots`, que não tem policy nenhuma por desenho; poda só os próprios semanais além dos 8 mais novos.',
+    guarda:
+      '`cabecalhoAutorizado` (cron-segredo.ts) ANTES de qualquer `createAdminClient()`: o cabeçalho Authorization igual a "Bearer " + CRON_SECRET, comparado em tempo constante; sem o segredo ou com segredo de menos de 16 caracteres, 401 e nada roda. NENHUMA guarda de cargo: não há sessão de ninguém — o mecanismo é o segredo compartilhado com o Vercel Cron. Resposta só com contagens.',
+  },
   'src/lib/actions/importar.ts': {
     motivo:
       'F67B (decisão 16/11-2 do Johnny): SÓ a cópia e a remoção dos `.docx` dos termos que `importar_ativos_substituir` acabou de apagar, DEPOIS da RPC. Desde a contração (0198) o bucket `termos` decide pela LINHA; a RPC apagou as linhas, então nenhuma sessão alcança mais esses arquivos. A RPC, o backup e o descarte do backup seguem no client de sessão.',

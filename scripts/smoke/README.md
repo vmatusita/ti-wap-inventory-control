@@ -415,3 +415,13 @@ esperado. Os arquivos CSV gerados a cada execução ficam em `scratchpad/`
   (a Zod de `aplicarImport`, a checagem de `termosMultiFilial`, a revalidação de
   estado) além do que o próprio wizard já exercita ao rodar de verdade — não há
   um teste de contrato isolado dessa camada aqui.
+
+## `ensaio-f73.ts` — a rede do piloto no ensaio (F73 · Frente E)
+
+Roteiro **sem navegador e sem `next dev`**: opera uma empresa de prova fictícia (nascida e removida pela plataforma, por
+SQL) pelos mesmos RPCs e módulos puros do app. `npx tsx scripts/smoke/ensaio-f73.ts <sub> --empresa=<slug>`, com
+`<sub>` em `contas --dominio=…` (`--gravar-secret-canario`), `vincular`, `operar`, `termo-fixture`,
+`snapshot --motivo=semanal|sob_demanda`, `movimentar`, `inventario --inventario=<arquivo fora do repo>` e `pos-remocao`.
+A guarda de ensaio (ref + `rotulo_de_ambiente()`) roda antes de qualquer outra chamada; a empresa de origem (a mais
+antiga) é recusada em todo subcomando; a saída leva só contagens, ✓/✗ e md5. As partes puras (CSV fictício, JSON do
+secret, guarda de argumentos) têm `ensaio-f73.test.mts`; o resto só roda contra o ensaio.

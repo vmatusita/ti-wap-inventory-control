@@ -172,9 +172,11 @@ declare
   -- -----------------------------------------------------------------------
   k_escopo_excecao          text[] := array[
     'estorno_item_coerente', 'termo_ancora_coerente', 'registrar_limpeza_termos_sem_linha',
-    'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa'
+    'acrescentar_dominio_da_empresa', 'retirar_dominio_da_empresa',
+    -- F73 (11/12/2026, 0261–0264): as cinco da PLATAFORMA da rede do piloto que recebem id ou texto do cliente
+    'pedir_snapshot', 'nascer_empresa', 'remover_empresa', 'previa_do_expurgo', 'expurgar_retidos'
   ];
-  k_escopo_excecao_migracao text[] := array['0068', '0069', '0196', '0244', '0244'];
+  k_escopo_excecao_migracao text[] := array['0068', '0069', '0196', '0244', '0244', '0261', '0262', '0263', '0264', '0264'];
   k_escopo_excecao_motivo   text[] := array[
     --   · estorno_item_coerente (0068) — recebe id do cliente e é alcançável, mas SOZINHA
     --     não protege nada: a autorização real está ANDada ao lado, na MESMA expressão da
@@ -202,7 +204,17 @@ declare
     --     conferida contra public.empresas (P0002) e a trilha vai na mesma transação, na empresa ALVO.
     'recebe a empresa (uuid) e o domínio (text) e é alcançável, mas a escrita de domínio é SÓ da PLATAFORMA (decisão 09/12-2 do Johnny: o administrador da empresa lê, nunca escreve). A guarda é e_plataforma(), não uma primitiva por empresa — a plataforma alcança toda empresa; a empresa informada é conferida contra public.empresas (P0002), a forma é o CHECK da tabela e a trilha vai na mesma transação, na empresa alvo (F70C).',
     --   · retirar_dominio_da_empresa (0244, F70C) — idem: só a plataforma; o último domínio da empresa não sai (22023).
-    'idem acrescentar_dominio_da_empresa: recebe a empresa (uuid) e o domínio (text), mas só a PLATAFORMA retira domínio (e_plataforma(), decisão 09/12-2 do Johnny); a empresa informada é conferida contra public.empresas, o último domínio da empresa não sai (22023) sob a trava por empresa, e a trilha vai na mesma transação (F70C).'
+    'idem acrescentar_dominio_da_empresa: recebe a empresa (uuid) e o domínio (text), mas só a PLATAFORMA retira domínio (e_plataforma(), decisão 09/12-2 do Johnny); a empresa informada é conferida contra public.empresas, o último domínio da empresa não sai (22023) sob a trava por empresa, e a trilha vai na mesma transação (F70C).',
+    --   · pedir_snapshot (0261, F73)
+    'recebe a empresa (uuid) e o motivo (text) e é alcançável, mas o pedido de snapshot é SÓ da PLATAFORMA (a rede do piloto, decisão 11/12-2 do Johnny): a guarda é e_plataforma() antes de qualquer leitura, não uma primitiva por empresa — a plataforma alcança toda empresa; a empresa é conferida contra public.empresas (P0002) e o motivo por lista fechada (F73).',
+    --   · nascer_empresa (0262, F73)
+    'recebe os textos da empresa nova (slug, nome, sigla, cor, domínio, filial) e é alcançável, mas criar empresa é SÓ da PLATAFORMA (decisão 11/12-2 do Johnny): a guarda é e_plataforma() antes de qualquer leitura; não há empresa a recortar (ela nasce aqui), a forma é a dos CHECKs das tabelas e a confirmação é o slug (F73).',
+    --   · remover_empresa (0263, F73)
+    'recebe a empresa (uuid), o snapshot (uuid) e a confirmação (text) e é alcançável, mas remover empresa é SÓ da PLATAFORMA: a guarda é e_plataforma() antes de qualquer leitura; recusa a de origem, membro de outra empresa e a falta do snapshot antes_de_remover dela com o hash de agora, e a confirmação é o slug (F73).',
+    --   · previa_do_expurgo (0264, F73)
+    'recebe a empresa (uuid), a categoria, o corte e o titular e é alcançável, mas o expurgo é SÓ da PLATAFORMA (decisão 11/12-4 do Johnny): a guarda é e_plataforma() antes de qualquer leitura; a categoria é lista fechada e a prévia só conta, nunca escreve (F73).',
+    --   · expurgar_retidos (0264, F73)
+    'idem previa_do_expurgo: só a PLATAFORMA expurga (e_plataforma() antes de qualquer leitura), a categoria é lista fechada, a confirmação é o total da prévia e a trilha vai na mesma transação, na empresa ou na trilha da plataforma (F73).'
     --   · pode_ler_arquivo_termo (0186) SAIU daqui na F67B (16/11/2026): era a exceção que
     --     ignorava o nome ("papel_na_empresa(empresa_legada()) is not null"); agora decide
     --     pelo JOIN com termos_gerados e está em k_escopo_ok — e a 4b recusa a legada no corpo.

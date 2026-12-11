@@ -313,6 +313,10 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
   if (casa(m, MSG_SQL.termoDeOutrosAtivos)) {
     return 'Este ativo está num termo que também cobre outros ativos: apagá-lo destruiria um documento que não é só dele. Apague o termo primeiro, ou apague antes os outros ativos do mesmo termo.'
   }
+  // F73 (0264): a confirmação do expurgo é o TOTAL da prévia; mudou desde que ela foi gerada. ANTES do ramo geral de confirmação.
+  if (casa(m, MSG_SQL.totalDaPreviaMudou)) {
+    return 'O total mudou desde a prévia. Nada foi expurgado — gere a prévia de novo e confirme o número novo.'
+  }
   if (casa(m, MSG_SQL.confirmacaoNaoConfere)) {
     // A RPC interpola o valor esperado na mensagem, e ele é justamente o que a pessoa precisa
     // ler — mas texto cru do banco não vai para a tela (regra do fallback). A tela já mostra o
@@ -507,6 +511,24 @@ export function traduzErroBanco(mensagem: string | undefined | null, code?: stri
   }
   if (casa(m, MSG_SQL.empresaFicariaSemDominio)) {
     return 'Esta empresa ficaria sem nenhum domínio aceito: acrescente outro antes de retirar este.'
+  }
+
+  // ---- F73: nascer, remover e snapshot de empresa (0261/0262/0263) ----
+  // Frases PRÓPRIAS, antes do genérico de 42501: quem clica é a plataforma, e o que não cabe é a AÇÃO.
+  if (casa(m, MSG_SQL.empresaJaExiste)) {
+    return 'Já existe uma empresa com este endereço (slug). Escolha outro.'
+  }
+  if (casa(m, MSG_SQL.empresaDeOrigemNaoSeRemove)) {
+    return 'A empresa de origem do sistema não se remove.'
+  }
+  if (casa(m, MSG_SQL.membrosEmOutraEmpresa)) {
+    return 'Esta empresa tem pessoas que também são de outra empresa: elas perderiam só este vínculo, sem aviso. Tire o vínculo delas nesta empresa (Tirar da empresa) antes de removê-la. Nada foi removido.'
+  }
+  if (casa(m, MSG_SQL.faltaSnapshotAntesDeRemover)) {
+    return 'O snapshot de segurança antes da remoção ficou velho ou a empresa mudou depois dele. Nada foi removido — tente de novo (um snapshot novo é gerado).'
+  }
+  if (casa(m, MSG_SQL.empresaInformadaNaoExiste)) {
+    return 'Esta empresa não existe mais. Atualize a página.'
   }
 
   // 42501 = insufficient_privilege: cobre tanto "new row violates row-level security

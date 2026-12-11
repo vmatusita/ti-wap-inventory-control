@@ -30,6 +30,9 @@
 -- =====================================================================================================================
 
 begin;
+-- F73 (11/12/2026): a rede do piloto (0259–0265) fica por cima de tudo — o desfaz dela sai PRIMEIRO, antes do "antes" daqui
+-- (o universo da F72B é medido sem a F73; rollback-f73.test.ts).
+\ir ../rollback/F73-desfaz.sql
 
 -- as 24 policies que a F72B troca (tabela, nome, comando, conjunto, piso de antes)
 create function pg_temp.f72b_alvo()

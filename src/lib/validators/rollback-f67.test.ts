@@ -174,7 +174,7 @@ describe('o rollback da F67 (supabase/rollback/F67-desfaz.sql) é COMPLETO contr
   it('os roteiros de rollback das fases anteriores rodam o da F67 ANTES do deles (a ordem inversa entre fases)', () => {
     for (const fase of ['f62', 'f63', 'f64', 'f65']) {
       const sql = readFileSync(join(RAIZ, 'supabase', 'tests', `${fase}_rollback.sql`), 'utf8')
-      const inclui = [...sql.matchAll(/^\\ir \.\.\/rollback\/(F(?!72B?-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
+      const inclui = [...sql.matchAll(/^\\ir \.\.\/rollback\/(F(?!(?:72B?|73)-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
       const f67 = inclui.map((x, i) => (x === 'F67-desfaz' ? i : -1)).filter((i) => i >= 0)
       expect(f67.length, `${fase}_rollback.sql não roda o F67-desfaz`).toBeGreaterThan(0)
       for (const i of f67) expect(inclui[i + 1], `${fase}_rollback.sql: o F67-desfaz não precede o F66B-desfaz`).toBe('F66B-desfaz')

@@ -449,6 +449,17 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     trechos: [".from('motivos') .update({ rotulo, aplica_a, ativo }) .eq('empresa_id"],
     motivo: 'F67C (fato 25, leitor (b)): atualizarMotivo — o UPDATE por código só alcança a empresa de quem escreve',
   },
+  'src/lib/queries/rede-empresas.ts': {
+    trechos: [
+      "r membrosAtivos: number ultimoSnapshot: string | null criadaEm: string } const formaDaLinha = z.strictObject({ empresa_id",
+      "throw new Error('Falha ao conferir a resposta das empresas da plataforma.') return lidas.data.map((l) => ({ id: l.empresa_id",
+    ],
+    motivo: 'F73: a coluna da função da plataforma (empresas_da_plataforma) — o código da empresa devolvido, não leitura do acervo',
+  },
+  'src/app/api/cron/snapshots/route.ts': {
+    trechos: ["const ids = (empresas ?? []).map((e) => e.empresa_id"],
+    motivo: 'F73: a coluna de empresas_para_snapshot (o código de cada empresa que a rotina semanal fotografa) — não é leitura do acervo',
+  },
   'src/lib/queries/vocabulario-import.ts': {
     trechos: [
       ".from('filiais').select('id, nome, ativo').eq('empresa_id",
@@ -572,6 +583,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — a catraca do litera
       'src/lib/queries/ativos.ts',
       'src/lib/queries/conflitos.ts',
       'src/lib/escopo/pertencimento.ts',
+      'src/lib/queries/rede-empresas.ts',
+      'src/app/api/cron/snapshots/route.ts',
     ])
     // F70: trecho que termina no NOME DA FAMÍLIA do `todas` (4º argumento de recortarPorUnidade) ou no TIPO do cast do helper:
     // o `.from(` do começo é da consulta vizinha, e o literal é um nome, não uma leitura da coluna.
@@ -805,15 +818,25 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       // F70C (09/12/2026): + DUAS da classe da F69 (o recorte da security definer pela empresa INFORMADA) — a escrita de
       // domínio da plataforma (0244) lê empresa_dominios pela empresa informada (catalogo_policies.sql, k_leitura_tenant)
       'acrescentar_dominio_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'alvos_do_expurgo',
       'apagar_ativo',
       'apagar_ativos_conflito_filiais',
       'apagar_item',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'apagar_linhas_da_empresa',
       'apagar_movimentacao',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'checagens_integridade_por_empresa',
       'colaboradores_uso_efetivo',
       'exigir_ativos_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'expurgar_retidos',
       'forcar_estado_ativo',
       'forcar_saldo_item',
       'guarda_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'hash_da_empresa',
       // F67B (16/11/2026): o bucket `termos` pela LINHA — as duas leem `termos_gerados.empresa_id` da linha que
       // referencia o objeto (catalogo_policies.sql, k_leitura_tenant)
       'pode_escrever_arquivo_termo',
@@ -827,8 +850,12 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       'relatorio_publico_ler_ativos',
       'relatorio_publico_ler_itens',
       'relatorio_publico_ler_movimentacoes',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'remover_empresa',
       'resetar_acervo',
       'resetar_itens',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'restaurar_empresa',
       'retirar_dominio_da_empresa',
       'rotulo_alcance_reset',
       'senha_acesso_conferir',
@@ -836,6 +863,8 @@ describe('ninguém lê empresa_id do acervo antes da F66 — o corpo VIGENTE das
       'senha_acesso_definir_status',
       // F69 (01/12/2026): as senhas de acesso DA EMPRESA informada (0219, catalogo_policies.sql, k_leitura_tenant)
       'senhas_acesso_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'snapshot_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
       // F70B (08/12/2026): a partição dos textos de colaborador por empresa (0240, junção; catalogo_policies.sql, k_leitura_tenant)

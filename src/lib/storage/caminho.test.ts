@@ -217,6 +217,10 @@ const RE_MONTAGEM = /(['"`])(?:import|reset|conflito|ativo|orfao)\/|\/termos\/([
 
 const NOMINAIS: Record<string, string> = {
   'src/lib/storage/caminho.ts': 'a função única — é aqui que o caminho nasce',
+  'scripts/smoke/ensaio-f73.ts':
+    'só LÊ (F73): o subcomando inventario lista os quatro prefixos de família da empresa de PROVA no ensaio (import, reset, conflito, ativo) para conferir zero objeto depois da remoção; nenhum caminho nasce ali',
+  'src/lib/empresa/snapshot.ts':
+    'monta caminho de OUTRO bucket — o `snapshots` (F73, privado e sem policy: só o service role) —, na forma `empresa-<uuid>/<carimbo>-<motivo>` que `registrar_snapshot` (0261) exige; nada ali nasce no `backups-import`',
   'scripts/db/restaurar.mjs':
     'reconhece, não grava: imprime o prefixo das cópias de um backup que JÁ existe (agnóstico de forma, fato 20 da F67B)',
   'scripts/db/mutacoes.mjs':

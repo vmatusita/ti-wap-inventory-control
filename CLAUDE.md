@@ -1,6 +1,6 @@
 # CLAUDE.md — Estoque TI
 
-Controle de ativos de TI **multiempresa** (cada empresa com filiais, usuários e acervo próprios, sem mistura); a WAP é a primeira empresa e a única em produção até a F73. Nome: `src/lib/identidade/sistema.ts`. Conceito central: **a movimentação é a fonte da verdade** — registra-se o evento uma vez e o estado do ativo, o estoque e os relatórios derivam por trigger no banco. Detalhe do modelo: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) §1.
+Controle de ativos de TI **multiempresa** (cada empresa com filiais, usuários e acervo próprios, sem mistura); a WAP é a primeira empresa e a única em produção até a F73B. Nome: `src/lib/identidade/sistema.ts`. Conceito central: **a movimentação é a fonte da verdade** — registra-se o evento uma vez e o estado do ativo, o estoque e os relatórios derivam por trigger no banco. Detalhe do modelo: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) §1.
 
 Cada fase é uma **ordem de serviço** em `docs/prompts/`. Execute só a que o Johnny colar na conversa. Status das fases: `docs/prompts/README.md` e `CHANGELOG.md`.
 
@@ -75,7 +75,7 @@ Numeração é estável — código, migrations e testes citam "regra N do CLAUD
 ```
 src/app/(app)/**      rotas logadas por área: ativos, movimentacoes, itens, pendencias, relatorios,
                        admin/**, dev/** (+ dev/destrutivo), ajuda, versoes
-src/app/   login/ auth/ (públicas: login, convite)  ·  r/ (a porta pública, /r/<slug>)  ·  api/ (/api/saude)
+src/app/   login/ auth/ (públicas: login, convite) · r/ (a porta pública, /r/<slug>) · api/ (saude, cron)
 src/components/  layout/ ui/ (shadcn: não editar) dialogos/ filtros/ · por área: ativos/ movimentacoes/
   itens/ pendencias/ relatorios/ admin/ dev/ ajuda/
 src/lib/

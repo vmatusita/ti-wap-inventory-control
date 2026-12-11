@@ -366,3 +366,51 @@ describe('4. a trava não mente (guardas do próprio teste)', () => {
     }
   })
 })
+
+// =============================================================================
+// F73 (11/12/2026) — O SNAPSHOT POR EMPRESA entra na mesma trava (PLAN-F73 D3/D4).
+// =============================================================================
+// O manifesto do snapshot é o "cabeçalho" do arquivo de uma empresa inteira: o restaurador por empresa lê a `versao`, o
+// `censo`, as `contagens`, os `hashes` e o `hash_empresa` dele antes de escrever uma linha. Mudar o formato sem bumpar
+// a `versao` faria um snapshot antigo ser lido como novo — o mesmo defeito que a F54 fechou nos três backups. O
+// `nao_incluido` é obrigatório: ele diz por escrito o que o arquivo NÃO traz (a sessão da porta, as contas do Auth).
+describe('5. o manifesto do snapshot por empresa casa versão × conjunto de chaves', () => {
+  const FORMATOS_DO_MANIFESTO: Record<number, string[]> = {
+    1: [
+      'censo',
+      'contagens',
+      'dados',
+      'docx',
+      'empresa',
+      'gerado_em',
+      'hash_empresa',
+      'hashes',
+      'impressao_esquema',
+      'motivo',
+      'nao_incluido',
+      'ultima_migracao',
+      'versao',
+    ],
+  }
+
+  it('o código grava uma versão declarada, com o conjunto exato de chaves dela', () => {
+    const fonte = fonteViva('src/lib/empresa/snapshot.ts')
+    const pos = fonte.indexOf('const manifesto = ')
+    expect(pos, 'âncora `const manifesto = ` não encontrada em src/lib/empresa/snapshot.ts').toBeGreaterThan(-1)
+    const abre = fonte.indexOf('{', pos)
+    const versaoLiteral = /export const VERSAO_DO_SNAPSHOT = (\d+)/.exec(fonte)
+    expect(versaoLiteral, 'não achei `export const VERSAO_DO_SNAPSHOT = N`').not.toBeNull()
+    const versao = Number(versaoLiteral![1])
+    expect(
+      FORMATOS_DO_MANIFESTO[versao],
+      `o snapshot grava a versão ${versao} e esta suíte não a declara. Bumpou? Declare o conjunto novo.`,
+    ).toBeDefined()
+    expect(chavesDeTopo(fonte, abre)).toEqual([...FORMATOS_DO_MANIFESTO[versao]].sort())
+  })
+
+  it('o nao_incluido declara a sessão da porta e as contas do Auth', () => {
+    const fonte = fonteViva('src/lib/empresa/censo.ts')
+    expect(fonte).toMatch(/tabela: 'sessoes_visualizador'/)
+    expect(fonte).toMatch(/tabela: 'auth\.users'/)
+  })
+})

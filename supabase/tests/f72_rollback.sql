@@ -21,6 +21,7 @@
 -- =====================================================================================================================
 
 begin;
+\ir ../rollback/F73-desfaz.sql
 \ir ../rollback/F72B-desfaz.sql
 
 -- as 19 policies de leitura que a F72 troca (tabela, nome)
@@ -176,6 +177,7 @@ select set_config('f72rb.antes', pg_temp.f72_impressao(), true),
        set_config('f72rb.ledger_antes', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o rollback
+\ir ../rollback/F73-desfaz.sql
 \ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 select set_config('f72rb.depois1', pg_temp.f72_impressao(), true),
@@ -186,6 +188,7 @@ select set_config('f72rb.depois1', pg_temp.f72_impressao(), true),
        set_config('f72rb.tx_depois1', txid_current()::text, true);
 
 -- de novo (idempotente)
+\ir ../rollback/F73-desfaz.sql
 \ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 select set_config('f72rb.depois2', pg_temp.f72_impressao(), true),
@@ -206,6 +209,7 @@ select set_config('f72rb.reaplicado', pg_temp.f72_impressao(), true),
        set_config('f72rb.ledger_depois', (select count(*) from supabase_migrations.schema_migrations)::text, true);
 
 -- o estado INTERMEDIÁRIO: do piso (desfaz), só a 0249 e a 0250 reaplicadas (8 no recorte, 11 com o piso)
+\ir ../rollback/F73-desfaz.sql
 \ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 \ir ../migrations/0249_piso_revogado_vocabulario_do_import.sql
@@ -215,6 +219,7 @@ select set_config('f72rb.n_recorte_meio', pg_temp.f72_n_forma(pg_temp.f72_recort
        set_config('f72rb.imp_meio', pg_temp.f72_impressao(), true);
 
 -- do meio, o MESMO desfaz
+\ir ../rollback/F73-desfaz.sql
 \ir ../rollback/F72B-desfaz.sql
 \ir ../rollback/F72-desfaz.sql
 select set_config('f72rb.depois_meio', pg_temp.f72_impressao(), true),

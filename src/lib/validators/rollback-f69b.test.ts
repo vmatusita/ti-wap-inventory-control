@@ -265,7 +265,7 @@ describe('o F69B-1 (supabase/rollback/F69B-1-desfaz-contracao.sql) devolve as li
 describe('os roteiros de rollback rodam as DUAS partes da F69B antes de cada F69-desfaz', () => {
   const DIR = join(RAIZ, 'supabase', 'tests')
   const inclusoes = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/rollback\/(F(?!72B?-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
+    [...ler('supabase', 'tests', arquivo).matchAll(/^\\ir \.\.\/rollback\/(F(?!(?:72B?|73)-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)].map((m) => m[1])
   const ROTEIROS = readdirSync(DIR).filter((f) => /^f6\d[a-z]?_rollback\.sql$/.test(f)).sort()
 
   it('os 13 roteiros de rollback são os que o disco tem', () => {
@@ -279,7 +279,7 @@ describe('os roteiros de rollback rodam as DUAS partes da F69B antes de cada F69
   // todas as inclusões, migrations também (prefixo "M:"), e o `rollback to savepoint`: a reaplicação de uma migration, ou a
   // volta ao savepoint, é o que tira o banco do estado desfeito
   const todas = (arquivo: string) =>
-    [...ler('supabase', 'tests', arquivo).matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/(?!F72B?-desfaz\.sql)([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map(
+    [...ler('supabase', 'tests', arquivo).matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/(?!(?:F72B?|F73)-desfaz\.sql)([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map(
       (m) => (m[3] ? `M:savepoint ${m[3]}` : m[1] === 'rollback' ? m[2]! : `M:${m[2]}`),
     )
   // a F69 ainda está desfeita na posição i: andando para trás, um F69-desfaz aparece antes de qualquer migration da F69 em

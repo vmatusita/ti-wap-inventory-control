@@ -260,6 +260,13 @@
     "0255_piso_de_cargo_revogado_vocabulario_ii.sql": "43058523b1b8fde7fc7d6ae85516fcc1c08fb23adb0f49f9c0ce0ce7fe7e7a40",
     "0256_piso_de_cargo_revogado_registros_e_vinculos.sql": "a913d8a49a888d828eb2c725a61403b77deb557bf06bc2452a97fc8c0a0ec9bd",
     "0257_piso_de_cargo_revogado_cadastros_e_movimento.sql": "a5ac59bbcb5d869edf70b45094c8e4cd391a1121cde94fff57d91e6ab05df890",
-    "0258_contracao_cargo_sem_empresa.sql": "1c78567e82c9b065646156210fa68d9982923faa74e8cbaac34e482d6d8e9d5c"
+    "0258_contracao_cargo_sem_empresa.sql": "1c78567e82c9b065646156210fa68d9982923faa74e8cbaac34e482d6d8e9d5c",
+    "0259_censo_da_empresa.sql": "46f7660262f71962afffe15e1849a455a1b313fa9d03aef3a0b51e2218c361a2",
+    "0260_bucket_snapshots.sql": "338e67b5d65015ea588b54be4cf894f83f2761b9bf813983b476822af08a510a",
+    "0261_snapshot_e_hash_da_empresa.sql": "c8db8ef63031d06c96812d39a24a3e8342c677995e56d98d488b940d8733f892",
+    "0262_nascer_empresa.sql": "5d8d066a32a5aee33ec81aef34445e15ddd76492a816ead085c155a41104467f",
+    "0263_restaurar_e_remover_empresa.sql": "cd0c6d0d4bafd660c695b6c7d184a871f93f9897e65d7f298cee8226f3dd85e2",
+    "0264_expurgo_de_retidos.sql": "12c8d2319a1bc2f3f3c2d8faf893764cdf793223e3757dda54e45f83a974512a",
+    "0265_resumo_de_integridade_por_empresa.sql": "22acfa59e28c7652827f57fc7e746f9d6cca3b3bc6d805354977b09b03382fd2"
   }
 }
