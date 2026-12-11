@@ -132,3 +132,17 @@ describe('6. as do membro: membro ativo ou plataforma, e só authenticated execu
     expect([...executores(nome, cadeia)].sort(), `${nome}: quem executa`).toEqual(['authenticated'])
   })
 })
+
+describe('7. os dois registros da plataforma não têm grant nem no projeto hospedado (achado do apply no ensaio)', () => {
+  // O projeto hospedado dá ALL em toda tabela nova de `public` a anon, authenticated e service_role (pg_default_acl); o CI
+  // não tem esse privilégio padrão, então o roteiro (G2 de f73_rede.sql) não vê a falta do revoke. A 0259 nasceu sem ele
+  // e o apply no ensaio (11/12/2026) mostrou o grant; o conserto foi para a 0260. Esta trava lê a cadeia: cada uma das
+  // duas tabelas tem o revoke dos quatro papéis, e nenhum grant de tabela depois.
+  const cadeia = migracoes()
+  it.each(['eventos_plataforma', 'snapshots_empresa'])('%s', (tabela) => {
+    expect(cadeia).toMatch(
+      new RegExp(String.raw`revoke\s+all\s+on\s+table\s+public\.${tabela}\s+from\s+public,\s*anon,\s*authenticated,\s*service_role\s*;`, 'i'),
+    )
+    expect(cadeia).not.toMatch(new RegExp(String.raw`grant\s+[a-z, ]+\s+on\s+(table\s+)?public\.${tabela}\b`, 'i'))
+  })
+})
