@@ -390,7 +390,7 @@ grant execute on function public.registrar_poda_de_snapshots(uuid, uuid[]) to se
 reset lock_timeout;
 
 -- ---------- VERIFICAÇÃO PÓS-APPLY (só catálogo e contagem) ----------
---   as oito funções existem, definer, search_path = '' (hash e snapshot com timezone = UTC); EXECUTE: service_role nas
+--   as sete funções existem, definer, search_path = '' (hash e snapshot com timezone = UTC); EXECUTE: service_role nas
 --   seis sem sessão, authenticated em pedir_snapshot; md5(prosrc) = o do arquivo; o hash da WAP pela função = o hash
 --   medido no "antes" pela mesma fórmula (docs/f73-evidencias/E-ensaio/).
 --
