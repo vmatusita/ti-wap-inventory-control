@@ -6,7 +6,7 @@ import {
   conferirDesbloqueioNoBanco,
   exigirAmbienteDaRestauracao,
   modoDaExecucao,
-} from './restaurar-empresa.ts'
+} from './restaurar-empresa'
 import { REFS_DE_ENSAIO, REFS_DE_PRODUCAO_CONHECIDOS } from './restaurar.mjs'
 
 // =============================================================================

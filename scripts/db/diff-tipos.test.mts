@@ -354,8 +354,19 @@ describe('3. contra o `database.ts` REAL do repositório', () => {
     // F72B (10/12/2026): relações 41 -> 41, funções 133 -> 130 (-3: a contração 0258 derruba e_admin, pode_escrever e
     // papel_atual — o cargo sem empresa acaba), colunas +0. HAND-FIX no `database.ts` (só os três blocos saíram, molde da F67);
     // a geração do MCP depois do apply da 0258 em produção o confere.
-    expect(real.relacoes.size).toBe(41)
-    expect(real.funcoes.size).toBe(130)
+    //
+    // F73 (11/12/2026): relações 41 -> 43 (eventos_plataforma e snapshots_empresa, 0259 — os dois registros deny-all da
+    // rede), funções 130 -> 151 (+21: censo_da_empresa, conferir_censo, impressao_do_esquema_da_empresa (0259);
+    // hash_da_empresa, snapshot_da_empresa, empresas_para_snapshot, pedir_snapshot, registrar_snapshot,
+    // snapshots_para_podar, registrar_poda_de_snapshots (0261); nascer_empresa, empresas_da_plataforma (0262);
+    // apagar_linhas_da_empresa, restaurar_empresa, remover_empresa (0263); alvos_do_expurgo, previa_do_expurgo,
+    // expurgar_retidos (0264); checagens_integridade_por_empresa, idade_dos_snapshots, quantas_empresas (0265) — a 0265
+    // recria checagens_integridade_resumo com a mesma assinatura), colunas +18. Os blocos novos vieram da geração do MCP
+    // contra o ENSAIO depois do apply das sete (só os blocos novos, na convenção do arquivo); a de produção o confere.
+    expect(real.relacoes.size).toBe(43)
+    expect(real.funcoes.size).toBe(151)
+    for (const f of ['nascer_empresa', 'remover_empresa', 'restaurar_empresa', 'expurgar_retidos', 'quantas_empresas']) expect(real.funcoes.has(f), f).toBe(true)
+    for (const r of ['eventos_plataforma', 'snapshots_empresa']) expect(real.relacoes.has(r), r).toBe(true)
     for (const f of ['e_admin', 'pode_escrever', 'papel_atual', 'e_dev']) expect(real.funcoes.has(f), f).toBe(false)
     for (const f of ['papel_na_empresa', 'e_admin_na', 'pode_escrever_na', 'empresas_de_admin', 'empresas_de_escrita']) expect(real.funcoes.has(f), f).toBe(true)
     expect(real.funcoes.has('versoes_visiveis_desde')).toBe(true)
