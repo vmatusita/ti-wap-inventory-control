@@ -5,6 +5,7 @@ import {
   JANELA_DO_SNAPSHOT_ATUAL_MIN,
   conferirDesbloqueioNoBanco,
   exigirAmbienteDaRestauracao,
+  exigirSaidaForaDoRepo,
   modoDaExecucao,
 } from './restaurar-empresa'
 import { REFS_DE_ENSAIO, REFS_DE_PRODUCAO_CONHECIDOS } from './restaurar.mjs'
@@ -114,5 +115,28 @@ describe('4. a lista de refs é a do restaurar.mjs, importada — nunca uma terc
   })
   it('só chama main() quando executado como script (importar não restaura nada)', () => {
     expect(fonte).toMatch(/process\.argv\[1\][^\n]*restaurar-empresa/)
+  })
+})
+
+describe('5. a terceira peça: --guardar-estado-atual (o snapshot antes_de_restaurar, sem restaurar)', () => {
+  const PROD = REFS_DE_PRODUCAO_CONHECIDOS[0]
+  it('é um modo próprio, nunca junto de --aplicar', () => {
+    expect(modoDaExecucao(['--guardar-estado-atual'])).toBe('guardar')
+    expect(() => modoDaExecucao(['--guardar-estado-atual', '--aplicar'])).toThrow(/separadas/)
+  })
+  it('em produção exige a flag e o slug digitado (não a terceira peça, que ele mesmo cria)', () => {
+    expect(() => exigirAmbienteDaRestauracao({ ref: PROD, args: ['--guardar-estado-atual', '--slug=alfa'] })).toThrow(/PRODUÇÃO/)
+    expect(() => exigirAmbienteDaRestauracao({ ref: PROD, args: ['--guardar-estado-atual', '--producao-eu-assumo'] })).toThrow(/PRODUÇÃO/)
+    expect(exigirAmbienteDaRestauracao({ ref: PROD, args: ['--guardar-estado-atual', '--producao-eu-assumo', '--slug=alfa'] }).modo).toBe('producao')
+  })
+  it('ref inventado recusa também no modo guardar', () => {
+    expect(() => exigirAmbienteDaRestauracao({ ref: 'refinventado00000000', args: ['--guardar-estado-atual', '--producao-eu-assumo', '--slug=alfa'] })).toThrow(/recusada/)
+  })
+  it('a saída é absoluta e FORA do repositório', () => {
+    expect(() => exigirSaidaForaDoRepo(null, 'C:/repo')).toThrow(/--saida/)
+    expect(() => exigirSaidaForaDoRepo('relativo.json', 'C:/repo')).toThrow(/absoluto/)
+    expect(() => exigirSaidaForaDoRepo('C:/repo/docs/x.json', 'C:/repo')).toThrow(/dentro do repositório/)
+    expect(() => exigirSaidaForaDoRepo('c:\\Repo\\x.json', 'C:/repo')).toThrow(/dentro do repositório/)
+    expect(exigirSaidaForaDoRepo('C:/fora/x.json', 'C:/repo')).toBe('C:/fora/x.json')
   })
 })

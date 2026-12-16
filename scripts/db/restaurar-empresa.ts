@@ -23,6 +23,11 @@
 //                   `antes_de_restaurar` — ver `pastaMaisRecente`)
 //   --aplicar       sem ela o script só CONFERE e não escreve nada
 //
+//   npx tsx --env-file=.env.local scripts/db/restaurar-empresa.ts --slug=<slug> --guardar-estado-atual --saida=<arquivo>
+//                   SÓ grava o snapshot `antes_de_restaurar` do estado atual e escreve a pasta e o id do registro em
+//                   <arquivo> (FORA do repositório) — a terceira peça do desbloqueio de produção. Em produção exige
+//                   `--producao-eu-assumo` e o slug digitado igual ao do banco; não restaura nada.
+//
 // -----------------------------------------------------------------------------
 // A GUARDA — a MESMA lista de permissão do `restaurar.mjs` (importada, nunca copiada)
 // -----------------------------------------------------------------------------
@@ -42,6 +47,7 @@
 // =============================================================================
 
 import { createHash } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '../../src/lib/types/database'
 import { chamarRpc } from '../../src/lib/supabase/rpc'
@@ -79,8 +85,21 @@ function valorDe(args: readonly string[], chave: string): string | null {
 }
 
 /** Sem `--aplicar` só confere. */
-export function modoDaExecucao(args: readonly string[]): 'conferir' | 'aplicar' {
+export function modoDaExecucao(args: readonly string[]): 'conferir' | 'aplicar' | 'guardar' {
+  if (args.includes('--guardar-estado-atual')) {
+    if (args.includes('--aplicar')) throw new Error('--guardar-estado-atual e --aplicar são execuções separadas: uma de cada vez.')
+    return 'guardar'
+  }
   return args.includes('--aplicar') ? 'aplicar' : 'conferir'
+}
+
+/** O arquivo de `--saida` do modo guardar: absoluto e FORA do repositório (a pasta e o id nunca vão para o git). */
+export function exigirSaidaForaDoRepo(saida: string | null, raizDoRepo: string): string {
+  if (!saida) throw new Error('--guardar-estado-atual exige --saida=<arquivo fora do repositório>.')
+  const norm = (x: string) => x.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  if (!/^([a-zA-Z]:[\\/]|\/)/.test(saida)) throw new Error('--saida precisa ser um caminho absoluto.')
+  if (norm(saida).startsWith(norm(raizDoRepo) + '/')) throw new Error('--saida dentro do repositório: recusado (a pasta e o id não vão para o git).')
+  return saida
 }
 
 /**
@@ -107,6 +126,16 @@ export function exigirAmbienteDaRestauracao(p: {
       `Execução recusada: o ref "${ref}" não está na lista de ensaio permitida (REFS_DE_ENSAIO em scripts/db/restaurar.mjs). ` +
         'Aponte NEXT_PUBLIC_SUPABASE_URL para o projeto de ensaio.',
     )
+  }
+  // O modo guardar CRIA a terceira peça: em produção exige as outras duas (a flag e o slug digitado).
+  if (args.includes('--guardar-estado-atual')) {
+    if (!args.includes('--producao-eu-assumo') || !slugDigitado) {
+      throw new Error(
+        `Execução recusada: o ref "${ref}" é PRODUÇÃO (${ONDE_NO_RUNBOOK}). Guardar o estado atual em produção exige ` +
+          '--producao-eu-assumo e --slug=<slug da empresa, igual ao do banco>.',
+      )
+    }
+    return { modo: 'producao', slugDigitado, snapshotAtual: null }
   }
   if (!args.includes('--producao-eu-assumo') || !slugDigitado || !snapshotAtual) {
     throw new Error(
@@ -282,6 +311,29 @@ async function main(): Promise<number> {
   const modo = modoDaExecucao(args)
   const slug = valorDe(args, '--slug')
   const de = valorDe(args, '--de')
+  if (modo === 'guardar') {
+    if (!slug) {
+      console.error('uso: … restaurar-empresa.ts --slug=<slug> --guardar-estado-atual --saida=<arquivo fora do repositório>')
+      return 1
+    }
+    const saida = exigirSaidaForaDoRepo(valorDe(args, '--saida'), process.cwd())
+    if (!url || !key) {
+      console.error('Faltam NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no ambiente.')
+      return 1
+    }
+    const adm: Admin = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+    const e = await adm.from('empresas').select('id, slug').eq('slug', slug).maybeSingle()
+    if (e.error) throw new Error(`não consegui ler a empresa (${e.error.message}).`)
+    if (!e.data) throw new Error('não há empresa com esse slug neste banco.')
+    if (amb.modo === 'producao' && amb.slugDigitado !== e.data.slug) {
+      throw new Error(`Desbloqueio recusado: o slug digitado não é o da empresa no banco (${ONDE_NO_RUNBOOK}).`)
+    }
+    const g = await gerarSnapshot(adm, { empresaId: e.data.id, motivo: 'antes_de_restaurar', pedido: null })
+    writeFileSync(saida, JSON.stringify({ pasta: g.pasta, snapshot_id: g.snapshotId }, null, 2), { encoding: 'utf8', mode: 0o600 })
+    console.log(`\nEstado atual guardado (antes_de_restaurar): ${g.linhas} linha(s), ${g.docx} .docx · hash da empresa (md5) ${g.hashEmpresa}.`)
+    console.log('A pasta e o id do registro estão no arquivo de --saida (válidos por 30 min). Nada foi restaurado.')
+    return 0
+  }
   if (!slug || !de) {
     console.error(
       'uso: npx tsx --env-file=.env.local scripts/db/restaurar-empresa.ts --slug=<slug> --de=<carimbo>-<motivo>|ultimo [--aplicar]',
