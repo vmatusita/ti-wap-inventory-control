@@ -74,7 +74,7 @@ describe('a guarda de argumentos', () => {
   })
 
   it('--empresa é obrigatório e tem forma de slug', () => {
-    for (const sub of SUBCOMANDOS.filter((x) => x !== 'plataforma')) expect(() => lerArgumentos([sub])).toThrow(/--empresa/)
+    for (const sub of SUBCOMANDOS.filter((x) => x !== 'plataforma' && x !== 'semanal')) expect(() => lerArgumentos([sub])).toThrow(/--empresa/)
     expect(() => lerArgumentos(['vincular', '--empresa=Alfa F73'])).toThrow(/--empresa/)
     expect(lerArgumentos(['vincular', '--empresa=alfa-f73']).empresa).toBe('alfa-f73')
   })
@@ -133,5 +133,12 @@ describe('a fixture da plataforma (decisão exec-1)', () => {
     expect(() => lerArgumentos(['plataforma', '--acao=apagar', '--dominio=exemplo.test'])).toThrow(/--dominio só vale/)
     expect(lerArgumentos(['plataforma', '--acao=apagar'])).toMatchObject({ sub: 'plataforma', acao: 'apagar' })
     expect(() => lerArgumentos(['plataforma', '--acao=apagar', '--gravar-secret-canario'])).toThrow(/contas/)
+  })
+})
+
+describe('o caminho semanal (passo 6)', () => {
+  it('roda para todas as empresas e não aceita argumento', () => {
+    expect(lerArgumentos(['semanal'])).toMatchObject({ sub: 'semanal' })
+    expect(() => lerArgumentos(['semanal', '--empresa=alfa-f73'])).toThrow(/não recebe argumento/)
   })
 })

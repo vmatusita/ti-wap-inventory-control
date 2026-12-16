@@ -30,6 +30,7 @@ describe('2. o agendamento e a rota', () => {
     crons?: { path: string; schedule: string }[]
   }
   const rota = readFileSync(join(RAIZ, 'src', 'app', 'api', 'cron', 'snapshots', 'route.ts'), 'utf8')
+  const laco = readFileSync(join(RAIZ, 'src', 'lib', 'empresa', 'rotina-semanal.ts'), 'utf8')
 
   it('vercel.json agenda /api/cron/snapshots toda segunda às 06:17 UTC, uma vez só', () => {
     expect(vercel.crons).toEqual([{ path: '/api/cron/snapshots', schedule: '17 6 * * 1' }])
@@ -49,9 +50,11 @@ describe('2. o agendamento e a rota', () => {
     expect(rota).toMatch(/export const maxDuration = 300/)
   })
 
-  it('a rota só gera o SEMANAL e poda os semanais além dos guardados', () => {
-    expect(rota).toMatch(/motivo: 'semanal'/)
-    expect(rota).not.toMatch(/motivo: '(sob_demanda|antes_de_remover|antes_de_restaurar)'/)
-    expect(rota).toMatch(/podarSemanais\(/)
+  it('a rota roda o laço compartilhado, que só gera o SEMANAL e poda os semanais além dos guardados', () => {
+    expect(rota).toMatch(/rodarRotinaSemanal\(admin,/)
+    expect(laco).toMatch(/motivo: 'semanal'/)
+    expect(laco).not.toMatch(/motivo: '(sob_demanda|antes_de_remover|antes_de_restaurar)'/)
+    expect(laco).toMatch(/podarSemanais\(admin, empresaId, SEMANAIS_GUARDADOS\)/)
+    expect(laco).not.toMatch(/^import 'server-only'/m)
   })
 })

@@ -456,7 +456,7 @@ const EMPRESA_ID_NO_APP: Record<string, { trechos: string[]; motivo: string }> =
     ],
     motivo: 'F73: a coluna da função da plataforma (empresas_da_plataforma) — o código da empresa devolvido, não leitura do acervo',
   },
-  'src/app/api/cron/snapshots/route.ts': {
+  'src/lib/empresa/rotina-semanal.ts': {
     trechos: ["const ids = (empresas ?? []).map((e) => e.empresa_id"],
     motivo: 'F73: a coluna de empresas_para_snapshot (o código de cada empresa que a rotina semanal fotografa) — não é leitura do acervo',
   },
@@ -584,7 +584,7 @@ describe('ninguém lê empresa_id do acervo antes da F66 — a catraca do litera
       'src/lib/queries/conflitos.ts',
       'src/lib/escopo/pertencimento.ts',
       'src/lib/queries/rede-empresas.ts',
-      'src/app/api/cron/snapshots/route.ts',
+      'src/lib/empresa/rotina-semanal.ts',
     ])
     // F70: trecho que termina no NOME DA FAMÍLIA do `todas` (4º argumento de recortarPorUnidade) ou no TIPO do cast do helper:
     // o `.from(` do começo é da consulta vizinha, e o literal é um nome, não uma leitura da coluna.

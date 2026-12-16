@@ -41,6 +41,7 @@ import { CENSO_DA_EMPRESA } from '../../src/lib/empresa/censo'
  */
 const CENSO_LEGIVEL = CENSO_DA_EMPRESA.filter((t) => t.noSnapshot)
 import { BAN_INDEFINIDO } from '../../src/lib/auth/conta-compartilhada'
+import { rodarRotinaSemanal } from '../../src/lib/empresa/rotina-semanal'
 
 // Mesmo motivo de `persona.ts`/`fixtures-passe2.ts`: a sessão e o client administrativo são DELIBERADAMENTE `any`.
 type Sessao = any // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -59,6 +60,7 @@ export const SUBCOMANDOS = [
   'pos-remocao',
   'inventario',
   'plataforma',
+  'semanal',
 ] as const
 export type Subcomando = (typeof SUBCOMANDOS)[number]
 
@@ -109,6 +111,11 @@ export function lerArgumentos(argv: readonly string[]): Argumentos {
     if (a === '--gravar-secret-canario') continue
     const m = /^--([a-z-]+)=/.exec(a)
     if (!m || !conhecidas.includes(m[1])) throw new Error(`Argumento desconhecido: ${m ? `--${m[1]}` : 'fora da forma --nome=valor'}.`)
+  }
+  if (sub === 'semanal') {
+    // O caminho semanal roda para TODAS as empresas (é a rotina agendada): não escolhe empresa.
+    if (resto.length) throw new Error('semanal não recebe argumento: roda a rotina para todas as empresas do ensaio.')
+    return { sub: 'semanal', empresa: '', gravarSecretCanario: false }
   }
   if (sub === 'plataforma') {
     const acao = valorDe(resto, 'acao')
@@ -509,6 +516,14 @@ async function subPlataforma(c: Contexto, a: Argumentos): Promise<void> {
   marcar(true, `contas da fixture da plataforma apagadas: ${apagadas}`)
 }
 
+/** O CAMINHO SEMANAL (passo 6): o MESMO laço da rota agendada (`rotina-semanal.ts`), com o service role do ensaio. */
+async function subSemanal(c: Contexto): Promise<void> {
+  const falhas: string[] = []
+  const r = await rodarRotinaSemanal(c.admin, (escopo, erro) => falhas.push(`${escopo}: ${erro instanceof Error ? erro.message : 'erro'}`))
+  for (const x of falhas) console.log(`  · ${x}`)
+  marcar(r.ok, 'rotina semanal (o laço da rota agendada)', `empresas ${r.empresas ?? '?'}, gerados ${r.gerados}, linhas ${r.linhas}, podados ${r.podados}, falhas ${r.falhas}`)
+}
+
 async function subVincular(c: Contexto, a: Argumentos): Promise<void> {
   const emp = await resolverEmpresa(c, a.empresa)
   const filiais = await filiaisDaEmpresa(c.admin, emp.id)
@@ -839,6 +854,7 @@ async function principal(): Promise<void> {
     case 'inventario': return subInventario(c, a)
     case 'pos-remocao': return subPosRemocao(c, a)
     case 'plataforma': return subPlataforma(c, a)
+    case 'semanal': return subSemanal(c)
   }
 }
 
