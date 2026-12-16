@@ -17,6 +17,10 @@ import { PainelAtivo } from '@/components/dev/destrutivo/painel-ativo'
 import { PainelItens } from '@/components/dev/destrutivo/painel-itens'
 import { PainelReset } from '@/components/dev/destrutivo/painel-reset'
 import { PainelTermosSemLinha } from '@/components/dev/destrutivo/painel-termos-sem-linha'
+import { RedeEmpresasPainel } from '@/components/dev/rede-empresas-painel'
+import { listarEmpresasDaPlataforma } from '@/lib/queries/rede-empresas'
+import { createClient } from '@/lib/supabase/server'
+import { registrarFalha } from '@/lib/observabilidade'
 import { contextoDoApp } from '@/lib/empresa/contexto'
 
 // FLX-03 — título curto da aba (WCAG 2.4.2).
@@ -82,6 +86,14 @@ export default async function DevDestrutivoPage() {
     listarItensDestrutivo(),
     rodarChecagens(),
   ])
+  // F73 — a REDE DO PILOTO: as empresas do sistema, lidas com a SESSÃO do dev (a função do banco recusa quem não é a
+  // plataforma). Falha FECHADA para a seção: sem a lista a página mostra o aviso — nunca "nenhuma empresa".
+  let empresasDaRede: Awaited<ReturnType<typeof listarEmpresasDaPlataforma>> | null = null
+  try {
+    empresasDaRede = await listarEmpresasDaPlataforma(await createClient())
+  } catch (err) {
+    registrarFalha({ escopo: 'dev-destrutivo.rede-empresas', erro: err, operador: operador.id })
+  }
   // F67B — a contagem da ferramenta de órfão é a da 8ª checagem (`arquivo_termo_orfao`); `null` quando ela não rodou
   const termosSemLinha = checagens.find((c) => c.chave === 'arquivo_termo_orfao')?.achados ?? null
 
@@ -149,6 +161,26 @@ export default async function DevDestrutivoPage() {
         </CardHeader>
         <CardContent>
           <PainelReset filiais={filiais} empresaId={empresa.id} empresaNome={empresa.nome} />
+        </CardContent>
+      </Card>
+
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle>Rede de empresas</CardTitle>
+          <CardDescription>
+            Criar uma empresa, gerar o snapshot dela, expurgar dados retidos e removê-la. Ferramentas do suporte do
+            sistema: valem para o sistema inteiro, não só para <strong>{empresa.nome}</strong>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {empresasDaRede ? (
+            <RedeEmpresasPainel rede={empresasDaRede} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Não foi possível listar as empresas agora. Recarregue a página; se continuar, veja o painel do
+              Desenvolvedor.
+            </p>
+          )}
         </CardContent>
       </Card>
 

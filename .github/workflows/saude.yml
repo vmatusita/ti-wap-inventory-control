@@ -190,6 +190,8 @@ jobs:
           SMOKE_SUPABASE_ANON_KEY_ENSAIO: ${{ secrets.SMOKE_SUPABASE_ANON_KEY_ENSAIO }}
           SMOKE_EMAIL_ENSAIO: ${{ secrets.SMOKE_EMAIL_ENSAIO }}
           SMOKE_SENHA_ENSAIO: ${{ secrets.SMOKE_SENHA_ENSAIO }}
+          SMOKE_CANARIO_PRODUCAO: ${{ secrets.SMOKE_CANARIO_PRODUCAO }}
+          SMOKE_CANARIO_ENSAIO: ${{ secrets.SMOKE_CANARIO_ENSAIO }}
         run: |
           set +e
           node scripts/smoke/integridade.mjs --alvo="$ALVO" --saida=veredito.json

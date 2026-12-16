@@ -1,0 +1,272 @@
+✓ rls-movimentacao-confia-na-filial-declarada — DETECTADA (2c-bis, 2c-ter vermelho) · também: 2g
+✓ rls-lancamento-de-item-confere-papel-e-esquece-filial — DETECTADA (2e vermelho)
+✓ rls-edicao-de-ativo-confere-papel-e-esquece-filial — DETECTADA (2g vermelho)
+✓ rls-piso-de-leitura-aberto-em-ativos — DETECTADA (4d vermelho) · também: 4j, 4n-c, 4n-e
+✓ rls-desligada-em-senhas-de-acesso — DETECTADA (3d, 5f vermelho)
+✓ rls-auditoria-visivel-a-quem-escreve — DETECTADA (3f vermelho) · também: 4n-a
+✓ rls-trilha-do-import-visivel-a-quem-escreve — DETECTADA (3e vermelho) · também: 4n-a
+✓ rls-bucket-de-backup-visivel-a-quem-escreve — DETECTADA (6e vermelho)
+✓ rls-termo-perde-as-invariantes-da-ancora — DETECTADA (2i-bis-3 vermelho)
+✓ ancora-do-termo-sempre-coerente — DETECTADA (2i-bis-3 vermelho)
+✓ leitura-de-colaboradores-sem-piso — DETECTADA (4i vermelho) · também: 1i-bis, 3c-ter, 4l, 4m, 4n-c, 4n-e
+✓ catalogo-rls-desligada-numa-tabela — DETECTADA (2 vermelho)
+✓ catalogo-tabela-de-backup-sem-rls — DETECTADA (2 vermelho)
+✓ catalogo-view-sem-security-invoker — DETECTADA (3 vermelho)
+✓ catalogo-funcao-gatilho-executavel-por-authenticated — DETECTADA (4 vermelho)
+✓ catalogo-gatilho-de-lancamento-vira-definer — DETECTADA (4c vermelho)
+✓ catalogo-rpc-de-escrita-executavel-por-anon — DETECTADA (1 vermelho)
+✓ dev-apagar-conta-aceita-nivel-admin — DETECTADA (2f-bis vermelho) · também: 4a, 7j, 7j-bis
+✓ dev-encerrar-sessoes-aceita-nivel-admin — DETECTADA (2f vermelho)
+✓ dev-trigger-deixa-conceder-cargo-por-update-direto — DETECTADA (2h vermelho)
+✓ dev-auxiliar-de-gestao-executavel-por-authenticated — DETECTADA (5e vermelho)
+✓ gestao-encerrar-sessoes-mira-o-alvo-errado — DETECTADA (3d vermelho)
+✓ destrutivo-justificativa-sem-tamanho-minimo — DETECTADA (12b, 12e vermelho)
+✓ destrutivo-guarda-do-acervo-aceita-update — DETECTADA (2i, 2k vermelho)
+✓ destrutivo-guarda-do-acervo-aceita-delete — DETECTADA (2j, 2l, 2m, 13c vermelho)
+✓ destrutivo-marca-de-forcado-gravavel-por-qualquer-caminho — DETECTADA (2f, 2n vermelho) · também: 2h
+✓ import-sem-revalidacao-de-contagens — DETECTADA (2 vermelho)
+✓ import-revalidacao-nao-compara-o-vivo — DETECTADA (0b, 5a vermelho) · também: 5a-bis
+✓ import-revalidacao-ignora-pendencia-nova-do-acervo — DETECTADA (5a-bis vermelho)
+✓ import-sem-exigencia-de-backup — DETECTADA (3 vermelho)
+✓ import-trilha-do-apagado-mente-nas-anotacoes — DETECTADA (0g vermelho)
+✓ import-ativo-nasce-sem-origem-importacao — DETECTADA (4b vermelho) · também: 0h
+✓ import-compra-de-abertura-sem-marcador — DETECTADA (1e, 0h vermelho)
+✓ import-conferencia-de-estado-cega — DETECTADA (0f vermelho)
+✓ import-contagem-de-conflitos-mentida — DETECTADA (0c vermelho)
+✓ import-auxiliar-destrutiva-vira-api — DETECTADA (0e vermelho)
+✓ import-trilha-com-id-perdido — DETECTADA (0d vermelho)
+✓ import-nao-desvincula-lancamento-da-pendencia — DETECTADA (5c vermelho) · também: 5d, 5e, 5f, 5g, 5l
+✓ import-nao-desvincula-lancamento-da-movimentacao — DETECTADA (5c vermelho) · também: 5d, 5e, 5f, 5g, 5l
+✓ import-nao-apaga-pendencias-do-acervo — DETECTADA (5c vermelho) · também: 5d, 5e, 5f, 5g, 5l
+✓ import-nao-anula-ponteiro-de-substituto — DETECTADA (5c vermelho) · também: 5d, 5e, 5f, 5g, 5l
+✓ conflito-justificativa-sem-tamanho-minimo — DETECTADA (5f vermelho) · também: 4a, 4b, 3b
+✓ conflito-confirmacao-com-numero-errado-aceita — DETECTADA (5d, 5e vermelho) · também: 4a, 4b, 4e, 3b
+✓ conflito-backup-em-arquivo-sem-prefixo-do-digest — DETECTADA (11e, 11f, 11g, 11h vermelho)
+✓ catalogo-tabela-nova-nao-classificada — DETECTADA (1a, 3 vermelho)
+✓ catalogo-policy-volta-a-ser-sempre-verdadeira — DETECTADA (5, 6a-quater, 16a vermelho)
+✓ catalogo-force-row-level-security-ligado — DETECTADA (4-bis vermelho) · também: 15c, 15e
+✓ catalogo-tabela-nova-na-publication-do-realtime — DETECTADA (9a vermelho)
+✓ catalogo-storage-decide-so-por-bucket — DETECTADA (7 vermelho) · também: 11b
+✓ catalogo-security-definer-nova-nao-classificada — DETECTADA (1a vermelho) · também: 1d, 1e
+✓ catalogo-security-definer-com-search-path-solto — DETECTADA (3 vermelho)
+✓ catalogo-security-definer-executavel-por-anon — DETECTADA (4a vermelho)
+✓ f52-escopo-de-gestao-some-do-corpo — DETECTADA (7c vermelho)
+✓ f52-escopo-de-gestao-passa-a-recusar — DETECTADA (7a, 7j vermelho) · também: 2g-bis, 3c, 3d, 6a, 6b, 6e, 7j-bis
+✓ f52-import-perde-a-guarda-de-filial — DETECTADA (5a-ter vermelho)
+✓ f52-backup-do-import-aceita-qualquer-prefixo — DETECTADA (2a vermelho)
+✓ f52-import-volta-a-nao-conferir-confirmacao — DETECTADA (3a vermelho)
+✓ f52-import-perde-a-janela-de-idempotencia — DETECTADA (4a vermelho)
+✓ f52-mesa-perde-a-guarda-de-pertencimento — DETECTADA (10b vermelho)
+✓ f53-asof-volta-ao-desempate-por-id — DETECTADA (3a vermelho) · também: 1, 10a
+✓ f53-trava-do-estorno-volta-ao-uuid — DETECTADA (4c vermelho) · também: 4d, 10a
+✓ f53-asof-passa-a-ordenar-so-por-ordem — DETECTADA (6a vermelho)
+✓ ordem-deixa-de-ser-generated-always — DETECTADA (2a vermelho)
+✓ indice-unico-da-ordem-sumiu — DETECTADA (2c vermelho)
+✓ guarda-acervo-aceita-forcado-fora-da-janela — DETECTADA (5a vermelho)
+✓ trigger-para-de-abrir-pendencia-de-item — DETECTADA (1b, 3c vermelho)
+✓ nucleo-perde-uma-checagem — DETECTADA (11a vermelho)
+✓ resumo-de-integridade-alcancavel-por-anon — DETECTADA (b2c vermelho)
+✓ resumo-de-integridade-devolve-amostra — DETECTADA (b3 vermelho) · também: b1b, b1d
+✓ rotulo-de-ambiente-alcancavel-por-authenticated — DETECTADA (c4 vermelho)
+✓ vocabulario-perde-a-guarda-de-ambiguidade — DETECTADA (6a vermelho) · também: 6c, 6e, 6g
+✓ vocabulario-perde-o-indice-de-nome-unico — DETECTADA (6e vermelho)
+✓ doutrina-policy-renomeada-escapa-do-universo — DETECTADA (10a, 10b vermelho) · também: 6a-quinquies, 16a
+✓ doutrina-arvore-com-no-que-o-analisador-nao-le — DETECTADA (10c vermelho) · também: 6a-quater
+✓ doutrina-leitura-passa-a-linha-para-funcao — DETECTADA (11a vermelho) · também: 6a-quater, 16d
+✓ doutrina-excecao-sobrevive-ao-conserto — DETECTADA (11b vermelho)
+✓ doutrina-funcao-sem-argumento-solta — DETECTADA (12 vermelho) · também: 6a-quinquies
+✓ doutrina-subselect-le-tabela — DETECTADA (13a vermelho) · também: 6a-quater
+✓ doutrina-subselect-olha-a-linha — DETECTADA (13b vermelho) · também: 6a-quater
+✓ doutrina-array-sobre-funcao-que-nao-devolve-conjunto — DETECTADA (14 vermelho) · também: 6a-ter
+✓ f60-recorte-volta-a-is-null-or — DETECTADA (7c vermelho)
+✓ f60-rel-nova-sem-recorte — DETECTADA (7a, 7b vermelho) · também: 1e
+✓ f60-rel-vira-strict — DETECTADA (7d vermelho)
+✓ f60-rel-perde-execute-do-service-role — DETECTADA (7e vermelho)
+✓ f60-excecao-apodrece — DETECTADA (7f vermelho) · também: 1e
+✓ f60-excecao-ganha-overload — DETECTADA (7g vermelho) · também: 1e
+✓ f60-asof-pre-filtra-pela-filial-de-hoje — DETECTADA (11a vermelho)
+✓ f60-saldo-consolidado-so-das-ativas — DETECTADA (2a vermelho)
+✓ reaud-u-escrita-atomica-sem-guarda-de-zero-linhas — DETECTADA (3, 4, 5 vermelho)
+✓ u151-service-tag-sobrescreve-a-que-ja-existe — DETECTADA (13 vermelho)
+✓ u151-confirmacao-em-dobro — DETECTADA (14 vermelho)
+✓ u151-desfazer-o-que-nao-esta-confirmado — DETECTADA (15 vermelho)
+✓ reaud-ae-ledger-sem-guarda-de-papel — DETECTADA (2a vermelho)
+✓ ag-estorno-sem-guarda-de-identidade — DETECTADA (2k vermelho)
+✓ ag-estorno-sem-recusa-de-origem-ausente — DETECTADA (2b vermelho)
+✓ ag-estorno-aceita-origem-de-outro-ativo — DETECTADA (2c vermelho)
+✓ ag-pendencia-de-termo-ressuscita-itens-faltantes — DETECTADA (1f, 2l vermelho) · também: 2m
+✓ ag-estorno-deixa-pendencias-de-item — DETECTADA (1f, 2j vermelho)
+✓ ag-destino-volta-a-cobrir-so-transferencia — DETECTADA (2y, 2z vermelho)
+✓ ag-ajuste-sem-justificativa — DETECTADA (2v vermelho)
+✓ ag-detentor-fantasma-sobrevive — DETECTADA (1d, 2q vermelho) · também: 2t
+✓ ag-pendencia-de-item-sem-colaborador-da-epoca — DETECTADA (3d, 3e vermelho) · também: 1e
+✓ ag-auxiliar-executavel-por-authenticated — DETECTADA (4a vermelho)
+✓ f62-empresas-do-membro-esquece-ativo — DETECTADA (9e vermelho)
+✓ f62-empresas-de-escrita-aceita-consulta — DETECTADA (9b vermelho) · também: 10g, 10g-bis
+✓ f62-empresas-de-admin-aceita-operador — DETECTADA (9b vermelho) · também: 10e
+✓ f62-unidades-de-escrita-cruza-empresa — DETECTADA (9d vermelho) · também: 11d
+✓ f62-e-plataforma-responde-por-qualquer-um — DETECTADA (9f vermelho) · também: 9a, 9b, 9d, 9e, 9g, 10a, 10c, 10e, 10f, 10g, 10g-bis, 10g-b, 10k, 10l, 11a/11b, 11a-bis, 11c, F69-a, F69-b, F70B-a
+✓ f62-ponte-esquece-arquivado — DETECTADA (1, 2 vermelho) · também: 3
+✓ f62-ponte-esquece-inativo — DETECTADA (1, 2 vermelho) · também: 3
+✓ f62-ponte-responde-pela-empresa-errada — DETECTADA (1, 2, 5 vermelho) · também: 3
+✓ f62-vinculo-de-qualquer-membership — DETECTADA (3 vermelho)
+✓ f62-outro-admin-conta-inativo — DETECTADA (4b vermelho)
+✓ f62-guarda-do-dev-em-membros-neutralizada — DETECTADA (2h-membros vermelho)
+✓ f62-definir-papel-grava-a-coluna-congelada — DETECTADA (2g-bis vermelho)
+✓ f62-definir-status-grava-a-coluna-congelada — DETECTADA (3c vermelho)
+✓ f62-apagar-nao-desativa-memberships — DETECTADA (6b vermelho)
+✓ f62-guarda-de-profiles-esquece-a-membership — DETECTADA (8c vermelho) · também: 2i, 2i-bis
+✓ f62-guarda-de-profiles-aceita-a-escrita-antiga — DETECTADA (8d vermelho)
+✓ f62-membros-com-force-rls — DETECTADA (4-bis vermelho)
+✓ f62-vinculo-sem-fk-composta-de-membro — DETECTADA (9h vermelho)
+✓ f63-lote1-default-literal — DETECTADA (15b, 15l vermelho)
+✓ f63-lote1-sem-not-null — DETECTADA (15b vermelho)
+✓ f63-lote1-fk-not-valid — DETECTADA (15b vermelho)
+✓ f63-lote1-sem-coluna — DETECTADA (15b vermelho) · também: 5, 6a-quater, 6a-quinquies, 15f, 16e, 9c, 9d
+✓ f63-backups-ganha-policy — DETECTADA (4 vermelho) · também: 5, 6c, 10a, 16e
+✓ f63-backups-legivel — DETECTADA (6a vermelho) · também: 6b
+✓ f64-lote2-default-literal — DETECTADA (15e, 15l vermelho) · também: 15c
+✓ f64-lote2-sem-not-null — DETECTADA (15e vermelho) · também: 15c
+✓ f64-lote2-fk-not-valid — DETECTADA (15e vermelho) · também: 15c
+✓ f64-lote2-sem-coluna — DETECTADA (15e, 15f vermelho) · também: 5, 6a-quater, 16e
+✓ f64-kit-sem-gatilho — DETECTADA (C1, C2 vermelho) · também: C5, C5-bis, C9
+✓ f64-kit-gatilho-sem-empresa — DETECTADA (C2 vermelho) · também: C5, C5-bis
+✓ f64-checagem-sem-empresa — DETECTADA (C6a vermelho) · também: C6b, C6d, C7
+✓ f65-fk-simples — DETECTADA (F1, F4 vermelho) · também: F6
+✓ f65-snapshot-sem-empresa — DETECTADA (U1 vermelho)
+✓ f65-guarda-com-janela — DETECTADA (I2, I4 vermelho)
+✓ f65-diagonal-global — DETECTADA (H1, H3 vermelho)
+✓ f65-termo-sem-empresa — DETECTADA (I1 vermelho)
+✓ f66-termo-sai-da-leitura — DETECTADA (10a vermelho) · também: 10c, 10e
+✓ f66-termo-em-or — DETECTADA (16a vermelho) · também: 6a-quater, 10c
+✓ f66-admin-com-empresas-do-membro — DETECTADA (16a vermelho) · também: 6a-quinquies
+✓ f66-unidade-volta-a-pode-escrever-filial — DETECTADA (16c, 16d, 11a vermelho) · também: 16a
+✓ f66-par-com-segundo-membro-literal — DETECTADA (16c vermelho)
+✓ f66-policy-to-public — DETECTADA (16f vermelho) · também: 6a-quater
+✓ f66-escrita-confere-papel-e-esquece-tenant — DETECTADA (10g, 10g-bis vermelho)
+✓ f66-rel-join-sem-empresa — DETECTADA (10i vermelho)
+✓ v1712-uso-conta-a-movimentacao-estornada — DETECTADA (u1 vermelho) · também: u3
+✓ v1712-uso-conta-o-item-estornado — DETECTADA (u5 vermelho)
+✓ v1712-uso-esquece-o-historico-em-texto — DETECTADA (u4 vermelho)
+✓ v1712-uso-casa-a-chave-de-outra-empresa — DETECTADA (u8 vermelho) · também: u9
+✓ v1712-uso-esquece-o-detentor — DETECTADA (u6 vermelho)
+✓ f66b-check-some — DETECTADA (C1 vermelho) · também: C4
+✓ f66b-check-not-valid — DETECTADA (C3, C9 vermelho)
+✓ f66b-check-octet-length — DETECTADA (C2 vermelho) · também: C4
+✓ f66b-teto-sobe-sem-a-fonte — DETECTADA (C4 vermelho)
+✓ f66b-coluna-nova-sem-teto — DETECTADA (C1 vermelho) · também: C4
+✓ f66b-import-por-fora-sem-teto — DETECTADA (I1, I2 vermelho) · também: B1b, B1d, L2a, M1, I4
+✓ f66b-chave-com-o-teto-da-origem — DETECTADA (K2 vermelho) · também: B1a, B1d, L1a, L1c
+✓ f67-unidade-cargo-antes-da-empresa — DETECTADA (P4 vermelho)
+✓ f67-piso-num-corpo — DETECTADA (Qa, P5 vermelho) · também: Qc
+✓ f67-apagar-ativo-sem-recusa-de-empresa — DETECTADA (10l vermelho)
+✓ f67-view-da-mesa-sem-particao — DETECTADA (C1 vermelho) · também: C2
+✓ f67-sentinela-do-tudo-sem-empresa — DETECTADA (D4 vermelho)
+✓ f67-gatilho-do-termo-desligado — DETECTADA (T1 vermelho) · também: T2, T3, T6
+✓ f67-outro-admin-conta-todas-as-empresas — DETECTADA (10m vermelho)
+✓ f67b-backup-lido-pela-legada-de-novo — DETECTADA (B2, B3 vermelho) · também: B6, L3
+✓ f67b-clausula-legada-sem-lista-fechada — DETECTADA (B2, B6, L3 vermelho)
+✓ f67b-backup-novo-na-forma-antiga — DETECTADA (B9 vermelho) · também: B7, L1, L3
+✓ f67b-empresa-do-caminho-sem-a-forma — DETECTADA (B6, E1 vermelho)
+✓ f67b-termo-lido-sem-membership — DETECTADA (T3, T6 vermelho) · também: D2, D3
+✓ f67b-termo-sem-linha-gravavel — DETECTADA (T8 vermelho) · também: T7
+✓ f67b-degenerado-de-qualquer-admin — DETECTADA (D2 vermelho) · também: D3
+✓ f67b-orfao-sem-guarda-de-plataforma — DETECTADA (O1 vermelho)
+✓ f67b-orfao-lista-o-recem-nascido — DETECTADA (O3, O4 vermelho)
+✓ f67b-12a-copia-nova-sem-trilha — DETECTADA (F3 vermelho)
+✓ f67b-backup-sem-empresa-gravavel-pela-plataforma — DETECTADA (B6 vermelho) · também: B2, B4, B7, B8, B9
+✓ f67b-realtime-replica-identity-full — DETECTADA (9e vermelho)
+✓ f67b-realtime-select-sem-recorte — DETECTADA (9d vermelho) · também: 6a-quater, 10c, 16a
+✓ f67b-realtime-tabela-sem-select — DETECTADA (9c vermelho) · também: 2, 3, 6a-quater, 10b
+✓ f67c-default-de-volta-filiais — DETECTADA (15c, 15l vermelho)
+✓ f67c-default-em-tabela-nova — DETECTADA (15l vermelho) · também: 1a, 3
+✓ f67c-funcao-sem-empresa — DETECTADA (15m vermelho)
+✓ f67c-empresa-de-quem-chama — DETECTADA (E11 vermelho) · também: E12, E13
+✓ f68-porta-executavel-por-authenticated — DETECTADA (4b vermelho)
+✓ f68-porta-revogada-de-anon — DETECTADA (4b vermelho)
+✓ f68-dados-sem-a-diagonal — DETECTADA (V5 vermelho) · também: V15
+✓ f68-lista-branca-com-pessoa — DETECTADA (V8a vermelho) · também: V12
+✓ f68-sessao-sem-vencimento — DETECTADA (V6b vermelho) · também: V15
+✓ f68-senha-revogada-aceita — DETECTADA (V6a vermelho) · também: V15
+✓ f68-sem-teto-por-empresa — DETECTADA (V9b vermelho)
+✓ f68-recusa-com-outra-cara — DETECTADA (V3 vermelho) · também: V2, V7
+✓ f68-gestao-sem-guarda-da-empresa — DETECTADA (V10a vermelho) · também: V15
+✓ f68b-auxiliar-sem-o-filtro-de-empresa — DETECTADA (V14 vermelho)
+✓ f68b-auxiliar-com-coluna-de-pessoa — DETECTADA (V16 vermelho) · também: V16b
+✓ f68b-dados-sem-conferir-a-filial — DETECTADA (V13 vermelho)
+✓ f68b-dados-sem-validar-o-periodo — DETECTADA (V17 vermelho)
+✓ f68b-senha-revogada-aceita-nas-leituras — DETECTADA (V15 vermelho)
+✓ f68b-leitura-com-a-ordem-trocada — DETECTADA (E4 vermelho) · também: E9
+✓ f68b-auxiliar-executavel-por-anon — DETECTADA (4c vermelho) · também: 6a
+✓ f68b-contracao-desfeita — DETECTADA (5c vermelho)
+✓ f69-contracao-desfeita — DETECTADA (I24 vermelho) · também: I11, I12, I13, I15, I23, I23b
+✓ f69-vinculo-pela-uniao-dos-dominios — DETECTADA (I9 vermelho) · também: I23
+✓ f69-casamento-por-like — DETECTADA (D3 vermelho)
+✓ f69-busca-sem-guarda-de-empresa — DETECTADA (I6 vermelho)
+✓ f69-busca-devolve-cargo-de-outra-empresa — DETECTADA (I4 vermelho) · também: I5
+✓ f69-tem-vinculo-ignora-situacao — DETECTADA (I17 vermelho)
+✓ f69-perfis-sem-recorte — DETECTADA (I23 vermelho) · também: I23b
+✓ f69-lista-de-contas-sem-empresa — DETECTADA (I2 vermelho)
+✓ f69-tinha-do-vinculo-ignora-situacao — DETECTADA (I11b vermelho)
+✓ f69-tem-outra-empresa-forjado — DETECTADA (I4 vermelho) · também: I5
+✓ f69-janela-sem-nascimento — DETECTADA (E4 vermelho)
+✓ f69-perfis-so-de-ativos — DETECTADA (I25 vermelho) · também: I23
+✓ f69b-e-plataforma-presa-a-membership — DETECTADA (P1a vermelho) · também: P2a, P2b, P2c, P2d, P3a, P3b, P3c, P3d, P3e, P3f, P3g, P3h, P3i, P3k, P3l, P3m, P3n, P3o, P3p, P3q, P4a, P4b, P5d, P6a, P7d, P9a, P9b, P9c, P11a, P11c
+✓ f69b-empresas-do-membro-sem-ramo-da-plataforma — DETECTADA (P3a vermelho) · também: P3b, P3k, P3p, P11a, P11c
+✓ f69b-piso-sem-ramo-da-plataforma — DETECTADA (P2d, P3c, P3d, P3e vermelho) · também: P2a, P2b, P2c, P3f, P3g, P3h, P3i, P3k, P3l, P3m, P3n, P3o, P3p, P3q, P5d, P6a, P7d, P11a, P11c
+✓ f69b-perfis-sem-os-da-plataforma — DETECTADA (P4d vermelho) · também: P4c
+✓ f69b-perfis-de-todos-para-o-membro-comum — DETECTADA (P4e vermelho)
+✓ f69b-ultimo-admin-conta-a-plataforma — DETECTADA (P5a vermelho) · também: P5d, P6b, P7a, P10c, P10d, P11d
+✓ f69b-ultimo-admin-conta-o-dev — DETECTADA (P11d vermelho)
+✓ f69b-membros-aceita-a-conta-da-plataforma — DETECTADA (P8a, P8b vermelho) · também: P8e
+✓ f69b-vinculo-aceita-o-cargo-dev — DETECTADA (P6a, P6b vermelho)
+✓ f69b-gestao-aceita-o-cargo-dev — DETECTADA (P6d vermelho) · também: P6c
+✓ f69b-gestao-aceita-a-conta-da-plataforma — DETECTADA (P7b vermelho) · também: P7c, P7e, P7f
+✓ f69b-observabilidade-volta-a-legada — DETECTADA (4c vermelho) · também: sabotagem
+✓ contexto-aceita-empresa-forjada — DETECTADA (C5a vermelho) · também: C1b, C3a, C5b, C5c, C5d
+✓ contexto-sem-ramo-plataforma — DETECTADA (C4a vermelho) · também: C4b, C9c, C10a
+✓ contexto-primeira-sem-ordem — DETECTADA (C1a vermelho) · também: C1b, C4a
+✓ indice-lista-ordem-trocada — DETECTADA (L1 vermelho) · também: L6
+✓ f70b-contexto-com-marca-aceita-forjado — DETECTADA (F70B-a vermelho)
+✓ f70b-marca-da-escolhida-em-toda-linha — DETECTADA (C9a, C9b vermelho) · também: C9c
+✓ f70b-porta-marca-cai-na-wap — DETECTADA (M3 vermelho)
+✓ f70b-emite-termo-sempre — DETECTADA (C10a vermelho) · também: C9a, C9b, C10b
+✓ f70b-textos-de-colaboradores-sem-particao — DETECTADA (K1 vermelho) · também: K2, K3, K4, K5
+✓ f70c-tirar-sem-encerrar — DETECTADA (T1 vermelho) · também: T4, T10, T11, R1, R2, R3, R4, R5
+✓ f70c-tirar-sem-ultimo-admin — DETECTADA (T5 vermelho)
+✓ f70c-reconvite-recusa-o-encerrado — DETECTADA (R3 vermelho) · também: R4, R5
+✓ f70c-reconvite-sem-o-cargo-do-convite — DETECTADA (R3 vermelho) · também: R5
+✓ f70c-dominios-sem-guarda — DETECTADA (D2 vermelho)
+✓ f70c-escrita-de-dominio-aceita-o-admin — DETECTADA (D5 vermelho) · também: D10, D12
+✓ f70c-lista-da-plataforma-sem-guarda — DETECTADA (S2 vermelho)
+✓ f70c-rotulo-para-quem-nao-e-membro — DETECTADA (S4 vermelho)
+✓ f70c-14a-sempre-zero — DETECTADA (K1 vermelho)
+✓ f71-versoes-sem-guarda — DETECTADA (V4, V5, V6, V7 vermelho)
+✓ f71-origem-recebe-a-data — DETECTADA (V1, V8, V9, V10 vermelho)
+✓ f72-piso-volta-em-tipos-item — DETECTADA (6a, 6a-quater vermelho)
+✓ f72-recorte-vira-true-em-kits — DETECTADA (5, 6a-quater, 16a vermelho)
+✓ f72-recorte-vira-true-em-ativos-gemea — DETECTADA (10a, 10c, 10e vermelho)
+✓ f72-escrita-so-com-o-recorte-da-leitura — DETECTADA (16a vermelho) · também: 10a
+✓ f72-empresas-do-membro-esquece-arquivado — DETECTADA (4n-c, 4n-d vermelho)
+✓ f72-equivalencia-sem-arquivado-na-grade — DETECTADA (P7 vermelho)
+✓ f72-desativado-le-pelo-recorte — DETECTADA (4d, 4e, 4g, 4h, 4i, 4l, 4m vermelho)
+✓ f72-auditoria-lida-pelo-recorte — DETECTADA (16a vermelho) · também: 6a-quinquies, 6b
+✓ f72b-e-admin-volta — DETECTADA (6a, 6a-quinquies vermelho)
+✓ f72b-admin-com-escrita — DETECTADA (M2 vermelho)
+✓ f72b-admin-com-membro — DETECTADA (M2, M3 vermelho)
+✓ f72b-reabre-sem-par — DETECTADA (6a-quinquies vermelho) · também: 16c
+✓ f72b-e-admin-volta-funcao — DETECTADA (1c, 1d vermelho) · também: 1a, 1e
+✓ f73-nascer-sem-plataforma — DETECTADA (N1 vermelho)
+✓ f73-pedir-snapshot-sem-plataforma — DETECTADA (S2 vermelho)
+✓ f73-remover-sem-plataforma — DETECTADA (X1 vermelho)
+✓ f73-expurgo-sem-plataforma — DETECTADA (E1 vermelho)
+✓ f73-remover-aceita-a-origem — DETECTADA (X1 vermelho)
+✓ f73-remover-ignora-membro-de-outra — DETECTADA (X2 vermelho)
+✓ f73-pedido-de-snapshot-reusavel — DETECTADA (S3 vermelho)
+✓ f73-restaurar-aceita-linha-alheia — DETECTADA (R1 vermelho)
+✓ f73-restaurar-sem-snapshot-atual — DETECTADA (R1 vermelho)
+✓ f73-restaurar-para-a-sessao — DETECTADA (G1 vermelho)
+✓ f73-bucket-snapshots-legivel — DETECTADA (G2 vermelho)
+✓ f73-resumo-membro-le-o-sistema — DETECTADA (b1b, b1d vermelho)
+270 mutação(ões), 0 problema(s)
+total 522.9s

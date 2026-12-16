@@ -145,6 +145,22 @@ const CLASSIFICADOS: Record<string, Classificacao> = {
     motivo:
       'Apaga o BACKUP que a própria operação acabou de subir, no ramo em que a RPC RECUSOU a exclusão — nada foi apagado, então esse backup não cobre exclusão nenhuma e é sobra, não prova. Copiá-lo seria guardar cópia de um arquivo que existe só por um instante e que o `descartarBackupNaoUsado` existe para não deixar no bucket (o órfão sob prefixo válido é material de replay).',
   },
+  // F73 (11/12/2026) — a rede do piloto (src/lib/empresa/storage-da-rede.ts, uma função por bucket).
+  'src/lib/empresa/storage-da-rede.ts::loteTermos': {
+    tipo: 'dispensado',
+    motivo:
+      'A REMOÇÃO DE UMA EMPRESA (só a plataforma). Os `.docx` que saem não são a única cópia de nada: `remover_empresa` (0263) RECUSA sem um snapshot `antes_de_remover` desta empresa registrado há no máximo 30 minutos com o hash IGUAL ao de agora, e esse snapshot guarda cada `.docx` byte a byte no bucket `snapshots` (por sha256, conferido na restauração). Copiar para o `backups-import` seria inútil — a mesma remoção apaga o prefixo da empresa ali. A lista é exatamente a que a RPC devolveu.',
+  },
+  'src/lib/empresa/storage-da-rede.ts::loteBackups': {
+    tipo: 'dispensado',
+    motivo:
+      'Dois usos, os dois da plataforma: a remoção de uma empresa (o prefixo dela no `backups-import`, coberto pelo snapshot `antes_de_remover` que o banco exige) e o EXPURGO da categoria `backups_import`, que por decisão do Johnny (11/12-4, ata da F73) não guarda cópia — expurgar é não reter. A lista é sempre a que a RPC devolveu, nunca um caminho montado no app.',
+  },
+  'src/lib/empresa/storage-da-rede.ts::loteSnapshots': {
+    tipo: 'dispensado',
+    motivo:
+      'O bucket `snapshots` guarda CÓPIAS (o snapshot é a cópia de uma empresa, não o original de nada): a poda dos semanais além dos oito mais recentes, o expurgo da categoria `snapshots` (decisão 11/12-4), a faxina dos `.docx` que nenhum manifesto cita, e a limpeza dos dois arquivos que subiram quando o banco recusou o registro.',
+  },
   'src/lib/termos/persistir.ts::arquivos': {
     tipo: 'dispensado',
     motivo:

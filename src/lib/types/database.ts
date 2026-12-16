@@ -443,6 +443,41 @@ export type Database = {
         ]
       }
       // F62 hand-fix (22/09/2026): escrito à mão antes do apply (0152–0158); a geração do MCP o substitui.
+      eventos_plataforma: {
+        Row: {
+          acao: string
+          autor: string | null
+          detalhe: Json
+          empresa_ref: string | null
+          id: string
+          quando: string
+        }
+        Insert: {
+          acao: string
+          autor?: string | null
+          detalhe?: Json
+          empresa_ref?: string | null
+          id?: string
+          quando?: string
+        }
+        Update: {
+          acao?: string
+          autor?: string | null
+          detalhe?: Json
+          empresa_ref?: string | null
+          id?: string
+          quando?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eventos_plataforma_autor_fkey"
+            columns: ["autor"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       filiais: {
         Row: {
           ativo: boolean
@@ -1475,6 +1510,59 @@ export type Database = {
         ]
       }
       // F63 hand-fix (23/09/2026): empresa_id escrito à mão antes do apply (0160/0161); a geração do MCP o substitui.
+      snapshots_empresa: {
+        Row: {
+          bytes: number
+          caminho: string
+          contagens: Json
+          criado_em: string
+          criado_por: string | null
+          docx: number
+          empresa_ref: string
+          hash_empresa: string
+          id: string
+          impressao_esquema: string
+          motivo: string
+          pedido: string | null
+        }
+        Insert: {
+          bytes: number
+          caminho: string
+          contagens: Json
+          criado_em?: string
+          criado_por?: string | null
+          docx: number
+          empresa_ref: string
+          hash_empresa: string
+          id?: string
+          impressao_esquema: string
+          motivo: string
+          pedido?: string | null
+        }
+        Update: {
+          bytes?: number
+          caminho?: string
+          contagens?: Json
+          criado_em?: string
+          criado_por?: string | null
+          docx?: number
+          empresa_ref?: string
+          hash_empresa?: string
+          id?: string
+          impressao_esquema?: string
+          motivo?: string
+          pedido?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "snapshots_empresa_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       termos_gerados: {
         Row: {
           arquivo_path: string
@@ -1816,6 +1904,18 @@ export type Database = {
       }
       // F67 hand-fix (13/11/2026): as assinaturas com p_empresa (0189–0191; a contração 0193 derrubou as antigas)
       // escritas à mão antes do apply; a geração do MCP de produção, depois da contração, as substitui.
+      alvos_do_expurgo: {
+        Args: {
+          p_ate: string
+          p_categoria: string
+          p_empresa: string
+          p_titular: string
+        }
+        Returns: {
+          chave: string
+          tipo: string
+        }[]
+      }
       apagar_ativo: {
         Args: {
           p_ativo: string
@@ -1844,6 +1944,7 @@ export type Database = {
         }
         Returns: Json
       }
+      apagar_linhas_da_empresa: { Args: { p_empresa: string }; Returns: Json }
       apagar_movimentacao: {
         Args: {
           p_confirmacao: string
@@ -1858,6 +1959,14 @@ export type Database = {
         Returns: undefined
       }
       caminho_backup_legado: { Args: { p_nome: string }; Returns: boolean }
+      censo_da_empresa: {
+        Args: never
+        Returns: {
+          no_snapshot: boolean
+          ordem: number
+          tabela: string
+        }[]
+      }
       chave_identidade_ativo: {
         Args: { p_patrimonio: string; p_service_tag: string }
         Returns: string
@@ -1867,6 +1976,14 @@ export type Database = {
         Returns: {
           amostra: string[]
           chave: string
+          total: number
+        }[]
+      }
+      checagens_integridade_por_empresa: {
+        Args: never
+        Returns: {
+          chave: string
+          empresa: string
           total: number
         }[]
       }
@@ -1892,6 +2009,7 @@ export type Database = {
         }[]
       }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
+      conferir_censo: { Args: never; Returns: undefined }
       conferir_troca_de_email: {
         Args: { p_alvo: string; p_email: string; p_empresa: string }
         Returns: undefined
@@ -2080,9 +2198,30 @@ export type Database = {
       empresa_do_caminho_backup: { Args: { p_nome: string }; Returns: string }
       empresa_legada: { Args: never; Returns: string }
       empresas_com_modelo_de_termo: { Args: never; Returns: string[] }
+      empresas_da_plataforma: {
+        Args: never
+        Returns: {
+          admins_ativos: number
+          criada_em: string
+          empresa_id: string
+          membros_ativos: number
+          nome: string
+          origem: boolean
+          sigla: string
+          slug: string
+          ultimo_snapshot: string
+        }[]
+      }
       empresas_de_admin: { Args: never; Returns: string[] }
       empresas_de_escrita: { Args: never; Returns: string[] }
       empresas_do_membro: { Args: never; Returns: string[] }
+      empresas_para_snapshot: {
+        Args: never
+        Returns: {
+          empresa_id: string
+          slug: string
+        }[]
+      }
       encerrar_sessoes_usuario: {
         Args: { p_alvo: string; p_empresa: string }
         Returns: number
@@ -2124,6 +2263,16 @@ export type Database = {
         Args: { p_escopo: string; p_excluindo: string }
         Returns: boolean
       }
+      expurgar_retidos: {
+        Args: {
+          p_ate: string
+          p_categoria: string
+          p_confirmacao: string
+          p_empresa: string
+          p_titular: string
+        }
+        Returns: Json
+      }
       filial_da_empresa: {
         Args: { p_empresa: string; p_filial: number }
         Returns: boolean
@@ -2147,7 +2296,14 @@ export type Database = {
         }
         Returns: Json
       }
+      hash_da_empresa: { Args: { p_empresa: string }; Returns: Json }
       hoje_brt: { Args: never; Returns: string }
+      idade_dos_snapshots: {
+        Args: never
+        Returns: {
+          ultimo: string
+        }[]
+      }
       import_apagar_acervo_filial: { Args: { p_filial: number }; Returns: Json }
       // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
       ids_do_suporte_do_sistema: {
@@ -2219,6 +2375,10 @@ export type Database = {
         }
         Returns: Json
       }
+      impressao_do_esquema_da_empresa: {
+        Args: never
+        Returns: string
+      }
       item_chave: { Args: { p_nome: string }; Returns: string }
       lancar_itens_lote: {
         Args: { p_criado_por: string; p_linhas: Json }
@@ -2280,11 +2440,31 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["status_ativo"]
       }
+      nascer_empresa: {
+        Args: {
+          p_confirmacao: string
+          p_cor: string
+          p_digitos: number
+          p_dominio: string
+          p_filial_cidade: string
+          p_filial_nome: string
+          p_filial_slug: string
+          p_nome: string
+          p_prefixo: string
+          p_sigla: string
+          p_slug: string
+        }
+        Returns: string
+      }
       papel_na_empresa: {
         Args: { p_empresa: string }
         Returns: Database["public"]["Enums"]["papel_usuario"]
       }
       // F69 hand-fix (01/12/2026): à mão antes do apply (0218–0221); a geração do MCP a substitui.
+      pedir_snapshot: {
+        Args: { p_empresa: string; p_motivo: string }
+        Returns: string
+      }
       perfis_de_colegas: { Args: never; Returns: string[] }
       pode_escrever_arquivo_termo: {
         Args: { p_nome: string }
@@ -2310,10 +2490,20 @@ export type Database = {
         Args: { p_bloco: string; p_empresa: string; p_filial: number }
         Returns: string
       }
+      previa_do_expurgo: {
+        Args: {
+          p_ate: string
+          p_categoria: string
+          p_empresa: string
+          p_titular: string
+        }
+        Returns: Json
+      }
       previa_reset: {
         Args: { p_bloco: string; p_empresa: string; p_filial: number }
         Returns: Json
       }
+      quantas_empresas: { Args: never; Returns: number }
       reabrir_pendencias_item_com_estornos: {
         Args: {
           p_criado_por: string
@@ -2327,6 +2517,24 @@ export type Database = {
       registrar_limpeza_termos_sem_linha: {
         Args: { p_confirmacao: string; p_empresa: string; p_justificativa: string; p_raiz: string }
         Returns: string[]
+      }
+      registrar_poda_de_snapshots: {
+        Args: { p_empresa: string; p_ids: string[] }
+        Returns: number
+      }
+      registrar_snapshot: {
+        Args: {
+          p_bytes: number
+          p_caminho: string
+          p_contagens: Json
+          p_docx: number
+          p_empresa: string
+          p_hash: string
+          p_impressao: string
+          p_motivo: string
+          p_pedido: string
+        }
+        Returns: string
       }
       rel_contagem_status_filiais: {
         Args: { p_filiais: number[] }
@@ -2460,6 +2668,10 @@ export type Database = {
         Args: { p_lista: Json; p_valor: Json }
         Returns: Json
       }
+      remover_empresa: {
+        Args: { p_confirmacao: string; p_empresa: string; p_snapshot: string }
+        Returns: Json
+      }
       resetar_acervo: {
         Args: {
           p_backup_path: string
@@ -2497,6 +2709,15 @@ export type Database = {
         Returns: Json
       }
       // F70C hand-fix (09/12/2026): à mão antes do apply (0244–0247); a geração do MCP a substitui.
+      restaurar_empresa: {
+        Args: {
+          p_empresa: string
+          p_manifesto: Json
+          p_snapshot_atual: string
+          p_tabelas: Json
+        }
+        Returns: Json
+      }
       retirar_dominio_da_empresa: {
         Args: { p_dominio: string; p_empresa: string }
         Returns: {
@@ -2531,6 +2752,14 @@ export type Database = {
           id: string
           rotulo: string
           ultimo_uso: string
+        }[]
+      }
+      snapshot_da_empresa: { Args: { p_empresa: string }; Returns: Json }
+      snapshots_para_podar: {
+        Args: { p_empresa: string; p_manter: number }
+        Returns: {
+          caminho: string
+          snapshot_id: string
         }[]
       }
       status_apos_movimentacao: {

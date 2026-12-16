@@ -84,6 +84,12 @@ import {
   dataDeEntradaDaRespostaDaApi,
   dataDeEntradaDoGitLog,
 } from './deriva-migrations.mjs'
+import {
+  avaliarIdadeDosSnapshots,
+  linhaDaIdadeDosSnapshots,
+  lerIdadeDosSnapshots,
+  rodarCanario,
+} from './canario.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ_DO_REPO = join(AQUI, '..', '..')
@@ -472,6 +478,42 @@ async function main() {
       achados = achados.concat([falha])
       ok = false
       log(`  [FALHA] ${falha.chave}: ${falha.motivo}`)
+    }
+
+    // (5) O CANÁRIO DE ISOLAMENTO e (6) A IDADE DO SNAPSHOT (F73 · PLAN D12/D13). Ambos
+    // ficam FORA das 13 chaves e da linha de base: são achados próprios (`canario:*`,
+    // `snapshot:idade`), no mesmo formato, que reprovam o veredito como os da deriva.
+    // A lógica mora em `canario.mjs`; aqui só se chama. Nada de credencial é impresso.
+    const doCanario = await rodarCanario({
+      cfg,
+      token,
+      alvo,
+      env: process.env,
+      log,
+      descreverErro,
+    })
+    if (doCanario.achados.length) {
+      achados = achados.concat(doCanario.achados)
+      ok = false
+    }
+
+    // A falha da PRÓPRIA leitura (a RPC não responde) também é achado: a sonda que não
+    // olhou os snapshots não passa por verde.
+    try {
+      const agora = new Date()
+      const rows = await lerIdadeDosSnapshots({ cfg, token, descreverErro })
+      const motivos = avaliarIdadeDosSnapshots(rows, agora)
+      log(`  [${motivos.length ? 'FALHA' : 'OK   '}] ${linhaDaIdadeDosSnapshots(rows, agora)}`)
+      for (const m of motivos) {
+        log(`  [FALHA] snapshot:idade: ${m}`)
+        achados = achados.concat([{ chave: 'snapshot:idade', total: null, base: null, motivo: m }])
+      }
+      if (motivos.length) ok = false
+    } catch (erro) {
+      const motivo = `a leitura da idade dos snapshots não conseguiu olhar: ${descreverErro(erro)}`
+      achados = achados.concat([{ chave: 'snapshot:sonda_falhou', total: null, base: null, motivo }])
+      ok = false
+      log(`  [FALHA] snapshot:sonda_falhou: ${motivo}`)
     }
 
     let resumoMd = tabelaDoResumo({ alvo, totais, base })

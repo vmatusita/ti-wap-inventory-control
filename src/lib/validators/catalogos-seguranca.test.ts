@@ -1023,15 +1023,25 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       // F70C (09/12/2026): + DUAS da classe da F69 (o recorte da security definer pela empresa INFORMADA) — a escrita de
       // domínio da plataforma (0244) lê empresa_dominios pela empresa informada (catalogo_policies.sql, k_leitura_tenant)
       'acrescentar_dominio_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'alvos_do_expurgo',
       'apagar_ativo',
       'apagar_ativos_conflito_filiais',
       'apagar_item',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'apagar_linhas_da_empresa',
       'apagar_movimentacao',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'checagens_integridade_por_empresa',
       'colaboradores_uso_efetivo',
       'exigir_ativos_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'expurgar_retidos',
       'forcar_estado_ativo',
       'forcar_saldo_item',
       'guarda_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'hash_da_empresa',
       // F67B (16/11/2026): + DUAS da mesma classe da F67 — o .docx decidido pela LINHA de termos_gerados, na empresa dela
       'pode_escrever_arquivo_termo',
       'pode_ler_arquivo_termo',
@@ -1044,8 +1054,12 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       'relatorio_publico_ler_ativos',
       'relatorio_publico_ler_itens',
       'relatorio_publico_ler_movimentacoes',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'remover_empresa',
       'resetar_acervo',
       'resetar_itens',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'restaurar_empresa',
       'retirar_dominio_da_empresa',
       'rotulo_alcance_reset',
       'senha_acesso_conferir',
@@ -1053,6 +1067,8 @@ describe('14. a integridade estrutural do tenant (F65): as cópias batem com a f
       'senha_acesso_definir_status',
       // F69 (01/12/2026): + UMA da mesma classe — as senhas de acesso DA EMPRESA informada (0219)
       'senhas_acesso_da_empresa',
+      // F73 (11/12/2026): a rede do piloto (catalogo_policies.sql, k_leitura_tenant)
+      'snapshot_da_empresa',
       'termo_da_empresa',
       'termo_exige_modelo_da_empresa',
       // F70B (08/12/2026): + UMA da classe da v1.71.2 (junção) — a partição das views de colaboradores por empresa (0240)

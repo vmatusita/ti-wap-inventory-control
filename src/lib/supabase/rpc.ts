@@ -50,7 +50,11 @@ type Funcoes = Database['public']['Functions']
 export type NomeRpc = keyof Funcoes
 
 /** Uma entrada de mapa: o PORQUÊ, e o trecho do corpo vivo que o prova. */
-export type EntradaDeMapa = { readonly motivo: string; readonly evidencia: string }
+/**
+ * Uma entrada de mapa: o PORQUÊ, e o trecho do corpo vivo que o prova. `repasse` (só em argumento): a função só REPASSA o
+ * parâmetro a outra função do mapa, e a evidência é a chamada — quem prova o domínio é a entrada daquela (F73).
+ */
+export type EntradaDeMapa = { readonly motivo: string; readonly evidencia: string; readonly repasse?: string }
 
 // ---------------------------------------------------------------------------
 // 1. ARGUMENTOS que o app passa NULL de propósito — e a função aceita como VALOR DE DOMÍNIO
@@ -74,6 +78,29 @@ const ALCANCE_DO_RESET = {
   },
 } as const satisfies Record<string, EntradaDeMapa>
 
+/** F73 (0264): a regra do corte do expurgo — DATA ou TITULAR (um dos dois), e o sistema sem empresa. */
+const CORTE_DO_EXPURGO_REGRA = {
+  p_empresa: {
+    motivo: 'NULL é a categoria de SISTEMA (backups_migration, sem empresa); nas outras a empresa é obrigatória',
+    evidencia: 'if p_empresa is not null then',
+  },
+  p_ate: {
+    motivo: 'NULL é "o corte é pelo titular": data de corte OU nome do titular, um dos dois',
+    evidencia: 'if (p_ate is null) = (v_tit is null) then',
+  },
+  p_titular: {
+    motivo: 'NULL (ou vazio) é "o corte é pela data": data de corte OU nome do titular, um dos dois',
+    evidencia: "coalesce(p_titular, '')",
+  },
+} as const satisfies Record<string, EntradaDeMapa>
+
+/** F73 (0264): prévia e expurgo REPASSAM os três argumentos à regra (alvos_do_expurgo) — a evidência é o repasse. */
+const CORTE_DO_EXPURGO_REPASSE = {
+  p_empresa: { motivo: 'repassa a alvos_do_expurgo, que trata NULL como a categoria de sistema', evidencia: 'public.alvos_do_expurgo(p_empresa, p_categoria, p_ate, p_titular)', repasse: 'alvos_do_expurgo' },
+  p_ate: { motivo: 'repassa a alvos_do_expurgo, que trata NULL como "o corte é pelo titular"', evidencia: 'public.alvos_do_expurgo(p_empresa, p_categoria, p_ate, p_titular)', repasse: 'alvos_do_expurgo' },
+  p_titular: { motivo: 'repassa a alvos_do_expurgo, que trata NULL como "o corte é pela data"', evidencia: 'public.alvos_do_expurgo(p_empresa, p_categoria, p_ate, p_titular)', repasse: 'alvos_do_expurgo' },
+} as const satisfies Record<string, EntradaDeMapa>
+
 type MapaDeArgumentos = {
   readonly [N in NomeRpc]?: { readonly [P in keyof Funcoes[N]['Args']]?: EntradaDeMapa }
 }
@@ -89,6 +116,19 @@ export const ARGUMENTOS_ANULAVEIS = {
       evidencia: "coalesce(p_backup_path, '')",
     },
   },
+  // F73 (0261) — o semanal (a rotina agendada) e o antes_de_restaurar (o restaurador) NÃO têm pedido: NULL é o valor
+  // OBRIGATÓRIO nesses ramos; só sob_demanda e antes_de_remover levam o id de pedir_snapshot.
+  registrar_snapshot: {
+    p_pedido: {
+      motivo: 'NULL é o pedido obrigatório do snapshot semanal e do antes_de_restaurar (não nascem de um clique da plataforma)',
+      evidencia: 'if p_pedido is not null then',
+    },
+  },
+  // F73 (0264) — o expurgo é por DATA de corte OU por TITULAR (um dos dois: o outro vai NULL), e a categoria de SISTEMA
+  // (backups_migration) é sem empresa. A regra mora em alvos_do_expurgo; prévia e expurgo REPASSAM os três argumentos.
+  alvos_do_expurgo: CORTE_DO_EXPURGO_REGRA,
+  previa_do_expurgo: CORTE_DO_EXPURGO_REPASSE,
+  expurgar_retidos: CORTE_DO_EXPURGO_REPASSE,
 } as const satisfies MapaDeArgumentos
 
 // ---------------------------------------------------------------------------
@@ -163,6 +203,13 @@ export const COLUNAS_DE_RETORNO_ANULAVEIS = {
     nunca_entrou: {
       motivo: 'sem conta não há último acesso para perguntar',
       evidencia: 'false, false, false, null::boolean, v_dominio',
+    },
+  },
+  // F73 (0262) — a empresa que ainda não teve snapshot nenhum
+  empresas_da_plataforma: {
+    ultimo_snapshot: {
+      motivo: 'a empresa recém-nascida (ou sem rotina ainda) não tem snapshot registrado: o max() de nenhuma linha é NULL',
+      evidencia: '(select max(s.criado_em) from public.snapshots_empresa s where s.empresa_ref = e.id)',
     },
   },
   contas_da_empresa: {

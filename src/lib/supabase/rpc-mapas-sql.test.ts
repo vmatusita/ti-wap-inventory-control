@@ -23,6 +23,11 @@ import {
 //    (`p is null or …`, `… or p is null`, `coalesce(p, …)`); e ao menos uma ocorrência dela está num
 //    comando SEM `raise` — `if p is null or … then raise` é RECUSA, não aceitação (é exatamente o
 //    `p_contagens` de `resetar_acervo`, o caso da sabotagem B).
+//    F73 (11/12/2026) — duas formas de ESCOLHA, em que a recusa é a do OUTRO caso e por isso o `raise` no comando é
+//    esperado: `if p is not null then raise` (NULL é o OBRIGATÓRIO naquele ramo — o snapshot semanal não tem pedido) e
+//    `if (p is null) = (…) then raise` (um dos dois: o corte do expurgo é por data OU por titular). E o REPASSE: a
+//    função só repassa o parâmetro a outra função do mapa (a evidência é a chamada, com o parâmetro) — quem prova o
+//    domínio é a entrada daquela, que não pode ser ela mesma um repasse.
 //  · COLUNA DE RETORNO: a coluna está no `returns table (…)` vivo, e a evidência existe no corpo.
 //  · ESCALAR: o retorno vivo não é tabela nem `setof`, e a evidência existe no corpo.
 //
@@ -61,6 +66,8 @@ export function nullDeDominio(corpo: string, parametro: string, evidencia: strin
   const trecho = normal(evidencia)
   const p = parametro.toLowerCase()
   if (!corpo.includes(trecho)) return { ok: false, motivo: 'a evidência não existe no corpo vivo' }
+  const escolha = new RegExp(String.raw`^if ${p} is not null then$|^if \(${p} is null\) = \(`)
+  if (escolha.test(trecho)) return { ok: true, motivo: '' }
   const forma = new RegExp(String.raw`\b${p} is null or\b|\bor ${p} is null\b|coalesce\( ?${p} ?,`)
   if (!forma.test(trecho)) {
     return { ok: false, motivo: `a evidência não tem forma de domínio (\`${p} is null or\`, \`or ${p} is null\`, \`coalesce(${p}, …)\`)` }
@@ -93,6 +100,9 @@ describe('a lógica de "null de domínio" (casos sintéticos — guarda do próp
   it.each([
     ['filtro de consolidado', 'select 1 from t where p_x is null or t.f = p_x;', 'p_x is null or', true],
     ['coalesce', "insert into e values (coalesce(p_x, ''));", 'coalesce(p_x,', true],
+    ['F73: nulo obrigatório no ramo', "if p_x is not null then raise exception 'x'; end if;", 'if p_x is not null then', true],
+    ['F73: um dos dois', "if (p_x is null) = (v_y is null) then raise exception 'x'; end if;", 'if (p_x is null) = (v_y is null) then', true],
+    ['F73: "is not null" solto não é escolha', 'select 1 where p_x is not null;', 'p_x is not null', false],
     ['recusa com raise (o p_contagens do reset)', "if p_x is null or jsonb_typeof(p_x) <> 'object' then raise exception 'x'; end if;", 'p_x is null or', false],
     ['guarda que fecha sem raise não é domínio', 'if p_x is null then return false; end if;', 'p_x is null then return false', false],
     ['is not null não é domínio', 'where p_x is not null and a = p_x;', 'p_x is not null and', false],
@@ -129,8 +139,18 @@ describe('ARGUMENTOS_ANULAVEIS — cada entrada tem respaldo no corpo vivo', () 
     expect(f.cabecalho, `${fn}: o parâmetro ${param} não está na assinatura viva (${f.arquivo})`).toMatch(
       new RegExp(String.raw`[(,] ?${param} `),
     )
-    const r = nullDeDominio(f.corpo, param, entrada.evidencia)
-    expect(r.ok, `${fn}.${param} (${f.arquivo}): ${r.motivo}`).toBe(true)
+    if (entrada.repasse) {
+      const trecho = normal(entrada.evidencia)
+      expect(f.corpo.includes(trecho), `${fn}.${param}: a chamada de repasse não existe no corpo vivo`).toBe(true)
+      expect(trecho, `${fn}.${param}: a chamada de repasse não leva o parâmetro`).toMatch(new RegExp(String.raw`\b${param}\b`))
+      expect(trecho, `${fn}.${param}: a evidência não chama ${entrada.repasse}`).toContain(`${entrada.repasse}(`)
+      const regra = (ARGUMENTOS_ANULAVEIS as Record<string, Record<string, EntradaDeMapa>>)[entrada.repasse]?.[param]
+      expect(regra, `${fn}.${param}: ${entrada.repasse} não tem entrada para ${param}`).toBeDefined()
+      expect(regra?.repasse, `${fn}.${param}: repasse de repasse`).toBeUndefined()
+    } else {
+      const r = nullDeDominio(f.corpo, param, entrada.evidencia)
+      expect(r.ok, `${fn}.${param} (${f.arquivo}): ${r.motivo}`).toBe(true)
+    }
     expect(entrada.motivo.length, `${fn}.${param}: motivo curto demais`).toBeGreaterThan(20)
   })
 })

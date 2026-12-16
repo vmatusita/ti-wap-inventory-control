@@ -33,9 +33,13 @@
 --   (A) as DOZE chaves, uma a uma: o núcleo enxerga o estado plantado (delta
 --       +1) e volta ao número de antes quando o estado é desfeito.
 --   (B) o RESUMO (`checagens_integridade_resumo()`), quatro afirmações:
---       b1 sob sessão de um perfil `consulta` ATIVO ele devolve o MESMO
---          (chave, total) — os doze pares — que `dev_checagens_integridade()`
---          devolve sob sessão de um perfil `dev`;
+--       b1 sob sessão de um perfil `consulta` ATIVO ele devolve as treze
+--          chaves; desde a F73 (0265) os totais são os da EMPRESA dele — as
+--          dez chaves de empresa somam só os achados dela, as três do sistema
+--          (perfil_sem_conta, conta_sem_perfil, arquivo_termo_orfao) são as do
+--          núcleo —; a plataforma lê o mesmo que `dev_checagens_integridade()`;
+--          o membro de OUTRA empresa não vê o achado desta; e, chave a chave,
+--          a soma por empresa é o total do núcleo (b1e);
 --       b2 recusa `anon` e recusa `authenticated` SEM `sub` no JWT, as duas
 --          com 42501;
 --       b3 NUNCA devolve a coluna `amostra` — provado pelo CATÁLOGO
@@ -861,11 +865,23 @@ begin
   -- (B) — O RESUMO: quatro afirmações
   -- ===========================================================================
 
-  -- b1 — consulta (resumo) e dev (a RPC da /dev) leem os MESMOS doze pares.
+  -- b1 — consulta (resumo) lê os treze pares DA EMPRESA DELE (F73, 0265): as dez chaves de empresa pelo recorte da legada,
+  -- as três do sistema pelo núcleo. A empresa B tem, desde o cenário 7c, um operador sem filial — o achado DELA, que o
+  -- consulta da legada não vê (e o dev vê).
   declare
     v_dev_pares  text[];
     v_cons_pares text[];
+    v_esperado   text[];
   begin
+    -- o esperado, como o dono (as duas funções da 0229/0265 são dele)
+    select array_agg(n.chave || ':' || (case when n.chave in ('perfil_sem_conta', 'conta_sem_perfil', 'arquivo_termo_orfao')
+                                             then n.total
+                                             else coalesce((select sum(p.total) from public.checagens_integridade_por_empresa() p
+                                                             where p.chave = n.chave and p.empresa = public.empresa_legada()), 0)
+                                        end)::text order by n.chave)
+      into v_esperado
+      from public.checagens_integridade_nucleo() n;
+
     set local role authenticated;
     perform set_config('request.jwt.claims',
       json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
@@ -894,8 +910,8 @@ begin
     end if;
 
     if pg_temp.assert_zero_de(
-         'b1b os treze pares (chave:total) de checagens_integridade_resumo() [consulta] batem, par a par, com dev_checagens_integridade() [dev]',
-         case when v_dev_pares = v_cons_pares then 0 else 1 end, 1) then
+         'b1b os treze pares (chave:total) de checagens_integridade_resumo() [consulta da legada] são os da empresa dele (as dez de empresa pelo recorte da legada, as três do sistema pelo núcleo) — e diferem dos de dev_checagens_integridade() [dev] só pelo achado da empresa B',
+         case when v_cons_pares = v_esperado and v_dev_pares <> v_cons_pares then 0 else 1 end, 1) then
       v_ok := v_ok + 1;
     else
       v_falhas := v_falhas + 1;
@@ -906,12 +922,27 @@ begin
     raise warning '✗ b1 falhou inesperadamente (% %)', sqlstate, sqlerrm;
   end;
 
-  -- b1c (F69B) — a PLATAFORMA (sem membership) lê o resumo, e o membro ativo SÓ da empresa B também.
+  -- b1c (F69B) — a PLATAFORMA (sem membership) lê o resumo (o sistema inteiro), e o membro ativo SÓ da empresa B lê os da B
+  -- (F73): o operador sem filial dela, e nada da legada.
   declare
     v_dev_pares  text[];
     v_plat_pares text[];
     v_b_pares    text[];
+    v_esperado_b text[];
+    v_soma_ruins int;
   begin
+    select array_agg(n.chave || ':' || (case when n.chave in ('perfil_sem_conta', 'conta_sem_perfil', 'arquivo_termo_orfao')
+                                             then n.total
+                                             else coalesce((select sum(p.total) from public.checagens_integridade_por_empresa() p
+                                                             where p.chave = n.chave and p.empresa = v_emp_b), 0)
+                                        end)::text order by n.chave)
+      into v_esperado_b
+      from public.checagens_integridade_nucleo() n;
+    -- b1e: chave a chave, a soma por empresa (com a nula) é o total do núcleo
+    select count(*) into v_soma_ruins
+      from public.checagens_integridade_nucleo() n
+     where n.total <> coalesce((select sum(p.total) from public.checagens_integridade_por_empresa() p where p.chave = n.chave), 0);
+
     set local role authenticated;
     perform set_config('request.jwt.claims', json_build_object('sub', k_dev, 'role', 'authenticated')::text, true);
     select coalesce(array_agg(chave || ':' || total::text order by chave), array[]::text[])
@@ -935,15 +966,24 @@ begin
     end if;
 
     if pg_temp.assert_zero_de(
-         'b1d o membro ativo só da empresa B lê checagens_integridade_resumo(): os mesmos treze pares',
-         case when coalesce(array_length(v_b_pares, 1), 0) = 13 and v_b_pares = v_dev_pares then 0 else 1 end, 1) then
+         'b1d o membro ativo só da empresa B lê checagens_integridade_resumo(): os treze pares da B (o operador sem filial dela, nada da legada; as três do sistema pelo núcleo)',
+         case when coalesce(array_length(v_b_pares, 1), 0) = 13 and v_b_pares = v_esperado_b
+                   and 'operador_sem_filial:1' = any (v_b_pares) then 0 else 1 end, 1) then
+      v_ok := v_ok + 1;
+    else
+      v_falhas := v_falhas + 1;
+    end if;
+
+    if pg_temp.assert_zero_de(
+         'b1e chave a chave, a soma de checagens_integridade_por_empresa() (as empresas e a nula) é o total de checagens_integridade_nucleo()',
+         v_soma_ruins, 13) then
       v_ok := v_ok + 1;
     else
       v_falhas := v_falhas + 1;
     end if;
   exception when others then
     reset role;
-    v_falhas := v_falhas + 2;
+    v_falhas := v_falhas + 3;
     raise warning '✗ b1c/b1d falhou inesperadamente (% %)', sqlstate, sqlerrm;
   end;
 

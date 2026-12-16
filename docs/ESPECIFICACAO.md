@@ -12,7 +12,7 @@ Status: **o sistema está em produção desde 15/07/2026**; a versão no ar est�
 
 ## 1. Contexto e problema
 
-O sistema nasceu para o controle de ativos de TI da **WAP**, e **a WAP foi a primeira empresa** a usá-lo. O produto é **multiempresa** (§3): cada empresa tem as suas filiais, o seu acervo, os seus usuários e a sua porta de relatórios, e a WAP é a **única empresa em produção até a F73**. O conceito central não depende da empresa — **a movimentação é a fonte da verdade** (§4) — e os problemas que o sistema resolve são os de qualquer controle de ativos feito em planilha.
+O sistema nasceu para o controle de ativos de TI da **WAP**, e **a WAP foi a primeira empresa** a usá-lo. O produto é **multiempresa** (§3): cada empresa tem as suas filiais, o seu acervo, os seus usuários e a sua porta de relatórios, e a WAP é a **única empresa em produção até a F73B** (o cliente no ar; a F73 montou a rede sem ele). O conceito central não depende da empresa — **a movimentação é a fonte da verdade** (§4) — e os problemas que o sistema resolve são os de qualquer controle de ativos feito em planilha.
 
 > **Histórico (09/07/2026) — o contexto de origem.** O texto abaixo é o da primeira versão desta spec: descreve o estado de julho/2026, antes do go-live (15/07/2026), e **não** o sistema de hoje.
 >
@@ -72,7 +72,7 @@ A segunda empresa real, criar empresa pela tela, as telas sem sessão com a marc
 
 ## 3. A camada de empresa: empresas, pessoas e cargos
 
-O sistema é **multiempresa**: cada empresa cliente tem as suas filiais, as suas pessoas e o seu acervo, e nada de uma aparece na tela de outra. A WAP é a primeira empresa (criada pela migration `0152`, em 22/09/2026) e a única em produção até a F73. O porquê de cada regra desta seção, função a função, está no [`ADR-002`](./ADR-002-papeis-e-permissoes.md) §13–§26; onde cada uma mora, na [`ARQUITETURA.md`](./ARQUITETURA.md) §4.
+O sistema é **multiempresa**: cada empresa cliente tem as suas filiais, as suas pessoas e o seu acervo, e nada de uma aparece na tela de outra. A WAP é a primeira empresa (criada pela migration `0152`, em 22/09/2026) e a única em produção até a F73B. O porquê de cada regra desta seção, função a função, está no [`ADR-002`](./ADR-002-papeis-e-permissoes.md) §13–§26; onde cada uma mora, na [`ARQUITETURA.md`](./ARQUITETURA.md) §4.
 
 São **duas portas de entrada**, e elas não se confundem (ADR-002 §20–§22):
 

@@ -102,6 +102,8 @@ const ISENCOES_DE_SCRIPTS: Record<string, string> = {
     'o segundo portão de ambiente chama rotulo_de_ambiente() com o client administrativo não tipado que ele próprio cria; é a guarda que roda ANTES de qualquer outra coisa do seed',
   'scripts/smoke/fixtures-passe2.ts':
     'Sessao = any MEDIDO (F56): SupabaseClient puro e ReturnType<typeof createClient> com opções de auth diferentes são incompatíveis nesta versão do supabase-js; roda só contra o ensaio',
+  'scripts/smoke/ensaio-f73.ts':
+    'mesmo Sessao = any medido de fixtures-passe2.ts (F73): as sessões fictícias da empresa de prova (admin, operador) chamam vincular_conta, importar_ativos_substituir, lancar_itens_lote e criar_movimentacao_com_itens só contra o ENSAIO, depois de guardaEnsaio',
   'scripts/smoke/checagens.ts':
     'mesmo Sessao = any medido de fixtures-passe2.ts; lê checagens_integridade_resumo() para o alarme, só leitura',
   'scripts/smoke/smoke-prod.mjs':

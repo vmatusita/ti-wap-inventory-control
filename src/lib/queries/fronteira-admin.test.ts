@@ -57,6 +57,9 @@ const AUTH_ADMIN: Record<string, Record<string, string>> = {
     generateLink: 'o link de convite (conta nova) e o de recuperação — só com a decisão do módulo convite.ts, tirada da resposta do banco (conta_por_email)',
     updateUserById: 'o bloqueio de login — só com a decisão de conta-compartilhada.ts, tirada da resposta do banco (sem vínculo ativo)',
   },
+  [join('src', 'lib', 'actions', 'rede-empresas.ts')]: {
+    updateUserById: 'F73: o bloqueio de login das contas que a RPC remover_empresa devolveu como SEM vínculo ativo em empresa nenhuma (a regra da F69), depois da transação da remoção',
+  },
   [join('src', 'lib', 'actions', 'dev.ts')]: {
     updateUserById: 'a troca de e-mail (depois de conferir_troca_de_email) e o bloqueio de emergência quando a remoção da conta falha (depois de apagar_usuario)',
     deleteUser: 'a remoção da conta do Auth, depois de apagar_usuario (que recusa conta de outra empresa, salvo a plataforma)',

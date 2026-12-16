@@ -104,6 +104,11 @@ function rotuloExisteNoFonte(fonte: string, rotulo: string): boolean {
 
 describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
   it('tem entre 20 e 151 mutações ATIVAS', () => {
+    // ⚠ E DE 258 PARA 270 NA F73 (11/12/2026), no número EXATO: doze mutações (F73_REDE em mutacoes.mjs), uma por recusa que separa
+    // a ferramenta de empresa inteira de apagar o sistema por engano — a guarda da plataforma em nascer, pedir snapshot, expurgar e
+    // remover; a origem e o membro de outra empresa na remoção; o pedido de uso único; a linha alheia e o snapshot do estado atual na
+    // restauração; o EXECUTE da restauração e a policy do bucket; e o resumo por empresa (b1b/b1d de integridade_alarme.sql).
+    // 258 + 12 = 270, sem folga. A quarentena segue em 2 (uma reapontada para o backlog): 2 de 272.
     // ⚠ E DE 257 PARA 258 NA F72B (10/12/2026, a revisão adversarial, inj-1): `f72b-e-admin-volta-funcao` recria a `e_admin()` como
     // definer sem pô-la em policy — a 1c (o nome) e a 1d (o número, 89 → 90) de catalogo_secdef.sql caem; a f72b-e-admin-volta só
     // provava o catálogo de policies, e o PLAN-F72B decisão 10 prometia também o de funções. 257 + 1 = 258, sem folga. Quarentena: 2 de 260.
@@ -446,8 +451,8 @@ describe('1. o lote tem a forma e o tamanho que a ficha pede', () => {
     // recorte (16a — a classe da leitura passou a valer só nas 19). A prova da `rls-piso-de-leitura-aberto-em-ativos` foi
     // corrigida (`qual = 'true'`, espera 't'; a de antes dava 'f' com ou sem a mutação) e três `porque` foram reescritos no
     // presente; nenhuma apagada, nenhum `derruba` afrouxado. 249 + 4 = 253, sem folga. Quarentena: 2 de 255.
-    expect(MUTACOES.length).toBeLessThanOrEqual(258)
-    expect(MUTACOES.length).toBe(258)
+    expect(MUTACOES.length).toBeLessThanOrEqual(270)
+    expect(MUTACOES.length).toBe(270)
   })
 
   it('os `id` são únicos', () => {
@@ -651,8 +656,16 @@ describe('6. a quarentena é declarada, não é escape hatch', () => {
     '`%s` nomeia a fase que a adota e por que é indetectável hoje',
     (_id, q) => {
       expect(q.fase, 'entrada de quarentena sem fase adotante vira lixo permanente').toMatch(
-        /^F\d+[A-Z]?$/,
+        /^(F\d+[A-Z]?|backlog)$/,
       )
+      if (q.fase === 'backlog') {
+        // F73 (11/12/2026): o backlog não é "fase nenhuma" — é o backlog PATCH NOMEADO do plano. A entrada só pode apontar
+        // para lá se o §9 do PLANO-MULTIEMPRESA a cita pelo id, para que alguém, em algum momento, seja obrigado a olhar.
+        const plano = readFileSync(join(process.cwd(), 'docs', 'PLANO-MULTIEMPRESA.md'), 'utf8')
+        const s9 = plano.slice(plano.indexOf('# § 9 —'), plano.indexOf('# § 10 —'))
+        const backlog = s9.slice(s9.indexOf('**Backlog PATCH'), s9.indexOf('**Recusados por conflito'))
+        expect(backlog, `${q.id} aponta para o backlog, mas o backlog PATCH do §9 não a cita`).toContain(`\`${q.id}\``)
+      }
       expect(q.indetectavel.length, 'sem o motivo escrito, a quarentena é só uma desculpa').toBeGreaterThan(
         60,
       )

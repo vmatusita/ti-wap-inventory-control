@@ -113,7 +113,7 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
     // F70B (08/12/2026): a F70B abre toda cadeia (rollback-f70b.test.ts confere); aqui só a ordem das demais
     // F70C (09/12/2026): e a F70C por cima da F70B (rollback-f70c.test.ts confere a dela)
     // F71 (09/12/2026): e a F71 por cima da F70C (rollback-f71.test.ts confere a dela)
-    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F(?!72B?-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)]
+    return [...sql.matchAll(/^\\ir \.\.\/rollback\/(F(?!(?:72B?|73)-desfaz\.sql)\d\d[^\s]*)\.sql$/gm)]
       .map((m) => m[1]!)
       .filter((x) => x !== 'F70B-desfaz' && x !== 'F70C-desfaz' && x !== 'F71-desfaz')
   }
@@ -138,7 +138,7 @@ describe('os roteiros de rollback das fases anteriores rodam o da F69 primeiro (
     expect(inclui[1], `${arquivo}: o F69B-1-desfaz-contracao não vem logo depois do F70-desfaz`).toBe('F69B-1-desfaz-contracao')
     const sql = lf(readFileSync(join(DIR_TESTES, arquivo), 'utf8'))
     // migrations reaplicadas ("M:") e a volta ao savepoint também tiram o banco do estado desfeito
-    const seq = [...sql.matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/(?!F72B?-desfaz\.sql)([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map((m) =>
+    const seq = [...sql.matchAll(/^(?:\\ir \.\.\/(rollback|migrations)\/(?!(?:F72B?|F73)-desfaz\.sql)([^\s]+)\.sql|rollback to savepoint (\w+);)$/gm)].map((m) =>
       m[3] ? `M:savepoint ${m[3]}` : m[1] === 'rollback' ? m[2]! : `M:${m[2]}`,
     )
     // a F69 ainda desfeita: um F69-desfaz antes de qualquer migration ≥ 0218 reaplicada ou volta ao savepoint
