@@ -27,7 +27,7 @@ plataforma, o suporte do sistema: nenhum cargo de empresa apaga retenção.
 
 ## Como se apaga
 
-O caminho é **Zona destrutiva › Rede de empresas › Expurgo de retidos** (só a plataforma). A tela chama
+O caminho é **Zona destrutiva › Rede de empresas › Expurgo de dados retidos** (só a plataforma): escolha *O que expurgar*, a *Empresa* e *Cortar por*, depois **Ver prévia** e **Expurgar…**. A tela chama
 `previa_do_expurgo` e `expurgar_retidos` (migration `0264`).
 
 1. **Escolha o corte.** Pode ser por categoria e data (tudo antes do dia escolhido) ou por titular (os registros que citam o
@@ -59,7 +59,7 @@ de propósito: o objetivo é não guardar. A ata da F73 (`DECISOES.md`) registra
 
 ## A empresa inteira
 
-**Remover a empresa** (Zona destrutiva › Rede de empresas › Remover, `remover_empresa`, migration `0263`) apaga, numa
+**Remover a empresa** (Zona destrutiva › Rede de empresas › Empresas do sistema › **Remover…**, `remover_empresa`, migration `0263`) apaga, numa
 transação:
 
 - todas as linhas do censo da empresa, que são as 25 tabelas de `censo_da_empresa()`;

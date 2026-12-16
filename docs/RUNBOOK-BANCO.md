@@ -3395,3 +3395,142 @@ e o Postgres não registra dependência de CORPO de função: a prova de que nin
 - Que o app mude: o espelho `eAdmin`/`podeEscrever` fica; o Storage já não citava as funções desde a F67B.
 - Que a segunda empresa real esteja em produção: é a F73.
 - Os números de apply, de CI, de deploy e da janela da fase: estão no relatório da fase (`RELATORIO-F72B.md`).
+
+## Anexo F73 — a rede do piloto: o apply, nascer uma empresa, o snapshot, a restauração, o expurgo, a remoção e o rollback (11/12/2026)
+
+A F73 montou as ferramentas para pôr um segundo cliente no ar sem misturar empresas, mas **sem cliente novo**: a WAP continua a única
+empresa em produção até a F73B. São sete migrations, uma `BACKFILL` (`0260`) e seis `ADITIVA`s, e nenhuma muda dado vivo:
+
+| Migration | O que cria |
+|---|---|
+| `0259` (censo) | `censo_da_empresa()` (as 25 tabelas com `empresa_id`, na ordem de inserção), `conferir_censo()`, `impressao_do_esquema_da_empresa()` e as duas tabelas deny-all de sistema `eventos_plataforma` (a trilha da plataforma) e `snapshots_empresa` (o registro dos snapshots) |
+| `0260` (bucket) | o bucket privado `snapshots`, sem policy nenhuma (só o service role o alcança), e o `revoke` explícito nas duas tabelas novas (o privilégio padrão do esquema concedia ALL) |
+| `0261` (snapshot e hash) | `hash_da_empresa`, `snapshot_da_empresa`, `empresas_para_snapshot`, `pedir_snapshot`, `registrar_snapshot`, `snapshots_para_podar`, `registrar_poda_de_snapshots` |
+| `0262` (nascer) | `nascer_empresa` e `empresas_da_plataforma` |
+| `0263` (restaurar e remover) | `apagar_linhas_da_empresa`, `restaurar_empresa`, `remover_empresa` |
+| `0264` (expurgo) | `alvos_do_expurgo`, `previa_do_expurgo`, `expurgar_retidos` |
+| `0265` (resumo por empresa) | `checagens_integridade_por_empresa`, `idade_dos_snapshots`, `quantas_empresas`, e `checagens_integridade_resumo()` recriada: o membro vê só os números da SUA empresa; a plataforma vê o sistema |
+
+Toda função nova é `security definer`, SQL fixo, `search_path = ''`, `e_plataforma()` antes de qualquer leitura nas da plataforma, a trilha
+na MESMA transação. O porquê de cada desenho está no `docs/PLAN-F73.md` (§3, D1 a D20); o dado retido e o prazo, no
+[`RETENCAO.md`](RETENCAO.md).
+
+### Receita (a) — o apply (`0259` → `0265`)
+
+1. **O "antes"**: o ledger, as 13 checagens (`checagens_integridade_nucleo()` como o dono), os advisors de segurança e o hash da WAP
+   (`hash_da_empresa(<a WAP>)`, como o dono; só o md5 vai para a evidência).
+2. **Uma migration por vez**, ensaio primeiro, pelo `apply_migration` com o texto EXATO do arquivo (a exatidão se prova por md5 do texto
+   aplicado contra o do arquivo). O `lock_timeout` de 2 s vem dentro de cada uma; sem o lock, no máximo 3 tentativas em 30 minutos por
+   migration, sem subir o timeout e sem matar sessão.
+3. **Depois de cada uma**, a prova de catálogo: as funções com a ACL esperada (nada para `anon`; as da plataforma só para `authenticated`
+   com a guarda dentro; as do service role revogadas de `authenticated`), o bucket sem policy, as duas tabelas sem grant.
+4. **No fim**: as 13 checagens iguais às do "antes"; o hash da WAP igual; `conferir_censo()` vazio (o censo do banco = o de
+   `src/lib/empresa/censo.ts`); os advisors (o `authenticated_security_definer` cresce por desenho, uma por função nova para `authenticated`).
+   O app (1.86.0) só vai depois das sete: ele chama as funções novas.
+
+### Receita (b) — nascer uma empresa (o que a F70B fazia por migration)
+
+1. **Zona destrutiva › Rede de empresas › Empresas do sistema › Nova empresa…** (só a plataforma). Preencha o endereço (slug: minúsculas,
+   dígitos e hífen, 2 a 40), o nome, a sigla (2 a 4 letras), a cor (opcional), os dígitos do patrimônio, o domínio de e-mail
+   (`@empresa.com.br`), o prefixo do patrimônio do import (padrão: a sigla) e a primeira filial. A confirmação é o slug digitado.
+2. `nascer_empresa` cria, numa transação: a empresa, o domínio, a filial e o **vocabulário padrão do produto** (motivos, tipos de item,
+   termos de categoria e de estado do import, o prefixo) — nunca o vocabulário personalizado de outra empresa, nunca os De→Para dela. A
+   trilha `empresa_nascida` fica na `eventos_admin` da própria empresa.
+3. **O primeiro administrador:** escolha a empresa nova no campo **Empresa** e convide em **Administração › Usuários** com o cargo
+   `admin` (o `convidarUsuario` + `vincular_conta` de sempre; o cargo `dev` é recusado). Enquanto a empresa não tem administrador ativo, o
+   painel avisa.
+4. **O canário:** uma empresa nova sem sessão de canário deixa a Parte B do `saude.yml` VERMELHA ("N empresas e só M sessões"). Crie a
+   conta de consulta do canário na empresa nova (convite, cargo `consulta`) e acrescente `{email, senha}` dela ao secret
+   `SMOKE_CANARIO_PRODUCAO` (uma lista JSON), com o valor pela entrada padrão: `gh secret set SMOKE_CANARIO_PRODUCAO` e cole. Nunca o valor
+   em argumento, arquivo ou log. Detalhe: `RUNBOOK-ALARME.md`, o canário.
+5. **O primeiro snapshot:** **Gerar snapshot** na linha da empresa; senão a idade do snapshot reprova a Parte B até a segunda-feira seguinte.
+
+### Receita (c) — o snapshot
+
+- **O que é:** o censo da empresa (as 24 tabelas que entram; `sessoes_visualizador` não entra) em `dados.json.gz`, mais os `.docx` dos
+  termos dela, com um `manifesto.json`: versão do formato, empresa, motivo, quando, a última migration, a impressão do esquema da empresa,
+  as contagens e o hash por tabela, o hash da empresa, o que NÃO entra (`sessoes_visualizador`, `auth.users`, `profiles`) e os `.docx`
+  (caminho e sha256).
+- **Onde:** o bucket `snapshots`, `empresa-<uuid>/<AAAAMMDDTHHMMSSZ>-<motivo>/` (manifesto e dados) e `empresa-<uuid>/docx/<sha256>.docx`
+  (cada `.docx` guardado uma vez, reaproveitado entre snapshots pelo `docx/indice.json`). O registro é a linha em `snapshots_empresa`.
+- **Semanal:** o Vercel Cron chama `/api/cron/snapshots` toda segunda às 06:17 UTC (`vercel.json`) com `Authorization: Bearer
+  <CRON_SECRET>`. **O `CRON_SECRET` tem de existir na Vercel (produção), com 16 caracteres ou mais**; sem ele a rota responde 401 e não
+  gera nada (e a idade do snapshot começa a reprovar a Parte B oito dias depois do último). A rotina gera um semanal por empresa e poda os
+  semanais além dos 8 mais novos; os de outro motivo ficam.
+- **Sob demanda:** **Gerar snapshot** na linha da empresa (`pedir_snapshot` pela sessão da plataforma, válido 15 minutos, depois o service
+  role grava e `registrar_snapshot` confere o pedido).
+- **A idade:** a Parte B reprova (`snapshot:idade`) quando o snapshot mais novo de alguma empresa tem mais de 8 dias (192 h), ou quando ela
+  não tem nenhum. Ver o `RUNBOOK-ALARME.md`.
+- **Nunca** baixe o snapshot de produção para a máquina, nunca o use de evidência, nunca o leve ao ensaio (regra 2).
+
+### Receita (d) — a restauração de uma empresa
+
+`scripts/db/restaurar-empresa.ts`, irmão do `restaurar.mjs` (a mesma lista de permissão de refs).
+
+1. **Conferir (o padrão, nada escrito):**
+   `npx tsx --env-file=.env.local scripts/db/restaurar-empresa.ts --slug=<slug> --de=<carimbo>-<motivo>|ultimo` — imprime, por tabela, a
+   contagem e o hash do snapshot contra os de agora, e o hash da empresa dos dois lados.
+2. **Aplicar (ensaio):** o mesmo com `--aplicar`. Antes de escrever, o script grava um snapshot `antes_de_restaurar` do estado atual e mede o
+   hash das OUTRAS empresas. `restaurar_empresa` apaga as linhas da empresa e insere as do snapshot na ordem do censo, numa transação
+   (recusa → nada muda). Depois os `.docx` voltam ao bucket `termos`, conferidos byte a byte, e o script confere o hash da empresa = o do
+   manifesto e o das outras inalterado. `auth.users` não se restaura: uma membership cuja conta não existe mais é PULADA e contada (o hash
+   então difere só em `membros`/`operador_filiais`, e a diferença é declarada no veredito); o autor de um evento sem conta vira nulo.
+3. **Produção: recusada por padrão.** O desbloqueio exige três peças juntas: `--producao-eu-assumo`, `--slug=` igual ao do banco
+   (digitado) e o snapshot `antes_de_restaurar` da MESMA empresa com menos de 30 minutos (`--snapshot-do-estado-atual=<pasta>` +
+   `--snapshot-id=<id>`). A terceira peça nasce do próprio script, num passo separado que não restaura nada:
+   `npx tsx --env-file=<arquivo de produção> scripts/db/restaurar-empresa.ts --slug=<slug> --guardar-estado-atual --producao-eu-assumo --saida=<arquivo FORA do repositório>`
+   — ele grava o snapshot e escreve a pasta e o id no arquivo de `--saida`. O banco confere de novo (`restaurar_empresa`: o id é da
+   empresa, `antes_de_restaurar`, de menos de 30 minutos, com o hash igual ao de agora). **Este caminho foi testado na mesa e NUNCA
+   exercido**; se um dia for preciso, ele é decisão do Johnny, com o backup do banco inteiro antes (o `restaurar.mjs` da F54) e o
+   relatório da ocasião.
+4. Empresa já removida não se restaura por aqui (o script acha a empresa pelo slug); o caminho seria nascer de novo com o mesmo slug e
+   restaurar — não ensaiado.
+
+### Receita (e) — o expurgo de dado retido
+
+**Zona destrutiva › Rede de empresas › Expurgo de dados retidos**: *O que expurgar* (as seis categorias do `RETENCAO.md`), a *Empresa*, e
+*Cortar por* data ("Até (inclusive)") ou titular ("Nome do titular", só nas quatro categorias de linha); **Ver prévia** mostra as
+contagens; **Expurgar…** pede o total digitado. A linha e o objeto saem juntos; **não há cópia** (de propósito — a ata da F73). A trilha
+leva só contagens e ids. Nenhum expurgo é automático.
+
+### Receita (f) — remover uma empresa
+
+1. Confira que nenhum membro dela (ativo ou não) tem vínculo em OUTRA empresa: se tiver, tire-o antes (**Tirar da empresa**), senão a
+   remoção é recusada. A empresa de origem (a mais antiga) nunca se remove.
+2. **Empresas do sistema › Remover…** na linha dela, e digite o slug. A action gera o snapshot `antes_de_remover` (obrigatório, menos de 30
+   minutos, o mesmo hash de agora), chama `remover_empresa` (todas as linhas do censo + a empresa, numa transação, a trilha
+   `empresa_removida` em `eventos_plataforma`), remove os `.docx` e os backups do import dela e bane só as contas que ficaram sem vínculo
+   ativo em empresa nenhuma (a regra da F69). Apagar essas contas depois é a ferramenta de contas do suporte.
+3. Os snapshots da empresa FICAM; saem só pelo expurgo (categoria *snapshots*).
+4. Tire do `SMOKE_CANARIO_PRODUCAO` a sessão dela (a conta foi banida: o login do canário falharia).
+
+### Receita (g) — o rollback
+
+`supabase/rollback/F73-desfaz.sql` (idempotente, só catálogo; ensaiado no CI por `supabase/tests/f73_rollback.sql`). Ele derruba as
+funções novas, devolve `checagens_integridade_resumo()` ao corpo da `0229`, copia as linhas de `eventos_plataforma` e `snapshots_empresa`
+para `backups_migration` e só então derruba as duas tabelas. **O bucket `snapshots` e os objetos FICAM** (objeto não se apaga por SQL;
+sem a `0261`, só o service role os alcança). Uma empresa nascida pela ferramenta é dado: remova-a ANTES (receita f), se for o caso.
+
+**A ordem em produção:** com o app 1.86.0 no ar, revert do PR e deploy PRIMEIRO, depois o arquivo (pelo SQL do painel; uma transação só
+— um `55P03` desfaz a chamada inteira; repita, no máximo 3 vezes em 30 minutos). O `CRON_SECRET` pode ficar: a rota velha não existe.
+**Na cadeia:** o `F73-desfaz.sql` é o PRIMEIRO rollback de todo roteiro, imediatamente antes do `F72B-desfaz.sql`; os roteiros `f68b`,
+`f69` e `f70` reaplicam `0259`–`0265` depois da `0258` (`src/lib/validators/rollback-f73.test.ts`).
+
+### O que fazer se
+
+- **A Parte B reprova `canario:cobertura`** ("N empresas e só M sessões"): uma empresa nasceu sem sessão de canário — receita (b), passo 4.
+  Nunca "conserte" tirando a empresa da contagem.
+- **A Parte B reprova `canario:isolamento`**: uma sessão viu linha de OUTRA empresa, ou mais de uma empresa nos conjuntos. É incidente de
+  isolamento: o `RUNBOOK-ALARME.md`, o canário.
+- **A Parte B reprova `snapshot:idade`**: a rotina semanal não rodou. Veja os logs da rota na Vercel (`/api/cron/snapshots`): 401 é o
+  `CRON_SECRET` ausente ou curto; 500 traz o escopo (`cron.snapshots.*`) no log de falhas. Um **Gerar snapshot** manual cura o alarme até
+  a próxima segunda.
+- **A remoção recusa**: a mensagem diz qual guarda (membro com outra empresa, empresa de origem, snapshot velho ou de hash diferente,
+  confirmação). Snapshot velho: gere de novo; a action já faz isso a cada tentativa.
+
+### O que este anexo NÃO promete
+
+- Que exista o segundo cliente: é a F73B (com os pré-requisitos de custo e a mesa de conflitos).
+- Que a restauração de produção funcione: o caminho existe e foi testado na mesa, nunca exercido.
+- Que o snapshot cubra as contas: `auth.users` e `profiles` não entram (a conta é do Auth; ver `RETENCAO.md`).
+- Os números de apply, do ensaio de ponta a ponta, de CI e de deploy: estão no `RELATORIO-F73.md`.
