@@ -183,8 +183,10 @@ async function rpc({ url, chave, token }, nome, descrever) {
   return corpo
 }
 
-async function selectId({ url, chave, token }, tabela, filtro, descrever) {
-  const r = await fetch(`${url}/rest/v1/${tabela}?select=id${filtro}&limit=1`, {
+// `empresa_id`, e nao `id`: e a coluna que as cinco tabelas do canario TEM (motivos e tipos_item nao tem `id`; a chave e
+// o codigo/slug por empresa) e e a que o canario quer ver. So conta linhas: o valor nunca e impresso.
+async function contarLinhas({ url, chave, token }, tabela, filtro, descrever) {
+  const r = await fetch(`${url}/rest/v1/${tabela}?select=empresa_id${filtro}&limit=1`, {
     headers: { apikey: chave, authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
@@ -215,8 +217,8 @@ async function lerSessao(ctx, { comResumo, descrever }) {
   if (empresaDaSessao) {
     for (const t of TABELAS_DO_CANARIO) {
       leituras[t] = {
-        deOutra: await selectId(ctx, t, `&empresa_id=neq.${encodeURIComponent(empresaDaSessao)}`, descrever),
-        propria: await selectId(ctx, t, '', descrever),
+        deOutra: await contarLinhas(ctx, t, `&empresa_id=neq.${encodeURIComponent(empresaDaSessao)}`, descrever),
+        propria: await contarLinhas(ctx, t, '', descrever),
       }
     }
   }

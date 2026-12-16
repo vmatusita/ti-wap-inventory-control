@@ -139,3 +139,20 @@ describe('5. a idade do snapshot', () => {
     expect(avaliarIdadeDosSnapshots([], agora)).toHaveLength(1)
   })
 })
+
+describe('a coluna que o canário lê existe em cada tabela dele (o motivos.id que não existe, 11/12)', () => {
+  const tipos = readFileSync(join(process.cwd(), 'src', 'lib', 'types', 'database.ts'), 'utf8')
+  const fonte = readFileSync(join(process.cwd(), 'scripts', 'smoke', 'canario.mjs'), 'utf8')
+  const lida = /\/rest\/v1\/\$\{tabela\}\?select=([a-z_]+)/.exec(fonte)?.[1]
+  it('o select é de UMA coluna nomeada', () => {
+    expect(lida).toBe('empresa_id')
+  })
+  for (const t of TABELAS_DO_CANARIO) {
+    it(`${t}.Row tem ${lida}`, () => {
+      const ini = tipos.indexOf(`\n      ${t}: {\n        Row: {`)
+      expect(ini, `${t} em database.ts`).toBeGreaterThan(-1)
+      const fim = tipos.indexOf('\n        }', ini + 1)
+      expect(tipos.slice(ini, fim)).toMatch(new RegExp(`\\n          ${lida}: `))
+    })
+  }
+})
